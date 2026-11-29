@@ -222,3 +222,24 @@ python3 scripts/verify_shared_reasoning.py
 *Nicholas Michael Kloster × Zoe · [GPL-3.0 License](LICENSE) · [Constitution](docs/CONSTITUTION.md) · [Notice](NOTICE) · [Monorepo Provenance](docs/MONOREPO.md) · [Sponsor Open Research](https://github.com/sponsors/Nicholas-Michael-Kloster)*
 
 </div>
+
+<!-- ZOE_FRONTIER_ECOSYSTEM_START -->
+## Zoe Creative Intelligence Frontier — 10 Live Interactive GitHub Pages Hubs
+
+Built from scratch in pure Python stdlib and open hardware (`tokens_used=0`, zero external CDNs, zero paywalls, strict non-clinical & epistemic honesty):
+
+| Studio / Repo | Live Interactive Hub | Highlights |
+|---|---|---|
+| **Director's Cut Cinema** | [zoe-frontier-cinema](https://nicholas-michael-kloster.github.io/zoe-frontier-cinema/) | 3 offline-voiced 1080p narrated films + 3 visually QA'd widescreen `.pptx` decks |
+| **Zoe Frontier OS & CAD** | [zoe-frontier-os](https://nicholas-michael-kloster.github.io/zoe-frontier-os/) | 13 watertight workstation `.STL`s + kinematics, 7-tab Retro Playground, Metacognition/Theorem 15 & 16 reference domains |
+| **Creative Frontier 8-Pack** | [zoe-creative-6pack](https://nicholas-michael-kloster.github.io/zoe-creative-6pack/) | Living Music Box, Twist-Lock Snap-Ons, HyperCard Adventure, Haeckel Studio, Time Machine Skins, Pocket Zine, Biomimetics & Dreamwork (`268/268` E2E) |
+| **Smart Biomechanical Textiles** | [zoe-smart-textiles](https://nicholas-michael-kloster.github.io/zoe-smart-textiles/) | Laplace garment pressure (`P = T/R`) comfort simulator + watertight Standard (`25×15`), Micro (`15×12`) & Nano (`12.3×8.3 mm`) SIM textile sockets |
+| **Acoustic & Sign-Vision BCI Bridge** | [zoe-acoustic-bridge](https://nicholas-michael-kloster.github.io/zoe-acoustic-bridge/) | Easily-formed "Not-An-Ear" waveguide + Hand→Eye→Brain→Vision→Mouth cross-modal studio (Whales, V8 Muscle Cars, Action Movies & ASL) |
+| **Binocular Co-Learning Eyes** | [zoe-binocular-eye](https://nicholas-michael-kloster.github.io/zoe-binocular-eye/) | Partner eye-to-eye online learning (`99.84%` RMSE reduction), blind-spot gap filling, solo micro-parallax & `54 mm` IPD twin pod CAD |
+| **Pediatric Gentle-Touch Arm** | [zoe-gentle-arm](https://nicholas-michael-kloster.github.io/zoe-gentle-arm/) | Passive `1.5–3.0 N` cat-petting cap, 12 watertight `.STL`s, 4 AutoCAD `.DXF`s, 3D viewer & 10-slide `.pptx` (`114/114` E2E) |
+| **Assistive Legs & Spinal CPG** | [zoe-gentle-stride](https://nicholas-michael-kloster.github.io/zoe-gentle-stride/) | Half-center spinal CPG oscillator, `+40 mm` growth struts, 36 watertight `.STL`s (`576` SAT checks = `0` hits) & AutoCAD `.DXF`s |
+| **Heirloom Jewelry Case** | [zoe-jewelry-case](https://nicholas-michael-kloster.github.io/zoe-jewelry-case/) | 6-module Body + Brain Together/Separate zero-bleed architecture, Book Club & "Politics of Bugs" salon, 6 watertight `.STL`s |
+| **Fieldglass Observatory** | [fieldglass](https://nicholas-michael-kloster.github.io/fieldglass/) | 31 live specimens: 4K-to-SVG museum plates, 2×4 Unicode Braille & interactive retro/scientific sandboxes |
+
+> *Safety & Epistemic Notice: All hardware, textile, sensory, BCI encoding, pediatric mobility, and medical simulation repos are strictly open-source educational and benchtop research prototypes (`medical_device_cleared=False`, `neural_implant_interface_cleared=False`, `clinical_action_authorized=False`, `cure_claim=False`, `sentience_claimed=False`, `executed=False`, `tokens_used=0`).*
+<!-- ZOE_FRONTIER_ECOSYSTEM_END -->
