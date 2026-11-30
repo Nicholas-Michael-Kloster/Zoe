@@ -24,6 +24,14 @@ from .os_defensive_engines import (
     scan_bundle_secret_hygiene,
     verify_local_model_integrity,
 )
+from .os_tier2_apps import (
+    run_algoguid_app,
+    run_cnidaria_app,
+    run_instrum_app,
+    run_nitride_app,
+    run_rebook_app,
+    run_safe_app,
+)
 from .os_unification import (
     CONSTITUTIONAL_FLAGS,
     DEFAULT_REPO_ROOT,
@@ -485,7 +493,7 @@ def _run_librarian_app(root: Path, _payload: dict[str, Any]) -> dict[str, Any]:
 
 def _run_spotlight_acc(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     query = str(payload.get("query") or "encrypt private poetry drawer")
-    routed = spotlight_route(query, repo_root=root, top_k=3)
+    routed = spotlight_route(query, root, top_k=3)
     return {
         "engine": "SPOTLIGHT.ACC (fieldwork)",
         "query": query,
@@ -531,11 +539,18 @@ _DISPATCHERS: dict[str, Callable[[Path, dict[str, Any]], dict[str, Any]]] = {
     "AUDIO.SYS": _run_audio_sys,
     "LUME.APP": _run_lume_app,
     "COLOR.SYS": _run_color_sys,
+    "CHROMA.ACC": _run_color_sys,
     "DOROTHY.APP": _run_dorothy_app,
     "CITE.SYS": _run_cite_sys,
     "LIBRARIAN.APP": _run_librarian_app,
     "SPOTLIGHT.ACC": _run_spotlight_acc,
     "DRAWPLUS.APP": _run_drawplus_app,
+    "SAFE.APP": lambda _root, p: run_safe_app(p),
+    "INSTRUM.APP": lambda _root, p: run_instrum_app(p),
+    "NITRIDE.APP": lambda _root, p: run_nitride_app(p),
+    "REBOOK.APP": lambda _root, p: run_rebook_app(p),
+    "ALGOGUID.APP": lambda _root, p: run_algoguid_app(p),
+    "CNIDARIA.APP": lambda _root, p: run_cnidaria_app(p),
 }
 
 
@@ -598,12 +613,14 @@ def run_os_self_check(repo_root: Path | str | None = None) -> dict[str, Any]:
     canary_clean = not canary.check_canary_leak("verified clean zoe output", [tok])["leaked"]
     canary_caught = canary.check_canary_leak(f"leaked {tok}!", [tok])["leaked"]
 
-    all_ok = bool(unify["ok"]) and len(failed) == 0 and len(results) == 34 and canary_clean and canary_caught
+    all_ok = bool(unify["ok"]) and len(failed) == 0 and len(results) == len(units) and len(units) >= 40 and canary_clean and canary_caught
     return {
         "contract": CONTRACT,
         "ok": all_ok,
         "units_passed": len(results),
         "units_total": len(units),
+        "wave1_2_units": sum(1 for u in units if u.tier != "tier2_standalone"),
+        "tier2_units": sum(1 for u in units if u.tier == "tier2_standalone"),
         "failed_units": failed,
         "unification_ok": bool(unify["ok"]),
         "canary_self_test_ok": canary_clean and canary_caught,

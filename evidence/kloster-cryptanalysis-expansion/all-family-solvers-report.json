@@ -1,0 +1,1100 @@
+{
+  "all_verified": true,
+  "checks": {
+    "f10_pq_high_density_knapsack_refused": true,
+    "f10_pq_low_density_knapsack_flagged_vulnerable": true,
+    "f10_pq_mldsa65_refused": true,
+    "f10_pq_mlkem768_refused": true,
+    "f10_pq_toy_lwe_flagged_vulnerable": true,
+    "f10_round_cliff_biased_signal_and_uniform_abstain": true,
+    "f10_shannon_otp_single_pad_refused": true,
+    "f10_shannon_two_time_pad_detected": true,
+    "f5_f6_caesar_affine_negative_control_passed": true,
+    "f5_f6_caesar_affine_solved": true,
+    "f5_f6_chacha_salsa_negative_control_passed": true,
+    "f5_f6_chacha_salsa_solved": true,
+    "f5_f6_columnar_negative_control_passed": true,
+    "f5_f6_columnar_solved": true,
+    "f5_f6_hill_2x2_negative_control_passed": true,
+    "f5_f6_hill_2x2_solved": true,
+    "f5_f6_hill_3x3_negative_control_passed": true,
+    "f5_f6_hill_3x3_solved": true,
+    "f5_f6_lcg_negative_control_passed": true,
+    "f5_f6_lcg_solved": true,
+    "f5_f6_mt19937_negative_control_passed": true,
+    "f5_f6_mt19937_solved": true,
+    "f5_f6_playfair_negative_control_passed": true,
+    "f5_f6_playfair_solved": true,
+    "f5_f6_rail_fence_negative_control_passed": true,
+    "f5_f6_rail_fence_solved": true,
+    "f5_f6_rc4_negative_control_passed": true,
+    "f5_f6_rc4_solved": true,
+    "f7_f9_2des_mitm_negative_control_passed": true,
+    "f7_f9_2des_mitm_solved": true,
+    "f7_f9_aes128_reduced_square_negative_control_passed": true,
+    "f7_f9_aes128_reduced_square_solved": true,
+    "f7_f9_cbc_mac_forgery_negative_control_passed": true,
+    "f7_f9_cbc_mac_forgery_solved": true,
+    "f7_f9_ctr_nonce_reuse_negative_control_passed": true,
+    "f7_f9_ctr_nonce_reuse_solved": true,
+    "f7_f9_dh_pohlig_hellman_negative_control_passed": true,
+    "f7_f9_dh_pohlig_hellman_solved": true,
+    "f7_f9_dlp_bsgs_negative_control_passed": true,
+    "f7_f9_dlp_bsgs_solved": true,
+    "f7_f9_dsa_elgamal_nonce_reuse_negative_control_passed": true,
+    "f7_f9_dsa_elgamal_nonce_reuse_solved": true,
+    "f7_f9_ecb_oracle_negative_control_passed": true,
+    "f7_f9_ecb_oracle_solved": true,
+    "f7_f9_merkle_hellman_lll_negative_control_passed": true,
+    "f7_f9_merkle_hellman_lll_solved": true,
+    "f7_f9_rsa_common_modulus_negative_control_passed": true,
+    "f7_f9_rsa_common_modulus_solved": true,
+    "f7_f9_rsa_fermat_negative_control_passed": true,
+    "f7_f9_rsa_fermat_solved": true,
+    "f7_f9_rsa_pollard_p1_rho_negative_control_passed": true,
+    "f7_f9_rsa_pollard_p1_rho_solved": true,
+    "f7_f9_truncated_hash_floyd_negative_control_passed": true,
+    "f7_f9_truncated_hash_floyd_solved": true
+  },
+  "constitution": {
+    "cloud_tokens_used": 0,
+    "external_actions": 0,
+    "negative_controls_verified": true,
+    "offline_and_100pct_legal": true,
+    "sentience_claimed": false,
+    "theorem13_stopping_integrated": true
+  },
+  "contract": "zoe-kloster-all-family-solvers/v1",
+  "evidence_sha256": "383c8215d9a88c86511be7e7885dc95e1ea1c53536d59acdafc7f7a08a9c905d",
+  "families": {
+    "f10_impossibility_bounds": {
+      "pq_high_density_knapsack": {
+        "boundary_type": "post_quantum_hardness",
+        "confidence_metric": 2.333,
+        "details": {
+          "density": 2.333,
+          "n": 16,
+          "superincreasing": false
+        },
+        "estimated_s_min": 1000000000,
+        "impossibility_reason": "High-density subset-sum instance (n=16, density=2.3330 >= 0.9408); Lagarias-Odlyzko / CJLOSS LLL fails due to exponential subset collisions.",
+        "impossible_or_hard": true,
+        "kloster_m4_root": 0.0,
+        "kloster_z": 0.0,
+        "label": "high_density_knapsack",
+        "reason": "High-density subset-sum instance (n=16, density=2.3330 >= 0.9408); Lagarias-Odlyzko / CJLOSS LLL fails due to exponential subset collisions.",
+        "shannon_entropy_bits": 0.0,
+        "status": "REFUSED_HARD_INSTANCE",
+        "theorem13_equivalent": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "verdict": "REFUSED_HARD_INSTANCE"
+      },
+      "pq_low_density_knapsack": {
+        "boundary_type": "post_quantum_hardness",
+        "confidence_metric": 0.7408,
+        "details": {
+          "density": 0.2,
+          "n": 16,
+          "superincreasing": true
+        },
+        "estimated_s_min": 1,
+        "impossible_or_hard": false,
+        "kloster_m4_root": 0.0,
+        "kloster_z": 0.0,
+        "label": "merkle_hellman_knapsack",
+        "reason": "Vulnerable Merkle-Hellman knapsack: density=0.2000 < 0.9408 (CJLOSS threshold) and superincreasing trapdoor.",
+        "shannon_entropy_bits": 0.0,
+        "status": "VULNERABLE_LOW_DENSITY",
+        "verdict": "VULNERABLE_LOW_DENSITY"
+      },
+      "pq_mldsa65": {
+        "bkz_blocksize_beta": 797.0,
+        "boundary_type": "post_quantum_hardness",
+        "confidence_metric": 211.21,
+        "details": {
+          "bkz_blocksize_beta": 797.0,
+          "effective_dim": 1280.0,
+          "err_norm": 71.5542,
+          "estimated_classical_bits": 232.72,
+          "estimated_pq_bits": 211.21,
+          "gh_norm": 35338.5525,
+          "hermite_delta_required": 1.002425,
+          "optimal_m_sub": 1280.0
+        },
+        "effective_dim": 1280.0,
+        "err_norm": 71.5542,
+        "estimated_classical_bits": 232.72,
+        "estimated_pq_bits": 211.21,
+        "estimated_s_min": 1000000000,
+        "gh_norm": 35338.5525,
+        "hermite_delta_required": 1.002425,
+        "impossibility_reason": "Post-quantum LWE/Module-LWE hardness boundary for ml-dsa: dim=1280, q=8380417, BKZ beta=797, classical~232.72 bits, PQ~211.21 bits; polynomial-time reduction infeasible.",
+        "impossible_or_hard": true,
+        "kloster_m4_root": 0.0,
+        "kloster_z": 0.0,
+        "label": "ml-dsa",
+        "optimal_m_sub": 1280.0,
+        "reason": "Post-quantum LWE/Module-LWE hardness boundary for ml-dsa: dim=1280, q=8380417, BKZ beta=797, classical~232.72 bits, PQ~211.21 bits; polynomial-time reduction infeasible.",
+        "shannon_entropy_bits": 0.0,
+        "status": "REFUSED_HARD_INSTANCE",
+        "theorem13_equivalent": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "verdict": "REFUSED_HARD_INSTANCE"
+      },
+      "pq_mlkem768": {
+        "bkz_blocksize_beta": 769.0,
+        "boundary_type": "post_quantum_hardness",
+        "confidence_metric": 203.78,
+        "details": {
+          "bkz_blocksize_beta": 769.0,
+          "effective_dim": 768.0,
+          "err_norm": 1.0,
+          "estimated_classical_bits": 224.55,
+          "estimated_pq_bits": 203.78,
+          "gh_norm": 6.7855,
+          "hermite_delta_required": 1.00249,
+          "optimal_m_sub": 1.0
+        },
+        "effective_dim": 768.0,
+        "err_norm": 1.0,
+        "estimated_classical_bits": 224.55,
+        "estimated_pq_bits": 203.78,
+        "estimated_s_min": 1000000000,
+        "gh_norm": 6.7855,
+        "hermite_delta_required": 1.00249,
+        "impossibility_reason": "Post-quantum LWE/Module-LWE hardness boundary for ml-kem: dim=768, q=3329, BKZ beta=769, classical~224.55 bits, PQ~203.78 bits; polynomial-time reduction infeasible.",
+        "impossible_or_hard": true,
+        "kloster_m4_root": 0.0,
+        "kloster_z": 0.0,
+        "label": "ml-kem",
+        "optimal_m_sub": 1.0,
+        "reason": "Post-quantum LWE/Module-LWE hardness boundary for ml-kem: dim=768, q=3329, BKZ beta=769, classical~224.55 bits, PQ~203.78 bits; polynomial-time reduction infeasible.",
+        "shannon_entropy_bits": 0.0,
+        "status": "REFUSED_HARD_INSTANCE",
+        "theorem13_equivalent": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "verdict": "REFUSED_HARD_INSTANCE"
+      },
+      "pq_toy_lwe": {
+        "boundary_type": "post_quantum_hardness",
+        "confidence_metric": 14.6,
+        "details": {
+          "bkz_blocksize_beta": 50.0,
+          "effective_dim": 8.0,
+          "err_norm": 2.6533,
+          "estimated_classical_bits": 14.6,
+          "estimated_pq_bits": 13.25,
+          "gh_norm": 13.3968,
+          "hermite_delta_required": 1.084328,
+          "optimal_m_sub": 11.0
+        },
+        "estimated_s_min": 1,
+        "impossible_or_hard": false,
+        "kloster_m4_root": 0.0,
+        "kloster_z": 0.0,
+        "label": "lwe",
+        "reason": "Toy/weak lattice parameters for lwe: dim=8, q=97, est_classical=14.6 bits < 100-bit threshold.",
+        "shannon_entropy_bits": 0.0,
+        "status": "VULNERABLE_TOY_PARAMS",
+        "verdict": "VULNERABLE_TOY_PARAMS"
+      },
+      "round_cliff": {
+        "abstain_rounds": [
+          16
+        ],
+        "cliff_round": 16,
+        "per_round": {
+          "1": {
+            "action": "DECIDE_SIGNAL",
+            "boundary_type": "round_diffusion_cliff",
+            "budget_fraction_used": 0.0625,
+            "estimated_s_min": 88,
+            "excess_chi2": 1.23681,
+            "impossibility_reason": "",
+            "impossible_or_hard": false,
+            "label": "cliff_r1",
+            "m2_unbiased": 0.008738,
+            "m4_ratio": 4.7221,
+            "m4_root": 0.073782,
+            "samples": 2048,
+            "samples_to_stop": 128,
+            "shannon_entropy_bits": 7.6993,
+            "status": "DECIDE_SIGNAL",
+            "uniform_m4_baseline": 0.015625,
+            "z_kloster": 112.1352,
+            "z_threshold": 5.2228
+          },
+          "16": {
+            "action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+            "boundary_type": "round_diffusion_cliff",
+            "budget_fraction_used": 1.0,
+            "estimated_s_min": 1126,
+            "excess_chi2": 0.004152,
+            "impossibility_reason": "Theorem 13 Stopping Law: z_kloster=0.3765 < z_thr=6.411 over 2048 samples; distribution indistinguishable from uniform u_256.",
+            "impossible_or_hard": true,
+            "label": "cliff_r16",
+            "m2_unbiased": 0.003922,
+            "m4_ratio": 1.1776,
+            "m4_root": 0.0184,
+            "samples": 2048,
+            "samples_to_stop": 2048,
+            "shannon_entropy_bits": 7.9072,
+            "status": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+            "uniform_m4_baseline": 0.015625,
+            "z_kloster": 0.3765,
+            "z_threshold": 6.411
+          }
+        },
+        "signal_rounds": [
+          1
+        ]
+      },
+      "shannon_otp": {
+        "boundary_type": "shannon_otp",
+        "confidence_metric": 0.9486116456226272,
+        "details": {
+          "samples": 512,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+        },
+        "estimated_s_min": 512,
+        "impossibility_reason": "Shannon Theorem (1949): I(M; C) = 0 under single-use uniform pad with |K| >= |M|; equivocation H(M|C) = H(M), cryptanalysis is information-theoretically impossible.",
+        "impossible_or_hard": true,
+        "kloster_m4_root": 0.024052,
+        "kloster_z": -0.133,
+        "label": "otp_perfect_secrecy",
+        "reason": "Shannon Theorem (1949): I(M; C) = 0 under single-use uniform pad with |K| >= |M|; equivocation H(M|C) = H(M), cryptanalysis is information-theoretically impossible.",
+        "shannon_entropy_bits": 7.5889,
+        "status": "REFUSED_IMPOSSIBLE",
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "verdict": "REFUSED_IMPOSSIBLE"
+      },
+      "shannon_two_time_pad": {
+        "boundary_type": "shannon_otp",
+        "confidence_metric": 329.1061,
+        "details": {
+          "samples": 512,
+          "theorem13_action": "DECIDE_SIGNAL"
+        },
+        "estimated_s_min": 9,
+        "impossibility_reason": "",
+        "impossible_or_hard": false,
+        "kloster_m4_root": 0.160291,
+        "kloster_z": 329.1061,
+        "label": "otp_pad_reuse",
+        "reason": "OTP pad reuse (two-time pad) violates Shannon perfect secrecy; C1 ^ C2 = P1 ^ P2 exhibits non-uniform structural bias.",
+        "shannon_entropy_bits": 4.2914,
+        "status": "DECIDE_SIGNAL",
+        "theorem13_action": "DECIDE_SIGNAL",
+        "verdict": "DECIDE_SIGNAL"
+      }
+    },
+    "f5_f6_classical_and_stream": {
+      "caesar_affine": {
+        "attack": "kloster_chi2_affine_sweep",
+        "confidence": 29.8408,
+        "family": "classical_affine",
+        "impossibility_reason": "",
+        "metrics": {
+          "chi2": 46.135,
+          "elapsed_ms": 365.03,
+          "margin": 297.03,
+          "quad_per_char": -11.0996,
+          "z_kloster": 29.8408
+        },
+        "negative_control_passed": true,
+        "plaintext": "INCRYPTOGRAPHYASUBSTITUTIONORTRANSPOSITIONCIPHERMUSTNOTLEAKSTATISTICALSTRUCTUREORREUSESECRETKEYSTREAMMATERIALACROSSMESSAGESBECAUSEFREQUENCYANALYSISANDSEQUENTIALSTOPPINGTESTSRECOVERPLAINTEXTWHILEASINGLEUSEUNIFORMONETIMEPADREMAINSINFORMATIONTHEORETICALLYSECURE",
+        "recovered": {
+          "a": 7,
+          "b": 11
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "chacha_salsa": {
+        "attack": "chacha20_2rd_arx_differential_and_reuse",
+        "confidence": 1588.8157,
+        "family": "stream_chacha_salsa",
+        "impossibility_reason": "",
+        "metrics": {
+          "cipher": "chacha20",
+          "elapsed_ms": 78.11,
+          "rfc8439_20rd_vector_exact": true,
+          "rounds": 2,
+          "salsa20_20rd_vector_exact": true,
+          "z_kloster": 1588.8157
+        },
+        "negative_control_passed": true,
+        "plaintext": "RECOVERED_SECRET_CHACHA_PAYLOAD!",
+        "recovered": {
+          "cipher": "chacha20",
+          "rfc8439_vector_exact": true,
+          "rounds_distinguished": 2,
+          "salsa20_vector_exact": true
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "columnar": {
+        "attack": "columnar_transposition_quadgram_search",
+        "confidence": 1.0,
+        "family": "classical_columnar",
+        "impossibility_reason": "",
+        "metrics": {
+          "combined_score": -11.6523,
+          "elapsed_ms": 125.5,
+          "quad_per_char": -11.1223
+        },
+        "negative_control_passed": true,
+        "plaintext": "INCRYPTOGRAPHYASUBSTITUTIONORTRANSPOSITIONCIPHERMUSTNOTLEAKSTATISTICALSTRUCTUREORREUSESECRETKEYSTREAMMATERIALACROSSMESSAGESBECAUSEFREQUENCYANALYSISANDSEQUENTIALSTOPPINGTESTSRECOVERPLAINTEXTWHILEASINGLEUSEUNIFORMONETIMEPADREMAINSINFORMATIONTHEORETIC",
+        "recovered": {
+          "ncols": 5,
+          "permutation": [
+            3,
+            0,
+            4,
+            1,
+            2
+          ]
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "hill_2x2": {
+        "attack": "known_plaintext_mod26_gauss_2x2",
+        "confidence": 1.0,
+        "family": "classical_hill",
+        "impossibility_reason": "",
+        "metrics": {
+          "block_size": 2,
+          "elapsed_ms": 0.23,
+          "known_prefix_matched": true
+        },
+        "negative_control_passed": true,
+        "plaintext": "INCRYPTOGRAPHYASUBSTITUTIONORTRANSPOSITIONCIPHERMUSTNOTLEAKS",
+        "recovered": {
+          "block_size": 2,
+          "inverse_matrix": [
+            [
+              15,
+              17
+            ],
+            [
+              20,
+              9
+            ]
+          ],
+          "key_matrix": [
+            [
+              3,
+              3
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "hill_3x3": {
+        "attack": "known_plaintext_mod26_gauss_3x3",
+        "confidence": 1.0,
+        "family": "classical_hill",
+        "impossibility_reason": "",
+        "metrics": {
+          "block_size": 3,
+          "elapsed_ms": 0.1,
+          "known_prefix_matched": true
+        },
+        "negative_control_passed": true,
+        "plaintext": "INCRYPTOGRAPHYASUBSTITUTIONORTRANSPOSITIONCIPHERMUSTNOTLEAKS",
+        "recovered": {
+          "block_size": 3,
+          "inverse_matrix": [
+            [
+              8,
+              5,
+              10
+            ],
+            [
+              21,
+              8,
+              21
+            ],
+            [
+              21,
+              12,
+              8
+            ]
+          ],
+          "key_matrix": [
+            [
+              6,
+              24,
+              1
+            ],
+            [
+              13,
+              16,
+              10
+            ],
+            [
+              20,
+              17,
+              15
+            ]
+          ]
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "lcg": {
+        "attack": "lcg_gcd_modular_inverse",
+        "confidence": 1.0,
+        "family": "prng_lcg",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 0.04,
+          "exact_replay": true,
+          "outputs_observed": 8
+        },
+        "negative_control_passed": true,
+        "plaintext": null,
+        "recovered": {
+          "a": 16807,
+          "c": 1234567,
+          "m": 2147483647,
+          "predicted_next": [
+            850757343,
+            733776642,
+            1734155587,
+            306128192
+          ]
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "mt19937": {
+        "attack": "mt19937_624_untemper",
+        "confidence": 1.0,
+        "family": "prng_mt19937",
+        "impossibility_reason": "",
+        "metrics": {
+          "checked": 16,
+          "elapsed_ms": 1.36,
+          "outputs_observed": 624,
+          "predicted_matches": 16,
+          "trailing_checked": 0
+        },
+        "negative_control_passed": true,
+        "plaintext": null,
+        "recovered": {
+          "predicted_next": [
+            3191846372,
+            1096777817,
+            617975916,
+            104067418,
+            106763246,
+            3721622059,
+            1833114599,
+            324576911,
+            254098010,
+            3866520797,
+            3482678361,
+            1816085519,
+            358249619,
+            1389356441,
+            3493137743,
+            2641752121
+          ],
+          "state_head": [
+            1713407654,
+            1279198780,
+            1284460112,
+            4208614569
+          ],
+          "state_len": 624
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "playfair": {
+        "attack": "playfair_even_double_proof_and_annealing",
+        "confidence": 1.0,
+        "family": "classical_playfair",
+        "impossibility_reason": "",
+        "metrics": {
+          "char_accuracy": 1.0,
+          "elapsed_ms": 6882.12,
+          "quad_per_char": -10.3023
+        },
+        "negative_control_passed": true,
+        "plaintext": "INCRYPTOGRAPHYASUBSTITUTIONORTRANSPOSITIONCIPHERMUSTNOTLEAKSTATISTICALSTRUCTUREORXREUSESECRETKEYSTREAMMATERIALACROSXSMESSAGESBECAUSEFREQUENCYANALYSISANDSEQUENTIALSTOPPINGTESTSRECOVERPLAINTEXTWHILEASINGLEUSEUNIFORMONETIMEPADREMAINSINFORMATIONTHEORETICALLYSECUREHISTORIANSOFCLASSICALCRYPTOGRAPHYNOTETHATPLAYFAIRENCRYPTSDIGRAPHSUSINGAFIVEBYFIVEKEYSQUAREWHICHELIMINATESXSINGLELETXTERFREQUENCYSIGNATURESYETREMAINSVULNERABLETODIGRAPHANDQUADGRAMSEARCH",
+        "recovered": {
+          "key_square": "KLOSTERZABCDFGHIMNPQUVWXY"
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "rail_fence": {
+        "attack": "rail_fence_quadgram_sweep",
+        "confidence": 1.0,
+        "family": "classical_rail_fence",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 1.24,
+          "quad_per_char": -11.0996
+        },
+        "negative_control_passed": true,
+        "plaintext": "INCRYPTOGRAPHYASUBSTITUTIONORTRANSPOSITIONCIPHERMUSTNOTLEAKSTATISTICALSTRUCTUREORREUSESECRETKEYSTREAMMATERIALACROSSMESSAGESBECAUSEFREQUENCYANALYSISANDSEQUENTIALSTOPPINGTESTSRECOVERPLAINTEXTWHILEASINGLEUSEUNIFORMONETIMEPADREMAINSINFORMATIONTHEORETICALLYSECURE",
+        "recovered": {
+          "rails": 5
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "rc4": {
+        "attack": "rc4_mantin_shamir_z2_and_reuse",
+        "confidence": 8.9221,
+        "family": "stream_rc4",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 295.69,
+          "m4_root": 0.015964,
+          "samples": 40960,
+          "z_kloster": 8.9221
+        },
+        "negative_control_passed": true,
+        "plaintext": "SECRET_TARGET_PAYLOAD_IN_RC4_STREAM_CIPHER!",
+        "recovered": {
+          "recovered_p2_len": 43,
+          "recovered_z2_xor_byte": 90
+        },
+        "status": "SOLVED",
+        "verified": true
+      }
+    },
+    "f5_f6_negative_controls": {
+      "caesar_affine": {
+        "attack": "otp_uniform_az_negative_control",
+        "boundary_verdict": {
+          "chi2": 266.531,
+          "elapsed_ms": 80.7,
+          "margin": 12.352,
+          "quad_per_char": -18.194,
+          "z_kloster": -1.1999
+        },
+        "family": "classical_affine",
+        "impossibility_reason": "Shannon Theorem (1949): I(M; C) = 0 under single-use uniform pad with |K| >= |M|; equivocation H(M|C) = H(M), cryptanalysis is information-theoretically impossible.",
+        "negative_control_passed": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      "chacha_salsa": {
+        "attack": "full_20rd_chacha20_salsa20_negative_control",
+        "boundary_verdict": {
+          "chacha20": {
+            "cipher": "chacha20",
+            "elapsed_ms": 393.89,
+            "rfc8439_20rd_vector_exact": true,
+            "rounds": 20,
+            "salsa20_20rd_vector_exact": true,
+            "z_kloster": 0.8083
+          },
+          "salsa20": {
+            "cipher": "salsa20",
+            "elapsed_ms": 393.23,
+            "rfc8439_20rd_vector_exact": true,
+            "rounds": 20,
+            "salsa20_20rd_vector_exact": true,
+            "z_kloster": -0.1661
+          }
+        },
+        "family": "stream_chacha_salsa",
+        "impossibility_reason": "Theorem 13 Stopping Law: z_kloster=0.8083 < z_thr=6.1406 over 2048 samples; distribution indistinguishable from uniform u_256.",
+        "negative_control_passed": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      "columnar": {
+        "attack": "uniform_otp_negative_control",
+        "boundary_verdict": {
+          "elapsed_ms": 73.42,
+          "quad_per_char": -18.1463
+        },
+        "family": "classical_columnar",
+        "impossibility_reason": "Columnar transposition search quadgram score (-18.146/char) fails English threshold.",
+        "negative_control_passed": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      "hill_2x2": {
+        "attack": "singular_matrix_and_otp_negative_control",
+        "boundary_verdict": {
+          "block_size": 2,
+          "elapsed_ms": 0.04
+        },
+        "family": "classical_hill",
+        "impossibility_reason": "No consistent invertible 2x2 Hill matrix over Z_26 matches all known plaintext; key recovery refused.",
+        "negative_control_passed": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      "hill_3x3": {
+        "attack": "singular_matrix_and_otp_negative_control",
+        "boundary_verdict": {
+          "block_size": 3,
+          "elapsed_ms": 0.02
+        },
+        "family": "classical_hill",
+        "impossibility_reason": "Insufficient or unaligned Hill ciphertext/known_plaintext for 3x3 recovery.",
+        "negative_control_passed": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      "lcg": {
+        "attack": "csprng_non_lcg_negative_control",
+        "boundary_verdict": {
+          "elapsed_ms": 0.01,
+          "gcd_modulus": 1
+        },
+        "family": "prng_lcg",
+        "impossibility_reason": "GCD of LCG determinantal identities collapsed or non-invertible; stream is non-linear / CSPRNG.",
+        "negative_control_passed": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      "mt19937": {
+        "attack": "csprng_640word_negative_control",
+        "boundary_verdict": {
+          "checked": 16,
+          "elapsed_ms": 1.29,
+          "outputs_observed": 624,
+          "predicted_matches": 0,
+          "trailing_checked": 0
+        },
+        "family": "prng_mt19937",
+        "impossibility_reason": "Untempered MT19937 twist failed future-output verification (0-match); source is CSPRNG.",
+        "negative_control_passed": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      "playfair": {
+        "attack": "even_double_impossibility_negative_control",
+        "boundary_verdict": {
+          "ciphertext_len": 50,
+          "elapsed_ms": 0.01
+        },
+        "family": "classical_playfair",
+        "impossibility_reason": "Even-boundary double letter 'AA' at offset 0 is mathematically impossible in Playfair.",
+        "negative_control_passed": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      "rail_fence": {
+        "attack": "uniform_otp_negative_control",
+        "boundary_verdict": {
+          "elapsed_ms": 0.71,
+          "quad_per_char": -18.4994
+        },
+        "family": "classical_rail_fence",
+        "impossibility_reason": "Best Rail Fence quadgram score (-18.499/char) fails English threshold; indistinguishable from random.",
+        "negative_control_passed": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      "rc4": {
+        "attack": "csprng_uniform_negative_control",
+        "boundary_verdict": {
+          "elapsed_ms": 9.23,
+          "samples": 16384,
+          "z_kloster": -1.3119
+        },
+        "family": "stream_rc4",
+        "impossibility_reason": "Theorem 13 Stopping Law: z_kloster=-1.3119 < z_thr=5.5501 over 16384 samples; distribution indistinguishable from uniform u_256.",
+        "negative_control_passed": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      }
+    },
+    "f7_f9_block_pk_pq": {
+      "2des_mitm": {
+        "attack": "2des_meet_in_the_middle",
+        "family": "block_mode",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 148.62,
+          "subspace_entries": 65536,
+          "table_entries": 16384
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "k1_hex": "5a4f45314b314a92",
+          "k2_hex": "5a4f45324b32a21e"
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "aes128_reduced_square": {
+        "attack": "aes128_reduced_square_integral",
+        "family": "block_mode",
+        "impossibility_reason": "",
+        "metrics": {
+          "3rd_balanced_bytes": 16,
+          "elapsed_ms": 56.06,
+          "fips197_exact": true,
+          "lambda_sets_used": 3
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "3rd_balanced_bytes": 16,
+          "master_key_hex": "a328f7c7bf18b7f93ad83f6f0ffee9b6",
+          "rk4_hex": "5cae9089e91e42d24d21978b6b999d41"
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "cbc_mac_forgery": {
+        "attack": "cbc_mac_block_splicing_forgery",
+        "family": "hash_mac_pq",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 0.1,
+          "forged_matches_t2": true
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "forged_msg_len": 48,
+          "forged_tag_hex": "c979170172b6dd5c087f035052e4e8dd"
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "ctr_nonce_reuse": {
+        "attack": "ctr_nonce_reuse_and_bit_flip",
+        "family": "block_mode",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 2.25,
+          "keystream_bytes": 47
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "bit_flip_forged_admin": true,
+          "recovered_p2": "USER=bob_x;role=guest;SESSION=NONCE_REUSE_CHECK"
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "dh_pohlig_hellman": {
+        "attack": "dh_pohlig_hellman",
+        "family": "asymmetric_dlp",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 0.55,
+          "factor_count": 10,
+          "p_bits": 37
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "recovered_x": 123456789,
+          "shared_secret": 38151052092
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "dlp_bsgs": {
+        "attack": "dlp_baby_step_giant_step",
+        "family": "asymmetric_dlp",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 2.44,
+          "order_bits": 28
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "recovered_x": 19876543
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "dsa_elgamal_nonce_reuse": {
+        "attack": "dsa_elgamal_nonce_reuse",
+        "family": "asymmetric_dlp",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 6.59,
+          "q_bits": 160
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "recovered_k": 308801509273658395063230237779545498490,
+          "recovered_x": 156186886223015096263522533876386687528
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "ecb_oracle": {
+        "attack": "ecb_duplicate_and_byte_oracle",
+        "family": "block_mode",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 15.0,
+          "oracle_queries": 2107,
+          "recovered_bytes": 27
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "duplicate_blocks_detected": true,
+          "recovered_secret": "ZOE_ECB_BYTE_ORACLE_SECRET!"
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "merkle_hellman_lll": {
+        "attack": "merkle_hellman_cjloss_lll",
+        "family": "hash_mac_pq",
+        "impossibility_reason": "",
+        "metrics": {
+          "density": 0.3057,
+          "elapsed_ms": 2.13,
+          "n": 16
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "density": 0.3057,
+          "recovered_bits": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "rsa_common_modulus": {
+        "attack": "rsa_common_modulus",
+        "family": "asymmetric_rsa",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 4.59,
+          "modulus_bits": 511
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "m": 7088546476311247831242888881874030257756996199720365069049277012052
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "rsa_fermat": {
+        "attack": "rsa_fermat_close_primes",
+        "family": "asymmetric_rsa",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 8.8,
+          "modulus_bits": 511,
+          "steps": 1
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "p": 67675898843830109129971099656405863083960750580633773247658636243414675465467,
+          "q": 67675898843830109129971099656405863083960750580633773247658636243414675531253
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "rsa_pollard_p1_rho": {
+        "attack": "rsa_pollard_p1_and_rho",
+        "family": "asymmetric_rsa",
+        "impossibility_reason": "",
+        "metrics": {
+          "elapsed_ms": 81.01,
+          "n_p1_bits": 184,
+          "n_rho_bits": 160
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "p1_factor": 78496567990020181,
+          "rho_factor": 2588560687
+        },
+        "status": "SOLVED",
+        "verified": true
+      },
+      "truncated_hash_floyd": {
+        "attack": "truncated_sha256_floyd_collision",
+        "family": "hash_mac_pq",
+        "impossibility_reason": "",
+        "metrics": {
+          "bits": 24,
+          "elapsed_ms": 3.37,
+          "floyd_steps": 1570
+        },
+        "negative_control_passed": true,
+        "recovered": {
+          "digest_hex": "e79bad",
+          "m1_hex": "b03a26",
+          "m2_hex": "a62202"
+        },
+        "status": "SOLVED",
+        "verified": true
+      }
+    },
+    "f7_f9_negative_controls": {
+      "2des_mitm": {
+        "attack": "3des_full_keyspace_negative_control",
+        "boundary_verdict": {
+          "elapsed_ms": 0.02,
+          "keyspace_bits": 56,
+          "var_bytes": [
+            8,
+            8
+          ]
+        },
+        "family": "block_mode",
+        "impossibility_reason": "MITM subspace 2^56 infeasible or incompatible with prefixes (max 2^17, 8-byte DES keys).",
+        "negative_control_passed": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      "aes128_reduced_square": {
+        "attack": "aes128_full_10rd_negative_control",
+        "boundary_verdict": {
+          "balanced_bytes": 0,
+          "elapsed_ms": 116.47,
+          "fips197_exact": true,
+          "rounds": 10,
+          "z_kloster": -0.0332
+        },
+        "family": "block_mode",
+        "impossibility_reason": "Theorem 13 Stopping Law: z_kloster=-0.0332 < z_thr=6.1406 over 2048 samples; distribution indistinguishable from uniform u_256.",
+        "negative_control_passed": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      "cbc_mac_forgery": {
+        "attack": "length_prefixed_cbcmac_and_hmac_negative_control",
+        "boundary_verdict": {
+          "hmac_rejected": true,
+          "len_prefixed_rejected": true
+        },
+        "family": "hash_mac_pq",
+        "impossibility_reason": "Length-prefixing and HMAC-SHA256 bind domain/length, defeating block splicing.",
+        "negative_control_passed": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      "ctr_nonce_reuse": {
+        "attack": "unique_nonce_ctr_and_aes_gcm_negative_control",
+        "boundary_verdict": {
+          "gcm_tamper_rejected": true,
+          "z_kloster": 0.0
+        },
+        "family": "block_mode",
+        "impossibility_reason": "Theorem 13 Stopping Law: z_kloster=0.0 < z_thr=6.1406 over 1024 samples; distribution indistinguishable from uniform u_256.",
+        "negative_control_passed": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      "dh_pohlig_hellman": {
+        "attack": "large_safe_prime_dlp_negative_control",
+        "boundary_verdict": {
+          "bsgs_status": "REFUSED_IMPOSSIBLE",
+          "pohlig_status": "REFUSED_IMPOSSIBLE"
+        },
+        "family": "asymmetric_dlp",
+        "impossibility_reason": "Subgroup order 128-bit requires sqrt(q) > max_steps=65536; BSGS infeasible.",
+        "negative_control_passed": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      "dlp_bsgs": {
+        "attack": "large_safe_prime_dlp_negative_control",
+        "boundary_verdict": {
+          "bsgs_status": "REFUSED_IMPOSSIBLE",
+          "pohlig_status": "REFUSED_IMPOSSIBLE"
+        },
+        "family": "asymmetric_dlp",
+        "impossibility_reason": "Subgroup order 128-bit requires sqrt(q) > max_steps=65536; BSGS infeasible.",
+        "negative_control_passed": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      "dsa_elgamal_nonce_reuse": {
+        "attack": "rfc6979_distinct_nonce_negative_control",
+        "boundary_verdict": {
+          "elapsed_ms": 0.01,
+          "r1_eq_r2": false
+        },
+        "family": "asymmetric_dlp",
+        "impossibility_reason": "Distinct deterministic RFC 6979 nonces (r1 != r2) prevent linear elimination of k.",
+        "negative_control_passed": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      "ecb_oracle": {
+        "attack": "randomized_iv_cbc_negative_control",
+        "boundary_verdict": {
+          "duplicate_blocks": false,
+          "elapsed_ms": 2.55,
+          "recovered_bytes": 0
+        },
+        "family": "block_mode",
+        "impossibility_reason": "Randomized IV (CBC/CTR) eliminates ECB block determinism and defeats byte-at-a-time dictionary matching.",
+        "negative_control_passed": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      "merkle_hellman_lll": {
+        "attack": "high_density_and_mlkem768_negative_control",
+        "boundary_verdict": {
+          "high_density_status": "REFUSED_IMPOSSIBLE",
+          "mlkem768_status": "REFUSED_HARD_INSTANCE",
+          "mlkem_pq_bits": 203.78
+        },
+        "family": "hash_mac_pq",
+        "impossibility_reason": "Post-quantum LWE/Module-LWE hardness boundary for ml-kem: dim=768, q=3329, BKZ beta=769, classical~224.55 bits, PQ~203.78 bits; polynomial-time reduction infeasible.",
+        "negative_control_passed": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      "rsa_common_modulus": {
+        "attack": "rsa_distinct_moduli_negative_control",
+        "boundary_verdict": {
+          "elapsed_ms": 0.01,
+          "n_bits": 8
+        },
+        "family": "asymmetric_rsa",
+        "impossibility_reason": "Common modulus attack impossible: invalid range or distinct moduli (n_bits=8, c1_bits=2, c2_bits=2).",
+        "negative_control_passed": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      "rsa_fermat": {
+        "attack": "safe_separated_rsa_negative_control",
+        "boundary_verdict": {
+          "fermat_status": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "pollard_status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+        },
+        "family": "asymmetric_rsa",
+        "impossibility_reason": "Fermat factorization exhausted 1000 steps; |p - q| is well separated.",
+        "negative_control_passed": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      "rsa_pollard_p1_rho": {
+        "attack": "safe_separated_rsa_negative_control",
+        "boundary_verdict": {
+          "fermat_status": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "pollard_status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+        },
+        "family": "asymmetric_rsa",
+        "impossibility_reason": "Fermat factorization exhausted 1000 steps; |p - q| is well separated.",
+        "negative_control_passed": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      "truncated_hash_floyd": {
+        "attack": "full_256bit_sha256_negative_control",
+        "boundary_verdict": {
+          "bits": 256,
+          "elapsed_ms": 0.01,
+          "max_bits": 32
+        },
+        "family": "hash_mac_pq",
+        "impossibility_reason": "Invalid or infeasible digest bit-width 256 (must be byte-aligned 8..32 bits).",
+        "negative_control_passed": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      }
+    }
+  }
+}

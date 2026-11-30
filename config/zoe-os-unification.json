@@ -1,6 +1,1334 @@
 {
-  "schema_version": 1,
-  "contract": "zoe-gem-os-unification/v1",
+  "schema_version": 2,
+  "contract": "zoe-gem-os-unification/v2",
+  "system_name": "Zoe-GEM OS (GEMZ)",
+  "tagline": "Zoe is Creative Intelligence of Western origin meaning \"life.\"",
+  "portrait": "assets/branding/zoe-creative-intelligence-portrait.jpg",
+  "canonical_repository": "https://github.com/Nicholas-Michael-Kloster/Zoe",
+  "author": "Nicholas Michael Kloster",
+  "constitutional_invariants": {
+    "operational_metacognition_verified": true,
+    "sentience_claimed": false,
+    "l5_agi_qualified": false,
+    "zoe_clone_claimed": false,
+    "clinical_action_authorized": false,
+    "flight_control_authorized": false,
+    "cure_claim": false,
+    "auto_flash_allowed": false,
+    "experimental_only": true,
+    "production_ready": false,
+    "unbreakable_claim": false,
+    "loopback_only": true,
+    "tokens_used": 0,
+    "external_actions": 0
+  },
+  "kernel_subsystems": [
+    {
+      "os_unit": "REFINE.SYS",
+      "module": "guiai-lab/guiai/gem/zoe_gem_os/refine.py",
+      "suite": 4,
+      "sister": "zoe",
+      "summary": "10x recursive self-correcting refinement rotation (Build/Rewrite -> Reverse-Engineer -> Break & Ablate -> Deterministic METHOD.SYS Gate)."
+    },
+    {
+      "os_unit": "HAL.SYS",
+      "module": "guiai-lab/guiai/gem/zoe_gem_os/hal.py",
+      "suite": 5,
+      "sister": "tosi",
+      "summary": "Universal 6-tier Silicon Contract (T0 8-bit C64 through T5 Cluster/Accelerator) over 1 Spatial IR and 6 minimal hardware primitives."
+    },
+    {
+      "os_unit": "GEOS64.SYS",
+      "module": "guiai-lab/guiai/gem/zoe_gem_os/geos64.py",
+      "suite": 5,
+      "sister": "tosi",
+      "summary": "Commodore 64 GEOS 2.0 + GEM hybrid binary forge generating deterministic .PRG, VLIR .CVT, and 174,848-byte 1541 .D64 disk images with SID 6581/8580 chime."
+    }
+  ],
+  "suites": [
+    {
+      "id": 1,
+      "slug": "suite1-kernel",
+      "name": "Kernel Firewall, Policy & Stewardship",
+      "primary_sisters": [
+        "mono"
+      ],
+      "description": "Mandatory syscall taint-tracking, boot-time capability linting, Kevlar peripheral armor, encrypted /drawer vaulting, blind X-ray privacy inspection, outbound ToS airlock, noise filtering, and universal schema bus."
+    },
+    {
+      "id": 2,
+      "slug": "suite2-telemetry",
+      "name": "Defensive Telemetry, Compliance & Audit Bench",
+      "primary_sisters": [
+        "mono",
+        "tetra"
+      ],
+      "description": "Append-only SQLite security journal with blake3 CAS dedup, structured agent execution trace logging, constitutional compliance scorecard, live localhost topology monitor, safety oscilloscope, offline self-vaccine suite, and evidence promotion machine."
+    },
+    {
+      "id": 3,
+      "slug": "suite3-forensics",
+      "name": "Forensics, Ablation & Disclosure Lab",
+      "primary_sisters": [
+        "tetra",
+        "sage"
+      ],
+      "description": "Binary/firmware ablation workbench, Cerotto forensic chassis with Rust AI-artifact scanner, custom-VM/embedded-ML static analyzer, read-only quarantine intake drop-box, coordinated vulnerability disclosure press, and 9-Sister DCWF role wardrobe."
+    },
+    {
+      "id": 4,
+      "slug": "suite4-cognition",
+      "name": "Cognitive Metacognition, Autonomy & Memory Core",
+      "primary_sisters": [
+        "gemma",
+        "zoe"
+      ],
+      "description": "Autonomous Stem-Layering orchestrator, Kloster A_tau(p) metacognitive scheduler and predictability engine, Dorothy Brain GEM cortex explorer, alignment seismograph, Hofstadter/FARG Slipnet reframing, cross-room calibration fingerprints, tiered virtual memory pager, deterministic extraction, prompt workbench, 4-stage glass-box debugger, and lab notebook."
+    },
+    {
+      "id": 5,
+      "slug": "suite5-studio",
+      "name": "Voice, GEM/VDI, GEOS64, Color, Biology & Visual Studio",
+      "primary_sisters": [
+        "lumen",
+        "flora",
+        "sage",
+        "eliza",
+        "tosi"
+      ],
+      "description": "Digital Research GEM/VDI spatial compositor and C64 GEOS64.SYS bridge, native voice studio and audio metadata firewall, OKLab perceptual color & CUSUM drift engine, Atari-ST MIDI rhythm deck, Dorothy and Helen preclinical genomics benches, citation allowlist, book-grounded librarian, Spotlight launcher, and animated SVG architecture exporter."
+    },
+    {
+      "id": 6,
+      "slug": "suite6-cryptophysics",
+      "name": "Cryptography, Impossibility Bounds & Collider Physics Lab",
+      "primary_sisters": [
+        "tetra",
+        "gemma",
+        "zoe"
+      ],
+      "description": "Unified 38-family cryptanalysis observatory and blind auto-router, KLOSTER-ARX-SPN-128 experimental academic cipher lab, formal mathematical impossibility boundaries (Shannon OTP, Kloster A_tau(p), Theorem 13 diffusion cliff, post-quantum invariants), and real-time synchrotron differential-collision physics bench."
+    }
+  ],
+  "components": [
+    {
+      "index": 1,
+      "source_id": "injection-gate",
+      "source_path": "components/injection-gate",
+      "suite": 1,
+      "os_unit": "SYSCALL.SYS",
+      "kind": "sys",
+      "role_title": "Kernel Syscall Gatekeeper",
+      "sister": "mono",
+      "gem_layer": "suite1-kernel",
+      "summary": "Mandatory proposal->gate->execute taint-tracking syscall boundary preventing untrusted input from triggering privileged shell, file, or egress actions.",
+      "keywords": [
+        "syscall",
+        "taint",
+        "injection",
+        "firewall",
+        "gate",
+        "shell",
+        "egress",
+        "exec"
+      ]
+    },
+    {
+      "index": 2,
+      "source_id": "capo",
+      "source_path": "components/capo",
+      "suite": 1,
+      "os_unit": "CAPO.ACC",
+      "kind": "acc",
+      "role_title": "Boot-Time Capability & Privilege-Map Inspector",
+      "sister": "mono",
+      "gem_layer": "suite1-kernel",
+      "summary": "Boot-time capability-graph linter (label-lint, spof-budget, adversary-twin) proving zero unintended untrusted-to-privileged escalation across the 9 Sister trust planes.",
+      "keywords": [
+        "capability",
+        "privilege",
+        "policy",
+        "lint",
+        "trust",
+        "escalation",
+        "boot",
+        "capo"
+      ]
+    },
+    {
+      "index": 3,
+      "source_id": "cortex-framework",
+      "source_path": "components/cortex-framework",
+      "suite": 1,
+      "os_unit": "CAPO.ACC",
+      "kind": "acc",
+      "role_title": "Intent vs. Authority Inspector (CAPO.ACC Tab)",
+      "sister": "mono",
+      "gem_layer": "suite1-kernel",
+      "summary": "Compares what an app or script actually does versus what authority it declared, raising a GEM form_alert on authorization-context mismatch.",
+      "keywords": [
+        "authorization",
+        "authority",
+        "intent",
+        "cortex",
+        "manifest",
+        "permissions",
+        "context"
+      ]
+    },
+    {
+      "index": 4,
+      "source_id": "mcp-security",
+      "source_path": "components/mcp-security",
+      "suite": 1,
+      "os_unit": "GUARD.ACC",
+      "kind": "acc",
+      "role_title": "OS Peripheral Tool-Bus Driver (KEVLAR.SYS)",
+      "sister": "mono",
+      "gem_layer": "wave3-guards",
+      "summary": "Treats MCP servers like plug-in hardware peripherals: scans .mcp.json manifests, pins SHA-256 hashes against rug-pulls, and jails tools to declared paths.",
+      "keywords": [
+        "mcp",
+        "peripheral",
+        "tool",
+        "bus",
+        "rug-pull",
+        "proxy",
+        "guard"
+      ]
+    },
+    {
+      "index": 5,
+      "source_id": "gemseal",
+      "source_path": "components/gemseal",
+      "suite": 1,
+      "os_unit": "VAULT.SYS",
+      "kind": "sys",
+      "role_title": "Encrypted /drawer Filesystem & Vector Sealer",
+      "sister": "mono",
+      "gem_layer": "suite1-kernel",
+      "summary": "HKDF-SHA256 + ChaCha20-Poly1305 authenticated container engine sealing private /drawer archives, OS state, and embedding vectors against tampering or inversion.",
+      "keywords": [
+        "vault",
+        "encrypt",
+        "drawer",
+        "poetry",
+        "aead",
+        "seal",
+        "gemseal",
+        "vec2text",
+        "tripwire"
+      ]
+    },
+    {
+      "index": 6,
+      "source_id": "glance",
+      "source_path": "components/glance",
+      "suite": 1,
+      "os_unit": "VAULT.SYS",
+      "kind": "sys",
+      "role_title": "Blind X-Ray Privacy Triage (VAULT.SYS Lens)",
+      "sister": "mono",
+      "gem_layer": "suite1-kernel",
+      "summary": "Schema-only sensitivity triage letting the GEM file manager inspect folder PII/sensitivity risk without ever decrypting or exposing raw private values to an LLM.",
+      "keywords": [
+        "blind",
+        "xray",
+        "privacy",
+        "pii",
+        "schema",
+        "sensitivity",
+        "sealed",
+        "glance"
+      ]
+    },
+    {
+      "index": 7,
+      "source_id": "github-tos-audit",
+      "source_path": "components/github-tos-audit",
+      "suite": 1,
+      "os_unit": "EXPORT.ACC",
+      "kind": "acc",
+      "role_title": "Outbound Publish Airlock & ToS Gate",
+      "sister": "mono",
+      "gem_layer": "suite1-kernel",
+      "summary": "Mandatory outbound compliance scanner checking every code, deck, or specimen export against GitHub ToS/AUP clauses, secrets, DMCA headers, and binaries before release.",
+      "keywords": [
+        "tos",
+        "airlock",
+        "publish",
+        "export",
+        "github",
+        "compliance",
+        "secrets",
+        "audit",
+        "push"
+      ]
+    },
+    {
+      "index": 8,
+      "source_id": "winnow",
+      "source_path": "components/winnow",
+      "suite": 1,
+      "os_unit": "NOISE.SYS",
+      "kind": "sys",
+      "role_title": "OS Alert & False-Positive Deduplicator",
+      "sister": "mono",
+      "gem_layer": "suite1-kernel",
+      "summary": "Codified Insight Registry filtering false positives (PASS / REFUTED / DOWNGRADE) between security/forensic apps and desktop notifications.",
+      "keywords": [
+        "false-positive",
+        "filter",
+        "noise",
+        "alerts",
+        "winnow",
+        "triage",
+        "dedup"
+      ]
+    },
+    {
+      "index": 9,
+      "source_id": "nuclide-asset-schema",
+      "source_path": "components/nuclide-asset-schema",
+      "suite": 1,
+      "os_unit": "SCHEMA.SYS",
+      "kind": "sys",
+      "role_title": "Universal OS Object Bus & IPC Contract",
+      "sister": "mono",
+      "gem_layer": "suite1-kernel",
+      "summary": "JSON Schema 2020-12 record contract unifying IPC objects across the 9-Sister Hexagonal EDDBMS, JOURNAL.SYS, Cerotto, and all GEM applications.",
+      "keywords": [
+        "schema",
+        "ipc",
+        "contract",
+        "json",
+        "asset",
+        "bus",
+        "record",
+        "eddbms"
+      ]
+    },
+    {
+      "index": 10,
+      "source_id": "VisorLog",
+      "source_path": "components/VisorLog",
+      "suite": 2,
+      "os_unit": "JOURNAL.SYS",
+      "kind": "sys",
+      "role_title": "Unified Append-Only OS Security Journal",
+      "sister": "mono",
+      "gem_layer": "suite2-telemetry",
+      "summary": "Single tamper-evident SQLite findings and event ledger feeding the 9-Sister EDDBMS and storing VERIFY.APP [MASK] correction flashcards.",
+      "keywords": [
+        "journal",
+        "ledger",
+        "sqlite",
+        "logs",
+        "audit",
+        "events",
+        "visorlog",
+        "history"
+      ]
+    },
+    {
+      "index": 11,
+      "source_id": "VisorCAS",
+      "source_path": "components/VisorCAS",
+      "suite": 2,
+      "os_unit": "JOURNAL.SYS",
+      "kind": "sys",
+      "role_title": "Lock-Free blake3 CAS Deduplicator (JOURNAL.SYS Index)",
+      "sister": "mono",
+      "gem_layer": "suite2-telemetry",
+      "summary": "Lock-free Bloom + atomic blake3 content-addressed disposition cache preventing duplicate findings or events from bloating JOURNAL.SYS.",
+      "keywords": [
+        "cas",
+        "blake3",
+        "bloom",
+        "deduplication",
+        "cache",
+        "visorcas",
+        "fast"
+      ]
+    },
+    {
+      "index": 12,
+      "source_id": "VisorScuba",
+      "source_path": "components/VisorScuba",
+      "suite": 2,
+      "os_unit": "SCUBA.APP",
+      "kind": "app",
+      "role_title": "OS Constitutional & Posture Scorecard",
+      "sister": "mono",
+      "gem_layer": "suite2-telemetry",
+      "summary": "OPA/Rego 17-control compliance scorer + docs/CONSTITUTION.md invariant gauge rendering an inspectable 0-100 OS health meter.",
+      "keywords": [
+        "scorecard",
+        "opa",
+        "rego",
+        "compliance",
+        "posture",
+        "constitution",
+        "scuba",
+        "health"
+      ]
+    },
+    {
+      "index": 13,
+      "source_id": "nuclide-atlas",
+      "source_path": "components/nuclide-atlas",
+      "suite": 2,
+      "os_unit": "SYSMAP.APP",
+      "kind": "app",
+      "role_title": "Live Localhost Topology & Blast-Radius Monitor",
+      "sister": "mono",
+      "gem_layer": "suite2-telemetry",
+      "summary": "Zoe-GEM OS Task Manager & Topology Graph auto-discovering local models, MCP tools, containers, and sister services on 127.0.0.1 with risk badges.",
+      "keywords": [
+        "topology",
+        "task-manager",
+        "monitor",
+        "localhost",
+        "blast-radius",
+        "atlas",
+        "graph",
+        "services"
+      ]
+    },
+    {
+      "index": 14,
+      "source_id": "safety-stream",
+      "source_path": "components/safety-stream",
+      "suite": 2,
+      "os_unit": "PULSE.ACC",
+      "kind": "acc",
+      "role_title": "Live Safety-Reasoning Oscilloscope",
+      "sister": "mono",
+      "gem_layer": "suite2-telemetry",
+      "summary": "Real-time glass-box SSE Desk Accessory streaming layered safety verdicts, TrustEngine scores, and SYSCALL.SYS decisions turn by turn.",
+      "keywords": [
+        "stream",
+        "oscilloscope",
+        "live",
+        "sse",
+        "telemetry",
+        "pulse",
+        "safety",
+        "watch"
+      ]
+    },
+    {
+      "index": 15,
+      "source_id": "VisorCorpus",
+      "source_path": "components/VisorCorpus",
+      "suite": 2,
+      "os_unit": "REDLAB.APP",
+      "kind": "app",
+      "role_title": "Local Self-Vaccine Probe Bank (REDLAB.APP)",
+      "sister": "tetra",
+      "gem_layer": "suite2-telemetry",
+      "summary": "Offline adversarial prompt battery (10 classes, 8 mutators) kept strictly local so Zoe-GEM OS continuously stress-tests its own defenses after upgrades.",
+      "keywords": [
+        "vaccine",
+        "adversarial",
+        "probes",
+        "stress",
+        "corpus",
+        "self-test",
+        "redlab"
+      ]
+    },
+    {
+      "index": 16,
+      "source_id": "VisorAgent",
+      "source_path": "components/VisorAgent",
+      "suite": 2,
+      "os_unit": "REDLAB.APP",
+      "kind": "app",
+      "role_title": "Live Self-Test Gate Verifier (REDLAB.APP Runner)",
+      "sister": "tetra",
+      "gem_layer": "suite2-telemetry",
+      "summary": "Executes VisorCorpus probes locally against Zoe's own tool-use gates and records deterministic HIT/MISS immunization scores into SCUBA.APP and JOURNAL.SYS.",
+      "keywords": [
+        "benchmark",
+        "hit-miss",
+        "immunization",
+        "verifier",
+        "visoragent",
+        "self-test"
+      ]
+    },
+    {
+      "index": 17,
+      "source_id": "nuclide-method",
+      "source_path": "components/nuclide-method",
+      "suite": 2,
+      "os_unit": "METHOD.SYS",
+      "kind": "sys",
+      "role_title": "Evidence-Promotion State Machine",
+      "sister": "mono",
+      "gem_layer": "suite2-telemetry",
+      "summary": "Enforces measurement != evidence != belief update != action in code: raw outputs stay CANDIDATE until deterministic verification promotes them to VERIFIED.",
+      "keywords": [
+        "method",
+        "evidence",
+        "candidate",
+        "verified",
+        "promotion",
+        "epistemic",
+        "state-machine"
+      ]
+    },
+    {
+      "index": 18,
+      "source_id": "RXVM",
+      "source_path": "components/RXVM",
+      "suite": 3,
+      "os_unit": "AUDIT.APP",
+      "kind": "app",
+      "role_title": "Custom-VM & Embedded-ML Static Analyzer Lens",
+      "sister": "tetra",
+      "gem_layer": "suite3-forensics",
+      "summary": "Vendor-agnostic static analyzer pane inside AUDIT.APP for custom VM bytecode disassembly, weak crypto-derivation detection, and quantized ONNX/MLP saturation.",
+      "keywords": [
+        "vm",
+        "bytecode",
+        "disassembler",
+        "onnx",
+        "rxvm",
+        "binary",
+        "static"
+      ]
+    },
+    {
+      "index": 19,
+      "source_id": "metrix",
+      "source_path": "components/metrix",
+      "suite": 3,
+      "os_unit": "INTAKE.SYS",
+      "kind": "sys",
+      "role_title": "Read-Only Evidence Quarantine Drop-Box",
+      "sister": "tetra",
+      "gem_layer": "suite3-forensics",
+      "summary": "Mandatory non-executing intake filter sitting before AUDIT.APP, CEROTTO.APP, and ABLATION.APP: TOCTOU SHA-256 hashing, magic-byte arch/format ID, and symlink rejection.",
+      "keywords": [
+        "intake",
+        "quarantine",
+        "inventory",
+        "sha256",
+        "magic-bytes",
+        "metrix",
+        "read-only"
+      ]
+    },
+    {
+      "index": 20,
+      "source_id": "spectral",
+      "source_path": "components/spectral",
+      "suite": 3,
+      "os_unit": "CEROTTO.APP",
+      "kind": "app",
+      "role_title": "AI-Artifact Forensics Tab (CEROTTO.APP)",
+      "sister": "tetra",
+      "gem_layer": "suite3-forensics",
+      "summary": "Fast Rust signature scanner integrated into Cerotto to detect AI/LLM artifacts, agent traces, configs, and model weights across read-only filesystems.",
+      "keywords": [
+        "forensics",
+        "ai-artifacts",
+        "rust",
+        "scanner",
+        "spectral",
+        "signatures"
+      ]
+    },
+    {
+      "index": 21,
+      "source_id": "white-bronco",
+      "source_path": "components/white-bronco",
+      "suite": 3,
+      "os_unit": "CVD.APP",
+      "kind": "app",
+      "role_title": "Coordinated Vulnerability Disclosure & Advisory Press",
+      "sister": "sage",
+      "gem_layer": "suite3-forensics",
+      "summary": "Connects VERIFIED findings from JOURNAL.SYS with pdf-signature-toolkit and EXPORT.ACC to typeset clean, signed CVD LaTeX/PDF advisories.",
+      "keywords": [
+        "cvd",
+        "disclosure",
+        "advisory",
+        "latex",
+        "psirt",
+        "white-bronco",
+        "report",
+        "signed"
+      ]
+    },
+    {
+      "index": 22,
+      "source_id": "wardrobe",
+      "source_path": "components/wardrobe",
+      "suite": 3,
+      "os_unit": "HATS.SYS",
+      "kind": "sys",
+      "role_title": "9-Sister & Honeycomb Work-Role Switchboard",
+      "sister": "sage",
+      "gem_layer": "suite3-forensics",
+      "summary": "DoD DCWF cybersecurity work-role atoms assigning explicit role hats and CAPO.ACC least-privilege scopes to the 9 Sisters and Honeycomb rooms.",
+      "keywords": [
+        "roles",
+        "dcwf",
+        "hats",
+        "wardrobe",
+        "sisters",
+        "honeycomb",
+        "personas",
+        "permissions"
+      ]
+    },
+    {
+      "index": 23,
+      "source_id": "operator-doctrine",
+      "source_path": "components/operator-doctrine",
+      "suite": 3,
+      "os_unit": "HATS.SYS",
+      "kind": "sys",
+      "role_title": "Roundtable Doctrine Presets (HATS.SYS Stacks)",
+      "sister": "sage",
+      "gem_layer": "suite3-forensics",
+      "summary": "Composite 5-role operator mindset stacks snapped onto Honeycomb Roundtables for disciplined verification-first or read-only forensic sessions.",
+      "keywords": [
+        "doctrine",
+        "preset",
+        "roundtable",
+        "operator",
+        "mindset",
+        "stack",
+        "verification"
+      ]
+    },
+    {
+      "index": 24,
+      "source_id": "constraint-is-freedom",
+      "source_path": "components/constraint-is-freedom",
+      "suite": 4,
+      "os_unit": "VOLUME.SYS",
+      "kind": "sys",
+      "role_title": "Operational Metacognition A_tau(p) Scheduler",
+      "sister": "gemma",
+      "gem_layer": "suite4-cognition",
+      "summary": "Computes Kloster thresholded accessible output-space volume A_tau(p) in real time to drive Cognitive Stem-Layering across Gear 1 ELIZA, Local Qwen, Flash, and Pro.",
+      "keywords": [
+        "volume",
+        "kloster",
+        "metacognition",
+        "a_tau",
+        "scheduler",
+        "stem-layering",
+        "routing"
+      ]
+    },
+    {
+      "index": 25,
+      "source_id": "ALIGNMENT-UNDER-PRESSURE",
+      "source_path": "components/ALIGNMENT-UNDER-PRESSURE",
+      "suite": 4,
+      "os_unit": "METACOG.APP",
+      "kind": "app",
+      "role_title": "Alignment Constraint-Strength Seismograph",
+      "sister": "gemma",
+      "gem_layer": "suite4-cognition",
+      "summary": "Formal output-distribution constraint gauge inside METACOG.APP showing whether constitutional boundaries stay rigid or flex under pressure (feeds PULSE.ACC).",
+      "keywords": [
+        "alignment",
+        "constraint",
+        "pressure",
+        "seismograph",
+        "distribution",
+        "metacog"
+      ]
+    },
+    {
+      "index": 26,
+      "source_id": "farg-analogy-cognition",
+      "source_path": "components/farg-analogy-cognition",
+      "suite": 4,
+      "os_unit": "SLIPNET.SYS",
+      "kind": "sys",
+      "role_title": "Analogical Reframing & Temperature Governor",
+      "sister": "gemma",
+      "gem_layer": "suite4-cognition",
+      "summary": "Hofstadter/FARG Slipnet opposite-gated reframing and coherence-to-temperature controller T(c) breaking reasoning stalls across the 9 Sisters.",
+      "keywords": [
+        "analogy",
+        "slipnet",
+        "farg",
+        "hofstadter",
+        "temperature",
+        "reframing",
+        "coherence"
+      ]
+    },
+    {
+      "index": 27,
+      "source_id": "pcse",
+      "source_path": "components/pcse",
+      "suite": 4,
+      "os_unit": "CALIB.SYS",
+      "kind": "sys",
+      "role_title": "Cross-Room Calibration & Petal Fingerprint",
+      "sister": "zoe",
+      "gem_layer": "suite4-cognition",
+      "summary": "Portable 8-dim conversation calibration vector and SHA-256 drift fingerprint letting Honeycomb Roundtables share calibration cleanly without raw context bleed.",
+      "keywords": [
+        "calibration",
+        "pcse",
+        "embedding",
+        "drift",
+        "fingerprint",
+        "honeycomb",
+        "petal"
+      ]
+    },
+    {
+      "index": 28,
+      "source_id": "Claude-Savant",
+      "source_path": "components/Claude-Savant",
+      "suite": 4,
+      "os_unit": "MEMBUS.SYS",
+      "kind": "sys",
+      "role_title": "Tiered Virtual Memory Pager",
+      "sister": "zoe",
+      "gem_layer": "suite4-cognition",
+      "summary": "Hot/warm/cold tiered external memory paging over the 9-Sister Hexagonal EDDBMS and /mnt/zoe-state so multi-month work never overflows context.",
+      "keywords": [
+        "memory",
+        "paging",
+        "virtual-memory",
+        "savant",
+        "tiered",
+        "context",
+        "membus"
+      ]
+    },
+    {
+      "index": 29,
+      "source_id": "chainsaw-cli",
+      "source_path": "components/chainsaw-cli",
+      "suite": 4,
+      "os_unit": "MEMBUS.SYS",
+      "kind": "sys",
+      "role_title": "Hexagonal Lobe Router & Librarian (MEMBUS.SYS)",
+      "sister": "gemma",
+      "gem_layer": "suite4-cognition",
+      "summary": "Corpus-agnostic collective-brain router and usage ledger dispatching queries across legal local knowledge lobes (GEM manuals, Dorothy papers, code, /drawer).",
+      "keywords": [
+        "router",
+        "lobe",
+        "librarian",
+        "chainsaw",
+        "knowledge",
+        "mesh",
+        "corpus"
+      ]
+    },
+    {
+      "index": 30,
+      "source_id": "Claude-4.7",
+      "source_path": "components/Claude-4.7",
+      "suite": 4,
+      "os_unit": "EXTRACT.SYS",
+      "kind": "sys",
+      "role_title": "Deterministic Structured-Output Compiler",
+      "sister": "gemma",
+      "gem_layer": "suite4-cognition",
+      "summary": "Sentinel-driven template extraction compiling free-form model outputs into strict SCHEMA.SYS JSON and .GEM structures verified by VERIFY.APP.",
+      "keywords": [
+        "extract",
+        "sentinel",
+        "template",
+        "structured",
+        "deterministic",
+        "compiler",
+        "json"
+      ]
+    },
+    {
+      "index": 31,
+      "source_id": "prompt-architect",
+      "source_path": "components/prompt-architect",
+      "suite": 4,
+      "os_unit": "PROMPT.ACC",
+      "kind": "acc",
+      "role_title": "Offline Prompt & Spec Refiner Desk Accessory",
+      "sister": "eliza",
+      "gem_layer": "suite4-cognition",
+      "summary": "Pure-Python BM25-grounded prompt analyzer and refiner right on the GEM Desk menu for tightening teamwork prompts, specs, and Roundtable briefs.",
+      "keywords": [
+        "prompt",
+        "spec",
+        "bm25",
+        "refiner",
+        "architect",
+        "teamwork",
+        "brief"
+      ]
+    },
+    {
+      "index": 32,
+      "source_id": "rag-pipeline-demo",
+      "source_path": "components/rag-pipeline-demo",
+      "suite": 4,
+      "os_unit": "GLASSBOX.APP",
+      "kind": "app",
+      "role_title": "4-Stage Glass-Box Retrieval Debugger",
+      "sister": "gemma",
+      "gem_layer": "suite4-cognition",
+      "summary": "Interactive GEM inspector exposing all four retrieval stages (rewrite -> retrieve -> inject -> generate) over MEMBUS.SYS with zero black-box opacity.",
+      "keywords": [
+        "rag",
+        "retrieval",
+        "debugger",
+        "glassbox",
+        "pipeline",
+        "inspect",
+        "trace"
+      ]
+    },
+    {
+      "index": 33,
+      "source_id": "AvailGate",
+      "source_path": "components/AvailGate",
+      "suite": 4,
+      "os_unit": "LABBOOK.APP",
+      "kind": "app",
+      "role_title": "Persistent Research Notebook & Open-Questions Board",
+      "sister": "sage",
+      "gem_layer": "suite4-cognition",
+      "summary": "Session-spanning coding/research notebook tracking pinned sources, hypotheses, and unresolved questions directly into MEMBUS.SYS and VERIFY.APP.",
+      "keywords": [
+        "notebook",
+        "labbook",
+        "availgate",
+        "questions",
+        "sources",
+        "research",
+        "persistent"
+      ]
+    },
+    {
+      "index": 34,
+      "source_id": "nina",
+      "source_path": "components/nina",
+      "suite": 5,
+      "os_unit": "LUME.APP",
+      "kind": "app",
+      "role_title": "Native OS Sound Driver (AUDIO.SYS) & Voice Studio",
+      "sister": "lumen",
+      "gem_layer": "suite5-studio",
+      "summary": "Lume 1.0 offline neural TTS, 5-band EQ, audio FX, Honeycomb room chimes, and TRUST.ACC real-time clarity-vs-reverb acoustic feedback.",
+      "keywords": [
+        "voice",
+        "audio",
+        "tts",
+        "nina",
+        "lume",
+        "eq",
+        "chime",
+        "sound",
+        "speech"
+      ]
+    },
+    {
+      "index": 35,
+      "source_id": "dBA",
+      "source_path": "components/dBA",
+      "suite": 5,
+      "os_unit": "AUDIO.SYS",
+      "kind": "sys",
+      "role_title": "Microphone & Audio Container Metadata Firewall",
+      "sister": "lumen",
+      "gem_layer": "suite5-studio",
+      "summary": "defenseBridge for ASR sitting automatically ahead of Whisper/LUME.APP to scrub audio metadata tags (allow / quarantine / reject) before recognition.",
+      "keywords": [
+        "dba",
+        "asr",
+        "whisper",
+        "audio",
+        "metadata",
+        "firewall",
+        "microphone",
+        "scrub",
+        "tags"
+      ]
+    },
+    {
+      "index": 36,
+      "source_id": "nuclide-color-framework-v2",
+      "source_path": "components/nuclide-color-framework-v2",
+      "suite": 5,
+      "os_unit": "CHROMA.ACC",
+      "kind": "acc",
+      "role_title": "OKLab Perceptual Color Engine (COLOR.SYS) & Drift Alarm",
+      "sister": "lumen",
+      "gem_layer": "suite5-studio",
+      "summary": "Centered Lyapunov geometry, OKLab calibration for GEM themes & Honeycomb rooms, 3D SVD metamerism, and directional Page CUSUM compliance-drift alarms.",
+      "keywords": [
+        "color",
+        "oklab",
+        "cusum",
+        "lyapunov",
+        "drift",
+        "chroma",
+        "theme",
+        "palette",
+        "metamerism"
+      ]
+    },
+    {
+      "index": 37,
+      "source_id": "rhythm-lab",
+      "source_path": "components/rhythm-lab",
+      "suite": 5,
+      "os_unit": "LUME.APP",
+      "kind": "app",
+      "role_title": "Atari-ST MIDI & Rhythm Surprise Deck (LUME.APP)",
+      "sister": "lumen",
+      "gem_layer": "suite5-studio",
+      "summary": "MIDI accessible-volume A_tau(p) and rhythm surprise calibration workbench paired with Zoe's Stage 5C Playroom Symphony and Atari ST MIDI heritage.",
+      "keywords": [
+        "midi",
+        "rhythm",
+        "music",
+        "surprise",
+        "atari",
+        "symphony",
+        "tempo",
+        "beat"
+      ]
+    },
+    {
+      "index": 38,
+      "source_id": "bio-bert",
+      "source_path": "components/bio-bert",
+      "suite": 5,
+      "os_unit": "DOROTHY.APP",
+      "kind": "app",
+      "role_title": "Preclinical Sequence Homology Bench (DOROTHY.APP)",
+      "sister": "flora",
+      "gem_layer": "suite5-studio",
+      "summary": "Offline conjunctive k-gram Jaccard (+ optional ESM2/DNABERT-2) protein/DNA/RNA homology screening inside Dorothy Observatory (cure_claim=False, preclinical only).",
+      "keywords": [
+        "biology",
+        "protein",
+        "dna",
+        "rna",
+        "homology",
+        "dorothy",
+        "bio-bert",
+        "sequence"
+      ]
+    },
+    {
+      "index": 39,
+      "source_id": "domain-research",
+      "source_path": "components/domain-research",
+      "suite": 5,
+      "os_unit": "CITE.SYS",
+      "kind": "sys",
+      "role_title": "Grounded Source Allowlist & Citation Firewall",
+      "sister": "sage",
+      "gem_layer": "suite5-studio",
+      "summary": "Enforces the vetted ~490-domain authoritative allowlist with strict parent-domain boundary matching before citations enter LABBOOK.APP or MEMBUS.SYS.",
+      "keywords": [
+        "citation",
+        "allowlist",
+        "domains",
+        "sources",
+        "grounded",
+        "fact-check",
+        "cite"
+      ]
+    },
+    {
+      "index": 40,
+      "source_id": "warrant",
+      "source_path": "components/warrant",
+      "suite": 5,
+      "os_unit": "LIBRARIAN.APP",
+      "kind": "app",
+      "role_title": "Book-Grounded Planner & Citation Verifier",
+      "sister": "sage",
+      "gem_layer": "suite5-studio",
+      "summary": "Orient->Retrieve->Plan->Execute->Verify librarian grounding plans in legal local reference manuals and books, wired directly into CITE.SYS and VERIFY.APP.",
+      "keywords": [
+        "books",
+        "manuals",
+        "librarian",
+        "warrant",
+        "plan",
+        "citations",
+        "verify",
+        "reference"
+      ]
+    },
+    {
+      "index": 41,
+      "source_id": "fieldwork",
+      "source_path": "components/fieldwork",
+      "suite": 5,
+      "os_unit": "SPOTLIGHT.ACC",
+      "kind": "acc",
+      "role_title": "Universal Plain-English OS Command Launcher",
+      "sister": "eliza",
+      "gem_layer": "suite5-studio",
+      "summary": "Zero-dependency semantic problem-to-capability launcher letting you describe any task in plain words to jump directly to the matching .SYS, .ACC, .APP, or Sister.",
+      "keywords": [
+        "search",
+        "launcher",
+        "spotlight",
+        "find",
+        "route",
+        "fieldwork",
+        "discover",
+        "help"
+      ]
+    },
+    {
+      "index": 42,
+      "source_id": "ti-bd-gh",
+      "source_path": "components/ti-bd-gh",
+      "suite": 5,
+      "os_unit": "DRAWPLUS.APP",
+      "kind": "app",
+      "role_title": "Animated Architecture SVG Exporter (DRAWPLUS.APP)",
+      "sister": "tosi",
+      "gem_layer": "suite5-studio",
+      "summary": "Zero-JS interactive animated SVG block-diagram exporter integrated into Zoe's Presentation Team Draw Plus for READMEs, SYSMAP.APP, and Anthology Volumes.",
+      "keywords": [
+        "svg",
+        "diagram",
+        "block-diagram",
+        "animated",
+        "drawplus",
+        "architecture",
+        "presentation",
+        "export"
+      ]
+    },
+    {
+      "index": 43,
+      "source_id": "kevlar",
+      "source_path": "components/kevlar",
+      "suite": 1,
+      "os_unit": "KEVLAR.SYS",
+      "kind": "sys",
+      "role_title": "Core Peripheral & Prompt-Injection Armor",
+      "sister": "mono",
+      "gem_layer": "suite1-kernel",
+      "summary": "Deterministic kernel armor enforcing prompt-injection filtering, tool-perimeter integrity, and fail-closed boundary discipline across all peripheral buses.",
+      "keywords": [
+        "kevlar",
+        "armor",
+        "prompt-injection",
+        "perimeter",
+        "defense",
+        "boundary",
+        "shield"
+      ]
+    },
+    {
+      "index": 44,
+      "source_id": "agent-logging-system",
+      "source_path": "components/agent-logging-system",
+      "suite": 2,
+      "os_unit": "TRACELOG.SYS",
+      "kind": "sys",
+      "role_title": "Structured Agent Execution Ledger & Trace Stream",
+      "sister": "mono",
+      "gem_layer": "suite2-telemetry",
+      "summary": "High-integrity structured execution trace logger recording agent steps, latencies, and tool outcomes into JOURNAL.SYS for replayable forensics.",
+      "keywords": [
+        "tracelog",
+        "logging",
+        "execution",
+        "agent-logs",
+        "observability",
+        "telemetry",
+        "replay"
+      ]
+    },
+    {
+      "index": 45,
+      "source_id": "ablation",
+      "source_path": "components/ablation",
+      "suite": 3,
+      "os_unit": "ABLATION.APP",
+      "kind": "app",
+      "role_title": "Primary Binary/Firmware Reverse Engineering & Ablation Workbench",
+      "sister": "tetra",
+      "gem_layer": "suite3-forensics",
+      "summary": "Systematic binary/firmware reverse-engineering, distillation, and ablation laboratory powering the REFINE.SYS subtract-and-verify rotation.",
+      "keywords": [
+        "ablation",
+        "reverse-engineering",
+        "firmware",
+        "distillation",
+        "subtract",
+        "workbench",
+        "dissect"
+      ]
+    },
+    {
+      "index": 46,
+      "source_id": "cerotto",
+      "source_path": "components/cerotto",
+      "suite": 3,
+      "os_unit": "CEROTTO.APP",
+      "kind": "app",
+      "role_title": "Core Forensic Investigation Chassis",
+      "sister": "tetra",
+      "gem_layer": "suite3-forensics",
+      "summary": "Read-only forensic investigation chassis hosting spectral AI-artifact scanning, timeline correlation, and deterministic evidence bundling.",
+      "keywords": [
+        "cerotto",
+        "forensic",
+        "investigation",
+        "chassis",
+        "timeline",
+        "artifact",
+        "triage"
+      ]
+    },
+    {
+      "index": 47,
+      "source_id": "Zoe-Autonomy",
+      "source_path": "components/Zoe-Autonomy",
+      "suite": 4,
+      "os_unit": "AUTONOMY.SYS",
+      "kind": "sys",
+      "role_title": "Autonomous Cognitive Loop & Stem-Layering Orchestrator",
+      "sister": "zoe",
+      "gem_layer": "suite4-cognition",
+      "summary": "Self-governing measurement-action cognitive loop, Stem-Layering scheduler, REFINE.SYS coordinator, and multi-agent orchestrator.",
+      "keywords": [
+        "autonomy",
+        "orchestrator",
+        "cognitive-loop",
+        "self-correcting",
+        "refine",
+        "scheduler",
+        "zoe"
+      ]
+    },
+    {
+      "index": 48,
+      "source_id": "next-token-predictability",
+      "source_path": "components/next-token-predictability",
+      "suite": 4,
+      "os_unit": "PREDICT.SYS",
+      "kind": "sys",
+      "role_title": "Empirical Next-Token Predictability & Kloster A_tau(p) Engine",
+      "sister": "gemma",
+      "gem_layer": "suite4-cognition",
+      "summary": "Empirical next-token predictability laboratory measuring accessible output volume A_tau(p), entropy curvature, and phase transitions.",
+      "keywords": [
+        "predictability",
+        "next-token",
+        "entropy",
+        "phase-transition",
+        "kloster",
+        "empirical",
+        "predict"
+      ]
+    },
+    {
+      "index": 49,
+      "source_id": "brain-gem",
+      "source_path": "components/brain-gem",
+      "suite": 4,
+      "os_unit": "BRAINGEM.APP",
+      "kind": "app",
+      "role_title": "Neuroanatomy & Dorothy Brain GEM Visual Cortex Explorer",
+      "sister": "gemma",
+      "gem_layer": "suite4-cognition",
+      "summary": "Spatial GEM neuroanatomy and CCFv3 visual cortex explorer pairing real brain atlas structures with non-clinical computational research.",
+      "keywords": [
+        "brain-gem",
+        "neuroanatomy",
+        "cortex",
+        "atlas",
+        "ccfv3",
+        "braingem",
+        "neuro"
+      ]
+    },
+    {
+      "index": 50,
+      "source_id": "graphics-environment-manager",
+      "source_path": "components/graphics-environment-manager",
+      "suite": 5,
+      "os_unit": "GEMVDI.SYS",
+      "kind": "sys",
+      "role_title": "Digital Research GEM / VDI / AES & GEOS64 Spatial Compositor",
+      "sister": "tosi",
+      "gem_layer": "suite5-studio",
+      "summary": "Core Digital Research GEM/VDI/AES spatial compositor paired with HAL.SYS and GEOS64.SYS for Atari ST .RSC, ViewMAX/2, UEFI FB, and C64 320x200 GraphicsString.",
+      "keywords": [
+        "gem",
+        "vdi",
+        "aes",
+        "compositor",
+        "geos",
+        "geos64",
+        "c64",
+        "hal",
+        "graphics"
+      ]
+    },
+    {
+      "index": 51,
+      "source_id": "gem-helen",
+      "source_path": "components/gem-helen",
+      "suite": 5,
+      "os_unit": "HELEN.APP",
+      "kind": "app",
+      "role_title": "Developmental & Cnidarian Genomics GEM Workbench",
+      "sister": "flora",
+      "gem_layer": "suite5-studio",
+      "summary": "Developmental onset and cnidarian genomics GEM workbench paired with DOROTHY.APP for strictly preclinical biological pattern analysis.",
+      "keywords": [
+        "helen",
+        "genomics",
+        "cnidarian",
+        "developmental",
+        "onset",
+        "preclinical",
+        "flora"
+      ]
+    },
+    {
+      "index": 52,
+      "source_id": "kloster-unified-observatory",
+      "source_path": "guiai-lab/guiai/gem/kloster_unified_observatory.py",
+      "suite": 6,
+      "os_unit": "CRYPTO.APP",
+      "kind": "app",
+      "role_title": "38-Family Cryptanalysis Observatory & Blind Auto-Router",
+      "sister": "tetra",
+      "gem_layer": "suite6-cryptophysics",
+      "summary": "Unified 38-family cryptanalysis observatory across 7 categories with 100% blind automated family routing and Ring 1-4 plus expansion solvers.",
+      "keywords": [
+        "crypto",
+        "cryptanalysis",
+        "observatory",
+        "solver",
+        "blind-router",
+        "38-family",
+        "vigenere",
+        "rsa",
+        "lattice"
+      ]
+    },
+    {
+      "index": 53,
+      "source_id": "kloster-experimental-cipher",
+      "source_path": "guiai-lab/guiai/gem/kloster_experimental_cipher.py",
+      "suite": 6,
+      "os_unit": "CIPHER.APP",
+      "kind": "app",
+      "role_title": "KLOSTER-ARX-SPN-128 Experimental Academic Cipher Lab",
+      "sister": "tetra",
+      "gem_layer": "suite6-cryptophysics",
+      "summary": "128-bit ARX-SPN experimental academic cipher laboratory (experimental_only=True, production_ready=False, unbreakable_claim=False) with avalanche, BIC, differential, and boomerang self-attacks.",
+      "keywords": [
+        "cipher",
+        "arx-spn",
+        "kloster-arx-spn-128",
+        "avalanche",
+        "differential",
+        "boomerang",
+        "experimental"
+      ]
+    },
+    {
+      "index": 54,
+      "source_id": "kloster-impossibility-bounds",
+      "source_path": "guiai-lab/guiai/gem/kloster_impossibility_bounds.py",
+      "suite": 6,
+      "os_unit": "BOUNDS.SYS",
+      "kind": "sys",
+      "role_title": "Mathematical Impossibility Boundaries & Stopping Law Engine",
+      "sister": "gemma",
+      "gem_layer": "suite6-cryptophysics",
+      "summary": "Formal cryptanalytic impossibility boundaries enforcing Shannon OTP secrecy, Kloster A_tau(p) & Theorem 13 diffusion cliff, post-quantum hardness, and collision/entropy bounds.",
+      "keywords": [
+        "bounds",
+        "impossibility",
+        "shannon",
+        "otp",
+        "theorem13",
+        "cliff",
+        "post-quantum",
+        "stopping-law"
+      ]
+    },
+    {
+      "index": 55,
+      "source_id": "kloster-collider-physics",
+      "source_path": "guiai-lab/guiai/gem/kloster_thermodynamics.py",
+      "suite": 6,
+      "os_unit": "COLLIDER.APP",
+      "kind": "app",
+      "role_title": "Synchrotron Differential-Collision & Thermodynamics Physics Lab",
+      "sister": "zoe",
+      "gem_layer": "suite6-cryptophysics",
+      "summary": "Real-time differential-collision physics, thermodynamics, quantum duality, harmonic optics, and 60 FPS synchrotron telemetry bench.",
+      "keywords": [
+        "collider",
+        "physics",
+        "synchrotron",
+        "thermodynamics",
+        "quantum",
+        "optics",
+        "collision",
+        "cern"
+      ]
+    }
+  ],
+  "folded_components": [
+    {
+      "source_id": "Chalkboard",
+      "source_path": "components/Chalkboard",
+      "parent_os_unit": "DRAWPLUS.APP",
+      "parent_source_id": "ti-bd-gh",
+      "suite": 5,
+      "rationale": "Zero Python runtime; folded cleanly as a visual scratchpad preset inside DRAWPLUS.APP."
+    },
+    {
+      "source_id": "hpux-tools",
+      "source_path": "components/hpux-tools",
+      "parent_os_unit": "AUDIT.APP",
+      "parent_source_id": "RXVM",
+      "suite": 3,
+      "rationale": "Niche PA-RISC/HP-UX binary utility; folded as a legacy target plugin inside AUDIT.APP."
+    },
+    {
+      "source_id": "pdf-signature-toolkit",
+      "source_path": "components/pdf-signature-toolkit",
+      "parent_os_unit": "CVD.APP",
+      "parent_source_id": "white-bronco",
+      "suite": 3,
+      "rationale": "Already invoked by CVD.APP for signing coordinated vulnerability disclosure PDFs."
+    },
+    {
+      "source_id": "PALA",
+      "source_path": "components/PALA",
+      "parent_os_unit": "AUDIT.APP / INTAKE.SYS",
+      "parent_source_id": "metrix",
+      "suite": 3,
+      "rationale": "Single-script intake triage helper folded into INTAKE.SYS and AUDIT.APP to avoid duplicate binary triage UI."
+    }
+  ],
   "system": "Zoe-GEM OS (GEMZ)",
   "attribution": "Nicholas Michael Kloster (March 6, 2026) x Zoe",
   "honoring": "Gary Kildall & Dorothy McEwen Kildall / Digital Research",
@@ -15,17 +1343,13 @@
     "flight_control_authorized": false,
     "cure_claim": false,
     "auto_flash_allowed": false,
+    "experimental_only": true,
+    "production_ready": false,
+    "unbreakable_claim": false,
     "loopback_only": true,
-    "external_actions": 0,
-    "tokens_used": 0
+    "tokens_used": 0,
+    "external_actions": 0
   },
-  "suites": [
-    {"id": 1, "name": "Kernel Firewall, Policy & Stewardship", "primary_sister": "mono"},
-    {"id": 2, "name": "Defensive Telemetry, Compliance & Audit Bench", "primary_sister": "mono"},
-    {"id": 3, "name": "Forensics, Binary Analysis & Disclosure Lab", "primary_sister": "tetra"},
-    {"id": 4, "name": "Cognitive Metacognition, Memory & Reasoning Core", "primary_sister": "gemma"},
-    {"id": 5, "name": "Voice, Audio, Color, Rhythm, Biology & Visual Studio", "primary_sister": "lumen"}
-  ],
   "units": [
     {
       "id": "SYSCALL.SYS",
@@ -34,8 +1358,21 @@
       "sister": "mono",
       "title": "Kernel Syscall Gatekeeper",
       "role": "Mandatory deterministic proposal->gate->execute taint boundary blocking untrusted shell, file, or egress side effects.",
-      "source_components": ["injection-gate"],
-      "keywords": ["syscall", "firewall", "prompt injection", "taint", "gate", "shell", "egress", "security", "block"]
+      "source_components": [
+        "injection-gate"
+      ],
+      "keywords": [
+        "syscall",
+        "firewall",
+        "prompt injection",
+        "taint",
+        "gate",
+        "shell",
+        "egress",
+        "security",
+        "block"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "CAPO.ACC",
@@ -44,8 +1381,22 @@
       "sister": "mono",
       "title": "Capability & Intent-vs-Authority Inspector",
       "role": "Boot-time capability-graph linter (9 trust planes, 0 escalation pivots) paired with Cortex authorization-context intent auditing.",
-      "source_components": ["capo", "cortex-framework"],
-      "keywords": ["capability", "policy", "lint", "privilege", "authority", "authorization", "intent", "permissions", "trust plane"]
+      "source_components": [
+        "capo",
+        "cortex-framework"
+      ],
+      "keywords": [
+        "capability",
+        "policy",
+        "lint",
+        "privilege",
+        "authority",
+        "authorization",
+        "intent",
+        "permissions",
+        "trust plane"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "GUARD.ACC",
@@ -54,8 +1405,21 @@
       "sister": "mono",
       "title": "MCP Peripheral Bus & Tool Guard",
       "role": "Treats every MCP server as a mounted peripheral with manifest scanning, SHA-256 rug-pull pinning, and path confinement.",
-      "source_components": ["mcp-security"],
-      "keywords": ["mcp", "tool", "guard", "proxy", "rug pull", "manifest", "peripheral", "kevlar", "path confinement"]
+      "source_components": [
+        "mcp-security"
+      ],
+      "keywords": [
+        "mcp",
+        "tool",
+        "guard",
+        "proxy",
+        "rug pull",
+        "manifest",
+        "peripheral",
+        "kevlar",
+        "path confinement"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "VAULT.SYS",
@@ -64,8 +1428,24 @@
       "sister": "mono",
       "title": "Encrypted /drawer Filesystem & Blind X-Ray Scanner",
       "role": "ChaCha20-Poly1305 AEAD container sealing with tamper tripwire for /drawer (including poetry & vectors), plus schema-only Glance PII preview.",
-      "source_components": ["gemseal", "glance"],
-      "keywords": ["vault", "encrypt", "sealed", "drawer", "poetry", "pii", "sensitivity", "schema", "chacha20", "vec2text", "privacy"]
+      "source_components": [
+        "gemseal",
+        "glance"
+      ],
+      "keywords": [
+        "vault",
+        "encrypt",
+        "sealed",
+        "drawer",
+        "poetry",
+        "pii",
+        "sensitivity",
+        "schema",
+        "chacha20",
+        "vec2text",
+        "privacy"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "EXPORT.ACC",
@@ -74,8 +1454,23 @@
       "sister": "mono",
       "title": "Outbound Publish Airlock & ToS Steward",
       "role": "Pre-export / pre-push compliance airlock verifying zero leaked credentials, DMCA headers, raw vendor blobs, or GitHub ToS/AUP triggers.",
-      "source_components": ["github-tos-audit"],
-      "keywords": ["tos", "github", "audit", "publish", "export", "airlock", "secrets", "dmca", "aup", "compliance", "push"]
+      "source_components": [
+        "github-tos-audit"
+      ],
+      "keywords": [
+        "tos",
+        "github",
+        "audit",
+        "publish",
+        "export",
+        "airlock",
+        "secrets",
+        "dmca",
+        "aup",
+        "compliance",
+        "push"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "NOISE.SYS",
@@ -84,8 +1479,20 @@
       "sister": "mono",
       "title": "OS Alert & False-Positive Deduplicator",
       "role": "Codified Insight Registry filtering known benign scanner patterns before alerts reach the GEM desktop notification bar.",
-      "source_components": ["winnow"],
-      "keywords": ["false positive", "filter", "alert", "noise", "triage", "winnow", "dedup", "suppress"]
+      "source_components": [
+        "winnow"
+      ],
+      "keywords": [
+        "false positive",
+        "filter",
+        "alert",
+        "noise",
+        "triage",
+        "winnow",
+        "dedup",
+        "suppress"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "SCHEMA.SYS",
@@ -94,8 +1501,20 @@
       "sister": "mono",
       "title": "Universal OS Object Bus Schema",
       "role": "JSON Schema 2020-12 record contract unifying EDDBMS, VisorLog, Cerotto, and GEM app IPC records.",
-      "source_components": ["nuclide-asset-schema"],
-      "keywords": ["schema", "json", "contract", "ipc", "asset", "record", "metadata", "bus"]
+      "source_components": [
+        "nuclide-asset-schema"
+      ],
+      "keywords": [
+        "schema",
+        "json",
+        "contract",
+        "ipc",
+        "asset",
+        "record",
+        "metadata",
+        "bus"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "JOURNAL.SYS",
@@ -104,8 +1523,23 @@
       "sister": "mono",
       "title": "Unified Append-Only OS Journal & Blake3 CAS Index",
       "role": "Single tamper-evident SQLite findings/event ledger backed by lock-free blake3 + Bloom content-addressed deduplication.",
-      "source_components": ["VisorLog", "VisorCAS"],
-      "keywords": ["journal", "ledger", "sqlite", "log", "blake3", "bloom", "cas", "events", "audit trail", "flashcard"]
+      "source_components": [
+        "VisorLog",
+        "VisorCAS"
+      ],
+      "keywords": [
+        "journal",
+        "ledger",
+        "sqlite",
+        "log",
+        "blake3",
+        "bloom",
+        "cas",
+        "events",
+        "audit trail",
+        "flashcard"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "SCUBA.APP",
@@ -114,8 +1548,20 @@
       "sister": "mono",
       "title": "Constitutional & Compliance Scorecard",
       "role": "OPA/Rego 17-control + Constitution compliance scorer rendering a live 0-100 posture meter inside GEM.",
-      "source_components": ["VisorScuba"],
-      "keywords": ["compliance", "opa", "rego", "scorecard", "posture", "controls", "constitution", "scuba"]
+      "source_components": [
+        "VisorScuba"
+      ],
+      "keywords": [
+        "compliance",
+        "opa",
+        "rego",
+        "scorecard",
+        "posture",
+        "controls",
+        "constitution",
+        "scuba"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "SYSMAP.APP",
@@ -124,8 +1570,21 @@
       "sister": "tosi",
       "title": "Live Local Topology & Blast-Radius Monitor",
       "role": "Auto-discovers local models, MCP tools, containers, and sister services on 127.0.0.1 with deterministic risk badges.",
-      "source_components": ["nuclide-atlas"],
-      "keywords": ["topology", "graph", "blast radius", "atlas", "task manager", "local", "docker", "services", "localhost"]
+      "source_components": [
+        "nuclide-atlas"
+      ],
+      "keywords": [
+        "topology",
+        "graph",
+        "blast radius",
+        "atlas",
+        "task manager",
+        "local",
+        "docker",
+        "services",
+        "localhost"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "PULSE.ACC",
@@ -134,8 +1593,20 @@
       "sister": "mono",
       "title": "Live Safety-Reasoning Oscilloscope",
       "role": "Real-time SSE glass-box ticker streaming layered safety checks, trust gradients, and SYSCALL.SYS verdicts turn-by-turn.",
-      "source_components": ["safety-stream"],
-      "keywords": ["stream", "sse", "oscilloscope", "live", "safety", "telemetry", "monitor", "dashboard"]
+      "source_components": [
+        "safety-stream"
+      ],
+      "keywords": [
+        "stream",
+        "sse",
+        "oscilloscope",
+        "live",
+        "safety",
+        "telemetry",
+        "monitor",
+        "dashboard"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "REDLAB.APP",
@@ -144,8 +1615,21 @@
       "sister": "mono",
       "title": "Local Offline Self-Vaccine Stress Suite",
       "role": "Strictly local adversarial prompt bank (10 classes, 8 mutators) and tool-gate HIT/MISS verifier testing Zoe's own defenses offline.",
-      "source_components": ["VisorCorpus", "VisorAgent"],
-      "keywords": ["adversarial", "stress", "benchmark", "vaccine", "injection test", "corpus", "hit miss", "self test"]
+      "source_components": [
+        "VisorCorpus",
+        "VisorAgent"
+      ],
+      "keywords": [
+        "adversarial",
+        "stress",
+        "benchmark",
+        "vaccine",
+        "injection test",
+        "corpus",
+        "hit miss",
+        "self test"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "METHOD.SYS",
@@ -154,8 +1638,19 @@
       "sister": "sage",
       "title": "Evidence-Promotion State Machine",
       "role": "Enforces measurement != evidence != belief update != action: raw outputs stay CANDIDATE until deterministically verified.",
-      "source_components": ["nuclide-method"],
-      "keywords": ["method", "verification", "evidence", "candidate", "verified", "epistemic", "state machine"]
+      "source_components": [
+        "nuclide-method"
+      ],
+      "keywords": [
+        "method",
+        "verification",
+        "evidence",
+        "candidate",
+        "verified",
+        "epistemic",
+        "state machine"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "AUDIT.APP",
@@ -164,8 +1659,22 @@
       "sister": "tetra",
       "title": "Static Binary, Custom-VM & Embedded-ML Analyzer",
       "role": "Vendor-agnostic static disassembly, custom-VM crypto auditing, BEAM obfuscation detection, and offline ONNX/MLP saturation analysis.",
-      "source_components": ["RXVM"],
-      "keywords": ["binary", "disassembler", "vm", "bytecode", "rxvm", "onnx", "crypto", "static analysis", "ablation", "reverse engineering"]
+      "source_components": [
+        "RXVM"
+      ],
+      "keywords": [
+        "binary",
+        "disassembler",
+        "vm",
+        "bytecode",
+        "rxvm",
+        "onnx",
+        "crypto",
+        "static analysis",
+        "ablation",
+        "reverse engineering"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "INTAKE.SYS",
@@ -174,8 +1683,20 @@
       "sister": "tetra",
       "title": "Read-Only Lab Quarantine Drop-Box",
       "role": "Non-executing TOCTOU-verified SHA-256 + magic-byte format/architecture classifier and symlink guard before lab tools touch any artifact.",
-      "source_components": ["metrix"],
-      "keywords": ["intake", "quarantine", "sha256", "magic bytes", "inventory", "read only", "toctou", "artifact"]
+      "source_components": [
+        "metrix"
+      ],
+      "keywords": [
+        "intake",
+        "quarantine",
+        "sha256",
+        "magic bytes",
+        "inventory",
+        "read only",
+        "toctou",
+        "artifact"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "CEROTTO.APP",
@@ -184,8 +1705,20 @@
       "sister": "tetra",
       "title": "Digital & AI-Artifact Forensics Workbench",
       "role": "Pairs Cerotto GEM forensics with Spectral's fast Rust signature scanner to inspect read-only trees for AI/LLM artifacts and traces.",
-      "source_components": ["spectral"],
-      "keywords": ["forensics", "ai artifacts", "rust", "scanner", "cerotto", "spectral", "traces", "filesystem"]
+      "source_components": [
+        "spectral"
+      ],
+      "keywords": [
+        "forensics",
+        "ai artifacts",
+        "rust",
+        "scanner",
+        "cerotto",
+        "spectral",
+        "traces",
+        "filesystem"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "CVD.APP",
@@ -194,8 +1727,20 @@
       "sister": "sage",
       "title": "Coordinated Disclosure & Signed Advisory Press",
       "role": "Compiles VERIFIED findings from JOURNAL.SYS into clean LaTeX/PDF CVD advisories with PSIRT templates and PKCS #7 signing.",
-      "source_components": ["white-bronco"],
-      "keywords": ["cvd", "disclosure", "advisory", "psirt", "latex", "report", "white bronco", "coordinated"]
+      "source_components": [
+        "white-bronco"
+      ],
+      "keywords": [
+        "cvd",
+        "disclosure",
+        "advisory",
+        "psirt",
+        "latex",
+        "report",
+        "white bronco",
+        "coordinated"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "HATS.SYS",
@@ -204,8 +1749,22 @@
       "sister": "zoe",
       "title": "9-Sister & Honeycomb Role Wardrobe",
       "role": "DoD DCWF work-role atoms and 5-role composite doctrine presets assignable to Sisters and Honeycomb Roundtables under CAPO.ACC scopes.",
-      "source_components": ["wardrobe", "operator-doctrine"],
-      "keywords": ["roles", "dcwf", "wardrobe", "doctrine", "hats", "roundtable", "sisters", "mindset", "specialization"]
+      "source_components": [
+        "wardrobe",
+        "operator-doctrine"
+      ],
+      "keywords": [
+        "roles",
+        "dcwf",
+        "wardrobe",
+        "doctrine",
+        "hats",
+        "roundtable",
+        "sisters",
+        "mindset",
+        "specialization"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "VOLUME.SYS",
@@ -214,8 +1773,22 @@
       "sister": "gemma",
       "title": "Operational Metacognition A_tau(p) Scheduler",
       "role": "Computes Kloster thresholded accessible output-space volume A_tau(p) and alignment constraint strength to govern stem-layering routing.",
-      "source_components": ["constraint-is-freedom", "ALIGNMENT-UNDER-PRESSURE"],
-      "keywords": ["metacognition", "accessible volume", "a_tau", "kloster", "alignment", "constraint", "entropy", "routing", "scheduler"]
+      "source_components": [
+        "constraint-is-freedom",
+        "ALIGNMENT-UNDER-PRESSURE"
+      ],
+      "keywords": [
+        "metacognition",
+        "accessible volume",
+        "a_tau",
+        "kloster",
+        "alignment",
+        "constraint",
+        "entropy",
+        "routing",
+        "scheduler"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "SLIPNET.SYS",
@@ -224,8 +1797,20 @@
       "sister": "gemma",
       "title": "Analogical Reframing & Temperature Governor",
       "role": "Hofstadter/FARG Slipnet opposite-gated reframing and endogenous coherence-to-temperature controller T(c) plugged into VOLUME.SYS.",
-      "source_components": ["farg-analogy-cognition"],
-      "keywords": ["analogy", "slipnet", "hofstadter", "farg", "reframing", "temperature", "coherence", "creativity"]
+      "source_components": [
+        "farg-analogy-cognition"
+      ],
+      "keywords": [
+        "analogy",
+        "slipnet",
+        "hofstadter",
+        "farg",
+        "reframing",
+        "temperature",
+        "coherence",
+        "creativity"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "CALIB.SYS",
@@ -234,8 +1819,20 @@
       "sister": "gemma",
       "title": "Cross-Room Calibration & Petal Fingerprint",
       "role": "Portable 8-dim conversation calibration vectors and SHA-256 drift fingerprints for clean Honeycomb Petal Capsules.",
-      "source_components": ["pcse"],
-      "keywords": ["calibration", "embedding", "drift", "fingerprint", "petal", "capsule", "honeycomb", "session"]
+      "source_components": [
+        "pcse"
+      ],
+      "keywords": [
+        "calibration",
+        "embedding",
+        "drift",
+        "fingerprint",
+        "petal",
+        "capsule",
+        "honeycomb",
+        "session"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "MEMBUS.SYS",
@@ -244,8 +1841,23 @@
       "sister": "zoe",
       "title": "Tiered Virtual Memory Pager & Hexagonal Lobe Router",
       "role": "Hot/warm/cold external memory paging (Claude-Savant) coupled with corpus-agnostic collective-brain routing and usage ledger (chainsaw-cli).",
-      "source_components": ["Claude-Savant", "chainsaw-cli"],
-      "keywords": ["memory", "paging", "virtual memory", "eddbms", "lobe", "router", "librarian", "context", "chainsaw", "savant"]
+      "source_components": [
+        "Claude-Savant",
+        "chainsaw-cli"
+      ],
+      "keywords": [
+        "memory",
+        "paging",
+        "virtual memory",
+        "eddbms",
+        "lobe",
+        "router",
+        "librarian",
+        "context",
+        "chainsaw",
+        "savant"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "EXTRACT.SYS",
@@ -254,8 +1866,19 @@
       "sister": "gemma",
       "title": "Deterministic Sentinel Structured Compiler",
       "role": "Sentinel-driven deterministic template extraction turning free-form outputs into validated SCHEMA.SYS JSON and .GEM payloads.",
-      "source_components": ["Claude-4.7"],
-      "keywords": ["extract", "sentinel", "template", "structured", "deterministic", "compiler", "json"]
+      "source_components": [
+        "Claude-4.7"
+      ],
+      "keywords": [
+        "extract",
+        "sentinel",
+        "template",
+        "structured",
+        "deterministic",
+        "compiler",
+        "json"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "PROMPT.ACC",
@@ -264,8 +1887,19 @@
       "sister": "eliza",
       "title": "BM25 Prompt & Spec Refiner Desk Accessory",
       "role": "Offline pure-Python BM25-grounded prompt analyzer, refiner, and diversifier for Roundtable briefs and Teamwork specs.",
-      "source_components": ["prompt-architect"],
-      "keywords": ["prompt", "spec", "refine", "bm25", "architect", "brief", "teamwork"]
+      "source_components": [
+        "prompt-architect"
+      ],
+      "keywords": [
+        "prompt",
+        "spec",
+        "refine",
+        "bm25",
+        "architect",
+        "brief",
+        "teamwork"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "GLASSBOX.APP",
@@ -274,8 +1908,19 @@
       "sister": "gemma",
       "title": "4-Stage Glass-Box Retrieval & Reasoning Debugger",
       "role": "Interactive GEM visualizer showing query rewrite -> retrieval -> context injection -> generation over MEMBUS.SYS.",
-      "source_components": ["rag-pipeline-demo"],
-      "keywords": ["rag", "retrieval", "glass box", "debugger", "pipeline", "inspect", "context injection"]
+      "source_components": [
+        "rag-pipeline-demo"
+      ],
+      "keywords": [
+        "rag",
+        "retrieval",
+        "glass box",
+        "debugger",
+        "pipeline",
+        "inspect",
+        "context injection"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "LABBOOK.APP",
@@ -284,8 +1929,19 @@
       "sister": "sage",
       "title": "Persistent Research Notebook & Open-Questions Board",
       "role": "Structured local research workspace tracking verified source captures, hypotheses, and unresolved questions across sessions.",
-      "source_components": ["AvailGate"],
-      "keywords": ["notebook", "research", "open questions", "sources", "availgate", "hypotheses", "lab"]
+      "source_components": [
+        "AvailGate"
+      ],
+      "keywords": [
+        "notebook",
+        "research",
+        "open questions",
+        "sources",
+        "availgate",
+        "hypotheses",
+        "lab"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "AUDIO.SYS",
@@ -294,8 +1950,25 @@
       "sister": "lumen",
       "title": "Native Audio Driver & ASR Metadata Firewall",
       "role": "OS-wide offline speech/audio pipeline (Lume 1.0 EQ/FX + Honeycomb chimes) fronted by dBA metadata scrubbing before Whisper/ASR.",
-      "source_components": ["nina", "dBA"],
-      "keywords": ["audio", "voice", "tts", "lume", "nina", "whisper", "asr", "metadata", "firewall", "microphone", "chime", "eq"]
+      "source_components": [
+        "nina",
+        "dBA"
+      ],
+      "keywords": [
+        "audio",
+        "voice",
+        "tts",
+        "lume",
+        "nina",
+        "whisper",
+        "asr",
+        "metadata",
+        "firewall",
+        "microphone",
+        "chime",
+        "eq"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "LUME.APP",
@@ -304,8 +1977,21 @@
       "sister": "lumen",
       "title": "Voice Studio & Atari-ST MIDI Rhythm Deck",
       "role": "Desktop audio/music studio combining Lume voice FX with Rhythm-Lab MIDI accessible-volume and rhythmic surprise calibration.",
-      "source_components": ["rhythm-lab"],
-      "keywords": ["midi", "music", "rhythm", "surprise", "symphony", "atari", "sound", "studio", "song"]
+      "source_components": [
+        "rhythm-lab"
+      ],
+      "keywords": [
+        "midi",
+        "music",
+        "rhythm",
+        "surprise",
+        "symphony",
+        "atari",
+        "sound",
+        "studio",
+        "song"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "COLOR.SYS",
@@ -314,8 +2000,21 @@
       "sister": "lumen",
       "title": "Perceptual OKLab Color Engine & CUSUM Drift Monitor",
       "role": "Centered Lyapunov OKLab perceptual calibration (#2DB2BF Home / #D9581E Cascade), 3D SVD metamerism, and directional Page CUSUM compliance-collapse alarms.",
-      "source_components": ["nuclide-color-framework-v2"],
-      "keywords": ["color", "oklab", "palette", "cusum", "drift", "cascade", "lyapunov", "theme", "chroma"]
+      "source_components": [
+        "nuclide-color-framework-v2"
+      ],
+      "keywords": [
+        "color",
+        "oklab",
+        "palette",
+        "cusum",
+        "drift",
+        "cascade",
+        "lyapunov",
+        "theme",
+        "chroma"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "DOROTHY.APP",
@@ -324,8 +2023,22 @@
       "sister": "flora",
       "title": "Dorothy 3D Brain & Preclinical Sequence Homology Bench",
       "role": "Extends Dorothy Brain Observatory & Neurogarden with offline Bio-BERT conjunctive k-gram sequence homology (cure_claim=False, clinical_action_authorized=False).",
-      "source_components": ["bio-bert"],
-      "keywords": ["biology", "brain", "dorothy", "dna", "rna", "protein", "sequence", "homology", "preclinical", "neurogarden"]
+      "source_components": [
+        "bio-bert"
+      ],
+      "keywords": [
+        "biology",
+        "brain",
+        "dorothy",
+        "dna",
+        "rna",
+        "protein",
+        "sequence",
+        "homology",
+        "preclinical",
+        "neurogarden"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "CITE.SYS",
@@ -334,8 +2047,19 @@
       "sister": "sage",
       "title": "Vetted Domain Allowlist & Citation Firewall",
       "role": "Enforces the ~490 authoritative domain allowlist with strict parent-domain boundaries on all optional research citations.",
-      "source_components": ["domain-research"],
-      "keywords": ["citation", "domain", "allowlist", "sources", "trustworthy", "references", "research"]
+      "source_components": [
+        "domain-research"
+      ],
+      "keywords": [
+        "citation",
+        "domain",
+        "allowlist",
+        "sources",
+        "trustworthy",
+        "references",
+        "research"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "LIBRARIAN.APP",
@@ -344,8 +2068,20 @@
       "sister": "sage",
       "title": "Book-Grounded Planner & Citation Verifier",
       "role": "Orient->Retrieve->Plan->Execute->Verify agent grounded in your local legal reference library (GEM manuals, Dorothy corpus, RE-BOOK).",
-      "source_components": ["warrant"],
-      "keywords": ["books", "manuals", "librarian", "warrant", "plan", "verify", "citations", "library"]
+      "source_components": [
+        "warrant"
+      ],
+      "keywords": [
+        "books",
+        "manuals",
+        "librarian",
+        "warrant",
+        "plan",
+        "verify",
+        "citations",
+        "library"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "SPOTLIGHT.ACC",
@@ -354,8 +2090,21 @@
       "sister": "eliza",
       "title": "Universal Plain-English OS Command Launcher",
       "role": "Zero-dependency semantic problem-to-capability router dispatching plain-English tasks directly to the right OS unit or Sister cell.",
-      "source_components": ["fieldwork"],
-      "keywords": ["search", "spotlight", "launcher", "find", "route", "fieldwork", "semantic", "capability", "help"]
+      "source_components": [
+        "fieldwork"
+      ],
+      "keywords": [
+        "search",
+        "spotlight",
+        "launcher",
+        "find",
+        "route",
+        "fieldwork",
+        "semantic",
+        "capability",
+        "help"
+      ],
+      "tier": "wave1_2_portfolio"
     },
     {
       "id": "DRAWPLUS.APP",
@@ -364,8 +2113,160 @@
       "sister": "tosi",
       "title": "Draw Plus Vector Composer & Animated SVG Exporter",
       "role": "Combines Zoe Presentation Team Draw Plus (.GEM VDI) with zero-JS animated interactive SVG block-diagram export for READMEs and Anthologies.",
-      "source_components": ["ti-bd-gh"],
-      "keywords": ["svg", "diagram", "block diagram", "draw", "presentation", "vector", "animated", "architecture", "gem"]
+      "source_components": [
+        "ti-bd-gh"
+      ],
+      "keywords": [
+        "svg",
+        "diagram",
+        "block diagram",
+        "draw",
+        "presentation",
+        "vector",
+        "animated",
+        "architecture",
+        "gem"
+      ],
+      "tier": "wave1_2_portfolio"
+    },
+    {
+      "id": "SAFE.APP",
+      "kind": "app",
+      "suite": 1,
+      "sister": "eliza",
+      "tier": "tier2_standalone",
+      "standalone_origin": "SafeConvert + Helen Ideas",
+      "title": "Privacy-Preserving Safety Companion, Helpline Router & BLE Help Beacon",
+      "role": "Dual-layer unit converter cover + trauma-informed regional emergency helpline router (US 911, EU 112, UK 999, AU 000), post-incident preservation & shelter checklist, child-accessible plain-language support card, calming story/puzzle nook, and offline 22-byte BLE Help-Me Beacon spec (clinical_action_authorized=False, external_actions=0).",
+      "source_components": [],
+      "keywords": [
+        "safeconvert",
+        "helpline",
+        "emergency",
+        "911",
+        "112",
+        "999",
+        "000",
+        "shelter",
+        "calming",
+        "beacon",
+        "helen",
+        "safety",
+        "child"
+      ]
+    },
+    {
+      "id": "INSTRUM.APP",
+      "kind": "app",
+      "suite": 5,
+      "sister": "lumen",
+      "tier": "tier2_standalone",
+      "standalone_origin": "nuclide-instruments",
+      "title": "8 Generative Physics & Harmonic Audio-Visual Instruments",
+      "role": "Deterministic acoustic-visual synthesizer spanning 8 physics/harmonic instruments (Chladni plate, Helmholtz resonator, Shepard-Risset spiral, Kuramoto choir, Karplus-Strong harp, Euclidean loom, Lissajous organ, Pentatonic glass marimba).",
+      "source_components": [],
+      "keywords": [
+        "instruments",
+        "nuclide-instruments",
+        "synth",
+        "harmonic",
+        "chladni",
+        "karplus",
+        "kuramoto",
+        "lissajous",
+        "physics",
+        "audio-visual"
+      ]
+    },
+    {
+      "id": "NITRIDE.APP",
+      "kind": "app",
+      "suite": 5,
+      "sister": "tosi",
+      "tier": "tier2_standalone",
+      "standalone_origin": "nuclide-nightride",
+      "title": "3D Wireframe Flight Horizon & 6D Behavioral OKLab Color EQ",
+      "role": "Deterministic 3D perspective wireframe flight horizon projector coupled to a 6D behavioral OKLab perceptual color equalizer state engine (flight_control_authorized=False).",
+      "source_components": [],
+      "keywords": [
+        "nightride",
+        "nuclide-nightride",
+        "wireframe",
+        "horizon",
+        "3d",
+        "oklab",
+        "equalizer",
+        "synthwave",
+        "flight"
+      ]
+    },
+    {
+      "id": "REBOOK.APP",
+      "kind": "app",
+      "suite": 3,
+      "sister": "sage",
+      "tier": "tier2_standalone",
+      "standalone_origin": "RE-BOOK",
+      "title": "Vendor-Agnostic Reverse-Engineering & Binary-Literacy Navigator",
+      "role": "Structured 5-part / 17-chapter reverse-engineering and binary-literacy curriculum navigator covering ELF/PE/Mach-O, .rodata/PLT/W^X, Encoding-to-Semantic DAGs, semantic sweeps, taint analysis, and coordinated disclosure.",
+      "source_components": [],
+      "keywords": [
+        "re-book",
+        "rebook",
+        "curriculum",
+        "disassembly",
+        "elf",
+        "rodata",
+        "plt",
+        "semantic-dag",
+        "taint",
+        "binary-literacy"
+      ]
+    },
+    {
+      "id": "ALGOGUID.APP",
+      "kind": "app",
+      "suite": 4,
+      "sister": "tetra",
+      "tier": "tier2_standalone",
+      "standalone_origin": "algorithm-field-guide",
+      "title": "Interactive Complexity & Classic Algorithm Field Guide",
+      "role": "Deterministic reference engine mapping algorithmic problem shapes to canonical data structures, asymptotic time/space bounds, loop invariants, pitfall checklists, and operation-count estimates.",
+      "source_components": [],
+      "keywords": [
+        "algorithms",
+        "algorithm-field-guide",
+        "complexity",
+        "big-o",
+        "dijkstra",
+        "dynamic-programming",
+        "kmp",
+        "union-find",
+        "invariants"
+      ]
+    },
+    {
+      "id": "CNIDARIA.APP",
+      "kind": "app",
+      "suite": 5,
+      "sister": "flora",
+      "tier": "tier2_standalone",
+      "standalone_origin": "cnidarian-apoptosis-survey",
+      "title": "Cnidarian Apoptosis vs. Regeneration Gene-Motif Survey",
+      "role": "Preclinical computational biology survey analyzing conserved Hydractinia, Hydra, and Nematostella apoptosis vs. regeneration motifs across Bcl-2, Caspase, and Wnt families (cure_claim=False, clinical_action_authorized=False).",
+      "source_components": [],
+      "keywords": [
+        "cnidarian",
+        "hydractinia",
+        "hydra",
+        "nematostella",
+        "apoptosis",
+        "regeneration",
+        "bcl-2",
+        "caspase",
+        "wnt",
+        "motifs"
+      ]
     }
   ]
 }

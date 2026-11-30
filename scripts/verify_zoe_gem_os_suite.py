@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone 8-Check Offline Verifier for the Zoe-GEM OS Ecosystem Suite.
+"""Standalone 10-Check Offline Verifier for the Zoe-GEM OS v2 Ecosystem Suite.
 
 Verifies without touching ~/.zoe/* or launching live servers/VMs:
   01. UMA Mutual-Consent Airlock & SHA-256 Audit Chain Tamper Detection (`zoe_uma.py`)
@@ -10,6 +10,8 @@ Verifies without touching ~/.zoe/* or launching live servers/VMs:
   06. 9-Realm Zoeverse Navigation, Braille Vistas & Atlas Plate Export (`zoe_universe.py`)
   07. 9 Sister Models Signet Mapping, Routing & Zero-Sentience Lock (`zoe_sisters.py`)
   08. Sovereign Empire v0.9.0-beta.1 Release Manifest in Isolated Directory (`zoe_beta_release.py`)
+  09. Suite 6 Cryptophysics, 55-Unit Unification & 0-Orphan Ablation Distillation (`os_unification.py`)
+  10. GEOS64.SYS C64 Forge, HAL.SYS 6-Tier Silicon Contract & REFINE.SYS Gate (`geos64.py`, `hal.py`, `refine.py`)
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ GUIAI_LAB = ROOT / "guiai-lab"
 if str(GUIAI_LAB) not in sys.path:
     sys.path.insert(0, str(GUIAI_LAB))
 
+from guiai.gem.geometry import verify as verify_scene  # noqa: E402
 from guiai.gem.zoe_beta_release import BETA_HONESTY_LOCK, build_beta_release_manifest  # noqa: E402
 from guiai.gem.zoe_braille_studio import (  # noqa: E402
     BrailleCanvas,
@@ -35,6 +38,14 @@ from guiai.gem.zoe_braille_studio import (  # noqa: E402
     render_dvx_app_manager,
     scaffold_starter_app,
 )
+from guiai.gem.zoe_gem_os.geos64 import verify_geos64_static  # noqa: E402
+from guiai.gem.zoe_gem_os.hal import verify_hal_contract  # noqa: E402
+from guiai.gem.zoe_gem_os.os_unification import (  # noqa: E402
+    ablation_distillation_report,
+    unified_os_document,
+    verify_unified_os,
+)
+from guiai.gem.zoe_gem_os.refine import run_refinement_audit  # noqa: E402
 from guiai.gem.zoe_gem_os.zoe_phone_codex_sync import assert_loopback_url  # noqa: E402
 from guiai.gem.zoe_gem_os.zoe_pixel_os import verify_pixel_os_static  # noqa: E402
 from guiai.gem.zoe_gem_os.zoe_uma import UmaBridge  # noqa: E402
@@ -52,7 +63,7 @@ from guiai.gem.zoe_universe import (  # noqa: E402
     render_zoeverse_map,
 )
 
-CONTRACT = "zoe-gem-os-suite-verifier/v1"
+CONTRACT = "zoe-gem-os-suite-verifier/v2"
 REPORT_PATH = ROOT / "evidence" / "gem-os" / "zoe-gem-os-suite-report.json"
 
 
@@ -62,7 +73,6 @@ def _check_uma_airlock(tmp: Path) -> dict[str, Any]:
     src = tmp / "sample.txt"
     src.write_text("Zoe UMA mutual consent payload\n", encoding="utf-8")
 
-    # Unilateral consent must raise PermissionError and never cross the airlock.
     uma.set_consent("nick", True, reason="unilateral_test")
     blocked_unilateral = False
     try:
@@ -70,12 +80,10 @@ def _check_uma_airlock(tmp: Path) -> dict[str, Any]:
     except PermissionError:
         blocked_unilateral = True
 
-    # Mutual consent enables transfer and records a valid SHA-256 chain.
     uma.set_zoe_consent(True, reason="mutual_test")
     transfer = uma.transfer_file("nick", src)
     chain_ok = uma.verify_audit_chain()
 
-    # Tampering the JSONL chain must be caught cleanly.
     audit_path = tmp / "uma" / "uma_audit.jsonl"
     tampered = audit_path.read_text(encoding="utf-8").replace("mutual_test", "tampered_reason", 1)
     audit_path.write_text(tampered, encoding="utf-8")
@@ -239,6 +247,58 @@ def _check_beta_manifest(tmp: Path) -> dict[str, Any]:
     }
 
 
+def _check_suite6_and_ablation() -> dict[str, Any]:
+    uni = verify_unified_os(ROOT, include_airlock=False)
+    ab = ablation_distillation_report(ROOT)
+    scene_overview, _ = unified_os_document("unified-os", ROOT)
+    scene_s6, _ = unified_os_document("suite6-cryptophysics", ROOT)
+    scenes_ok = verify_scene(scene_overview).passed and verify_scene(scene_s6).passed
+    passed = bool(
+        uni.get("ok")
+        and ab.get("ok")
+        and ab.get("orphan_count") == 0
+        and ab.get("total_active_os_units") == 55
+        and scenes_ok
+    )
+    return {
+        "name": "09_suite6_cryptophysics_and_ablation_distillation",
+        "ok": passed,
+        "detail": (
+            f"active={ab.get('total_active_os_units')} folded={ab.get('folded_component_dirs')} "
+            f"orphans={ab.get('orphan_count')} coverage={ab.get('coverage_percent')}% scenes_ok={scenes_ok}"
+        ),
+    }
+
+
+def _check_geos64_hal_refine(tmp: Path) -> dict[str, Any]:
+    geos = verify_geos64_static(tmp / "geos64")
+    hal = verify_hal_contract()
+    refine = run_refinement_audit(ROOT, ledger_path=tmp / "refine_ledger.jsonl")
+    passed = bool(
+        geos.get("ok")
+        and geos.get("deterministic")
+        and geos.get("d64_verified") is True
+        and geos.get("cvt_verified") is True
+        and geos.get("prg_6502_verified") is True
+        and geos.get("d64_bytes") == 174848
+        and hal.get("ok")
+        and hal.get("tier_count") == 6
+        and refine.get("ok")
+        and refine.get("promotion_state") == "VERIFIED"
+        and refine.get("total_em_dashes") == 0
+    )
+    return {
+        "name": "10_geos64_hal_and_refine_contracts",
+        "ok": passed,
+        "detail": (
+            f"geos_d64={geos.get('d64_bytes')}B(det={geos.get('deterministic')},"
+            f"d64={geos.get('d64_verified')},cvt={geos.get('cvt_verified')},"
+            f"6502={geos.get('prg_6502_verified')},steps={geos.get('prg_steps')}) "
+            f"hal_tiers={hal.get('tier_count')} refine={refine.get('promotion_state')}(vg={refine.get('peak_vg')})"
+        ),
+    }
+
+
 def run_suite(*, write_report: bool = True) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="zoe-gemos-verify-") as td:
         tmp = Path(td)
@@ -251,6 +311,8 @@ def run_suite(*, write_report: bool = True) -> dict[str, Any]:
             _check_zoeverse(tmp),
             _check_sisters(),
             _check_beta_manifest(tmp),
+            _check_suite6_and_ablation(),
+            _check_geos64_hal_refine(tmp),
         ]
     passed = all(c["ok"] for c in checks)
     report: dict[str, Any] = {
@@ -279,7 +341,7 @@ def run_suite(*, write_report: bool = True) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Verify the Zoe-GEM OS ecosystem suite offline.")
+    parser = argparse.ArgumentParser(description="Verify the Zoe-GEM OS v2 ecosystem suite offline.")
     parser.add_argument("--json", action="store_true", help="emit JSON report")
     parser.add_argument("--no-write", action="store_true", help="do not overwrite evidence report JSON")
     args = parser.parse_args(argv)

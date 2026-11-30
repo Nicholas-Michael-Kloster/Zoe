@@ -93,13 +93,25 @@ EXTENDED_LAYERS = {
     "tos-desk": ("zoe", "Atari TOS 1.0 (1985) · Little Green Desktop, File Drawers & 68k Big-Endian .RSC"),
     "wave3-gem2": ("zoe", "GEM 2.0 / 3.11 (1986-88) · Post-Lawsuit Two-Pane Tiled Desktop (Desk on Right)"),
     "gem2-tiled": ("zoe", "GEM 2.0 / 3.11 (1986-88) · Post-Lawsuit Two-Pane Tiled Desktop (Desk on Right)"),
-    "os-desk": ("zoe", "Zoe-GEM OS · Unified 34-Unit One Operating System Desktop (All 5 Suites)"),
-    "zoe-unified-desk": ("zoe", "Zoe-GEM OS · Unified 34-Unit One Operating System Desktop (All 5 Suites)"),
+    "os-desk": ("zoe", "Zoe-GEM OS · Unified One Operating System Desktop (All Suites)"),
+    "zoe-unified-desk": ("zoe", "Zoe-GEM OS · Unified One Operating System Desktop (All Suites)"),
+    "unified-os": ("zoe", "Zoe-GEM OS v2 · Unified 55-Unit One-OS Architecture (6 Suites · 4 Folded · 9 Sisters)"),
+    "suite1-kernel": ("kevlar", "Zoe-GEM OS Suite 1 · Kernel Firewall, Policy & Stewardship (SYSCALL/KEVLAR/VAULT/EXPORT)"),
+    "suite2-telemetry": ("autonomy", "Zoe-GEM OS Suite 2 · Defensive Telemetry, Trace & Audit Bench (JOURNAL/TRACELOG/SCUBA/SYSMAP)"),
+    "suite3-forensics": ("ablation", "Zoe-GEM OS Suite 3 · Forensics, Ablation & Disclosure Lab (ABLATION/CEROTTO/INTAKE/AUDIT/CVD)"),
+    "suite4-cognition": ("research", "Zoe-GEM OS Suite 4 · Cognitive Metacognition, Autonomy & Memory Core (AUTONOMY/VOLUME/PREDICT/MEMBUS)"),
+    "suite5-studio": ("zoe", "Zoe-GEM OS Suite 5 · Voice, GEM/VDI, GEOS64, Color & Bio Studio (GEMVDI/LUME/DOROTHY/HELEN/SPOTLIGHT)"),
+    "suite6-cryptophysics": ("ablation", "Zoe-GEM OS Suite 6 · Cryptography, Impossibility Bounds & Collider Physics (CRYPTO/CIPHER/BOUNDS/COLLIDER)"),
 }
 
 
 def _validate_no_symlink_path(destination, *, label="GEM path"):
-    raw_dest = Path(destination).expanduser()
+    if not isinstance(destination, (str, os.PathLike)):
+        raise ValueError(f"{label} must be a non-empty path")
+    raw_str = os.fspath(destination)
+    if not isinstance(raw_str, str) or not raw_str.strip() or "\x00" in raw_str:
+        raise ValueError(f"{label} must be a non-empty path without NUL bytes")
+    raw_dest = Path(raw_str).expanduser()
     norm_dest = Path(os.path.normpath(os.path.abspath(raw_dest)))
     for candidate in (raw_dest, *raw_dest.parents, norm_dest, *norm_dest.parents):
         if candidate.is_symlink():

@@ -36,13 +36,23 @@
       "ok": true
     },
     {
-      "detail": "version=0.9.0-beta.1 gates=8/10",
+      "detail": "version=0.9.0-beta.1 gates=7/10",
       "name": "08_beta_release_manifest_isolated",
+      "ok": true
+    },
+    {
+      "detail": "active=55 folded=4 orphans=0 coverage=100.0% scenes_ok=True",
+      "name": "09_suite6_cryptophysics_and_ablation_distillation",
+      "ok": true
+    },
+    {
+      "detail": "geos_d64=174848B(det=True,d64=True,cvt=True,6502=True,steps=37071) hal_tiers=6 refine=VERIFIED(vg=18)",
+      "name": "10_geos64_hal_and_refine_contracts",
       "ok": true
     }
   ],
-  "checks_passed": 8,
-  "checks_total": 8,
+  "checks_passed": 10,
+  "checks_total": 10,
   "constitutional": {
     "attribution": "Nicholas Michael Kloster, March 6, 2026",
     "auto_flash_allowed": false,
@@ -53,7 +63,7 @@
     "loopback_only": true,
     "sentience_claimed": false
   },
-  "contract": "zoe-gem-os-suite-verifier/v1",
-  "evidence_sha256": "543c3fc9cfd2bae1583fa817964b2627049efbf98dcf5cc490ad17b3b368d098",
+  "contract": "zoe-gem-os-suite-verifier/v2",
+  "evidence_sha256": "4752aac7ba03c4bc571ec4f61a5aef4ab0d0c86e67cd2126b9e6aca1f13a66b9",
   "passed": true
 }

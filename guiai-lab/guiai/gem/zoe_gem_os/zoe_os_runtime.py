@@ -1090,11 +1090,30 @@ def _cmd_drawer_list(state_dir: Path) -> None:
         print(f"  [{idx}] boot #{item.get('boot')}: {item.get('text')}")
 
 
+def _has_control_chars(value: str, *, allow_tab: bool = False) -> bool:
+    return any((ord(ch) < 32 and not (allow_tab and ch == "\t")) or ord(ch) == 127 for ch in value)
+
+
+def _safe_subprocess_call(argv: list[str], *, label: str) -> int:
+    try:
+        return int(subprocess.call(argv))
+    except (FileNotFoundError, OSError) as exc:
+        print(f"  {label} unavailable: {exc}")
+        return 127
+
+
 def _cmd_drawer_add(state_dir: Path, report: dict[str, Any], text: str) -> None:
+    note = (text or "").strip() if isinstance(text, str) else ""
+    if not note:
+        print("  Usage: drawer add <non-empty note text>")
+        return
+    if _has_control_chars(note):
+        print("  Rejected drawer note: control characters are not allowed.")
+        return
     drawer_path = state_dir / "nick_drawer.json"
     with _state_lock(state_dir):
         notes = _read_drawer_notes_unlocked(drawer_path)
-        notes.append({"boot": report.get("boot_count", 0), "author": "Nicholas", "text": text.strip()})
+        notes.append({"boot": report.get("boot_count", 0), "author": "Nicholas", "text": note})
         _atomic_write_text(drawer_path, json.dumps(notes, indent=2))
     if hasattr(os, "sync"):
         os.sync()
@@ -1150,11 +1169,21 @@ def _cmd_artline(state_dir: Path) -> None:
 
 
 def _cmd_wifi(cmd: str) -> None:
-    parts = cmd.split(maxsplit=2)
+    parts = (cmd or "").strip().split(maxsplit=2) if isinstance(cmd, str) else []
     if len(parts) < 3:
         print("  Usage: wifi <SSID> <PASSWORD>")
-    else:
-        subprocess.call(["/bin/zoe-wifi", parts[1], parts[2]])
+        return
+    ssid, psk = parts[1].strip(), parts[2].strip()
+    if not ssid or not psk:
+        print("  Usage: wifi <SSID> <PASSWORD>")
+        return
+    if ssid.startswith("-") or psk.startswith("-"):
+        print("  Rejected wifi argument: SSID and PASSWORD must not start with '-'.")
+        return
+    if _has_control_chars(ssid) or _has_control_chars(psk):
+        print("  Rejected wifi argument: control characters are not allowed.")
+        return
+    _safe_subprocess_call(["/bin/zoe-wifi", ssid, psk], label="zoe-wifi")
 
 
 def _cmd_sisters(report: dict[str, Any]) -> None:
@@ -1167,42 +1196,160 @@ def _cmd_sisters(report: dict[str, Any]) -> None:
         print(f"  Recommended : {', '.join(meta['hw_recommended_sisters'])}")
 
 
+def _cmd_suite6() -> None:
+    try:
+        from guiai.gem.zoe_gem_os.os_unification import list_unified_components
+
+        items = list_unified_components(suite=6)
+        print(f"Suite 6 (suite6-cryptophysics) :: {len(items)} units [loopback_only=True, external_actions=0]")
+        for item in items:
+            mark = "OK" if item["source_present"] else "MISSING"
+            print(f"  #{item['index']:02d} {item['os_unit']:<14} ({item['sister']:<5}) {item['role_title']} [{mark}]")
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  Suite 6 metadata unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_ablation() -> None:
+    try:
+        from guiai.gem.zoe_gem_os.os_unification import ablation_distillation_report
+
+        rep = ablation_distillation_report()
+        print(
+            f"Ablation Distillation :: ok={rep['ok']} active_units={rep['total_active_os_units']} "
+            f"components_coverage={rep['coverage_percent']}% folded={rep['folded_component_dirs']} orphans={rep['orphan_count']}"
+        )
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  Ablation report unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_crypto() -> None:
+    try:
+        from guiai.gem.kloster_experimental_cipher import CIPHER_NAME, DEFAULT_FULL_ROUNDS
+        from guiai.gem.kloster_unified_observatory import TAXONOMY_REGISTRY
+
+        print(
+            f"CRYPTO.APP + CIPHER.APP :: families={len(TAXONOMY_REGISTRY)} | "
+            f"cipher={CIPHER_NAME} ({DEFAULT_FULL_ROUNDS}R) | "
+            f"experimental_only=True | production_ready=False | unbreakable_claim=False"
+        )
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  Suite 6 crypto observatory unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_geos() -> None:
+    try:
+        from guiai.gem.zoe_gem_os.geos64 import GEOS_GEM_BRIDGE_MAP, GEOS_KERNAL_VECTORS
+
+        print(
+            f"GEOS64.SYS :: Commodore 64 GEOS 2.0 + GEM Bridge | "
+            f"kernal_vectors={len(GEOS_KERNAL_VECTORS)} | bridges={len(GEOS_GEM_BRIDGE_MAP)} | "
+            f"auto_flash_allowed=False"
+        )
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  GEOS64.SYS unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_hal(state_dir: Path) -> None:
+    try:
+        from guiai.gem.zoe_gem_os.hal import classify_host_silicon_tier
+
+        classified = classify_host_silicon_tier(_load_hw_observation(state_dir))
+        tier = classified["resolved_tier"]
+        print(
+            f"HAL.SYS :: tier={tier['tier']} ({tier['silicon_class']}) | "
+            f"stem_cap={tier['stem_tier_cap']} | runtime={tier['native_runtime']}"
+        )
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  HAL.SYS unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_refine() -> None:
+    try:
+        from guiai.gem.zoe_gem_os.refine import run_refinement_audit
+
+        rep = run_refinement_audit()
+        print(
+            f"REFINE.SYS :: state={rep['promotion_state']} files={rep['files_audited']} "
+            f"peak_vg={rep['peak_vg']}/{rep['max_vg_limit']} em_dashes={rep['total_em_dashes']}"
+        )
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  REFINE.SYS unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_spotlight(query: str) -> None:
+    q = query.strip()
+    if not q:
+        print("  Usage: spotlight <plain-English query>")
+        return
+    try:
+        from guiai.gem.zoe_gem_os.os_unification import spotlight_route
+
+        res = spotlight_route(q, limit=5)
+        print(f"SPOTLIGHT.ACC :: {q!r} ({res['match_count']} matches)")
+        for m in res["matches"]:
+            print(f"  [{m['score']:>4.1f}] {m['os_unit']:<14} ({m['sister']}) {m['source_id']} : {m['role_title']}")
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  SPOTLIGHT.ACC unavailable in minimal initramfs: {exc}")
+
+
+_SHELL_HELP = (
+    "  Commands: status | hw | hal | sisters | suite6 | crypto | ablation | geos | refine | "
+    "spotlight <query> | drawer | drawer add <text> | artline | net | wifi <ssid> <psk> | fb | reboot | poweroff"
+)
+
+
 def _dispatch_shell_cmd(cmd: str, state_dir: Path, report: dict[str, Any]) -> bool:
-    low = cmd.lower()
-    if low in {"quit", "exit"}:
+    cleaned = cmd.strip() if isinstance(cmd, str) else ""
+    if not cleaned:
+        return True
+    if _has_control_chars(cleaned, allow_tab=True):
+        print("  Rejected command: control characters are not allowed.")
+        return True
+    parts = cleaned.split()
+    head = parts[0].lower()
+    if len(parts) == 1 and head in {"quit", "exit"}:
         return False
     exact = {
         "status": lambda: print(json.dumps(report, indent=2)),
         "hw": lambda: _cmd_hw(state_dir),
+        "hal": lambda: _cmd_hal(state_dir),
         "sisters": lambda: _cmd_sisters(report),
+        "suite6": _cmd_suite6,
+        "ablation": _cmd_ablation,
+        "crypto": _cmd_crypto,
+        "geos": _cmd_geos,
+        "refine": _cmd_refine,
         "drawer": lambda: _cmd_drawer_list(state_dir),
         "artline": lambda: _cmd_artline(state_dir),
-        "net": lambda: subprocess.call(["ip", "-4", "addr"]),
-        "fb": lambda: subprocess.call(["/bin/zoe_gem_fb", "--interactive"]),
+        "net": lambda: _safe_subprocess_call(["ip", "-4", "addr"], label="ip"),
+        "fb": lambda: _safe_subprocess_call(["/bin/zoe_gem_fb", "--interactive"], label="zoe_gem_fb"),
     }
-    handler = exact.get(low)
+    handler = exact.get(head) if len(parts) == 1 else None
     if handler is not None:
         handler()
-    elif low.startswith("drawer add "):
-        _cmd_drawer_add(state_dir, report, cmd[11:])
-    elif low.startswith("wifi "):
-        _cmd_wifi(cmd)
-    elif low in {"reboot", "poweroff"}:
+    elif head == "spotlight":
+        _cmd_spotlight(" ".join(parts[1:]))
+    elif head == "drawer" and len(parts) >= 2 and parts[1].lower() == "add":
+        note = re.sub(r"^drawer\s+add\b", "", cleaned, count=1, flags=re.IGNORECASE).strip()
+        _cmd_drawer_add(state_dir, report, note)
+    elif head == "wifi":
+        _cmd_wifi(cleaned)
+    elif len(parts) == 1 and head in {"reboot", "poweroff"}:
         if hasattr(os, "sync"):
             os.sync()
-        subprocess.call([low, "-f"])
+        _safe_subprocess_call([head, "-f"], label=head)
     else:
-        print("  Commands: status | hw | sisters | drawer | drawer add <text> | artline | net | wifi <ssid> <psk> | fb | reboot | poweroff")
+        print(_SHELL_HELP)
     return True
 
 
 def run_interactive_shell(state_dir: Path, report: dict[str, Any]) -> None:
     print("\n======================================================================")
-    print(f"  Zoe-GEM OS v1.0  ::  Boot #{report.get('boot_count', 0)}  (restored={report.get('restored_from_prior', False)})")
+    print(f"  Zoe-GEM OS v2.0  ::  Boot #{report.get('boot_count', 0)}  (restored={report.get('restored_from_prior', False)})")
     print(f"  Hardware: {report.get('cpu', '')} · {report.get('ram_mb', 0)} MB RAM · NIC {report.get('nic', 'none')} ({report.get('ip_addr', 'offline')})")
     print(f"  Profile : {report.get('hw_profile', 'UNKNOWN')} ({report.get('hw_safety_overall', 'DEGRADED')}) · {report.get('hw_summary', '')}")
     print(f"  Disk    : {report.get('disk', '')} · SHA-256 {str(report.get('chain_sha', ''))[:16]}")
-    print("  Commands: status | hw | sisters | drawer | drawer add <text> | artline | net | wifi <ssid> <psk> | fb | reboot | poweroff")
+    print(_SHELL_HELP)
     print("======================================================================\n")
     while True:
         try:

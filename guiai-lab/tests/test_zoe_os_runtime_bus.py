@@ -106,11 +106,13 @@ def test_canary_tripwire_and_config_drift() -> None:
     assert drift["regression_count"] == 3
 
 
-def test_execute_all_34_os_units_live_self_check() -> None:
+def test_execute_all_40_os_units_live_self_check() -> None:
     report = run_os_self_check(REPO_ROOT)
     assert report["ok"] is True, json.dumps(report["failed_units"], indent=2)
-    assert report["units_passed"] == 34
-    assert report["units_total"] == 34
+    assert report["units_passed"] == 40
+    assert report["units_total"] == 40
+    assert report["wave1_2_units"] == 34
+    assert report["tier2_units"] == 6
     assert report["failed_units"] == []
     assert report["canary_self_test_ok"] is True
     assert report["external_actions"] == 0
@@ -149,4 +151,4 @@ def test_unified_os_desk_gem_layer_and_cli(tmp_path: Path, capsys: pytest.Captur
     assert gemos_view.main(["self-check", "--json"]) == 0
     out_sc = json.loads(capsys.readouterr().out)
     assert out_sc["ok"] is True
-    assert out_sc["units_passed"] == 34
+    assert out_sc["units_passed"] == 40

@@ -1,0 +1,567 @@
+{
+  "all_verified": true,
+  "checks": {
+    "all_5_boundary_types_present": true,
+    "all_7_major_categories_present": true,
+    "blind_classification_100pct": true,
+    "explicit_classification_100pct": true,
+    "impossibility_negative_controls_all_refused": true,
+    "m1_experimental_cipher_integrated": true,
+    "m2_all_family_solvers_integrated": true,
+    "positive_routing_all_verified": true,
+    "rings_1_to_4_cached_verified": true,
+    "round_cliff_curves_populated": true,
+    "taxonomy_covers_all_33_ring_challenges": true,
+    "taxonomy_covers_m1_and_m2": true
+  },
+  "classification_benchmark": {
+    "accuracy_blind": 1.0,
+    "accuracy_explicit": 1.0,
+    "blind_correct": 24,
+    "blind_total": 24,
+    "explicit_correct": 6,
+    "explicit_total": 6
+  },
+  "constitution": {
+    "cloud_tokens_used": 0,
+    "experimental_only": true,
+    "external_actions": 0,
+    "independent_peer_review": false,
+    "negative_controls_verified": true,
+    "offline_and_100pct_legal": true,
+    "production_ready": false,
+    "sentience_claimed": false,
+    "theorem13_stopping_integrated": true,
+    "unbreakable_claim": false
+  },
+  "contract": "zoe-unified-cryptanalysis-observatory/v1",
+  "equation_author": "Nicholas Michael Kloster",
+  "equation_date": "2026-03-06",
+  "evidence_sha256": "8721fb444c9b278d1ea957c50053d40923f2666ae88c29954d1c820ee5735573",
+  "impossibility_results": {
+    "entries": [
+      {
+        "boundary_type": "shannon_otp",
+        "family": "stream_otp_venona",
+        "impossible_or_hard": true,
+        "recovered_is_none": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      {
+        "boundary_type": "shannon_otp",
+        "family": "classical_caesar_affine",
+        "impossible_or_hard": true,
+        "recovered_is_none": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "boundary_type": "theorem13_diffusion_cliff",
+        "family": "stream_chacha_salsa",
+        "impossible_or_hard": true,
+        "recovered_is_none": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "boundary_type": "theorem13_diffusion_cliff",
+        "family": "block_aes128_square",
+        "impossible_or_hard": true,
+        "recovered_is_none": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "boundary_type": "theorem13_diffusion_cliff",
+        "family": "experimental_kloster_arx_spn_128",
+        "impossible_or_hard": true,
+        "recovered_is_none": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "boundary_type": "key_entropy_bound",
+        "family": "asymmetric_rsa_factorization",
+        "impossible_or_hard": true,
+        "recovered_is_none": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "boundary_type": "key_entropy_bound",
+        "family": "asymmetric_dsa_elgamal",
+        "impossible_or_hard": true,
+        "recovered_is_none": true,
+        "status": "ABSTAIN_INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "boundary_type": "collision_bound",
+        "family": "hash_truncated_collision",
+        "impossible_or_hard": true,
+        "recovered_is_none": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      {
+        "boundary_type": "collision_bound",
+        "family": "mac_cbc_splicing",
+        "impossible_or_hard": true,
+        "recovered_is_none": true,
+        "status": "REFUSED_IMPOSSIBLE"
+      },
+      {
+        "boundary_type": "post_quantum_hardness",
+        "family": "pq_lwe_lattice",
+        "impossible_or_hard": true,
+        "recovered_is_none": true,
+        "status": "REFUSED_HARD_INSTANCE"
+      }
+    ],
+    "refused_count": 10,
+    "total": 10
+  },
+  "m1_experimental_summary": {
+    "all_verified": true,
+    "checks_passed": 8,
+    "checks_total": 8,
+    "cipher_name": "KLOSTER-ARX-SPN-128",
+    "constitution": {
+      "cloud_tokens_used": 0,
+      "experimental_only": true,
+      "external_actions": 0,
+      "independent_peer_review": false,
+      "negative_controls_verified": true,
+      "offline_and_100pct_legal": true,
+      "production_ready": false,
+      "sentience_claimed": false,
+      "theorem13_stopping_integrated": true,
+      "unbreakable_claim": false
+    },
+    "contract": "zoe-kloster-experimental-cipher/v1",
+    "queries_1round": 49
+  },
+  "m2_all_family_summary": {
+    "all_verified": true,
+    "checks_passed": 54,
+    "checks_total": 54,
+    "contract": "zoe-kloster-all-family-solvers/v1"
+  },
+  "rings_1_to_4_summary": {
+    "all_verified": true,
+    "files": {
+      "bio-crypto-circle-report.json": {
+        "all_verified": true,
+        "checks": 6,
+        "present": true
+      },
+      "botanical-atlas-c27-report.json": {
+        "all_verified": true,
+        "checks": 5,
+        "present": true
+      },
+      "cnsa2-scrna-ring2-report.json": {
+        "all_verified": true,
+        "checks": 5,
+        "present": true
+      },
+      "kloster-cryptanalysis-report.json": {
+        "all_verified": true,
+        "checks": 11,
+        "present": true
+      },
+      "nsa-research-puzzle-pack-report.json": {
+        "all_verified": true,
+        "checks": 6,
+        "present": true
+      },
+      "nsa-ring3-deep-crypto-report.json": {
+        "all_verified": true,
+        "checks": 4,
+        "present": true
+      },
+      "nsa-ring4-crack-arsenal-report.json": {
+        "all_verified": true,
+        "checks": 5,
+        "present": true
+      },
+      "pharmacophore-spatial-c28-report.json": {
+        "all_verified": true,
+        "checks": 3,
+        "present": true
+      }
+    },
+    "included": false,
+    "live_executed": false,
+    "mode": "cached_evidence_readonly",
+    "registered_challenges": 33,
+    "total_checks": 45
+  },
+  "round_cliff_curves": {
+    "aes128_square": {
+      "cliff_round": 5,
+      "points": [
+        {
+          "a_tau_above_uniform": 1,
+          "balanced_bytes": 16,
+          "estimated_s_min": 2,
+          "m2_unbiased": 1.0,
+          "m4_root": 1.0,
+          "rounds": 3,
+          "theorem13_action": "DECIDE_SIGNAL",
+          "z_kloster": 716.9937
+        },
+        {
+          "a_tau_above_uniform": 1,
+          "balanced_bytes": 0,
+          "estimated_s_min": 2,
+          "m2_unbiased": 1.0,
+          "m4_root": 1.0,
+          "rounds": 4,
+          "theorem13_action": "DECIDE_SIGNAL",
+          "z_kloster": 716.9937
+        },
+        {
+          "a_tau_above_uniform": 58,
+          "balanced_bytes": 1,
+          "estimated_s_min": 30,
+          "m2_unbiased": 0.002976,
+          "m4_root": 0.054499,
+          "rounds": 5,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": -0.6695
+        },
+        {
+          "a_tau_above_uniform": 57,
+          "balanced_bytes": 0,
+          "estimated_s_min": 29,
+          "m2_unbiased": 0.003472,
+          "m4_root": 0.055744,
+          "rounds": 6,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": -0.3124
+        },
+        {
+          "a_tau_above_uniform": 56,
+          "balanced_bytes": 0,
+          "estimated_s_min": 28,
+          "m2_unbiased": 0.004464,
+          "m4_root": 0.060582,
+          "rounds": 8,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": 0.4017
+        },
+        {
+          "a_tau_above_uniform": 59,
+          "balanced_bytes": 0,
+          "estimated_s_min": 30,
+          "m2_unbiased": 0.002976,
+          "m4_root": 0.057547,
+          "rounds": 10,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": -0.6695
+        }
+      ]
+    },
+    "chacha20_arx": {
+      "cliff_round": 3,
+      "points": [
+        {
+          "a_tau_above_uniform": 1,
+          "estimated_s_min": 2,
+          "m2_unbiased": 1.0,
+          "m4_root": 1.0,
+          "rounds": 1,
+          "theorem13_action": "DECIDE_SIGNAL",
+          "z_kloster": 11556.9408
+        },
+        {
+          "a_tau_above_uniform": 32,
+          "estimated_s_min": 7,
+          "m2_unbiased": 0.069793,
+          "m4_root": 0.190294,
+          "rounds": 2,
+          "theorem13_action": "DECIDE_SIGNAL",
+          "z_kloster": 764.4376
+        },
+        {
+          "a_tau_above_uniform": 100,
+          "estimated_s_min": 510,
+          "m2_unbiased": 0.003948,
+          "m4_root": 0.020392,
+          "rounds": 3,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": 0.4873
+        },
+        {
+          "a_tau_above_uniform": 93,
+          "estimated_s_min": 518,
+          "m2_unbiased": 0.003933,
+          "m4_root": 0.020578,
+          "rounds": 4,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": 0.3101
+        },
+        {
+          "a_tau_above_uniform": 98,
+          "estimated_s_min": 488,
+          "m2_unbiased": 0.003994,
+          "m4_root": 0.021222,
+          "rounds": 8,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": 1.019
+        },
+        {
+          "a_tau_above_uniform": 88,
+          "estimated_s_min": 529,
+          "m2_unbiased": 0.003912,
+          "m4_root": 0.020525,
+          "rounds": 20,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": 0.0665
+        }
+      ]
+    },
+    "kloster_arx_spn_128": {
+      "cliff_round": 8,
+      "points": [
+        {
+          "a_tau_above_uniform": 1,
+          "diff_entropy_bits": 0.0,
+          "estimated_s_min": 2,
+          "m2_unbiased": 1.0,
+          "m4_root": 1.0,
+          "rounds": 1,
+          "sac_mean": 0.07428,
+          "stream_entropy_bits": 4.956,
+          "theorem13_action": "DECIDE_SIGNAL",
+          "z_kloster": 11556.9408
+        },
+        {
+          "a_tau_above_uniform": 1,
+          "diff_entropy_bits": 0.0,
+          "estimated_s_min": 2,
+          "m2_unbiased": 1.0,
+          "m4_root": 1.0,
+          "rounds": 2,
+          "sac_mean": 0.226532,
+          "stream_entropy_bits": 5.9889,
+          "theorem13_action": "DECIDE_SIGNAL",
+          "z_kloster": 11556.9408
+        },
+        {
+          "a_tau_above_uniform": 31,
+          "diff_entropy_bits": 4.9944,
+          "estimated_s_min": 3,
+          "m2_unbiased": 0.21366,
+          "m4_root": 0.460938,
+          "rounds": 3,
+          "sac_mean": 0.430359,
+          "stream_entropy_bits": 7.476,
+          "theorem13_action": "DECIDE_SIGNAL",
+          "z_kloster": 2433.6184
+        },
+        {
+          "a_tau_above_uniform": 54,
+          "diff_entropy_bits": 6.3378,
+          "estimated_s_min": 7,
+          "m2_unbiased": 0.073157,
+          "m4_root": 0.265627,
+          "rounds": 4,
+          "sac_mean": 0.494598,
+          "stream_entropy_bits": 7.9331,
+          "theorem13_action": "DECIDE_SIGNAL",
+          "z_kloster": 803.468
+        },
+        {
+          "a_tau_above_uniform": 90,
+          "diff_entropy_bits": 7.801,
+          "estimated_s_min": 382,
+          "m2_unbiased": 0.003975,
+          "m4_root": 0.020952,
+          "rounds": 8,
+          "sac_mean": 0.50174,
+          "stream_entropy_bits": 7.9448,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": 0.7974
+        },
+        {
+          "a_tau_above_uniform": 90,
+          "diff_entropy_bits": 7.8207,
+          "estimated_s_min": 420,
+          "m2_unbiased": 0.003881,
+          "m4_root": 0.020645,
+          "rounds": 12,
+          "sac_mean": 0.497192,
+          "stream_entropy_bits": 7.9587,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": -0.288
+        },
+        {
+          "a_tau_above_uniform": 94,
+          "diff_entropy_bits": 7.7968,
+          "estimated_s_min": 380,
+          "m2_unbiased": 0.003981,
+          "m4_root": 0.020911,
+          "rounds": 16,
+          "sac_mean": 0.505524,
+          "stream_entropy_bits": 7.9547,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": 0.8639
+        }
+      ]
+    },
+    "salsa20_arx": {
+      "cliff_round": 4,
+      "points": [
+        {
+          "a_tau_above_uniform": 1,
+          "estimated_s_min": 2,
+          "m2_unbiased": 1.0,
+          "m4_root": 1.0,
+          "rounds": 1,
+          "theorem13_action": "DECIDE_SIGNAL",
+          "z_kloster": 11556.9408
+        },
+        {
+          "a_tau_above_uniform": 2,
+          "estimated_s_min": 2,
+          "m2_unbiased": 0.980576,
+          "m4_root": 0.990234,
+          "rounds": 2,
+          "theorem13_action": "DECIDE_SIGNAL",
+          "z_kloster": 11331.5746
+        },
+        {
+          "a_tau_above_uniform": 5,
+          "estimated_s_min": 2,
+          "m2_unbiased": 0.730814,
+          "m4_root": 0.852544,
+          "rounds": 3,
+          "theorem13_action": "DECIDE_SIGNAL",
+          "z_kloster": 8433.7779
+        },
+        {
+          "a_tau_above_uniform": 93,
+          "estimated_s_min": 517,
+          "m2_unbiased": 0.003935,
+          "m4_root": 0.020743,
+          "rounds": 4,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": 0.3323
+        },
+        {
+          "a_tau_above_uniform": 97,
+          "estimated_s_min": 500,
+          "m2_unbiased": 0.003969,
+          "m4_root": 0.020401,
+          "rounds": 8,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": 0.731
+        },
+        {
+          "a_tau_above_uniform": 95,
+          "estimated_s_min": 559,
+          "m2_unbiased": 0.003859,
+          "m4_root": 0.020283,
+          "rounds": 20,
+          "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+          "z_kloster": -0.5538
+        }
+      ]
+    }
+  },
+  "routing_results": {
+    "entries": [
+      {
+        "family": "classical_caesar_affine",
+        "neg_ctrl": true,
+        "status": "SOLVED",
+        "verified": true
+      },
+      {
+        "family": "classical_rail_fence",
+        "neg_ctrl": true,
+        "status": "SOLVED",
+        "verified": true
+      },
+      {
+        "family": "stream_rc4",
+        "neg_ctrl": true,
+        "status": "SOLVED",
+        "verified": true
+      },
+      {
+        "family": "prng_lcg",
+        "neg_ctrl": true,
+        "status": "SOLVED",
+        "verified": true
+      },
+      {
+        "family": "block_aes128_square",
+        "neg_ctrl": true,
+        "status": "SOLVED",
+        "verified": true
+      },
+      {
+        "family": "asymmetric_rsa_common_modulus",
+        "neg_ctrl": true,
+        "status": "SOLVED",
+        "verified": true
+      },
+      {
+        "family": "asymmetric_dh_dlp",
+        "neg_ctrl": true,
+        "status": "SOLVED",
+        "verified": true
+      },
+      {
+        "family": "hash_truncated_collision",
+        "neg_ctrl": true,
+        "status": "SOLVED",
+        "verified": true
+      },
+      {
+        "family": "mac_cbc_splicing",
+        "neg_ctrl": true,
+        "status": "SOLVED",
+        "verified": true
+      },
+      {
+        "family": "pq_merkle_hellman_knapsack",
+        "neg_ctrl": true,
+        "status": "SOLVED",
+        "verified": true
+      },
+      {
+        "family": "experimental_kloster_arx_spn_128",
+        "neg_ctrl": true,
+        "status": "SOLVED",
+        "verified": true
+      },
+      {
+        "family": "experimental_kloster_arx_spn_128",
+        "neg_ctrl": true,
+        "status": "DISTINGUISHED",
+        "verified": true
+      }
+    ],
+    "total": 12,
+    "verified_count": 12
+  },
+  "taxonomy_summary": {
+    "impossibility_boundary_types": {
+      "collision_bound": 3,
+      "key_entropy_bound": 14,
+      "post_quantum_hardness": 4,
+      "shannon_otp": 4,
+      "theorem13_diffusion_cliff": 13
+    },
+    "major_categories": {
+      "block_modes": 10,
+      "classical": 8,
+      "experimental": 1,
+      "hash_mac": 3,
+      "post_quantum": 4,
+      "public_key": 5,
+      "stream_prng": 7
+    },
+    "ring_1_to_4_challenges_count": 33,
+    "total_families": 38,
+    "unassigned_m1_m2_features": [],
+    "unassigned_ring_challenges": []
+  }
+}
