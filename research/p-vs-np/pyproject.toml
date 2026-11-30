@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "p-vs-np"
+version = "0.1.0"
+description = "Offline mathematical exploration and pure-stdlib computational illustrations of P vs NP, proof barriers, and alignment verification-exploitation asymmetry."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    { name = "Zoe Ruth Kloster" },
+    { name = "Nicholas Michael Kloster" },
+    { name = "Helen Ruth Horkan" },
+    { name = "Claude" },
+]
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
