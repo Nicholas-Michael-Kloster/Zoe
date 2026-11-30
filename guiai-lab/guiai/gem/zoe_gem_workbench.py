@@ -12,12 +12,19 @@ Multiplexes:
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 import copy
 from dataclasses import dataclass
+import json
 import os
 from pathlib import Path
+try:
+    import pwd
+except ImportError:  # pragma: no cover - non-POSIX fallback
+    pwd = None  # type: ignore[assignment]
 import stat
 import sys
+import tempfile
 from typing import Any
 
 from . import geometry, runner, seasip_gem
@@ -78,19 +85,31 @@ from .zoe_hex_mesh import (
     ATTRIBUTION_TEXT,
     HASH_CHAIN_SEMANTICS,
     ConstitutionalViolationError,
+    EpistemicFirewallError,
     HexCollaborationMesh,
     build_default_zoe_mesh,
     sha256_canonical,
+    validate_constitutional_packet,
     validate_epistemic_lane,
 )
 from .zoe_sisters import SAFETY_INVARIANTS, ZOE_SISTERS, SisterModelSpec, resolve_sister
+from .zoe_teamwork_roundtable import (
+    RoundtableConstitutionalError,
+    RoundtableFirewallError,
+    build_petal_capsules_export,
+    build_workbench_roundtable_state,
+    default_honeycomb_registry_path,
+    import_honeycomb_registry_data,
+    prepare_honeycomb_roundtable_sync,
+    run_hex_roundtable,
+)
 
 WORKBENCH_CONTRACT: str = "zoe-collaborative-gem-workbench/v1"
 STANDARD_WORKBENCH_WINDOW_KIND: int = NAME | CLOSER | FULLER | MOVER | INFO
 
 _DEFAULT_REPO_ROOT: Path = Path(__file__).resolve().parents[3]
 
-# Six non-overlapping functional panes (within MAX_AES_APP_WINDOWS = 7).
+# Seven non-overlapping functional panes (within MAX_AES_APP_WINDOWS = 7).
 _PANE_DEFS: tuple[tuple[str, str], ...] = (
     ("hex_mesh", "9-Sister Hex Mesh"),
     ("eddms_hub", "EDDBMS Central Hub"),
@@ -98,6 +117,7 @@ _PANE_DEFS: tuple[tuple[str, str], ...] = (
     ("eddms_pipeline", "Pipeline (Prod->Post)"),
     ("vdi_canvas", "GEM VDI Canvas"),
     ("ablation_advisor", "Ablation Advisor (RO)"),
+    ("roundtable", "Roundtable & Quorum"),
 )
 
 
@@ -145,7 +165,7 @@ def default_workbench_specification() -> FunctionEngineeringSpecification:
         owner="Zoe Engineering Collective",
         constraints={"loopback_only": True, "max_aes_windows": MAX_AES_APP_WINDOWS},
         target_properties={"advisory_only": True, "tokens_used": 0, "cloud_cost_usd": 0.0},
-        geometric_requirements={"canvas_w": 640, "canvas_h": 400, "panes": 6},
+        geometric_requirements={"canvas_w": 640, "canvas_h": 400, "panes": 7},
         special_instructions="Advisory GEM workbench only; wet-lab validation required; external_actions=0.",
     )
 
@@ -298,7 +318,7 @@ def _build_status_dialog_tree() -> list[GemObject]:
 
 
 def _tiled_pane_rects(screen_w: int, screen_h: int) -> list[GRECT]:
-    """Compute 6 non-overlapping tiled GRECTs below the 20px menu bar."""
+    """Compute 7 non-overlapping tiled GRECTs (3 top + 4 bottom) below the 20px menu bar."""
     top_y = 20
     avail_h = screen_h - top_y
     row_h0 = avail_h // 2
@@ -306,13 +326,16 @@ def _tiled_pane_rects(screen_w: int, screen_h: int) -> list[GRECT]:
     col_w0 = screen_w // 3
     col_w1 = screen_w // 3
     col_w2 = screen_w - col_w0 - col_w1
+    b_w = screen_w // 4
+    b_w3 = screen_w - 3 * b_w
     return [
         GRECT(0, top_y, col_w0, row_h0),
         GRECT(col_w0, top_y, col_w1, row_h0),
         GRECT(col_w0 + col_w1, top_y, col_w2, row_h0),
-        GRECT(0, top_y + row_h0, col_w0, row_h1),
-        GRECT(col_w0, top_y + row_h0, col_w1, row_h1),
-        GRECT(col_w0 + col_w1, top_y + row_h0, col_w2, row_h1),
+        GRECT(0, top_y + row_h0, b_w, row_h1),
+        GRECT(b_w, top_y + row_h0, b_w, row_h1),
+        GRECT(2 * b_w, top_y + row_h0, b_w, row_h1),
+        GRECT(3 * b_w, top_y + row_h0, b_w3, row_h1),
     ]
 
 
@@ -421,6 +444,152 @@ def _draw_ablation_pane(
     vdi_sm.v_gtext(x1 + 4, y1 + 62, "advisory_only=True")
 
 
+def _verdict_vdi_color(verdict: str) -> int:
+    if verdict == "COORDINATE_CONSENSUS":
+        return 3
+    if verdict == "ECHO_CHAMBER_WARNING":
+        return 6
+    if verdict == "ABSTAIN":
+        return 2
+    return 4
+
+
+def _draw_roundtable_paths(
+    vdi_sm: GemVdiStateMachine,
+    wr: GRECT,
+    y_top: int,
+    handoff_paths: Sequence[Sequence[str]],
+    mesh: HexCollaborationMesh,
+) -> None:
+    """Draw shared-wall handoff polylines inside the Roundtable pane."""
+    if wr.g_h < 66 or wr.g_w < 64:
+        return
+    cx, cy = wr.g_x + wr.g_w // 2, wr.g_y + wr.g_h // 2 + 4
+    pos_map = {
+        cell.cell_id: (
+            max(wr.g_x + 12, min(wr.g_x + wr.g_w - 12, cx + cell.coord.q * 16 + cell.coord.r * 8)),
+            max(y_top + 6, min(wr.g_y + wr.g_h - 22, cy + cell.coord.r * 14)),
+        )
+        for cell in mesh.cells()
+    }
+    vdi_sm.vsl_color(4)
+    for path in handoff_paths:
+        pts = [pos_map[str(cid).lower()] for cid in path if str(cid).lower() in pos_map]
+        if len(pts) >= 2:
+            vdi_sm.v_pline(pts)
+
+
+def _draw_roundtable_pane(
+    vdi_sm: GemVdiStateMachine,
+    wr: GRECT,
+    rt_state: Mapping[str, Any],
+    mesh: HexCollaborationMesh,
+) -> None:
+    """Draw Theorem 15 verdict bar, shared-wall handoff paths, and dissent metrics in `wr`."""
+    x1, x2 = wr.g_x + 8, wr.g_x + wr.g_w - 8
+    y1, y2 = wr.g_y + 22, min(wr.g_y + wr.g_h - 6, wr.g_y + 32)
+    verdict = str(rt_state.get("verdict", "IDLE"))
+    if x2 > x1 + 4 and y2 > y1 + 2:
+        vdi_sm.vsf_interior(FIS_SOLID)
+        vdi_sm.vsf_color(_verdict_vdi_color(verdict))
+        vdi_sm.v_bar((x1, y1, x2, y2))
+    _draw_roundtable_paths(vdi_sm, wr, y2, rt_state.get("handoff_paths", ()), mesh)
+
+    vdi_sm.vst_height(7)
+    max_chars = max(1, int((wr.g_w - 16) / (7 * 0.62)))
+    v_short = verdict.replace("COORDINATE_CONSENSUS", "CONSENSUS").replace("ECHO_CHAMBER_WARNING", "ECHO_WARN")
+    l1 = f"{v_short} D={float(rt_state.get('d_k_disagreement', 0.0)):.2f} C={float(rt_state.get('coherence_c_k', 0.0)):.2f}"
+    l2 = f"DIS={int(rt_state.get('dissent_count', 0))} PET={int(rt_state.get('petal_count', 0))}"
+    for ty, text in ((wr.g_y + wr.g_h - 14, l1), (wr.g_y + wr.g_h - 5, l2)):
+        if ty - 7 >= wr.g_y + 18:
+            vdi_sm.v_gtext(wr.g_x + 8, ty, text[:max_chars])
+
+
+def _protected_live_registry_paths() -> set[str]:
+    """Collect abspath and realpath strings for all active/canonical live Honeycomb registry paths."""
+    candidates: list[Path] = [default_honeycomb_registry_path()]
+    if pwd is not None:
+        try:
+            candidates.append(Path(pwd.getpwuid(os.getuid()).pw_dir) / ".gemini" / "config" / "honeycomb_rooms.json")
+        except (KeyError, AttributeError):
+            pass
+    env_reg = os.environ.get("HONEYCOMB_REGISTRY_PATH", "").strip()
+    if env_reg:
+        candidates.append(Path(env_reg).expanduser())
+    env_cfg = os.environ.get("HONEYCOMB_CONFIG_DIR", "").strip()
+    if env_cfg:
+        candidates.append(Path(env_cfg).expanduser() / "honeycomb_rooms.json")
+    protected: set[str] = set()
+    for cand in candidates:
+        protected.add(os.path.abspath(cand))
+        protected.add(os.path.realpath(cand))
+    return protected
+
+
+def _guard_live_registry_write(dest: Path, allow_live_registry: bool) -> None:
+    """Refuse writing directly to the live ~/.gemini/config/honeycomb_rooms.json unless permitted."""
+    if allow_live_registry:
+        return
+    expanded = Path(dest).expanduser()
+    target_paths = {os.path.abspath(expanded), os.path.realpath(expanded)}
+    overlap = target_paths & _protected_live_registry_paths()
+    if overlap:
+        raise ValueError(
+            f"Refusing to overwrite live Honeycomb registry {sorted(overlap)[0]} without allow_live_registry=True"
+        )
+
+
+def _write_exclusive_nofollow(dest: Path, content: str) -> None:
+    """Create a new file exclusively without following a final symlink."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(str(dest), flags, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(content)
+
+
+def _stage_temp_write(dest: Path, content: str) -> Path:
+    """Write content to a sibling temporary file in dest.parent and return its Path."""
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=dest.parent,
+            prefix=f".{dest.name}.",
+            suffix=".tmp",
+            delete=False,
+            mode="w",
+            encoding="utf-8",
+        ) as handle:
+            tmp_path = Path(handle.name)
+            handle.write(content)
+            handle.flush()
+        return tmp_path
+    except BaseException:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
+        raise
+
+
+def _atomic_write_text(dest: Path, content: str, *, overwrite: bool) -> None:
+    """Write text atomically (O_NOFOLLOW|O_EXCL when overwrite=False, temp+os.replace when overwrite=True)."""
+    if not overwrite:
+        _write_exclusive_nofollow(dest, content)
+        return
+    tmp_path = _stage_temp_write(dest, content)
+    try:
+        os.replace(tmp_path, dest)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
+
+
+def _roundtable_info_label(rt_state: Mapping[str, Any]) -> str:
+    """Format compact AES WF_INFO status for the 7th Roundtable pane."""
+    verdict = str(rt_state.get("verdict", "IDLE"))
+    dk = float(rt_state.get("d_k_disagreement", 0.0))
+    d_cnt = int(rt_state.get("dissent_count", 0))
+    return f"{verdict} · D={dk:.3f} · dis={d_cnt}"
+
+
 class CollaborativeGemWorkbench:
     """Unified 9-sister collaborative GEM workbench (<= 7 AES windows, 0 cloud tokens)."""
 
@@ -446,8 +615,16 @@ class CollaborativeGemWorkbench:
         self.active_sister: SisterModelSpec = resolve_sister("Zoe")
         self.latest_ablation: AblationAdvisoryReport | None = None
         self.ablation_bridge: AblationBridge = AblationBridge()
+        self.petal_capsules: dict[str, dict[str, Any]] = {}
+        self.honeycomb_roundtables: dict[str, dict[str, Any]] = {}
+        self.latest_roundtable: dict[str, Any] = build_workbench_roundtable_state(
+            self.mesh,
+            active_sister=self.active_sister.name,
+            capsules=self.petal_capsules,
+            roundtables=self.honeycomb_roundtables,
+        )
 
-        # M3 GEM AES application, menu bar, centered status dialog, and 6 tiled panes (<= 7)
+        # M3 GEM AES application, menu bar, centered status dialog, and 7 tiled panes (<= 7)
         self.aes_app: GemAesApplication = GemAesApplication("ZOE_WB")
         self.ap_id: int = self.aes_app.appl_init()
         self.window_mgr: GemAesWindowTreeManager = GemAesWindowTreeManager(
@@ -469,14 +646,19 @@ class CollaborativeGemWorkbench:
         self.aes_app.evnt_multi(MU_MESAG | MU_TIMER, timer_ms=0)
 
     def _init_tiled_windows(self) -> None:
-        """Create and open 6 non-overlapping AES windows (strictly <= MAX_AES_APP_WINDOWS)."""
+        """Create and open 7 non-overlapping AES windows (strictly <= MAX_AES_APP_WINDOWS)."""
         rects = _tiled_pane_rects(self.screen_w, self.screen_h)
         for (layer_id, title), rect in zip(_PANE_DEFS, rects):
+            info = (
+                _roundtable_info_label(self.latest_roundtable)
+                if layer_id == "roundtable"
+                else f"{self.design_id} · rev={self.record.revision}"
+            )
             handle = self.window_mgr.wind_create(
                 STANDARD_WORKBENCH_WINDOW_KIND,
                 rect,
                 title=title,
-                info=f"{self.design_id} · rev={self.record.revision}",
+                info=info,
                 layer_id=layer_id,
             )
             if handle <= 0:
@@ -542,6 +724,12 @@ class CollaborativeGemWorkbench:
                         epistemic_lane="measurement",
                     )
             tick_res = self.mesh.step_coupled_tick()
+            self.latest_roundtable = build_workbench_roundtable_state(
+                self.mesh,
+                active_sister=self.active_sister.name,
+                capsules=self.petal_capsules,
+                roundtables=self.honeycomb_roundtables,
+            )
             sub_op = EDDBMS_SUBOPERATION_KEYS["PROJECT_MANAGEMENT"][0]
             patch = {
                 "geometric": {
@@ -550,6 +738,12 @@ class CollaborativeGemWorkbench:
                             f"tick_{tick_res.tick}": {
                                 "trace_sha256": tick_res.trace_sha256,
                                 "active_sister": self.active_sister.name,
+                                "roundtable": {
+                                    "verdict": self.latest_roundtable["verdict"],
+                                    "d_k_disagreement": self.latest_roundtable["d_k_disagreement"],
+                                    "coherence_c_k": self.latest_roundtable["coherence_c_k"],
+                                    "dissent_count": self.latest_roundtable["dissent_count"],
+                                },
                             }
                         }
                     }
@@ -569,8 +763,11 @@ class CollaborativeGemWorkbench:
                 sub_operation=sub_op,
             )
             hub_pane = self._panes["eddms_hub"]
+            rt_pane = self._panes["roundtable"]
             self.window_mgr.wind_set(hub_pane.handle, WF_INFO, f"{self.design_id} · rev={self.record.revision}")
+            self.window_mgr.wind_set(rt_pane.handle, WF_INFO, _roundtable_info_label(self.latest_roundtable))
             self.aes_app.post_message(WM_REDRAW, self.ap_id, 0, hub_pane.handle, *hub_pane.outer_rect.as_tuple())
+            self.aes_app.post_message(WM_REDRAW, self.ap_id, 0, rt_pane.handle, *rt_pane.outer_rect.as_tuple())
             self.aes_app.post_message(MN_SELECTED, self.ap_id, 0, 2, self._sister_menu_indices[self.active_sister.name])
             self.aes_app.evnt_multi(MU_MESAG | MU_TIMER, timer_ms=0)
 
@@ -581,8 +778,65 @@ class CollaborativeGemWorkbench:
             "eddms_revision": self.record.revision,
             "record_sha256": self.record.record_sha256,
             "active_sister": self.active_sister.name,
+            "roundtable": copy.deepcopy(self.latest_roundtable),
             **constitutional_metadata("advisory_proposal", read_only=False),
         }
+
+    def run_roundtable(
+        self,
+        topic: str,
+        *,
+        hw_profile: str | None = None,
+        ticks: int = 1,
+        chairs: Sequence[str] | None = None,
+        blackboard: Any = None,
+        blackboard_dir: str | Path | None = None,
+        attach_to_eddms: bool = True,
+    ) -> dict[str, Any]:
+        """Execute a multi-sister Hex Roundtable and update the 7th AES Roundtable pane."""
+        rt_res = run_hex_roundtable(
+            self.mesh,
+            topic,
+            chairs=chairs,
+            hw_profile=hw_profile,
+            ticks=ticks,
+            blackboard_dir=blackboard_dir,
+            blackboard=blackboard,
+        )
+        self.latest_roundtable = build_workbench_roundtable_state(
+            self.mesh,
+            topic=rt_res["topic"],
+            active_sister=self.active_sister.name,
+            capsules=self.petal_capsules,
+            roundtables=self.honeycomb_roundtables,
+            arbitration=rt_res,
+        )
+        if attach_to_eddms:
+            sub_op = EDDBMS_SUBOPERATION_KEYS["PROJECT_MANAGEMENT"][0]
+            patch = {
+                "sub_operations": {
+                    sub_op: {
+                        "roundtable_sha256": rt_res["roundtable_sha256"][:16],
+                        "verdict": rt_res["verdict"],
+                        "dissent_count": len(rt_res["dissent"]),
+                    }
+                },
+                "notes": f"Roundtable {rt_res['verdict']} ({rt_res['topic'][:64]})",
+            }
+            self.record = self.db.write_from_module(
+                self.design_id,
+                "PROJECT_MANAGEMENT",
+                self.active_sister.name,
+                patch,
+                expected_revision=self.record.revision,
+                epistemic_lane="advisory_proposal",
+                sub_operation=sub_op,
+            )
+        rt_pane = self._panes["roundtable"]
+        self.window_mgr.wind_set(rt_pane.handle, WF_INFO, _roundtable_info_label(self.latest_roundtable))
+        self.aes_app.post_message(WM_REDRAW, self.ap_id, 0, rt_pane.handle, *rt_pane.outer_rect.as_tuple())
+        self.aes_app.evnt_multi(MU_MESAG | MU_TIMER, timer_ms=0)
+        return rt_res
 
     def run_ablation_inspection(
         self,
@@ -614,7 +868,7 @@ class CollaborativeGemWorkbench:
         return report
 
     def _build_vdi_and_scene(self) -> tuple[Scene, bytes]:
-        """Deterministically render all 6 tiled panes via Balma & Fitler VDI/AES redraw clipping (read-only)."""
+        """Deterministically render all 7 tiled panes via Balma & Fitler VDI/AES redraw clipping (read-only)."""
         vdi_sm = GemVdiStateMachine()
         vdi_sm.v_opnvwk([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, RC_MODE], width=self.screen_w, height=self.screen_h)
         vdi_sm.vswr_mode(MD_REPLACE)
@@ -629,7 +883,7 @@ class CollaborativeGemWorkbench:
                     cy2 = min(self.screen_h - 1, cy1 + clip_rect.g_h - 1)
                     vdi_sm.vs_clip(CLIP_ON, [cx1, cy1, cx2, cy2])
                     meta = self.window_mgr.wind_get(pane.handle, "meta")
-                    _draw_pane_header(vdi_sm, clip_rect, str(meta["title"]), color_idx=1 + (idx % 6))
+                    _draw_pane_header(vdi_sm, clip_rect, str(meta["title"]), color_idx=1 + (idx % 7))
                     self._render_pane_content(vdi_sm, layer_id, clip_rect)
             vdi_sm.vs_clip(CLIP_OFF, [0, 0, self.screen_w, self.screen_h])
         finally:
@@ -652,6 +906,8 @@ class CollaborativeGemWorkbench:
             _draw_spokes_or_pipeline_pane(vdi_sm, wr, EDDBMS_DOMAIN_MODULES[3:])
         elif layer_id == "vdi_canvas":
             _draw_vdi_canvas_pane(vdi_sm, wr, self.design_id)
+        elif layer_id == "roundtable":
+            _draw_roundtable_pane(vdi_sm, wr, self.latest_roundtable, self.mesh)
         else:
             _draw_ablation_pane(vdi_sm, wr, self.latest_ablation)
 
@@ -761,6 +1017,225 @@ class CollaborativeGemWorkbench:
             "constitutional": constitutional_metadata("advisory_proposal", read_only=False),
         }
 
+    def _read_registry_json(self, registry_path: str | Path) -> dict[str, Any]:
+        """Read and validate a regular non-symlink Honeycomb registry JSON file."""
+        clean_path = _validate_no_symlink_or_traversal(registry_path, label="Honeycomb registry path")
+        if not os.path.lexists(clean_path):
+            return {"version": 1, "rooms": {}, "roundtables": {}}
+        st = os.lstat(clean_path)
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError(f"Honeycomb registry path must be a regular file: {clean_path}")
+        raw = json.loads(clean_path.read_text(encoding="utf-8"))
+        if not isinstance(raw, Mapping):
+            raise ConstitutionalViolationError("Honeycomb registry JSON root must be an object")
+        return dict(raw)
+
+    def _import_registry_validated(self, registry_path: str | Path) -> dict[str, Any]:
+        """Read and validate Honeycomb registry JSON without mutating workbench state."""
+        raw = self._read_registry_json(registry_path)
+        try:
+            imported = import_honeycomb_registry_data(raw)
+        except RoundtableFirewallError as exc:
+            raise EpistemicFirewallError(str(exc)) from exc
+        except RoundtableConstitutionalError as exc:
+            raise ConstitutionalViolationError(str(exc)) from exc
+        validate_constitutional_packet(imported)
+        return imported
+
+    def _prepare_capsule_export(
+        self,
+        path: str | Path | None,
+        *,
+        overwrite: bool,
+        allow_live_registry: bool,
+    ) -> tuple[Path | None, dict[str, Any] | None]:
+        """Validate capsule export path, live-registry guard, and optional existing registry."""
+        if path is None:
+            return None, None
+        checked = _validate_no_symlink_or_traversal(path, label="Honeycomb capsule path")
+        _guard_live_registry_write(checked, allow_live_registry)
+        existing_registry: dict[str, Any] | None = None
+        if os.path.lexists(checked) and overwrite and stat.S_ISREG(os.lstat(checked).st_mode):
+            existing_registry = self._read_registry_json(checked)
+        dest = _prepare_export_dest(
+            checked,
+            kind="Honeycomb Capsule",
+            label="Honeycomb capsule path",
+            overwrite=overwrite,
+        )
+        return dest, existing_registry
+
+    def import_petal_capsules(self, registry_path: str | Path | None = None) -> dict[str, Any]:
+        """Read-only import of Honeycomb Petal Capsules and Roundtables into workbench state."""
+        target = registry_path if registry_path is not None else default_honeycomb_registry_path()
+        imported = self._import_registry_validated(target)
+        self.petal_capsules = copy.deepcopy(imported["capsules"])
+        self.honeycomb_roundtables = copy.deepcopy(imported["roundtables"])
+        self.latest_roundtable = build_workbench_roundtable_state(
+            self.mesh,
+            active_sister=self.active_sister.name,
+            capsules=self.petal_capsules,
+            roundtables=self.honeycomb_roundtables,
+        )
+        rt_pane = self._panes["roundtable"]
+        self.window_mgr.wind_set(rt_pane.handle, WF_INFO, _roundtable_info_label(self.latest_roundtable))
+        return imported
+
+    def export_petal_capsules(
+        self,
+        path: str | Path | None = None,
+        *,
+        overwrite: bool = False,
+        allow_live_registry: bool = False,
+    ) -> dict[str, Any]:
+        """Export non-clobber Petal Capsules & Roundtables with live-registry and overwrite guards."""
+        dest, existing_registry = self._prepare_capsule_export(
+            path, overwrite=overwrite, allow_live_registry=allow_live_registry
+        )
+        payload = build_petal_capsules_export(
+            self.snapshot_state(),
+            self.petal_capsules,
+            self.honeycomb_roundtables,
+            existing_registry=existing_registry,
+        )
+        validate_constitutional_packet(payload)
+        if dest is not None:
+            serialized = json.dumps(payload, indent=2, sort_keys=True, allow_nan=False) + "\n"
+            _atomic_write_text(dest, serialized, overwrite=overwrite)
+        return payload
+
+    def _stage_sync_inputs(
+        self,
+        registry_path: str | Path | None,
+    ) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+        """Stage capsules, roundtables, and rooms_map without mutating workbench state."""
+        if registry_path is not None:
+            imported = self._import_registry_validated(registry_path)
+            return (
+                copy.deepcopy(imported["capsules"]),
+                copy.deepcopy(imported["roundtables"]),
+                copy.deepcopy(imported["rooms"]),
+            )
+        staged_capsules = copy.deepcopy(self.petal_capsules)
+        staged_roundtables = copy.deepcopy(self.honeycomb_roundtables)
+        rooms_map = {
+            k: {"title": cap.get("title", k), "sister": cap.get("sister", "zoe"), "capsule": cap}
+            for k, cap in staged_capsules.items()
+        }
+        return staged_capsules, staged_roundtables, rooms_map
+
+    @staticmethod
+    def _commit_sync_exports(
+        reg_dest: Path | None,
+        export_payload: Mapping[str, Any] | None,
+        brief_dest: Path | None,
+        brief_md: str,
+        *,
+        overwrite: bool,
+    ) -> None:
+        """Stage both sync outputs before replacing targets so partial failures never corrupt disk state."""
+        pending: list[tuple[Path, str]] = []
+        if reg_dest is not None and export_payload is not None:
+            pending.append((reg_dest, json.dumps(export_payload, indent=2, sort_keys=True, allow_nan=False) + "\n"))
+        if brief_dest is not None:
+            pending.append((brief_dest, brief_md))
+        if not pending:
+            return
+        if not overwrite:
+            for dest, content in pending:
+                _write_exclusive_nofollow(dest, content)
+            return
+        staged: list[tuple[Path, Path]] = []
+        try:
+            for dest, content in pending:
+                staged.append((_stage_temp_write(dest, content), dest))
+            for tmp_path, dest in staged:
+                os.replace(tmp_path, dest)
+        except BaseException:
+            for tmp_path, _dest in staged:
+                tmp_path.unlink(missing_ok=True)
+            raise
+
+    def sync_honeycomb_roundtable(
+        self,
+        slug: str,
+        *,
+        petals: Sequence[str] | None = None,
+        theme: str = "",
+        registry_path: str | Path | None = None,
+        output_registry_path: str | Path | None = None,
+        brief_path: str | Path | None = None,
+        conversation_id: str | None = None,
+        overwrite: bool = False,
+        allow_live_registry: bool = False,
+    ) -> dict[str, Any]:
+        """Atomically sync workbench roundtable metrics with Honeycomb capsules and optional safe exports."""
+        reg_dest, existing_registry = self._prepare_capsule_export(
+            output_registry_path, overwrite=overwrite, allow_live_registry=allow_live_registry
+        )
+        brief_dest = (
+            _prepare_export_dest(
+                brief_path, kind="Roundtable Brief", label="Roundtable brief path", overwrite=overwrite
+            )
+            if brief_path is not None
+            else None
+        )
+        if reg_dest is not None and brief_dest is not None and os.path.abspath(reg_dest) == os.path.abspath(brief_dest):
+            raise ValueError("output_registry_path and brief_path must be distinct")
+
+        staged_capsules, staged_roundtables, rooms_map = self._stage_sync_inputs(registry_path)
+        if registry_path is None and isinstance(existing_registry, Mapping):
+            existing_imported = import_honeycomb_registry_data(existing_registry)
+            for key, cap in existing_imported["capsules"].items():
+                staged_capsules.setdefault(key, copy.deepcopy(cap))
+            for key, room in existing_imported["rooms"].items():
+                rooms_map.setdefault(key, copy.deepcopy(room))
+            for rslug, rval in existing_imported["roundtables"].items():
+                staged_roundtables.setdefault(rslug, copy.deepcopy(rval))
+        rt_entry, full_state, brief_md = prepare_honeycomb_roundtable_sync(
+            self.mesh,
+            slug,
+            active_sister=self.active_sister.name,
+            capsules=staged_capsules,
+            roundtables=staged_roundtables,
+            rooms_map=rooms_map,
+            petals=petals,
+            theme=theme,
+            brief_path=str(brief_dest) if brief_dest is not None else None,
+            conversation_id=conversation_id,
+        )
+        clean_slug = rt_entry["slug"]
+        staged_roundtables[clean_slug] = rt_entry
+        export_payload: dict[str, Any] | None = None
+        if reg_dest is not None:
+            staged_snap = self.snapshot_state()
+            staged_snap["roundtable"] = copy.deepcopy(full_state)
+            export_payload = build_petal_capsules_export(
+                staged_snap,
+                staged_capsules,
+                staged_roundtables,
+                existing_registry=existing_registry,
+            )
+            validate_constitutional_packet(export_payload)
+
+        self._commit_sync_exports(reg_dest, export_payload, brief_dest, brief_md, overwrite=overwrite)
+
+        self.petal_capsules = staged_capsules
+        self.honeycomb_roundtables = staged_roundtables
+        self.latest_roundtable = full_state
+        rt_pane = self._panes["roundtable"]
+        self.window_mgr.wind_set(rt_pane.handle, WF_INFO, _roundtable_info_label(self.latest_roundtable))
+        return {
+            "contract": WORKBENCH_CONTRACT,
+            "slug": clean_slug,
+            "roundtable": copy.deepcopy(rt_entry),
+            "roundtable_state": copy.deepcopy(self.latest_roundtable),
+            "brief_markdown": brief_md,
+            "output_registry_path": str(output_registry_path) if output_registry_path is not None else None,
+            "brief_path": str(brief_path) if brief_path is not None else None,
+            **constitutional_metadata("advisory_proposal", read_only=(output_registry_path is None and brief_path is None)),
+        }
+
     def snapshot_state(self) -> dict[str, Any]:
         """Return a JSON-safe snapshot of all 9 sisters, <=7 AES windows, EDDBMS, and Ablation."""
         open_windows = [
@@ -805,6 +1280,9 @@ class CollaborativeGemWorkbench:
             "window_count": len(open_windows),
             "max_aes_app_windows": MAX_AES_APP_WINDOWS,
             "ablation": ablation_summary,
+            "roundtable": copy.deepcopy(self.latest_roundtable),
+            "petal_capsules": copy.deepcopy(self.petal_capsules),
+            "honeycomb_roundtables": copy.deepcopy(self.honeycomb_roundtables),
             "snapshot_sha256": sha256_canonical(
                 {
                     "design_id": self.design_id,

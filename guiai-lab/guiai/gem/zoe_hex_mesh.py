@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 import math
+from pathlib import Path
 from typing import Any
 
 from .zoe_sisters import (
@@ -34,6 +35,13 @@ from .zoe_sisters import (
     resolve_sister,
     route_prompt_to_sister,
     run_sister_council,
+)
+from .zoe_teamwork_roundtable import (
+    HexDissentRecord,
+    HexHandoffPacket,
+    run_hex_roundtable,
+    synthesize_coupled_cell_state,
+    verify_roundtable_sha256,
 )
 
 HEX_MESH_CONTRACT: str = "zoe-hex-sister-mesh/v1"
@@ -762,7 +770,7 @@ class HexCollaborationMesh:
         return tuple(self._delivered_history)
 
     def tick_traces(self) -> tuple[HexTickResult, ...]:
-        return tuple(self._tick_traces)
+        return tuple(copy.deepcopy(t) for t in self._tick_traces)
 
     def send_neighbor_message(
         self,
@@ -864,6 +872,9 @@ class HexCollaborationMesh:
                 m.tick,
                 self._cells[m.sender_id].sister.slot,
                 self._cells[m.receiver_id].sister.slot,
+                m.topic,
+                sha256_canonical(m.payload),
+                m.epistemic_lane,
                 m.message_id,
             ),
         )
@@ -898,26 +909,17 @@ class HexCollaborationMesh:
                 raw_next = coupling_fn(cell_copy, neighbor_states)
                 next_states[cell.cell_id] = validate_constitutional_packet(raw_next)
             else:
-                inbox = inbox_by_cell[cell.cell_id]
-                base_state = copy.deepcopy(pre_snapshot[cell.cell_id])
-                base_state["last_tick"] = tick_num
-                base_state["coupled_neighbors"] = list(nb_ids)
-                base_state["neighbor_revisions"] = {
-                    nid: pre_revisions[nid] for nid in nb_ids
-                }
-                base_state["inbox_count"] = len(inbox)
-                base_state["last_messages"] = [
-                    {
-                        "message_id": m.message_id,
-                        "from": m.sender_id,
-                        "topic": m.topic,
-                        "epistemic_lane": m.epistemic_lane,
-                        "sha256": m.sha256,
-                        "payload": copy.deepcopy(m.payload),
-                    }
-                    for m in inbox
-                ]
-                next_states[cell.cell_id] = validate_constitutional_packet(base_state)
+                synthesized = synthesize_coupled_cell_state(
+                    cell.cell_id,
+                    cell.sister,
+                    cell.domain_module,
+                    pre_snapshot[cell.cell_id],
+                    neighbor_states,
+                    {nid: pre_revisions[nid] for nid in nb_ids},
+                    inbox_by_cell[cell.cell_id],
+                    tick_num,
+                )
+                next_states[cell.cell_id] = validate_constitutional_packet(synthesized)
 
         self.tick = tick_num
         delivered_ids = {m.message_id for m in sorted_pending}
@@ -950,6 +952,15 @@ class HexCollaborationMesh:
             "safety_invariants": invariants,
         }
         trace_hash = sha256_canonical(trace_preimage)
+        trace_record = HexTickResult(
+            tick=tick_num,
+            delivered_messages=tuple(sorted_pending),
+            updated_cells=tuple(updated_cells),
+            state_snapshot=copy.deepcopy(post_snapshot),
+            prev_trace_sha256=prev_hash,
+            trace_sha256=trace_hash,
+            safety_invariants=copy.deepcopy(invariants),
+        )
         result = HexTickResult(
             tick=tick_num,
             delivered_messages=tuple(sorted_pending),
@@ -959,7 +970,7 @@ class HexCollaborationMesh:
             trace_sha256=trace_hash,
             safety_invariants=invariants,
         )
-        self._tick_traces.append(result)
+        self._tick_traces.append(trace_record)
         self._last_trace_sha256 = trace_hash
         return result
 
@@ -1071,6 +1082,9 @@ def build_default_zoe_mesh() -> HexCollaborationMesh:
     return HexCollaborationMesh(cells)
 
 
+build_9_sister_mesh = build_default_zoe_mesh
+
+
 def route_prompt_on_mesh(
     mesh: HexCollaborationMesh,
     prompt: str,
@@ -1143,55 +1157,34 @@ def run_hex_sister_council(
     *,
     hw_profile: str | None = None,
     ticks: int = 1,
+    chairs: Sequence[str] | None = None,
+    blackboard_dir: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Run a 0-token 3-sister council and propagate advisory proposals across hex walls."""
+    """Run a 0-token multi-sister roundtable council with Theorem 15 consensus & Art. IX.3 dissent."""
     if isinstance(ticks, bool) or not isinstance(ticks, int) or ticks < 0:
         raise ValueError(f"ticks must be a non-negative non-bool int, got {ticks!r}")
 
-    routed = route_prompt_to_sister(topic, hw_profile=hw_profile)
     council = run_sister_council(topic, hw_profile=hw_profile)
-
-    lead_spec: SisterModelSpec = routed["lead"]
-    support_spec: SisterModelSpec = routed["support"]
-    verifier_spec: SisterModelSpec = routed["verifier"]
-
-    lead_id = mesh.resolve_cell_id(lead_spec.name)
-    support_id = mesh.resolve_cell_id(support_spec.name)
-    verifier_id = mesh.resolve_cell_id(verifier_spec.name)
-
+    rt = run_hex_roundtable(
+        mesh,
+        topic,
+        chairs=chairs,
+        hw_profile=hw_profile,
+        ticks=ticks,
+        blackboard_dir=blackboard_dir,
+    )
+    rt_chairs = list(rt["chairs"])
+    lead_id = rt_chairs[0]
+    support_id = rt_chairs[1]
+    verifier_id = rt_chairs[-1]
     path_ls = mesh.shortest_path(lead_id, support_id)
     path_sv = mesh.shortest_path(support_id, verifier_id)
-
-    mesh.route_message(
-        lead_id,
-        support_id,
-        "sister.council.proposal",
-        {
-            "topic": council["topic"],
-            "council_sha256": council["council_sha256"],
-            "stage": "lead_to_support",
-        },
-        epistemic_lane="advisory_proposal",
-    )
-    mesh.route_message(
-        support_id,
-        verifier_id,
-        "sister.council.review",
-        {
-            "topic": council["topic"],
-            "council_sha256": council["council_sha256"],
-            "stage": "support_to_verifier",
-        },
-        epistemic_lane="advisory_proposal",
-    )
-
-    tick_results = [mesh.step_coupled_tick() for _ in range(ticks)]
     neighbor_witnesses = {
         "lead": list(mesh.neighbors(lead_id)),
         "support": list(mesh.neighbors(support_id)),
         "verifier": list(mesh.neighbors(verifier_id)),
     }
-    tick_trace_hashes = [r.trace_sha256 for r in tick_results]
+    tick_trace_hashes = list(rt["tick_trace_hashes"])
     council_mesh_sha256 = sha256_canonical(
         {
             "contract": HEX_MESH_CONTRACT,
@@ -1223,6 +1216,14 @@ def run_hex_sister_council(
         "matched_signals": list(council["matched_signals"]),
         "council_sha256": council["council_sha256"],
         "council_mesh_sha256": council_mesh_sha256,
+        "verdict": rt["verdict"],
+        "abstained": rt["abstained"],
+        "blocked": rt["blocked"],
+        "consensus": rt["consensus"],
+        "handoff_packets": rt["handoff_packets"],
+        "dissent": rt["dissent"],
+        "roundtable_sha256": rt["roundtable_sha256"],
+        "blackboard_spine": rt["blackboard_spine"],
         "constitutional": meta,
         **meta,
     }

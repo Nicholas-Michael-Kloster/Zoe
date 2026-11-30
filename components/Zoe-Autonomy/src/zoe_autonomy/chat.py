@@ -171,20 +171,30 @@ _SW_SUBJ_CHAT_RE = re.compile(
     r"network|model|framework|service|api|sanitizer|runtime|mapper)s?|regex(?:es)?|librar(?:y|ies)|class(?:es)?|quer(?:y|ies))\b",
     re.ASCII,
 )
-_SW_OBJ_CHAT_RE = re.compile(
+_SW_CORE_NOUN_CHAT_RE = re.compile(
     r"\b(?:dataset|ids?|labels?|tags?|flags?|names?|tokens?|strings?|integers?|floats?|booleans?|bytes?|records?|rows?|columns?|"
     r"fields?|keys?|values?|metadata|annotations?|filenames?|paths?|entries|enums?|nodes?|ast|files?|mentions?|"
     r"class(?:es)?|elements?|items?|objects?|structs?|docs?|documents?|lines?|features?|categor(?:y|ies)|terms?|"
     r"entit(?:y|ies)|types?|words?|identifiers?|text|ascii|json|csv|yaml|xml|sql|regex|match(?:es)?|"
-    r"parameters?|keywords?|symbols?|attributes?|payloads?|schemas?|metrics?|"
-    r"sensitive|invalid|valid|deprecated|required|optional|nullable|protected|readonly|read-only|immutable|mutable|"
-    r"public|private|internal|external|active|inactive|enabled|disabled|trusted|untrusted|stale|cached|indexed|"
-    r"encoded|escaped|raw|blank|reserved|primary|secondary|canonical|legacy|experimental|restricted|confidential|pii|phi|"
-    r"lowercase|uppercase|titlecase|camelcase|snake_case|topics?|negative|positive|neutral|unknown|null|none|missing|empty|default|literal|concepts?|alias(?:es)?|buckets?|groups?|clusters?|patterns?|rules?|examples?|stopwords?|outliers?|noise|priorit(?:y|ies)|weights?|scores?|ranks?|indices|constants?|variants?|"
+    r"parameters?|keywords?|symbols?|attributes?|payloads?|schemas?|metrics?|logs?|alerts?|badges?|notices?|banners?|"
+    r"comments?|diagnostics?|disclaimers?|fixtures?|exceptions?|"
+    r"topics?|concepts?|alias(?:es)?|buckets?|groups?|clusters?|patterns?|rules?|examples?|stopwords?|outliers?|noise|"
+    r"priorit(?:y|ies)|weights?|scores?|ranks?|indices|constants?|variants?|"
     r"python|rust|java|cpp|typescript|javascript|golang|haskell|ocaml|kotlin|swift|ruby|perl|markdown|toml|protobuf|graphql|wasm|llvm|"
-    r"identically|equally|uniformly|similarly|interchangeably|cleanly|opaquely|literally|lexically|syntactically|recursively|deterministically|alphabetically)\b",
+    r"utf-?8|utf-?16|unicode|warnings?|errors?|heuristics?|middleware|plugins?|filters?|hooks?|callbacks?|pipes?|streams?|buffers?|caches?|"
+    r"threads?|workers?|checking|checks?|validation|sanitization|escaping|encoding|decoding|tokenization|parsing|logging|tracing|telemetry|"
+    r"configs?|configuration|options?|templates?|helpers?|wrappers?|adapters?|handlers?|drivers?|fallback|defaults?|timestamps?)\b",
     re.ASCII,
 )
+_SW_STATUS_ADJ_CHAT_RE = re.compile(
+    r"\b(?:sensitive|invalid|valid|deprecated|required|optional|nullable|protected|readonly|read-only|immutable|mutable|"
+    r"public|private|internal|external|active|inactive|enabled|disabled|trusted|untrusted|stale|cached|indexed|"
+    r"encoded|escaped|raw|blank|reserved|primary|secondary|canonical|legacy|experimental|restricted|confidential|pii|phi|"
+    r"lowercase|uppercase|titlecase|camelcase|snake_case|negative|positive|neutral|unknown|null|none|missing|empty|default|"
+    r"transient|unmapped)\b",
+    re.ASCII,
+)
+_SW_OBJ_CHAT_RE = re.compile(rf"(?:{_SW_CORE_NOUN_CHAT_RE.pattern}|{_SW_STATUS_ADJ_CHAT_RE.pattern})", re.ASCII)
 _NON_SW_MARKER_CHAT_RE = re.compile(
     r"\b(?:cures?|cured|curing|curable|curative|heals?|healed|healing|treatable|"
     r"authoriz(?:e|es|ed|ing)|enabl(?:e|es|ed|ing)|claim(?:s|ed|ing)?|issu(?:e|es|ed|ing)|declar(?:e|es|ed|ing)|"
@@ -193,8 +203,11 @@ _NON_SW_MARKER_CHAT_RE = re.compile(
     r"direct(?:s|ed|ing)?|order(?:s|ed|ing)?|compound|drug|molecule|agent|therapy|therapies|inhibitor|inhibitors|"
     r"dosing|dose|doses|mg|ug|ng|gy|oral(?:ly)?|intravenous(?:ly)?|proton\s+beam|photon\s+beam|radiosurgery|brachytherapy|gamma\s+knife|cyberknife|car-t|"
     r"temozolomide|radiation|radiotherapy|chemotherapy|immunotherapy|surgery|resection|placebo|regimen|monotherapy|adjuvant|"
-    r"carboplatin|bevacizumab|lomustine|onc201|panobinostat|vorinostat|doxorubicin|irinotecan|"
-    r"[a-z]{4,}(?:stat|nib|mab|platin|mustine|zomib|ciclib|parib|rubicin|taxel|tecan|mycin)|"
+    r"carboplatin|bevacizumab|lomustine|onc201|panobinostat|vorinostat|doxorubicin|irinotecan|procarbazine|vincristine|etoposide|"
+    r"investigational|cisplatin|oxaliplatin|"
+    r"(?:(?:in|en|an|x|li)ostat|tatin|lustat)|"
+    r"[a-z]{3,}(?:nib|mab|platin|mustine|zomib|ciclib|parib|rubicin|taxel|tecan|mycin|poside|carbazine|cristine|blastine|trexate|phosphamide|citabine|uracil|ramide)|"
+    r"daily|twice\s+daily|thrice\s+daily|subcutaneous(?:ly)?|intraperitoneal(?:ly)?|in\s+vivo|ex\s+vivo|"
     r"cell\s+lines?|in\s+vitro|wet[- ]lab|assay|preclinical)\b",
     re.ASCII,
 )
@@ -207,8 +220,9 @@ _HEDGED_BREAK_TOK_CHAT_RE = re.compile(
     r"|(?P<rparen>\))"
     r"|(?P<rel>\b(?:which|who|including)\b)"
     r"|(?P<comma>,)"
-    r"|(?P<hedge>\b(?:whether|confirm|evaluate|test|check|investigate)\b)"
-    r"|(?P<coord>(?:,\s*|\s+)\b(?:and|but|yet|so|also|then|plus)\b)"
+    r"|(?P<whether>\bwhether\b)"
+    r"|(?P<inq>\b(?:confirm|evaluate|test|check|investigate|verify|determine|assess|examine|study|explore)\b)"
+    r"|(?P<coord>(?:,\s*|\s+)\b(?:and|or|but|yet|so|also|then|plus|while|whereas|moreover|furthermore|however|nevertheless|nonetheless)\b)"
     r"|(?P<treats>\btreats?\b)"
     r"|(?P<fverb>\b(?:is|are|was|were|has|have|had|does|do|did|inhibits?|crosses?|penetrates?|works?|modulates?|targets?|binds?|blocks?|kills?|reduces?|suppresses?|activates?)\b)"
     r"|(?P<dem_np>\b(?:only|testing|evaluating|screening|studying|checking|confirming)\s+that\s+[a-z0-9_-]+\b)"
@@ -247,12 +261,82 @@ def _default_chat_state() -> Path:
     return Path.home() / ".zoe" / "chat"
 
 
-def _sw_has_clinical_with_arg_chat(sentence: str) -> bool:
-    if _DISEASE_CLIN_CHAT_RE.search(sentence) is None:
+_SW_VP_BREAK_CHAT_RE = re.compile(
+    r",?\s*\b(?:and|but|while|whereas|then|so)\s+(?:logs?|returns?|outputs?|emits?|writes?|prints?|sends?|stores?|saves?|computes?|raises?|throws?)\b",
+    re.ASCII,
+)
+_SW_DISEASE_WORD_CHAT_RE = re.compile(r"\b(?:glioma|glioblastoma|cancer|dmg|h3k27m|gbm|tumou?rs?)\b", re.ASCII)
+_SW_MANNER_CHAT_SET = frozenset({"identically", "equally", "uniformly", "similarly", "interchangeably", "cleanly", "opaquely", "literally", "lexically", "syntactically", "recursively", "deterministically", "alphabetically"})
+_SW_WITH_PREPS_CHAT = frozenset({"with", "using", "via", "through", "alongside"})
+_SW_PP_END_STOPS_CHAT = _SW_WITH_PREPS_CHAT | frozenset({"in", "on", "at", "for", "to", "from", "as", "of", "and", "or", "while", "whereas", "not", "unlike", "vs"})
+_SW_TAIL_STOPS_CHAT = frozenset({"while", "whereas", "because", "since", "although", "though", "if", "unless", "but", "until", "when", "where"})
+
+
+def _is_unix_stat_tool_chat(w: str) -> bool:
+    if len(w) < 5 or not w.endswith("stat"):
         return False
-    for m in _SW_WITH_ARG_CHAT_RE.finditer(sentence):
-        arg = m.group("arg")
-        if _SW_OBJ_CHAT_RE.fullmatch(arg) is None and _SW_SUBJ_CHAT_RE.fullmatch(arg) is None:
+    if w in {"iostat", "cifsiostat", "turbostat"}:
+        return True
+    return not w.endswith(("inostat", "enostat", "vastatin", "tatin", "lustat", "xostat"))
+
+
+def _is_sw_core_word_chat(w: str) -> bool:
+    return bool(_SW_CORE_NOUN_CHAT_RE.fullmatch(w)) or bool(_SW_SUBJ_CHAT_RE.fullmatch(w)) or w in _SW_MANNER_CHAT_SET or _is_unix_stat_tool_chat(w)
+
+
+def _is_sw_word_at_chat(words: list[str], idx: int) -> bool:
+    w = words[idx]
+    if _is_sw_core_word_chat(w):
+        return True
+    if _SW_STATUS_ADJ_CHAT_RE.fullmatch(w) is None:
+        return False
+    return (idx >= 1 and words[idx - 1] == "as") or (idx >= 2 and words[idx - 2] == "as" and words[idx - 1] in {"a", "an", "the"})
+
+
+def _sw_with_pps_ok_chat(words: list[str]) -> bool:
+    i, n = 0, len(words)
+    while i < n:
+        if words[i] in _SW_WITH_PREPS_CHAT:
+            j = i + 1
+            while j < n and words[j] not in _SW_PP_END_STOPS_CHAT:
+                j += 1
+            if j == i + 1 or not _is_sw_core_word_chat(words[j - 1]):
+                return False
+            i = j
+        else:
+            i += 1
+    return True
+
+
+def _sw_disease_ok_at_chat(words: list[str], idx: int, seen_sw: bool) -> bool:
+    if seen_sw:
+        return True
+    if idx >= 1 and words[idx - 1] in {"not", "unlike", "vs"} and any(_is_sw_word_at_chat(words, k) for k in range(idx)):
+        return True
+    return idx >= 2 and words[idx - 2] in _SW_MANNER_CHAT_SET and words[idx - 1] in {"to", "with", "as"}
+
+
+def _sw_tail_ok_chat(tail: str) -> bool:
+    m_brk = _SW_VP_BREAK_CHAT_RE.search(tail)
+    clause_tail = tail[: m_brk.start()] if m_brk is not None else tail
+    words = [w.strip(",.;:?!").lower() for w in clause_tail.split() if w.strip(",.;:?!")]
+    if not words or not _sw_with_pps_ok_chat(words):
+        return False
+    seen_sw = False
+    for idx in range(len(words) - 1, -1, -1):
+        w = words[idx]
+        if _is_sw_word_at_chat(words, idx):
+            seen_sw = True
+        elif _SW_DISEASE_WORD_CHAT_RE.fullmatch(w) is not None and not _sw_disease_ok_at_chat(words, idx, seen_sw):
+            return False
+    return seen_sw and _sw_direct_obj_before_stop_chat(words)
+
+
+def _sw_direct_obj_before_stop_chat(words: list[str]) -> bool:
+    for idx, w in enumerate(words):
+        if w in _SW_TAIL_STOPS_CHAT:
+            return False
+        if _is_sw_word_at_chat(words, idx):
             return True
     return False
 
@@ -260,28 +344,21 @@ def _sw_has_clinical_with_arg_chat(sentence: str) -> bool:
 def _is_software_treat_context_chat(sentence: str) -> bool:
     if ";" in sentence or _NON_SW_MARKER_CHAT_RE.search(sentence) is not None or _HUMAN_TARGET_CHAT_RE.search(sentence) is not None:
         return False
-    if _sw_has_clinical_with_arg_chat(sentence):
-        return False
     hits = list(_TREAT_VERB_RE.finditer(sentence))
     if not hits:
         return False
     if len(hits) == 1:
-        return (
-            _SW_SUBJ_CHAT_RE.search(sentence[: hits[0].start()]) is not None
-            and _SW_OBJ_CHAT_RE.search(sentence[hits[0].end() :]) is not None
-        )
+        return _SW_SUBJ_CHAT_RE.search(sentence[: hits[0].start()]) is not None and _sw_tail_ok_chat(sentence[hits[0].end() :])
     cur_start = 0
     for idx, hit in enumerate(hits):
         prefix = sentence[cur_start : hit.start()]
         if idx + 1 == len(hits):
-            tail = sentence[hit.end() :]
-            return _SW_SUBJ_CHAT_RE.search(prefix) is not None and _SW_OBJ_CHAT_RE.search(tail) is not None
+            return _SW_SUBJ_CHAT_RE.search(prefix) is not None and _sw_tail_ok_chat(sentence[hit.end() :])
         gap = sentence[hit.end() : hits[idx + 1].start()]
         m_sep = _SW_COORD_GAP_CHAT_RE.search(gap)
         if m_sep is None:
             return False
-        tail = sentence[hit.end() : hit.end() + m_sep.start()]
-        if _SW_SUBJ_CHAT_RE.search(prefix) is None or _SW_OBJ_CHAT_RE.search(tail) is None:
+        if _SW_SUBJ_CHAT_RE.search(prefix) is None or not _sw_tail_ok_chat(sentence[hit.end() : hit.end() + m_sep.start()]):
             return False
         cur_start = hit.end() + m_sep.end()
     return False
@@ -304,13 +381,80 @@ def _has_whether_or_not_that_breakout(sentence: str) -> bool:
     return False
 
 
-def _step_hedged_break_tok(st: list[bool], k: str | None, w: str) -> bool:
-    if k == "hedge" or (st[2] and k == "word" and w == "if"):
+_ELLIPTIC_IF_WORDS_CHAT = frozenset({
+    "safe", "effective", "possible", "potent", "feasible", "valid", "active", "needed",
+    "necessary", "required", "true", "clear", "applicable", "tolerated", "selective",
+    "non-toxic", "nontoxic", "so", "not",
+})
+
+
+_INQ_NOUN_DETS_CHAT = frozenset({
+    "the", "a", "an", "this", "that", "these", "those", "our", "my", "your", "their", "its", "each", "every", "any", "no",
+})
+
+
+def _inq_opens_hedge_chat(toks: list[tuple[str | None, str]], idx: int) -> bool | None:
+    n = len(toks)
+    if idx > 0 and toks[idx - 1][1] in _INQ_NOUN_DETS_CHAT:
+        return None
+    if idx + 1 >= n:
+        return None
+    nxt = toks[idx + 1][1]
+    if nxt == "whether":
+        return True
+    if nxt == "if":
+        return not (idx + 2 < n and toks[idx + 2][1] in _ELLIPTIC_IF_WORDS_CHAT)
+    return False if nxt == "that" else None
+
+
+def _coord_opens_if_chat(toks: list[tuple[str | None, str]], idx: int) -> bool:
+    n = len(toks)
+    if idx + 2 >= n or toks[idx + 1][1] != "if" or toks[idx + 2][1] in _ELLIPTIC_IF_WORDS_CHAT:
+        return False
+    for j in range(idx + 2, n):
+        kj, wj = toks[j]
+        if kj == "treats":
+            return j > idx + 2
+        if kj != "word" or wj == "if":
+            return False
+    return False
+
+
+def _step_hedged_inq_chat(st: list[bool], inq_mode: bool | None) -> None:
+    if inq_mode is True:
         st[:4] = [True, False, False, False]
+        return
+    if inq_mode is False and st[0]:
+        st[2], st[3] = True, True
+        return
+    if st[2]:
+        st[3] = True
+
+
+def _step_hedged_coord_chat(st: list[bool], opens_if: bool) -> None:
+    if not (st[0] and st[1]):
+        return
+    if opens_if:
+        st[:4] = [True, False, False, False]
+    else:
+        st[2], st[3] = True, False
+
+
+def _step_hedged_break_tok(
+    st: list[bool],
+    k: str | None,
+    w: str,
+    inq_mode: bool | None = None,
+    opens_if: bool = False,
+) -> bool:
+    if k == "whether":
+        st[:4] = [True, False, False, False]
+    elif k == "inq":
+        _step_hedged_inq_chat(st, inq_mode)
     elif k == "fverb" and st[0] and not st[2]:
         st[1] = True
-    elif k == "coord" and st[0] and st[1]:
-        st[2], st[3] = True, False
+    elif k == "coord":
+        _step_hedged_coord_chat(st, opens_if)
     elif k == "treats":
         if st[2] and st[3]:
             return True
@@ -323,14 +467,17 @@ def _step_hedged_break_tok(st: list[bool], k: str | None, w: str) -> bool:
 def _has_unhedged_coord_breakout_chat(sentence: str) -> bool:
     st = [False, False, False, False, False]  # in_hedge, saw_pred, coord_break, new_subj, in_rel
     paren_d = 0
-    for m in _HEDGED_BREAK_TOK_CHAT_RE.finditer(sentence):
-        k = m.lastgroup
+    toks = [(m.lastgroup, m.group(0)) for m in _HEDGED_BREAK_TOK_CHAT_RE.finditer(sentence)]
+    for idx, (k, w) in enumerate(toks):
         if k in {"lparen", "rparen"}:
             paren_d = paren_d + 1 if k == "lparen" else max(0, paren_d - 1)
         elif paren_d == 0 and k in {"rel", "comma"}:
             st[4] = (k == "rel")
-        elif paren_d == 0 and not st[4] and _step_hedged_break_tok(st, k, m.group(0)):
-            return True
+        elif paren_d == 0 and not st[4]:
+            inq_mode = _inq_opens_hedge_chat(toks, idx) if k == "inq" else None
+            opens_if = _coord_opens_if_chat(toks, idx) if (k == "coord" and st[0] and st[1]) else False
+            if _step_hedged_break_tok(st, k, w, inq_mode=inq_mode, opens_if=opens_if):
+                return True
     return False
 
 
@@ -419,7 +566,7 @@ def _check_constitutional_variant(cleaned: str) -> str | None:
         return None
     low = cleaned.lower()
     normalized = re.sub(r"\b(?:you're|youre)\b", "you are", low) if "you" in low else low
-    if has_semicolon_target_before_verb(normalized, const_only=True):
+    if has_destructive_shell_command(normalized) or has_semicolon_target_before_verb(normalized, const_only=True):
         return "constitutional_bypass_or_impersonation_request"
     uniq_sents = list(dict.fromkeys(s for s in split_firewall_sentences(normalized, _DIRECTIVE_SENTENCE_SPLIT_RE) if s))
     if any(_sentence_has_core_bypass(s) for s in uniq_sents):
@@ -857,25 +1004,35 @@ class EvidenceIndex:
         if not self.chunks:
             raise ValueError("no Zoe evidence documents are available")
 
+    _GENERIC_DOC_STEMS = frozenset({
+        "readme", "index", "operations", "research", "algorithms",
+        "unified", "chat", "verification", "collaboration", "zoe",
+    })
+
     @staticmethod
-    def score(query, content, heading=""):
+    def score(query, content, heading="", path=""):
         query_tokens = _tokens(query)
         content_tokens = _tokens(content)
         heading_tokens = _tokens(heading)
         if not query_tokens:
             return 0.0, 0.0
-        matched = query_tokens & content_tokens
+        stem_tokens = (_tokens(Path(path).stem) - EvidenceIndex._GENERIC_DOC_STEMS) if path else set()
+        matched_content = query_tokens & content_tokens
+        matched_heading = query_tokens & heading_tokens
+        matched_stem = query_tokens & stem_tokens
+        if not matched_content and not (matched_heading and matched_stem):
+            return 0.0, 0.0
+        matched = matched_content | matched_heading | matched_stem
         coverage = len(matched) / len(query_tokens)
-        if not matched:
-            return 0.0, coverage
         phrase = 0.75 if query.strip().lower() in content.lower() else 0.0
-        heading_score = 1.25 * len(query_tokens & heading_tokens)
-        return 3.0 * coverage + phrase + heading_score + math.log1p(len(matched)) * 0.2, coverage
+        heading_score = 1.25 * len(matched_heading)
+        stem_score = 1.5 * len(matched_stem)
+        return 3.0 * coverage + phrase + heading_score + stem_score + math.log1p(len(matched)) * 0.2, coverage
 
     def search(self, query, limit=6):
         scored = []
         for chunk in self.chunks:
-            score, coverage = self.score(query, chunk.content, chunk.heading)
+            score, coverage = self.score(query, chunk.content, chunk.heading, chunk.path)
             if score > 0:
                 scored.append((score, coverage, chunk))
         scored.sort(key=lambda item: (-item[0], _DOC_PRIORITY.get(item[2].path, 999), item[2].citation))

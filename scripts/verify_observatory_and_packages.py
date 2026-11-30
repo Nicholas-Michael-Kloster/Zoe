@@ -139,15 +139,17 @@ def _check_orbit_seal() -> tuple[bool, dict]:
 
 
 def _check_docs_and_evidence_integrity() -> tuple[bool, dict]:
-    doc_files = (
-        [ROOT / "README.md"]
-        + sorted((ROOT / "docs").rglob("*.md"))
-        + sorted((ROOT / "research" / "presentations").rglob("*.md"))
-        + sorted((ROOT / "guiai-lab" / "docs").glob("*.md"))
-        + sorted((ROOT / "mobile").glob("*.md"))
-        + sorted((ROOT / "desktop").glob("*.md"))
-        + sorted((ROOT / "dorothy-brain-observatory").glob("*.md"))
-        + sorted((ROOT / "components" / "Zoe-Autonomy").glob("*.md"))
+    doc_files = sorted(
+        {
+            ROOT / "README.md",
+            *(ROOT / "docs").rglob("*.md"),
+            *(ROOT / "research" / "presentations").rglob("*.md"),
+            *(ROOT / "guiai-lab" / "docs").glob("*.md"),
+            *(ROOT / "mobile").glob("*.md"),
+            *(ROOT / "desktop").glob("*.md"),
+            *(ROOT / "dorothy-brain-observatory").glob("*.md"),
+            *(ROOT / "components" / "Zoe-Autonomy").glob("*.md"),
+        }
     )
     broken_links = []
     checked_links = 0

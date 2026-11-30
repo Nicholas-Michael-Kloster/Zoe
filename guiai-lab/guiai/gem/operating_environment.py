@@ -93,12 +93,8 @@ EXTENDED_LAYERS = {
     "tos-desk": ("zoe", "Atari TOS 1.0 (1985) · Little Green Desktop, File Drawers & 68k Big-Endian .RSC"),
     "wave3-gem2": ("zoe", "GEM 2.0 / 3.11 (1986-88) · Post-Lawsuit Two-Pane Tiled Desktop (Desk on Right)"),
     "gem2-tiled": ("zoe", "GEM 2.0 / 3.11 (1986-88) · Post-Lawsuit Two-Pane Tiled Desktop (Desk on Right)"),
-    "unified-os": ("zoe", "Zoe-GEM OS · Unified 42-Component One-OS Architecture (5 Suites · 9 Sisters)"),
-    "suite1-kernel": ("kevlar", "Zoe-GEM OS Suite 1 · Kernel Firewall, Policy & Stewardship (SYSCALL/VAULT/EXPORT)"),
-    "suite2-telemetry": ("autonomy", "Zoe-GEM OS Suite 2 · Defensive Telemetry, Compliance & Audit Bench (JOURNAL/SCUBA/SYSMAP)"),
-    "suite3-forensics": ("ablation", "Zoe-GEM OS Suite 3 · Forensics, Binary Analysis & Disclosure Lab (INTAKE/AUDIT/CEROTTO/CVD)"),
-    "suite4-cognition": ("research", "Zoe-GEM OS Suite 4 · Cognitive Metacognition, Memory & Reasoning Core (VOLUME/MEMBUS/GLASSBOX)"),
-    "suite5-studio": ("zoe", "Zoe-GEM OS Suite 5 · Voice, Audio Defense, Color, Biology & Visual Studio (LUME/CHROMA/SPOTLIGHT)"),
+    "os-desk": ("zoe", "Zoe-GEM OS · Unified 34-Unit One Operating System Desktop (All 5 Suites)"),
+    "zoe-unified-desk": ("zoe", "Zoe-GEM OS · Unified 34-Unit One Operating System Desktop (All 5 Suites)"),
 }
 
 

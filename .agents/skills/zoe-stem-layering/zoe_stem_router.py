@@ -5,14 +5,19 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
-from typing import Sequence
+from typing import Any, Mapping, Sequence
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_ZOE_AUTONOMY_SRC = _REPO_ROOT / "components" / "Zoe-Autonomy" / "src"
-if _ZOE_AUTONOMY_SRC.is_dir() and str(_ZOE_AUTONOMY_SRC) not in sys.path:
-    sys.path.insert(0, str(_ZOE_AUTONOMY_SRC))
+_ZOE_ENV = os.environ.get("ZOE_ROOT")
+for _candidate in (
+    _REPO_ROOT / "components" / "Zoe-Autonomy" / "src",
+    Path(_ZOE_ENV).expanduser().resolve() / "components" / "Zoe-Autonomy" / "src" if _ZOE_ENV else None,
+):
+    if _candidate is not None and _candidate.is_dir() and str(_candidate) not in sys.path:
+        sys.path.insert(0, str(_candidate))
 
 from zoe_autonomy.stem_layering import (  # noqa: E402
     DEFAULT_LOCAL_QWEN_URL,
@@ -41,21 +46,49 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _print_status(local_qwen_url: str, *, as_json: bool) -> int:
+    status = probe_local_endpoints(llama_url=local_qwen_url)
+    if as_json:
+        print(json.dumps(status, indent=2, sort_keys=True))
+    else:
+        print(f"loopback_only={status['loopback_only']} any_llm_live={status['any_llm_live']} cloud_tokens_used=0")
+        for name, info in status["endpoints"].items():
+            state = "ONLINE" if info.get("available") else "offline"
+            print(f"  {name}: {state} ({info.get('endpoint')})")
+    return 0
+
+
+def _format_text_decision(doc: Mapping[str, Any]) -> list[str]:
+    plan = doc.get("teamwork_plan") or {}
+    lines = [
+        (
+            f"tier={doc['selected_tier']} model={doc['antigravity_model']} "
+            f"thinking={doc['thinking_level']} teamwork={doc['teamwork_recommended']} "
+            f"offline_teamwork={doc.get('offline_teamwork_available', False)} "
+            f"A_tau({doc['tau']})={doc['a_tau']} fallback={doc['fallback_tier']} "
+            f"(applied={doc['fallback_applied']})"
+        ),
+        "probabilities: " + ", ".join(f"{k}={v:.4f}" for k, v in doc["probabilities"].items()),
+    ]
+    if plan:
+        route_str = "->".join(str(c) for c in plan.get("hex_route") or ())
+        lines.append(
+            f"teamwork_plan: mode={plan.get('mode')} lead={plan.get('lead_sister')} "
+            f"support={plan.get('support_sister')} verifier={plan.get('verifier_sister')} "
+            f"hex_route={route_str}"
+        )
+    if doc.get("fallback_reason"):
+        lines.append(f"fallback_reason: {doc['fallback_reason']}")
+    return lines
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
         local_qwen_url = _assert_loopback_url(args.local_qwen_url)
         if args.status:
-            status = probe_local_endpoints(llama_url=local_qwen_url)
-            if args.as_json:
-                print(json.dumps(status, indent=2, sort_keys=True))
-            else:
-                print(f"loopback_only={status['loopback_only']} any_llm_live={status['any_llm_live']} cloud_tokens_used=0")
-                for name, info in status["endpoints"].items():
-                    state = "ONLINE" if info.get("available") else "offline"
-                    print(f"  {name}: {state} ({info.get('endpoint')})")
-            return 0
+            return _print_status(local_qwen_url, as_json=args.as_json)
         if not args.prompt:
             parser.error("--prompt is required unless --status is passed")
         decision = route_stem(
@@ -75,16 +108,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.as_json:
         print(json.dumps(doc, indent=2, sort_keys=True))
     else:
-        print(
-            f"tier={doc['selected_tier']} model={doc['antigravity_model']} "
-            f"thinking={doc['thinking_level']} teamwork={doc['teamwork_recommended']} "
-            f"A_tau({doc['tau']})={doc['a_tau']} fallback={doc['fallback_tier']} "
-            f"(applied={doc['fallback_applied']})"
-        )
-        probs = ", ".join(f"{k}={v:.4f}" for k, v in doc["probabilities"].items())
-        print(f"probabilities: {probs}")
-        if doc["fallback_reason"]:
-            print(f"fallback_reason: {doc['fallback_reason']}")
+        for line in _format_text_decision(doc):
+            print(line)
     return 0
 
 

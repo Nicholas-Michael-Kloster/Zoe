@@ -603,14 +603,7 @@ def default_document(module, research_root=None, cern_root=None, felix_build=Non
     }:
         from .wave3_gem_instruments import wave3_document
         return wave3_document(module)
-    if module in {
-        "unified-os",
-        "suite1-kernel",
-        "suite2-telemetry",
-        "suite3-forensics",
-        "suite4-cognition",
-        "suite5-studio",
-    }:
-        from .zoe_gem_os.os_unification import unified_os_document
-        return unified_os_document(module)
+    if module in {"os-desk", "zoe-unified-desk"}:
+        from .zoe_gem_os.os_runtime_bus import build_unified_os_gem_scene
+        return build_unified_os_gem_scene()
     raise ValueError(f"unknown atlas module: {module}")

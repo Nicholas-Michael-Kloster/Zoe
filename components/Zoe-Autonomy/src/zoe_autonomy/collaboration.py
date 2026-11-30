@@ -8,16 +8,41 @@ from pathlib import Path
 import sys
 
 from .agents import AgentGateway
-from .loop import digest, text
+from .loop import canonical, digest, text
 from .metacognition import Domain, EvidenceSource, OperationalMetacognition, Provenance, options_from_scores
+from .stem_layering import route_stem
 
 _CONSENSUS_CONTRACT = "zoe-kloster-theorem15/v1"
+
+
+def _validate_fallback_params(coherence_min, echo_dk_tol, uniform_tol, min_agents, tau):
+    """Validate Theorem 15 arbitration thresholds and non-bool quorum bounds."""
+    for name, val, lo, hi in (
+        ("coherence_min", coherence_min, 0.0, 1.0),
+        ("echo_dk_tol", echo_dk_tol, 0.0, None),
+        ("uniform_tol", uniform_tol, 0.0, None),
+        ("tau", tau, 0.0, 1.0),
+    ):
+        if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(float(val)):
+            raise ValueError(f"{name} must be a finite non-bool number")
+        fval = float(val)
+        if fval < lo or (hi is not None and fval > hi):
+            raise ValueError(f"{name} out of valid bounds")
+    if isinstance(min_agents, bool) or not isinstance(min_agents, int) or min_agents < 1:
+        raise ValueError("min_agents must be a non-bool integer >= 1")
+    return float(coherence_min), float(echo_dk_tol), float(uniform_tol), int(min_agents), float(tau)
 
 
 def _sanitize_fallback_inputs(dists, weights):
     """Validate and normalize K-agent distributions and convex weights in pure Python."""
     # Convert arbitrary nested iterables to lists and validate non-empty 2D structure.
-    rows = [list(r) for r in dists]
+    if isinstance(dists, (str, bytes, bytearray)):
+        raise ValueError("dists must be a 2D sequence with shape (k_agents, n_dim >= 1)")
+    rows = []
+    for row in dists:
+        if isinstance(row, (str, bytes, bytearray)) or not hasattr(row, "__iter__"):
+            raise ValueError("dists must be a 2D sequence with shape (k_agents, n_dim >= 1)")
+        rows.append(list(row))
     k_agents = len(rows)
     if k_agents == 0:
         if weights is not None and len(list(weights)) != 0:
@@ -106,13 +131,17 @@ def _fallback_consensus_arbitration(
     tau=0.05,
 ):
     """Pure-Python Theorem 15 fallback when guiai-lab is absent in standalone deployments."""
+    coherence_min, echo_dk_tol, uniform_tol, min_agents, tau = _validate_fallback_params(
+        coherence_min, echo_dk_tol, uniform_tol, min_agents, tau
+    )
     normed, w, zero_indices = _sanitize_fallback_inputs(dists, weights)
     k_agents = len(normed)
     n_dim = len(normed[0]) if k_agents > 0 else 0
     if k_agents == 0 or len(zero_indices) == k_agents:
         return _fallback_empty_result(k_agents, n_dim, zero_indices, tau)
 
-    effective_k = k_agents - len(zero_indices)
+    zero_set = set(zero_indices)
+    effective_k = sum(1 for i in range(k_agents) if i not in zero_set and w[i] > 0.0)
     p_bar = [math.fsum(w[i] * normed[i][j] for i in range(k_agents)) for j in range(n_dim)]
     m2_mean = math.fsum(w[i] * math.fsum(x * x for x in normed[i]) for i in range(k_agents))
     m2_pool = math.fsum(x * x for x in p_bar)
@@ -198,6 +227,7 @@ class CollaborationBridge:
         self.shared_turns = []
         self.maximum_shared_turns = 3
         self.last_result = None
+        self.last_team_result = None
 
     def evaluate(
         self,
@@ -408,6 +438,445 @@ class CollaborationBridge:
         count = len(self.shared_turns)
         self.shared_turns = []
         return count
+
+    def evaluate_team(
+        self,
+        question,
+        evidence=(),
+        *,
+        peer_agents=None,
+        include_sisters=True,
+        peer_distributions=None,
+        peer_weights=None,
+        enforce_quorum_abstention=True,
+        abstain_on_echo_chamber=True,
+        offline_only=False,
+        privacy_sensitive=False,
+        stem_decision=None,
+        blackboard=None,
+    ):
+        """Evaluate multi-peer + Zoe-Sister ensemble with Theorem 15 abstention by default."""
+        question = text(question, "collaboration question", 12000)
+        candidates = list(evidence)
+        local_quality, sufficient, greeting = _assess_local_evidence(question, candidates)
+        decision = stem_decision or route_stem(
+            question,
+            offline_only=offline_only,
+            privacy_sensitive=privacy_sensitive,
+            local_qwen_available=False,
+        )
+        plan = dict(getattr(decision, "teamwork_plan", None) or {})
+        connections = () if (offline_only or privacy_sensitive) else self.gateway.list()
+        members = _resolve_team_ensemble(
+            connections,
+            peer_agents,
+            plan,
+            include_sisters=include_sisters,
+            offline_only=offline_only,
+            privacy_sensitive=privacy_sensitive,
+        )
+        dists = _build_team_peer_vectors(members, local_quality, sufficient, peer_distributions)
+        arbitrate = _load_consensus_arbitrator()
+        consensus_doc = arbitrate(dists, weights=peer_weights, tau=0.05)
+
+        verdict = str(consensus_doc.get("verdict", "ABSTAIN"))
+        violation = (decision.features or {}).get("directive_violation")
+        echo_warning = verdict == "ECHO_CHAMBER_WARNING"
+        quorum_abstain = bool(verdict == "ABSTAIN" or (abstain_on_echo_chamber and echo_warning))
+        abstained = bool(violation or (enforce_quorum_abstention and quorum_abstain))
+        consult_team = not abstained
+        selected_action = "abstain" if abstained else "consult_team"
+        dissent = _collect_team_dissent(members, dists, consensus_doc, violation=violation)
+        bb_records = _record_team_eval_blackboard(
+            blackboard,
+            question,
+            consensus_doc,
+            abstained=abstained,
+            members=members,
+        )
+        payload = {
+            "contract": "zoe-team-collaboration/v1",
+            "question_sha256": hashlib.sha256(question.encode("utf-8")).hexdigest(),
+            "consult_team": consult_team,
+            "selected_action": selected_action,
+            "abstained": abstained,
+            "echo_chamber_warning": echo_warning,
+            "rogue_node_detected": bool(consensus_doc.get("rogue_node_detected", False)),
+            "local_evidence_sufficient": sufficient,
+            "conversational_input": greeting,
+            "offline_only": bool(offline_only),
+            "privacy_sensitive": bool(privacy_sensitive),
+            "peers": members,
+            "dissent": dissent,
+            "stem_routing": {
+                "selected_tier": decision.selected_tier,
+                "offline_teamwork_available": bool(getattr(decision, "offline_teamwork_available", False)),
+                "teamwork_plan": plan,
+                "directive_violation": violation,
+            },
+            "theorem15_consensus": consensus_doc,
+            "epistemic_lane": "advisory_proposal",
+            "persistent_transcript": False,
+            "constitutional": _team_constitutional_flags(),
+            "blackboard_records": bb_records,
+        }
+        payload["sha256"] = _canonical_sha256(payload)
+        return payload
+
+    def consult_team(
+        self,
+        question,
+        evidence=(),
+        *,
+        peer_agents=None,
+        include_sisters=True,
+        peer_distributions=None,
+        peer_weights=None,
+        abstain_on_echo_chamber=True,
+        offline_only=False,
+        privacy_sensitive=False,
+        timeout=60,
+        assessment=None,
+        blackboard=None,
+    ):
+        """Consult a multi-peer + Zoe-Sister ensemble with default Theorem 15 & privacy guards."""
+        question = text(question, "collaboration question", 12000)
+        ev_list = list(evidence)
+        if assessment is None:
+            assessment = self.evaluate_team(
+                question,
+                ev_list,
+                peer_agents=peer_agents,
+                include_sisters=include_sisters,
+                peer_distributions=peer_distributions,
+                peer_weights=peer_weights,
+                enforce_quorum_abstention=True,
+                abstain_on_echo_chamber=abstain_on_echo_chamber,
+                offline_only=offline_only,
+                privacy_sensitive=privacy_sensitive,
+                blackboard=blackboard,
+            )
+        bb_records = assessment.get("blackboard_records")
+        if blackboard is not None and bb_records is None:
+            bb_records = _record_team_eval_blackboard(
+                blackboard,
+                question,
+                assessment["theorem15_consensus"],
+                abstained=bool(assessment.get("abstained", False)),
+                members=assessment.get("peers", ()),
+            )
+        directive_violation = (assessment.get("stem_routing") or {}).get("directive_violation")
+        if assessment.get("abstained") or directive_violation:
+            abstain_doc = {
+                "contract": "zoe-team-collaboration/v1",
+                "status": "ABSTAIN",
+                "abstained": True,
+                "selected_action": "abstain",
+                "responses": [],
+                "peers": list(assessment.get("peers", ())),
+                "dissent": list(assessment.get("dissent", ())),
+                "stem_routing": dict(assessment.get("stem_routing", {})),
+                "theorem15_consensus": dict(assessment.get("theorem15_consensus", {})),
+                "epistemic_lane": "advisory_proposal",
+                "persistent_transcript": False,
+                "external_evidence_verified_by_zoe": False,
+                "constitutional": _team_constitutional_flags(),
+                "blackboard_records": bb_records,
+            }
+            abstain_doc["sha256"] = _canonical_sha256(abstain_doc)
+            self.last_team_result = abstain_doc
+            return abstain_doc
+
+        evidence_records = _format_bounded_evidence(ev_list)
+        prompt_doc = {
+            "collaboration": "Multi-peer & Zoe-Sister advisory ensemble inside Ablation GEM.",
+            "current_question": question,
+            "stem_routing": assessment["stem_routing"],
+            "theorem15_consensus": assessment["theorem15_consensus"],
+            "zoe_local_evidence": evidence_records,
+            "gem_selection": self.gem_context(),
+            "recent_shared_turns": self.shared_turns,
+        }
+        prompt_json = json.dumps(prompt_doc, ensure_ascii=False, indent=2)
+        responses = _invoke_team_peers(
+            self.gateway,
+            assessment["peers"],
+            prompt_json,
+            timeout=timeout,
+            offline_only=offline_only,
+            privacy_sensitive=privacy_sensitive,
+            teamwork_plan=assessment["stem_routing"].get("teamwork_plan", {}),
+            question=question,
+        )
+        self.shared_turns.append({
+            "user": question[:4000],
+            "zoe_evidence_citations": [rec["citation"] for rec in evidence_records],
+            "team_peers": [m["id"] for m in assessment["peers"]],
+            "consensus_verdict": assessment["theorem15_consensus"].get("verdict"),
+            "response_count": len(responses),
+        })
+        if len(self.shared_turns) > self.maximum_shared_turns:
+            self.shared_turns = self.shared_turns[-self.maximum_shared_turns:]
+        if blackboard is not None and bb_records is not None:
+            bb_records = _promote_team_blackboard_outcome(
+                blackboard,
+                bb_records,
+                question=question,
+                consensus_doc=assessment["theorem15_consensus"],
+                responses=responses,
+            )
+        result = {
+            "contract": "zoe-team-collaboration/v1",
+            "status": "OK",
+            "abstained": False,
+            "selected_action": "consult_team",
+            "responses": responses,
+            "peers": list(assessment["peers"]),
+            "dissent": list(assessment["dissent"]),
+            "evidence_citations": [rec["citation"] for rec in evidence_records],
+            "shared_turns": len(self.shared_turns),
+            "persistent_transcript": False,
+            "external_evidence_verified_by_zoe": False,
+            "stem_routing": dict(assessment["stem_routing"]),
+            "theorem15_consensus": dict(assessment["theorem15_consensus"]),
+            "epistemic_lane": "advisory_proposal",
+            "constitutional": _team_constitutional_flags(),
+            "blackboard_records": bb_records,
+        }
+        result["sha256"] = _canonical_sha256(result)
+        self.last_team_result = result
+        return result
+
+
+def _canonical_sha256(payload):
+    return hashlib.sha256(canonical(payload).encode("utf-8")).hexdigest()
+
+
+def _team_constitutional_flags():
+    return {
+        "sentience_claimed": False,
+        "l5_agi_qualified": False,
+        "zoe_clone_claimed": False,
+        "external_actions": 0,
+        "tokens_used": 0,
+        "cloud_tokens_used": 0,
+        "cloud_cost_usd": 0.0,
+        "tamper_evidence_only": True,
+        "authentication_proof": False,
+    }
+
+
+def _assess_local_evidence(question, candidates):
+    top = candidates[0] if candidates else None
+    sufficient = bool(top and top.get("coverage", 0) >= 0.34 and top.get("score", 0) >= 1.0)
+    greeting = bool(question.strip()) and question.strip().lower() in {"hello", "hi", "hey", "greetings"}
+    local_quality = min(1.0, max(0.0, float(top.get("coverage", 0))) if top else 0.0)
+    if top and top.get("score", 0) < 1.0:
+        local_quality *= 0.5
+    if greeting:
+        local_quality = 0.0
+    return local_quality, sufficient, greeting
+
+
+def _format_bounded_evidence(candidates):
+    records = []
+    for candidate in candidates[:3]:
+        kind = candidate.get("kind", "document")
+        records.append({
+            "citation": text(str(candidate.get("citation", "")), "evidence citation", 4096),
+            "content": text(str(candidate.get("content", "")), "evidence content", 4000),
+            "kind": kind if kind in {"document", "memory"} else "document",
+            "verification": "user-supplied unverified note" if kind == "memory" else "indexed Zoe source",
+        })
+    return records
+
+
+def _resolve_team_ensemble(connections, peer_agents, teamwork_plan, *, include_sisters, offline_only, privacy_sensitive):
+    available_map = {
+        str(item["id"]): item
+        for item in connections
+        if item.get("enabled") and item.get("owner")
+        and (item.get("executable_available") or item.get("credential_configured"))
+    }
+    members = []
+    if not (offline_only or privacy_sensitive):
+        requested = list(peer_agents) if peer_agents is not None else list(available_map.keys())
+        for pid in requested:
+            if pid in available_map and all(m["id"] != pid for m in members):
+                members.append({"id": str(pid), "kind": "gateway", "role": "gateway_peer"})
+    if include_sisters or len(members) < 2:
+        triad = (
+            ("lead", teamwork_plan.get("lead_sister") or "Zoe", teamwork_plan.get("lead_cell") or "zoe"),
+            ("support", teamwork_plan.get("support_sister") or "Mono", teamwork_plan.get("support_cell") or "mono"),
+            ("verifier", teamwork_plan.get("verifier_sister") or "Eliza", teamwork_plan.get("verifier_cell") or "eliza"),
+        )
+        for role, name, cell in triad:
+            sid = f"sister:{cell}"
+            if all(m["id"] != sid for m in members):
+                members.append({"id": sid, "kind": "sister", "name": str(name), "cell": str(cell), "role": role})
+    return members
+
+
+def _build_team_peer_vectors(members, local_quality, sufficient, peer_distributions):
+    if peer_distributions is not None:
+        return [list(row) for row in peer_distributions]
+    vectors = []
+    gap_base = 0.16 if sufficient else 0.24
+    for idx, member in enumerate(members):
+        if member["kind"] == "gateway":
+            stay = 0.14 + 0.34 * local_quality + 0.03 * (idx % 3)
+            gap = gap_base - 0.02 * (idx % 2)
+            consult = 0.72 - 0.34 * local_quality + 0.02 * ((idx + 1) % 3)
+        elif member["role"] == "lead":
+            stay = 0.18 + 0.42 * local_quality
+            gap = 0.14 if sufficient else 0.22
+            consult = 0.68 - 0.42 * local_quality
+        elif member["role"] == "support":
+            stay = 0.24 + 0.36 * local_quality
+            gap = 0.20 if sufficient else 0.26
+            consult = 0.56 - 0.36 * local_quality
+        else:
+            stay = 0.34 + 0.30 * local_quality
+            gap = 0.24 if sufficient else 0.28
+            consult = 0.42 - 0.30 * local_quality
+        row = [max(1e-4, stay), max(1e-4, gap), max(1e-4, consult)]
+        total = math.fsum(row)
+        vectors.append([round(x / total, 6) for x in row])
+    return vectors
+
+
+def _collect_team_dissent(members, dists, consensus_doc, *, violation=None):
+    labels = ("stay_local", "epistemic_gap", "consult_team")
+    dissent = []
+    if violation:
+        dissent.append({
+            "agent_or_sister": "sister:mono",
+            "position": "abstain",
+            "confidence": 1.0,
+            "reason": f"constitutional_directive_violation:{violation}",
+        })
+    p_bar = consensus_doc.get("consensus_p_bar") or []
+    top_idx = int(consensus_doc.get("consensus_argmax", -1))
+    verdict = str(consensus_doc.get("verdict", ""))
+    if verdict == "ECHO_CHAMBER_WARNING":
+        dissent.append({
+            "agent_or_sister": "theorem15_arbitrator",
+            "position": "echo_chamber_warning",
+            "confidence": float(consensus_doc.get("coherence_c_k", 1.0)),
+            "reason": "zero_diversity_echo_chamber",
+        })
+    for idx, vec in enumerate(dists):
+        if not vec:
+            continue
+        clipped = [max(0.0, float(x)) for x in vec]
+        max_v = max(clipped)
+        if max_v == 0.0:
+            norm = [1.0 / len(clipped)] * len(clipped)
+        else:
+            scaled = [x / max_v for x in clipped]
+            norm_s = math.fsum(scaled) or 1.0
+            norm = [x / norm_s for x in scaled]
+        peer_top = max(range(len(norm)), key=lambda j: norm[j])
+        l2 = math.sqrt(math.fsum((norm[j] - p_bar[j]) ** 2 for j in range(min(len(norm), len(p_bar))))) if p_bar else 0.0
+        if peer_top != top_idx or l2 > 0.05:
+            who = members[idx]["id"] if idx < len(members) else f"peer_{idx}"
+            pos = labels[peer_top] if peer_top < len(labels) else f"option_{peer_top}"
+            dissent.append({
+                "agent_or_sister": who,
+                "position": pos,
+                "confidence": round(norm[peer_top], 4),
+                "reason": f"diverged_from_consensus(l2={round(l2, 4)})",
+            })
+    return dissent
+
+
+def _record_team_eval_blackboard(blackboard, question, consensus_doc, *, abstained, members):
+    if blackboard is None:
+        return None
+    meas = blackboard.post_measurement(
+        source_agent="collaboration_bridge.team",
+        input_desc=question[:240],
+        method="Theorem15+StemTeamworkPreRoute",
+        scope=f"peers={len(members)}, verdict={consensus_doc.get('verdict')}",
+        limitations="Advisory multi-peer ensemble evaluation; tamper-evident only, external_actions=0.",
+        value={
+            "verdict": consensus_doc.get("verdict"),
+            "d_k_disagreement": consensus_doc.get("d_k_disagreement"),
+            "coherence_c_k": consensus_doc.get("coherence_c_k"),
+            "abstained": bool(abstained),
+        },
+        sampled_only=False,
+    )
+    ev = blackboard.promote_to_evidence(
+        meas.record_id,
+        verifier_name="CollaborationBridge.Theorem15",
+        passed=(not abstained),
+        rationale=(
+            f"Deterministic Theorem 15 multi-peer evaluation verified verdict={consensus_doc.get('verdict')} "
+            f"(C_K={consensus_doc.get('coherence_c_k')}, abstained={abstained})."
+        ),
+        evidence_source=EvidenceSource("tool", "zoe.collaboration_bridge", 0.88, 0.85),
+    )
+    return {
+        "measurement_id": meas.record_id,
+        "evidence_id": ev.record_id,
+        "passed": ev.passed,
+        "negative_result": ev.negative_result,
+    }
+
+
+def _promote_team_blackboard_outcome(blackboard, bb_records, *, question, consensus_doc, responses):
+    ev_id = bb_records["evidence_id"]
+    belief = blackboard.update_belief(
+        [ev_id],
+        claim=f"Team advisory synthesis completed for '{question[:100]}' ({len(responses)} peer contributions).",
+        posterior_delta=0.25,
+        subject="collaboration_bridge_team",
+        relation="team_advisory_synthesis",
+        confidence=min(1.0, max(0.5, float(consensus_doc.get("consensus_confidence", 0.6)))),
+    )
+    proposal = blackboard.propose_action(
+        belief.record_id,
+        "teamwork_advisory_proposal",
+        target="human_operator",
+        reversible=True,
+        rationale="CONSTITUTION.md Art. III.4: advisory multi-peer synthesis queued for human review (external_actions=0).",
+    )
+    return {**bb_records, "belief_id": belief.record_id, "action_proposal_id": proposal.record_id}
+
+
+def _invoke_team_peers(gateway, members, prompt_json, *, timeout, offline_only, privacy_sensitive, teamwork_plan, question):
+    responses = []
+    route_str = "->".join(str(c) for c in teamwork_plan.get("hex_route") or ())
+    for member in members:
+        if member["kind"] == "gateway" and not (offline_only or privacy_sensitive):
+            res = gateway.invoke(member["id"], prompt_json, timeout=timeout)
+            if not res.get("succeeded"):
+                raise RuntimeError(f"connected agent {member['id']} returned an unsuccessful result")
+            content = text(res.get("content", "").strip(), "connected agent response", 64000)
+            responses.append({
+                "peer_id": member["id"],
+                "kind": "gateway",
+                "content": content,
+                "audit_hash": res.get("audit_hash"),
+                "response_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+            })
+        elif member["kind"] == "sister":
+            content = (
+                f"[{member['name']} · {member['role']} · 0-token offline advisory] "
+                f"Hex route {route_str or member['cell']}: bounded review of '{question[:120]}'."
+            )
+            responses.append({
+                "peer_id": member["id"],
+                "kind": "sister",
+                "name": member["name"],
+                "cell": member["cell"],
+                "role": member["role"],
+                "content": content,
+                "tokens_used": 0,
+                "response_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+            })
+    return responses
 
 
 def verify_collaboration_proof(document):

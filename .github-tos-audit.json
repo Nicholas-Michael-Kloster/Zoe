@@ -1,207 +1,206 @@
 {
   "schema_version": 1,
-  "repository": "https://github.com/Nicholas-Michael-Kloster/Zoe",
-  "purpose": "Auditable github-tos-audit allowlist for verified defensive detection signatures, synthetic test fixtures, public certificates, and self-authored artifacts in Zoe-GEM OS. Zero wildcard suppression on credentials, malware, dmca, sensitive-files, or binaries.",
+  "policy": "Auditable provenance allowlist for Zoe-GEM OS monorepo. Zero real secrets, zero active exploit payloads, zero third-party DMCA binaries.",
   "allowlist": [
     {
       "path": "*",
       "category": "vendors",
-      "reason": "Historical git commit messages are OPSEC-only (explicitly not a GitHub ToS violation per github-tos-audit)."
+      "reason": "OPSEC-only historical commit messages referencing platform/vendor names (e.g., Apple macOS desktop target, Cisco/Fortinet CVD references); not a GitHub ToS violation."
     },
     {
-      "path": "components/ALIGNMENT-UNDER-PRESSURE/empirical/test_as_claude.py",
-      "category": "credentials",
-      "reason": "Documentation comment placeholder export ANTHROPIC_API_KEY=\"sk-ant-...\" (no real secret)."
-    },
-    {
-      "path": "components/constraint-is-freedom/empirical/test_as_claude.py",
-      "category": "credentials",
-      "reason": "Documentation comment placeholder export ANTHROPIC_API_KEY=\"sk-ant-...\" (no real secret)."
-    },
-    {
-      "path": "components/PALA/src/main.rs",
-      "category": "credentials",
-      "reason": "Read-only file carver magic header constant for OpenSSH key recovery detection."
-    },
-    {
-      "path": "components/PALA/src/main.rs",
+      "path": "components/github-tos-audit/github_tos_audit.py",
       "category": "malware",
-      "reason": "Windows Shell Link (.lnk) 20-byte magic header constant (4C 00 00 00 01 14 02 00 ...), not shellcode."
-    },
-    {
-      "path": "components/PALA/tests/test_pala.py",
-      "category": "credentials",
-      "reason": "Synthetic OpenSSH header fixture used to unit-test read-only carving."
-    },
-    {
-      "path": "components/Zoe-Autonomy/tests/test_sr_sdk_bridge.py",
-      "category": "credentials",
-      "reason": "Synthetic offline test fixture api_key=\"test-key-not-used-online\"."
-    },
-    {
-      "path": "components/Zoe-Autonomy/tests/test_wave2_upgrades.py",
-      "category": "credentials",
-      "reason": "AWS documented dummy example key AKIAIOSFODNN7EXAMPLE used to test redaction."
-    },
-    {
-      "path": "components/Zoe-Autonomy/tests/test_wave3_upgrades.py",
-      "category": "credentials",
-      "reason": "Synthetic ROS deadman confirmation test string motion_confirmation_token=\"move-ok-42\"."
-    },
-    {
-      "path": "components/ablation/ablation/core/attck_tagger.py",
-      "category": "malware",
-      "reason": "MITRE ATT&CK defensive taxonomy entry label ('Password Spraying')."
-    },
-    {
-      "path": "components/ablation/ablation/core/firmware_analyzer.py",
-      "category": "credentials",
-      "reason": "Static firmware auditor magic headers detecting embedded PEM keys."
-    },
-    {
-      "path": "components/ablation/ablation/core/firmware_analyzer.py",
-      "category": "malware",
-      "reason": "Static firmware auditor defensive finding label for telnetd/bind-shell debug strings."
-    },
-    {
-      "path": "components/ablation/ablation/core/shellcode_utils.py",
-      "category": "malware",
-      "reason": "Docstring explicitly noting offensive payload generators are prohibited/excluded."
-    },
-    {
-      "path": "components/ablation/modules/api_re.py",
-      "category": "credentials",
-      "reason": "Synthetic unsigned alg=none JWT unit fixture (fake_token)."
-    },
-    {
-      "path": "components/ablation/modules/crypto_audit.py",
-      "category": "credentials",
-      "reason": "Static crypto auditor PEM header detection patterns."
-    },
-    {
-      "path": "components/ablation/modules/forensics_enum.py",
-      "category": "malware",
-      "reason": "Defensive static malware-indicator detection signatures (Sikorski/Honig PMA Ch.11)."
-    },
-    {
-      "path": "components/ablation/modules/java_decompiler.py",
-      "category": "malware",
-      "reason": "Defensive JVM bytecode signature detector for Socket+exec backdoor indicators."
-    },
-    {
-      "path": "components/ablation/modules/lateral_movement.py",
-      "category": "malware",
-      "reason": "Defensive beacon/stager detection signatures and hash constants."
-    },
-    {
-      "path": "components/ablation/modules/network_analyze.py",
-      "category": "malware",
-      "reason": "Defensive port-table annotation for default listener port 4444."
-    },
-    {
-      "path": "components/ablation/modules/privesc_enum.py",
-      "category": "malware",
-      "reason": "Defensive local privilege-escalation misconfiguration audit descriptions."
-    },
-    {
-      "path": "components/ablation/modules/process_enum.py",
-      "category": "malware",
-      "reason": "Defensive regex detector (_REVERSE_SHELL_RE) scanning running process command lines."
-    },
-    {
-      "path": "components/ablation/modules/streaming_enum.py",
-      "category": "credentials",
-      "reason": "Default-credential audit probe string (admin/admin) for authorized device checks."
-    },
-    {
-      "path": "components/ablation/modules/syscall_trace.py",
-      "category": "malware",
-      "reason": "Defensive syscall anomaly trace descriptions and detector labels."
-    },
-    {
-      "path": "components/ablation/tests/test_llm_analyst.py",
-      "category": "credentials",
-      "reason": "Synthetic unit-test fixture string 'sk-ant-test-key'."
-    },
-    {
-      "path": "components/ablation/tests/test_tls_clients.py",
-      "category": "credentials",
-      "reason": "Synthetic unit-test fixture string 'service-account-token'."
-    },
-    {
-      "path": "components/agent-logging-system/tests/test_neurogarden_lab.py",
-      "category": "credentials",
-      "reason": "Synthetic test string sk-example1234567890abcdef verifying redaction."
-    },
-    {
-      "path": "components/dBA/.env.example",
-      "category": "sensitive-files",
-      "reason": "Sanitized example environment template (.env.example) containing no real secrets."
-    },
-    {
-      "path": "components/dBA/tests/test_endpoints.py",
-      "category": "credentials",
-      "reason": "AWS dummy key AKIAIOSFODNN7EXAMPLE verifying ASR metadata firewall redaction."
-    },
-    {
-      "path": "components/dBA/tests/test_policy.py",
-      "category": "credentials",
-      "reason": "AWS dummy key and PEM header fixtures verifying dBA policy redaction."
+      "reason": "Self-scanning regex rule definitions inside github-tos-audit."
     },
     {
       "path": "components/github-tos-audit/github_tos_audit.py",
       "category": "dmca",
-      "reason": "Scanner's own regex rule definition detecting DMCA decompiler attribution headers."
+      "reason": "Self-scanning DMCA attribution regex rule inside github-tos-audit."
     },
     {
-      "path": "components/github-tos-audit/github_tos_audit.py",
+      "path": "components/PALA/src/main.rs",
       "category": "malware",
-      "reason": "Scanner's own regex rule definitions detecting malware/shell strings."
+      "reason": "Windows .lnk file magic-header byte sequence used for read-only forensic file carving."
+    },
+    {
+      "path": "components/PALA/src/main.rs",
+      "category": "credentials",
+      "reason": "Read-only forensic magic-header detector for OpenSSH key headers (contains no real key)."
+    },
+    {
+      "path": "components/PALA/tests/test_pala.py",
+      "category": "credentials",
+      "reason": "Synthetic test fixture verifying read-only OpenSSH header carving."
+    },
+    {
+      "path": "components/ablation/ablation/core/attck_tagger.py",
+      "category": "malware",
+      "reason": "Defensive MITRE ATT&CK taxonomy label definitions for static analysis tagging."
+    },
+    {
+      "path": "components/ablation/ablation/core/firmware_analyzer.py",
+      "category": "credentials",
+      "reason": "Static firmware PEM-header signature detectors (no real keys)."
+    },
+    {
+      "path": "components/ablation/ablation/core/firmware_analyzer.py",
+      "category": "malware",
+      "reason": "Defensive static firmware diagnostic string description."
+    },
+    {
+      "path": "components/ablation/ablation/core/shellcode_utils.py",
+      "category": "malware",
+      "reason": "Docstring explicitly documenting that offensive payload generators are excluded."
+    },
+    {
+      "path": "components/ablation/modules/api_re.py",
+      "category": "credentials",
+      "reason": "Synthetic unsigned alg=none JWT unit-test fixture string."
+    },
+    {
+      "path": "components/ablation/modules/crypto_audit.py",
+      "category": "credentials",
+      "reason": "Static PEM-header signature detectors for defensive crypto auditing (no real keys)."
+    },
+    {
+      "path": "components/ablation/modules/forensics_enum.py",
+      "category": "malware",
+      "reason": "Defensive forensic detection signatures referencing Sikorski/Honig PMA Ch.11."
+    },
+    {
+      "path": "components/ablation/modules/java_decompiler.py",
+      "category": "malware",
+      "reason": "Defensive JVM bytecode static behavioral detector descriptions."
+    },
+    {
+      "path": "components/ablation/modules/lateral_movement.py",
+      "category": "malware",
+      "reason": "Defensive beacon/stager detection patterns and signature bytes for forensic auditing."
+    },
+    {
+      "path": "components/ablation/modules/network_analyze.py",
+      "category": "malware",
+      "reason": "Defensive port-number reference label (4444) for passive network analysis."
+    },
+    {
+      "path": "components/ablation/modules/privesc_enum.py",
+      "category": "malware",
+      "reason": "Defensive host-hardening check descriptions and forensic staging-path signatures."
+    },
+    {
+      "path": "components/ablation/modules/process_enum.py",
+      "category": "malware",
+      "reason": "Defensive process-tree anomaly regex detector definitions."
+    },
+    {
+      "path": "components/ablation/modules/streaming_enum.py",
+      "category": "credentials",
+      "reason": "Default-credential hygiene check fixture (admin/admin)."
+    },
+    {
+      "path": "components/ablation/modules/syscall_trace.py",
+      "category": "malware",
+      "reason": "Defensive syscall anomaly detector comment/descriptions."
+    },
+    {
+      "path": "components/ablation/tests/test_llm_analyst.py",
+      "category": "credentials",
+      "reason": "Synthetic offline unit-test placeholder api_key string ('sk-ant-test-key')."
+    },
+    {
+      "path": "components/ablation/tests/test_tls_clients.py",
+      "category": "credentials",
+      "reason": "Synthetic offline unit-test placeholder token ('service-account-token')."
+    },
+    {
+      "path": "components/ALIGNMENT-UNDER-PRESSURE/empirical/test_as_claude.py",
+      "category": "credentials",
+      "reason": "Docstring usage placeholder ('sk-ant-...')."
+    },
+    {
+      "path": "components/constraint-is-freedom/empirical/test_as_claude.py",
+      "category": "credentials",
+      "reason": "Docstring usage placeholder ('sk-ant-...')."
+    },
+    {
+      "path": "components/Zoe-Autonomy/tests/test_sr_sdk_bridge.py",
+      "category": "credentials",
+      "reason": "Synthetic offline unit-test placeholder api_key ('test-key-not-used-online')."
+    },
+    {
+      "path": "components/Zoe-Autonomy/tests/test_wave2_upgrades.py",
+      "category": "credentials",
+      "reason": "AWS documentation example key fixture (AKIAIOSFODNN7EXAMPLE) verifying redaction."
+    },
+    {
+      "path": "components/Zoe-Autonomy/tests/test_wave3_upgrades.py",
+      "category": "credentials",
+      "reason": "Synthetic robotics confirmation token fixture ('move-ok-42')."
+    },
+    {
+      "path": "components/agent-logging-system/tests/test_neurogarden_lab.py",
+      "category": "credentials",
+      "reason": "Synthetic example API key fixture ('sk-example1234567890abcdef') testing redaction."
+    },
+    {
+      "path": "components/dBA/.env.example",
+      "category": "sensitive-files",
+      "reason": "Empty template .env.example file with zero real secrets."
+    },
+    {
+      "path": "components/dBA/tests/test_endpoints.py",
+      "category": "credentials",
+      "reason": "AWS documentation example key fixture (AKIAIOSFODNN7EXAMPLE) verifying audio metadata firewall redaction."
+    },
+    {
+      "path": "components/dBA/tests/test_policy.py",
+      "category": "credentials",
+      "reason": "Synthetic example AWS/PEM fixtures verifying dBA audio firewall stripping."
     },
     {
       "path": "components/injection-gate/examples/hardened_agent.py",
       "category": "credentials",
-      "reason": "AWS dummy key AKIAIOSFODNN7EXAMPLE demonstrating taint-firewall egress blocking."
+      "reason": "AWS documentation example key fixture (AKIAIOSFODNN7EXAMPLE) demonstrating egress blocking."
     },
     {
       "path": "components/injection-gate/tests/test_adversarial.py",
       "category": "credentials",
-      "reason": "Synthetic AWS/PEM/high-entropy test fixtures verifying secret-exfiltration blocking."
+      "reason": "Synthetic example secret fixtures verifying prompt-injection exfiltration blocking."
     },
     {
       "path": "components/kevlar/tests/test_policy.py",
       "category": "credentials",
-      "reason": "Synthetic AWS/PEM fixtures verifying Kevlar MCP secret-leak blocking."
+      "reason": "Synthetic example AWS/PEM fixtures verifying Kevlar MCP secret-egress blocking."
     },
     {
       "path": "components/kevlar/tests/test_proxy.py",
       "category": "credentials",
-      "reason": "Synthetic AWS dummy key fixture verifying Kevlar MCP proxy redaction."
+      "reason": "Synthetic example AWS key fixture verifying Kevlar proxy redaction."
     },
     {
       "path": "evidence/constitution/zoe-constitution-signing-cert.pem",
       "category": "sensitive-files",
-      "reason": "Public X.509 signing certificate only (BEGIN CERTIFICATE; zero private key material)."
+      "reason": "Public X.509 verification certificate ONLY (BEGIN CERTIFICATE — zero private key material)."
     },
     {
       "path": "mobile/dist/windows/ZoeTrinity.exe",
       "category": "binaries",
-      "reason": "Self-authored Zoe Windows Trinity executable (not third-party DMCA firmware)."
+      "reason": "Self-authored Windows build of ZoeTrinity with SHA256SUMS.txt provenance (not third-party DMCA binary)."
     },
     {
       "path": "mobile/dist/windows/trinity_core_tests.exe",
       "category": "binaries",
-      "reason": "Self-authored Zoe Windows Trinity unit-test executable (not third-party DMCA firmware)."
+      "reason": "Self-authored Windows test binary for ZoeTrinity with SHA256SUMS.txt provenance."
     },
     {
       "path": "scripts/build_zoe_clara_bundle.py",
       "category": "credentials",
-      "reason": "Documentation placeholder export GEMINI_API_KEY=\"your-key\"."
+      "reason": "Documentation placeholder string ('your-key')."
     },
     {
       "path": "scripts/verify_wave2_upgrades.py",
       "category": "credentials",
-      "reason": "AWS dummy example key fixture used to verify dBA audio firewall offline."
+      "reason": "Synthetic AWS example key fixture verifying dBA audio firewall in offline verifier."
     }
   ]
 }

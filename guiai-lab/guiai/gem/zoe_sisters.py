@@ -556,6 +556,96 @@ def list_sisters() -> tuple[SisterModelSpec, ...]:
     return ZOE_SISTERS
 
 
+CANONICAL_SISTER_COORDS: dict[str, tuple[int, int]] = {
+    "zoe": (0, 0),
+    "gemma": (0, -1),
+    "tosi": (1, -1),
+    "mono": (2, -1),
+    "tetra": (1, 0),
+    "eliza": (0, 1),
+    "sage": (-1, 1),
+    "flora": (-2, 1),
+    "lumen": (-1, 0),
+}
+
+CANONICAL_SISTER_ROLES: dict[str, str] = {
+    "zoe": "Central Coordinator & Constitutional Lead",
+    "gemma": "Digital Research GEM 3.0 & Artline 2.0 Vector Draftsperson",
+    "tosi": "Atari ST TOS GEM & 68000 Desktop Architect",
+    "mono": "1-Bit High-Contrast Formal Verifier & SAR Advisory Auditor",
+    "tetra": "Spatial Packing, Optimization & Puzzle Geometry Engine",
+    "eliza": "Ultra-Light Offline Gear-1 Cognitive Stem & Safe-Mode Companion",
+    "sage": "Epistemic Governance, Proof Audit & Theorem 15 Arbitrator",
+    "flora": "Field Ecology, Botanical Systems & Local Sensor Modeling",
+    "lumen": "Optical Rendering, Color Theory & Visual Telemetry",
+}
+
+
+@dataclass(frozen=True)
+class CanonicalSisterSpec:
+    """Canonical cross-module 9-Sister identity, hex coordinate, and role record."""
+
+    slot: int
+    key: str
+    name: str
+    gem_alias: str
+    coord: tuple[int, int]
+    canonical_role: str
+    title: str
+    domain: str
+    model_id: str
+    accent_hex: str
+    face: str
+
+
+def _build_canonical_sister_specs() -> tuple[CanonicalSisterSpec, ...]:
+    """Build canonical 9-Sister specs aligned with PROJECT.md Interface Contract 1."""
+    rows: list[CanonicalSisterSpec] = []
+    for spec in ZOE_SISTERS:
+        key = spec.name.lower()
+        rows.append(
+            CanonicalSisterSpec(
+                slot=spec.slot,
+                key=key,
+                name=spec.name,
+                gem_alias=spec.signet,
+                coord=CANONICAL_SISTER_COORDS[key],
+                canonical_role=CANONICAL_SISTER_ROLES[key],
+                title=spec.title,
+                domain=spec.domain,
+                model_id=spec.model_id,
+                accent_hex=spec.accent_hex,
+                face=spec.face,
+            )
+        )
+    return tuple(rows)
+
+
+CANONICAL_SISTER_SPECS: tuple[CanonicalSisterSpec, ...] = _build_canonical_sister_specs()
+
+
+def export_canonical_sisters() -> dict[str, dict[str, Any]]:
+    """Export canonical 9-Sister identities, hex coords, and roles for cross-module sync."""
+    return {
+        item.key: {
+            "slot": item.slot,
+            "name": item.name,
+            "gem_alias": item.gem_alias,
+            "signet": item.gem_alias,
+            "coord": [item.coord[0], item.coord[1]],
+            "coords": [item.coord[0], item.coord[1]],
+            "role": item.canonical_role,
+            "canonical_role": item.canonical_role,
+            "title": item.title,
+            "domain": item.domain,
+            "model_id": item.model_id,
+            "accent_hex": item.accent_hex,
+            "face": item.face,
+        }
+        for item in CANONICAL_SISTER_SPECS
+    }
+
+
 def sister_for_emblem(emblem: str) -> SisterModelSpec:
     """Return the Sister Model bound to a GEM signet (defaults to Zoe/ruby)."""
     return _BY_SIGNET.get((emblem or "ruby").strip().lower(), ZOE_SISTERS[0])
@@ -622,8 +712,15 @@ def route_prompt_to_sister(prompt: str, *, hw_profile: str | None = None) -> dic
     if lead_pts == 0:
         lead = _BY_SIGNET["ruby"]
         lead_hits = ["default:core_coordinator"]
-    support = next((spec for _, _, spec, _ in scored if spec.signet != lead.signet), _BY_SIGNET["sm124"])
-    verifier = _BY_SIGNET["sm124"] if lead.signet != "sm124" else _BY_SIGNET["dos"]
+    support = next(
+        (spec for _, _, spec, _ in scored if spec.signet != lead.signet),
+        _BY_SIGNET["dos" if lead.signet == "sm124" else "sm124"],
+    )
+    verifier = next(
+        _BY_SIGNET[sig]
+        for sig in ("sm124", "dos", "hat", "ruby")
+        if sig not in {lead.signet, support.signet}
+    )
     digest = hashlib.sha256(f"{low}|{lead.model_id}|{hw_profile or ''}".encode("utf-8")).hexdigest()[:16]
     return {
         "prompt": clean,

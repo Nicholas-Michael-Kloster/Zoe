@@ -469,12 +469,15 @@ def test_sha256_repeatability_sensitivity_and_tamper_detection() -> None:
     assert report["tamper_evidence_only"] is True
     assert report["authentication_proof"] is False
 
-    # Mutating tick state_snapshot also triggers TamperDetectedError
+    # Mutating returned tick state_snapshot fails verify_trace_digest without corrupting mesh._tick_traces
     mesh2 = build_default_zoe_mesh()
     res2 = mesh2.step_coupled_tick()
     res2.state_snapshot["zoe"]["last_tick"] = 999
     with pytest.raises(TamperDetectedError):
         verify_trace_digest(res2)
+    assert mesh2.verify_integrity()["ok"] is True
+    # Tampering internal stored tick trace still triggers TamperDetectedError
+    mesh2._tick_traces[-1].state_snapshot["zoe"]["last_tick"] = 999
     with pytest.raises(TamperDetectedError):
         mesh2.verify_integrity()
 
@@ -607,3 +610,111 @@ def test_validate_constitutional_packet_rejects_safety_overrides(
 def test_validate_constitutional_packet_require_metadata_rejects_incomplete() -> None:
     with pytest.raises(ConstitutionalViolationError, match="missing required keys"):
         validate_constitutional_packet({"advisory_only": True}, require_metadata=True)
+
+
+def test_build_9_sister_mesh_alias_and_reexports() -> None:
+    from guiai.gem.zoe_hex_mesh import (
+        HexDissentRecord,
+        HexHandoffPacket,
+        build_9_sister_mesh,
+        run_hex_roundtable,
+    )
+
+    mesh = build_9_sister_mesh()
+    assert len(mesh.cells()) == 9
+    assert HexDissentRecord is not None
+    assert HexHandoffPacket is not None
+    assert callable(run_hex_roundtable)
+
+
+def test_step_coupled_tick_semantic_neighbor_synthesis_and_dissent() -> None:
+    mesh_a = build_default_zoe_mesh()
+    mesh_b = build_default_zoe_mesh()
+    for m in (mesh_a, mesh_b):
+        m.send_neighbor_message(
+            "gemma",
+            "zoe",
+            "draft.vector",
+            {"confidence_vector": [0.05, 0.05, 0.05, 0.70, 0.10, 0.05]},
+            epistemic_lane="advisory_proposal",
+        )
+        m.send_neighbor_message(
+            "lumen",
+            "zoe",
+            "optics.audit",
+            {"confidence_vector": [0.05, 0.05, 0.05, 0.05, 0.10, 0.70], "abstained": True},
+            epistemic_lane="advisory_proposal",
+        )
+
+    res_a = mesh_a.step_coupled_tick()
+    res_b = mesh_b.step_coupled_tick()
+    assert res_a.trace_sha256 == res_b.trace_sha256
+    zoe_state = res_a.state_snapshot["zoe"]
+    assert len(zoe_state["confidence_vector"]) == 6
+    assert pytest.approx(sum(zoe_state["confidence_vector"]), abs=1e-5) == 1.0
+    assert "neighbor_consensus" in zoe_state
+    assert len(zoe_state["dissent_signals"]) >= 1
+    assert "draft.vector" in zoe_state["active_topics"]
+    assert "optics.audit" in zoe_state["active_topics"]
+    assert zoe_state["synthesis_summary"].startswith("Zoe@PROJECT_MANAGEMENT")
+    assert mesh_a.verify_integrity()["ok"] is True
+
+
+def test_run_hex_sister_council_includes_roundtable_packets_dissent_and_theorem15() -> None:
+    mesh = build_default_zoe_mesh()
+    res = run_hex_sister_council(
+        mesh,
+        "Verify SHA-256 SAR drone telemetry and Artline vector geometry",
+        ticks=2,
+    )
+    assert res["verdict"] in {"COORDINATE_CONSENSUS", "ECHO_CHAMBER_WARNING", "ABSTAIN"}
+    assert "consensus" in res
+    assert len(res["handoff_packets"]) >= 2
+    assert isinstance(res["dissent"], list)
+    assert len(res["roundtable_sha256"]) == 64
+    assert res["tokens_used"] == 0
+    assert res["external_actions"] == 0
+    assert mesh.verify_integrity()["ok"] is True
+
+
+def test_tick_snapshot_isolation_and_same_edge_dissent_determinism() -> None:
+    mesh_fwd = build_default_zoe_mesh()
+    mesh_rev = build_default_zoe_mesh()
+
+    msg_a = ("gemma", "zoe", "t_a", {"confidence_vector": [0.6, 0.1, 0.1, 0.1, 0.05, 0.05], "abstained": True, "dissent": [{"position": "A", "reason": "r_a"}]})
+    msg_b = ("gemma", "zoe", "t_b", {"confidence_vector": [0.1, 0.1, 0.1, 0.6, 0.05, 0.05], "abstained": False, "dissent": [{"position": "B", "reason": "r_b"}]})
+
+    for s, r, t, p in (msg_a, msg_b):
+        mesh_fwd.send_neighbor_message(s, r, t, p, epistemic_lane="advisory_proposal")
+    for s, r, t, p in (msg_b, msg_a):
+        mesh_rev.send_neighbor_message(s, r, t, p, epistemic_lane="advisory_proposal")
+
+    res_fwd = mesh_fwd.step_coupled_tick()
+    res_rev = mesh_rev.step_coupled_tick()
+    assert res_fwd.state_snapshot["zoe"]["dissent_signals"] == res_rev.state_snapshot["zoe"]["dissent_signals"]
+    inbox_topics = [sig["topic"] for sig in res_fwd.state_snapshot["zoe"]["dissent_signals"] if "topic" in sig]
+    assert inbox_topics == ["t_a", "t_b"]
+
+    # Mutating returned res.state_snapshot must NOT corrupt mesh._tick_traces or verify_integrity()
+    res_fwd.state_snapshot["zoe"]["confidence_vector"][0] = -123.0
+    assert mesh_fwd.verify_integrity()["ok"] is True
+    traces = mesh_fwd.tick_traces()
+    traces[-1].state_snapshot["zoe"]["confidence_vector"][0] = -999.0
+    assert mesh_fwd.verify_integrity()["ok"] is True
+
+
+def test_route_prompt_triad_distinctness_across_mono_collisions() -> None:
+    from guiai.gem.zoe_sisters import route_prompt_to_sister
+
+    mesh = build_default_zoe_mesh()
+    for prompt, expected_triad in (
+        ("Verify optical prism wavelength telemetry", ("Lumen", "Mono", "Eliza")),
+        ("Verify mono sm124 eliza dos offline safe audit", ("Mono", "Eliza", "Sage")),
+    ):
+        routed = route_prompt_to_sister(prompt)
+        triad = (routed["lead"].name, routed["support"].name, routed["verifier"].name)
+        assert len(set(triad)) == 3
+        assert triad == expected_triad
+        on_mesh = route_prompt_on_mesh(mesh, prompt)
+        assert on_mesh["lead_cell"] != on_mesh["support_cell"] != on_mesh["verifier_cell"] != on_mesh["lead_cell"]
+        assert len(on_mesh["support_to_verifier_path"]) >= 2

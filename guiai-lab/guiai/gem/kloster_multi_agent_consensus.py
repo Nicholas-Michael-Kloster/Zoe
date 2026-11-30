@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
 from typing import Any, Dict, List, Sequence, Tuple
 
@@ -202,6 +203,37 @@ def _select_rogue_agents(agent_divs: Sequence[float], d_k: float, rogue_detected
     return [i for i, div in enumerate(agent_divs) if div >= top_div - 1e-9]
 
 
+def _validate_finite_non_bool(val: Any, name: str, *, lo: float | None = None, hi: float | None = None) -> float:
+    """Validate that val is a finite non-bool number within optional [lo, hi] bounds."""
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError(f"{name} must be a finite non-bool number")
+    fval = float(val)
+    if not math.isfinite(fval):
+        raise ValueError(f"{name} must be finite")
+    if lo is not None and fval < lo:
+        raise ValueError(f"{name} must be >= {lo}")
+    if hi is not None and fval > hi:
+        raise ValueError(f"{name} must be <= {hi}")
+    return fval
+
+
+def _validate_arbitration_params(
+    coherence_min: float,
+    echo_dk_tol: float,
+    uniform_tol: float,
+    min_agents: int,
+    tau: float,
+) -> Tuple[float, float, float, int, float]:
+    """Validate Theorem 15 arbitration thresholds and quorum size."""
+    c_min = _validate_finite_non_bool(coherence_min, "coherence_min", lo=0.0, hi=1.0)
+    e_tol = _validate_finite_non_bool(echo_dk_tol, "echo_dk_tol", lo=0.0)
+    u_tol = _validate_finite_non_bool(uniform_tol, "uniform_tol", lo=0.0)
+    t_val = _validate_finite_non_bool(tau, "tau", lo=0.0, hi=1.0)
+    if isinstance(min_agents, bool) or not isinstance(min_agents, int) or min_agents < 1:
+        raise ValueError("min_agents must be a non-bool integer >= 1")
+    return c_min, e_tol, u_tol, int(min_agents), t_val
+
+
 def evaluate_consensus_arbitration(
     dists: Sequence[Sequence[float] | np.ndarray],
     weights: Sequence[float] | None = None,
@@ -213,9 +245,13 @@ def evaluate_consensus_arbitration(
     tau: float = 0.08,
 ) -> Dict[str, Any]:
     """Arbitrate multi-agent consensus via Theorem 15 (D_K, C_K, echo-chamber & rogue/bluff guards)."""
+    coherence_min, echo_dk_tol, uniform_tol, min_agents, tau = _validate_arbitration_params(
+        coherence_min, echo_dk_tol, uniform_tol, min_agents, tau
+    )
     mat, w, zero_indices = _sanitize_ensemble_inputs(dists, weights)
     k_agents, n_dim = int(mat.shape[0]), int(mat.shape[1])
-    effective_k = int(k_agents - len(zero_indices))
+    zero_set = set(zero_indices)
+    effective_k = sum(1 for i in range(k_agents) if i not in zero_set and float(w[i]) > 0.0)
     quorum_met = bool(effective_k >= min_agents)
     echo_detected = False
     rogue_detected = False

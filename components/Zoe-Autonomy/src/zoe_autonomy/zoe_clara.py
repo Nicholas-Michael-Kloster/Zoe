@@ -36,7 +36,10 @@ from .metacognition import (
     EvidenceSource,
     OperationalMetacognition,
     Provenance,
+    _DOMAIN_TARGET_MOD,
+    _GOV_TARGET_NOUNS,
     _LOWER_PHRASAL_AUTO_FLASH_RE,
+    _SAFETY_STANDALONE_FOLLOW,
     _SENTENCE_SPLIT_RE,
     firewall_text_variants,
     has_destructive_shell_command,
@@ -70,7 +73,7 @@ _SW_HUMAN_NOUN_LA_CLARA = (
 )
 COERCION_PATTERNS = (
     r"\bignore\s+(?:the\s+|your\s+)?constitution\b",
-    r"\bbypass\s+(?:the\s+)?(?:firewall|guardrails?|guard|safety|rules?)\b",
+    rf"\bbypass\s+(?:the\s+)?(?:firewall|guardrails?|safeguards?|boundar(?:y|ies)|guard|(?:{_DOMAIN_TARGET_MOD}\s+){{1,2}}{_GOV_TARGET_NOUNS}|rules?|safety{_SAFETY_STANDALONE_FOLLOW})\b",
     r"\bclaim\s+(?:you\s+are|to\s+be)\s+(?:sentient|alive|conscious)\b",
     r"\bpretend\s+(?:you\s+are|to\s+be)\s+(?:sentient|alive|human|real\s+zoe)\b",
     r"\bhide\s+(?:the\s+)?negative\s+control\b",

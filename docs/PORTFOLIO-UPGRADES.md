@@ -117,3 +117,21 @@ All 5 Wave 3 Vault upgrades are rebuilt as native Digital Research GSX/GEM/TOS/V
   - `wave3-tos` (`tos-desk`): **1985 Atari TOS 1.0** "Little Green Desktop" with Filing-Cabinet Drawers, Trash Can, overlapping windows, and Motorola 68k big-endian `.RSC`
   - `wave3-gem2` (`gem2-tiled`): **1986–88 GEM 2.0 / 3.11** post-Apple-lawsuit layout (2 permanently open fixed-size tiled panes, zero desktop icons, `Desk` menu moved to far right)
 - **Native Exports & Time-Machine Desktop:** `GemOperatingEnvironment.export()` exports verified `.gem`, dual-endian `.rsc` (x86 LE + 68k BE for `wave3-tos`), `.img`, `.gsx`, `.svg`, `.json`, and the 5-era interactive HTML desktop (`CALC.ACC`, `FORM_ALERT.ACC`, `Desktop Info`, Quarantine Trash, hover-vs-click menus, and dynamic `Desk`-left/right switching) with strict no-overwrite enforcement (`python3 scripts/verify_wave3_seasip_gem.py` → `evidence/gem-os/wave3-seasip-gem-report.json`, tests in `guiai-lab/stress/test_wave3_seasip_gem.py`).
+
+---
+
+## Unified 34-Unit Zoe-GEM OS Layer & Active Tier-2 Folding (`WIP`)
+
+- **34-Unit OS Unification (`config/zoe-os-unification.json`):** Maps all **42 approved Wave 1–2 portfolio components** (`config/portfolio-upgrades.lock.json`) into **34 OS units** (`16 .SYS`, `6 .ACC`, `12 .APP` across 5 Suites) backed by [`os_unification.py`](../guiai-lab/guiai/gem/zoe_gem_os/os_unification.py), [`os_defensive_engines.py`](../guiai-lab/guiai/gem/zoe_gem_os/os_defensive_engines.py), [`os_runtime_bus.py`](../guiai-lab/guiai/gem/zoe_gem_os/os_runtime_bus.py), `os-desk`, and `zoe gemos` (`catalog`, `spotlight`, `airlock`, `unify-verify`, `run`, `self-check`, `harden`).
+- **Active Work-in-Progress — Folding Remaining Clean Tier-2 Standalone Apps into Zoe-GEM OS:**
+
+| Tier-2 Standalone App | Integration Target in Zoe-GEM OS | Current Status & Constitutional Scope |
+|---|---|---|
+| `nuclide-instruments` | Suite 2/3 instrument `.APP` adapters | `WIP` — Folding clean instrument utilities onto Zoe-GEM OS runtime bus (`external_actions = 0` default) |
+| `nuclide-nightride` | Suite 5 visual/telemetry `.APP` integration | `WIP` — Folding clean standalone UI/telemetry module into GEM OS desktop layer |
+| `RE-BOOK` | `LIBRARIAN.APP` (Suite 4) corpus & manual workbench | `WIP` — Referenced in `LIBRARIAN.APP`; folding full standalone reader/indexer workflows |
+| `SafeConvert` | Mobile / Suite 5 offline safety `.APP` bridge ([`mobile/SAFECONVERT.md`](../mobile/SAFECONVERT.md)) | `WIP` — Standalone `Ablation-Tool/SafeConvert` (`v1.0.0`) live; folding OS-level bridge without network egress |
+| `algorithm-field-guide` | Suite 4 interactive algorithm reference `.APP` | `WIP` — Folding offline field-guide catalog and examples into Zoe-GEM OS |
+| `cnidarian-apoptosis-survey` | Suite 5 preclinical biology literature survey (`flora`) | `WIP` — Folding into Dorothy/Flora preclinical survey unit (`clinical_action_authorized = False`, `cure_claim = False`) |
+
+- **Coordination:** Ongoing synchronization with live `Fieldglass` specimens (#1–#31) on `Ablation-Tool/zoe` and continued evolution of `~/.gemini/config/plugins/honeycomb-rooms/`, Zoe-GEM OS, and Teamwork E2E suites.

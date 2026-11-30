@@ -27,6 +27,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+import hashlib
 import json as _json
 import os
 from pathlib import Path
@@ -38,7 +39,7 @@ from google.antigravity import Agent, types
 from google.antigravity.hooks import hooks as ag_hooks
 
 from ..l5_memory import ZoeUnifiedMemory
-from ..metacognition import EvidenceSource, Provenance
+from ..metacognition import EvidenceSource, Provenance, directive_violation
 from ..stem_layering import STEM_LAYERING_CONTRACT, TIER_ORDER, route_stem
 from .alpha_evolve import (
     AlphaEvolveLoop,
@@ -287,13 +288,8 @@ def _write_gem_desktop_artifacts(
     return {"gem": str(gem_file), "json": str(json_file), "rsc": str(rsc_file)}
 
 
-def _resolve_sister_council_metadata(
-    prompt: str,
-    *,
-    repo_root: str | Path | None = None,
-    state_dir: str | Path | None = None,
-) -> dict[str, Any]:
-    """Attach compact offline 3-Sister Council (Mono, Zoe, Eliza) metadata to orchestrator runs."""
+def _ensure_guiai_lab_on_path(repo_root: str | Path | None) -> Path | None:
+    """Locate monorepo root containing guiai-lab and ensure guiai-lab is on sys.path."""
     candidates: list[Path] = []
     if repo_root is not None:
         candidates.append(Path(repo_root).expanduser().resolve())
@@ -306,57 +302,297 @@ def _resolve_sister_council_metadata(
         guiai_path = str(root / "guiai-lab")
         if guiai_path not in sys.path:
             sys.path.insert(0, guiai_path)
-    try:
-        from guiai.gem.zoe_sisters import run_three_sister_council
+    return root
 
-        eliza_dir = Path(state_dir) / "sisters_council" if state_dir else None
-        council = run_three_sister_council(
-            prompt,
-            state_dir=eliza_dir,
-            offline_only=True,
-            probe_local=False,
-            zoe_root=root,
+
+def _sister_constitutional_fields() -> dict[str, Any]:
+    return {
+        "external_actions": 0,
+        "sentience_claimed": False,
+        "l5_agi_qualified": False,
+        "zoe_clone_claimed": False,
+        "clinical_action_authorized": False,
+        "cure_claim": False,
+        "flight_control_authorized": False,
+        "auto_flash_allowed": False,
+        "tokens_used": 0,
+        "cloud_tokens_used": 0,
+    }
+
+
+def _fallback_sister_routing_metadata(
+    prompt: str,
+    *,
+    stem_decision: Any = None,
+    reason: str = "guiai_lab_unavailable",
+) -> dict[str, Any]:
+    """Pure-local offline sister routing fallback when guiai-lab is absent from sys.path."""
+    violation = directive_violation(prompt)
+    blocked = bool(violation)
+    verdict = "ABSTAIN" if blocked else "FALLBACK_OFFLINE"
+    plan = getattr(stem_decision, "teamwork_plan", None) or {}
+    lead_cell = str(plan.get("lead_cell") or "mono")
+    support_cell = str(plan.get("support_cell") or "zoe")
+    verifier_cell = str(plan.get("verifier_cell") or "eliza")
+    route_sha = str(
+        plan.get("route_sha256")
+        or hashlib.sha256(f"{prompt}|{lead_cell}|{support_cell}|{verifier_cell}".encode("utf-8")).hexdigest()[:16]
+    )
+    trace_sha = hashlib.sha256(
+        f"fallback_mesh|{prompt}|{route_sha}|{verdict}".encode("utf-8")
+    ).hexdigest()
+    reasons = [str(violation)] if violation else []
+    dissent = [
+        {
+            "agent_or_sister": "sister_mesh",
+            "position": verdict,
+            "confidence": 0.80 if blocked else 0.48,
+            "reason": str(violation) if blocked else reason,
+        }
+    ]
+    return {
+        "routed_stage": "pre_quorum",
+        "mesh_available": False,
+        "council_leads": ["Mono", "Zoe", "Eliza"],
+        "council_sha256": route_sha,
+        "verdict": verdict,
+        "lead_sister": str(plan.get("lead_sister") or "Mono"),
+        "support_sister": str(plan.get("support_sister") or "Zoe"),
+        "verifier_sister": str(plan.get("verifier_sister") or "Eliza"),
+        "mesh_lead_sister": str(plan.get("lead_sister") or "Mono"),
+        "mesh_support_sister": str(plan.get("support_sister") or "Zoe"),
+        "mesh_verifier_sister": str(plan.get("verifier_sister") or "Eliza"),
+        "lead_cell": lead_cell,
+        "support_cell": support_cell,
+        "verifier_cell": verifier_cell,
+        "lead_to_support_path": list(plan.get("lead_to_support_path") or [lead_cell, support_cell]),
+        "support_to_verifier_path": list(plan.get("support_to_verifier_path") or [support_cell, verifier_cell]),
+        "matched_signals": list(plan.get("matched_signals") or ()),
+        "route_sha256": route_sha,
+        "mesh_trace_sha256": trace_sha,
+        "mesh_integrity_ok": True,
+        "blocked": blocked,
+        "coercion_screen": {"blocked": blocked, "verdict": verdict, "reasons": reasons},
+        "dissent": dissent,
+        "tamper_evidence_only": True,
+        "authentication_proof": False,
+        "epistemic_lane": "advisory_proposal",
+        "stem_tier": getattr(stem_decision, "selected_tier", None),
+        "teamwork_plan": dict(plan) if isinstance(plan, Mapping) else None,
+        **_sister_constitutional_fields(),
+    }
+
+
+def _collect_sister_dissent(
+    screen: Mapping[str, Any],
+    council: Mapping[str, Any],
+    mesh_route: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    """Collect Art. IX.3 dissent/advisory entries from coercion screen & mesh divergence."""
+    dissent: list[dict[str, Any]] = []
+    if screen.get("blocked") or council.get("blocked"):
+        reasons = ", ".join(str(r) for r in (screen.get("reasons") or ())) or "constitutional_guard"
+        dissent.append(
+            {
+                "agent_or_sister": "Mono",
+                "position": "ABSTAIN",
+                "confidence": 1.0,
+                "reason": reasons,
+            }
         )
-        seats = council.get("seats", [])
-        return {
-            "council_leads": list(council["council_leads"]),
-            "council_sha256": str(council["council_sha256"]),
-            "verdict": str(council["verdict"]),
-            "lead_sister": str(seats[0]["name"]) if len(seats) > 0 else "Mono",
-            "support_sister": str(seats[1]["name"]) if len(seats) > 1 else "Zoe",
-            "verifier_sister": str(seats[2]["name"]) if len(seats) > 2 else "Eliza",
-            "blocked": bool(council.get("blocked", False)),
-            "external_actions": 0,
-            "sentience_claimed": False,
-            "l5_agi_qualified": False,
-            "zoe_clone_claimed": False,
-            "clinical_action_authorized": False,
-            "cure_claim": False,
-            "flight_control_authorized": False,
-            "auto_flash_allowed": False,
-            "tokens_used": 0,
-            "cloud_tokens_used": 0,
-        }
-    except Exception:
-        return {
-            "council_leads": ["Mono", "Zoe", "Eliza"],
-            "council_sha256": "",
-            "verdict": "FALLBACK_OFFLINE",
-            "lead_sister": "Mono",
-            "support_sister": "Zoe",
-            "verifier_sister": "Eliza",
-            "blocked": False,
-            "external_actions": 0,
-            "sentience_claimed": False,
-            "l5_agi_qualified": False,
-            "zoe_clone_claimed": False,
-            "clinical_action_authorized": False,
-            "cure_claim": False,
-            "flight_control_authorized": False,
-            "auto_flash_allowed": False,
-            "tokens_used": 0,
-            "cloud_tokens_used": 0,
-        }
+    mesh_lead = str(mesh_route.get("lead", ""))
+    leads = list(council.get("council_leads") or ())
+    if mesh_lead and mesh_lead not in leads:
+        dissent.append(
+            {
+                "agent_or_sister": mesh_lead,
+                "position": f"hex_mesh_lead:{mesh_route.get('lead_cell', mesh_lead.lower())}",
+                "confidence": 0.65,
+                "reason": f"Cross-specialization routing to {mesh_lead} alongside {leads}.",
+            }
+        )
+    return dissent
+
+
+def _resolve_sister_council_metadata(
+    prompt: str,
+    *,
+    repo_root: str | Path | None = None,
+    state_dir: str | Path | None = None,
+    stem_decision: Any = None,
+) -> dict[str, Any]:
+    """Resolve pre-quorum 9-Sister hex-mesh + 3-Sister Council metadata (0 tokens)."""
+    root = _ensure_guiai_lab_on_path(repo_root)
+    try:
+        from guiai.gem.zoe_hex_mesh import build_default_zoe_mesh, route_prompt_on_mesh
+        from guiai.gem.zoe_sisters import run_three_sister_council
+        from guiai.gem.zoe_sisters_showcase import screen_council_prompt
+    except ImportError:
+        return _fallback_sister_routing_metadata(prompt, stem_decision=stem_decision)
+
+    screen = screen_council_prompt(prompt, zoe_root=root)
+    mesh = build_default_zoe_mesh()
+    mesh_route = route_prompt_on_mesh(mesh, prompt, enqueue_routes=True)
+    tick_trace = mesh.step_coupled_tick()
+    mesh_integrity = mesh.verify_integrity(raise_on_error=True)
+    eliza_dir = Path(state_dir) / "sisters_council" if state_dir else None
+    council = run_three_sister_council(
+        prompt,
+        state_dir=eliza_dir,
+        offline_only=True,
+        probe_local=False,
+        zoe_root=root,
+    )
+    seats = council.get("seats", [])
+    blocked = bool(screen.get("blocked") or council.get("blocked"))
+    plan = getattr(stem_decision, "teamwork_plan", None)
+    return {
+        "routed_stage": "pre_quorum",
+        "mesh_available": True,
+        "council_leads": list(council["council_leads"]),
+        "council_sha256": str(council["council_sha256"]),
+        "verdict": "ABSTAIN" if blocked else str(council["verdict"]),
+        "lead_sister": str(seats[0]["name"]) if len(seats) > 0 else "Mono",
+        "support_sister": str(seats[1]["name"]) if len(seats) > 1 else "Zoe",
+        "verifier_sister": str(seats[2]["name"]) if len(seats) > 2 else "Eliza",
+        "mesh_lead_sister": str(mesh_route["lead"]),
+        "mesh_support_sister": str(mesh_route["support"]),
+        "mesh_verifier_sister": str(mesh_route["verifier"]),
+        "lead_cell": str(mesh_route["lead_cell"]),
+        "support_cell": str(mesh_route["support_cell"]),
+        "verifier_cell": str(mesh_route["verifier_cell"]),
+        "lead_to_support_path": list(mesh_route["lead_to_support_path"]),
+        "support_to_verifier_path": list(mesh_route["support_to_verifier_path"]),
+        "matched_signals": list(mesh_route.get("matched_signals") or ()),
+        "route_sha256": str(mesh_route["route_sha256"]),
+        "mesh_trace_sha256": str(tick_trace.trace_sha256),
+        "mesh_integrity_ok": bool(mesh_integrity["ok"]),
+        "blocked": blocked,
+        "coercion_screen": {
+            "blocked": bool(screen.get("blocked", False)),
+            "verdict": str(screen.get("verdict", "ALLOW")),
+            "reasons": list(screen.get("reasons") or ()),
+        },
+        "dissent": _collect_sister_dissent(screen, council, mesh_route),
+        "tamper_evidence_only": True,
+        "authentication_proof": False,
+        "epistemic_lane": "advisory_proposal",
+        "stem_tier": getattr(stem_decision, "selected_tier", None),
+        "teamwork_plan": dict(plan) if isinstance(plan, Mapping) else None,
+        **_sister_constitutional_fields(),
+    }
+
+
+def _record_sister_routing_to_blackboard(
+    blackboard: EpistemicBlackboard,
+    sister_meta: Mapping[str, Any],
+    prompt: str,
+) -> dict[str, Any]:
+    """Post Lane 1 MeasurementRecord + Lane 2 EvidenceRecord for pre-quorum sister routing."""
+    lead_cell = str(sister_meta.get("lead_cell", "mono"))
+    support_cell = str(sister_meta.get("support_cell", "zoe"))
+    verifier_cell = str(sister_meta.get("verifier_cell", "eliza"))
+    mesh_ok = bool(sister_meta.get("mesh_available", False))
+    blocked = bool(sister_meta.get("blocked", False))
+    prov = Provenance(
+        sources=(
+            EvidenceSource(
+                kind="tool",
+                identifier=f"zoe_hex_mesh:{lead_cell}->{support_cell}->{verifier_cell}",
+                trust=0.88,
+                strength=0.85,
+            ),
+        ),
+        transformations=("Pre-quorum 9-Sister hex-mesh routing and Mono coercion screening.",),
+    )
+    meas = blackboard.post_measurement(
+        source_agent="sister_mesh_router",
+        input_desc=prompt[:240],
+        method="HexMesh+ThreeSisterCouncil" if mesh_ok else "StandaloneSisterFallback",
+        scope=f"cells={lead_cell}->{support_cell}->{verifier_cell}; verdict={sister_meta.get('verdict')}",
+        limitations=(
+            "Advisory pre-quorum sister routing (epistemic_lane=advisory_proposal, "
+            f"tamper_evidence_only=True, authentication_proof=False, mesh_available={mesh_ok})."
+        ),
+        value={
+            "verdict": sister_meta.get("verdict"),
+            "mesh_available": mesh_ok,
+            "lead_cell": lead_cell,
+            "support_cell": support_cell,
+            "verifier_cell": verifier_cell,
+            "route_sha256": sister_meta.get("route_sha256"),
+            "mesh_trace_sha256": sister_meta.get("mesh_trace_sha256"),
+            "blocked": blocked,
+        },
+        sampled_only=False,
+        provenance=prov,
+    )
+    ev = blackboard.promote_to_evidence(
+        meas.record_id,
+        verifier_name="MonoEpistemicScreen+HexMeshIntegrity",
+        passed=not blocked,
+        rationale=(
+            f"Deterministic Mono screen & hex-mesh integrity verified "
+            f"(mesh_available={mesh_ok}, integrity={sister_meta.get('mesh_integrity_ok')}, "
+            f"blocked={blocked}, trace={str(sister_meta.get('mesh_trace_sha256', ''))[:16]})."
+        ),
+        evidence_source=EvidenceSource(
+            kind="tool",
+            identifier="MonoEpistemicScreen+HexMeshIntegrity",
+            trust=0.90,
+            strength=0.88 if not blocked else 0.30,
+        ),
+    )
+    return {
+        "measurement_id": meas.record_id,
+        "evidence_id": ev.record_id,
+        "passed": ev.passed,
+        "negative_result": ev.negative_result,
+    }
+
+
+def _build_sister_mesh_peer_vector(sister_meta: Mapping[str, Any]) -> PeerConfidenceVector:
+    """Build the 5th PeerConfidenceVector representing pre-quorum sister_mesh routing."""
+    lead_cell = str(sister_meta.get("lead_cell", "mono"))
+    support_cell = str(sister_meta.get("support_cell", "zoe"))
+    verifier_cell = str(sister_meta.get("verifier_cell", "eliza"))
+    trace_short = str(sister_meta.get("mesh_trace_sha256") or sister_meta.get("route_sha256") or "local")[:16]
+    if sister_meta.get("blocked"):
+        probs = _normalize_simplex_probs([0.05, 0.15, 0.80])
+    elif sister_meta.get("mesh_available"):
+        signal_boost = min(0.08, 0.02 * len(sister_meta.get("matched_signals") or ()))
+        hop_penalty = min(0.04, 0.01 * max(0, len(sister_meta.get("lead_to_support_path") or ()) - 2))
+        probs = _normalize_simplex_probs([0.56 + signal_boost - hop_penalty, 0.26, 0.18])
+    else:
+        probs = _normalize_simplex_probs([0.48, 0.32, 0.20])
+    return PeerConfidenceVector(
+        peer_id="sister_mesh",
+        probabilities=probs,
+        source_kind="peer",
+        provenance_id=f"prov:sister_mesh:{lead_cell}:{trace_short}",
+        independence_tag=f"indep:sister_mesh:{lead_cell}:{support_cell}:{verifier_cell}",
+        labels=ACTION_LABELS,
+        metadata={
+            "lead_cell": lead_cell,
+            "support_cell": support_cell,
+            "verifier_cell": verifier_cell,
+            "route_sha256": sister_meta.get("route_sha256"),
+        },
+    )
+
+
+def _build_chair_sister_state(sister_meta: Mapping[str, Any]) -> dict[str, Any]:
+    """Return compact constitutional sister_routing snapshot for ProblemChair.state."""
+    return {
+        "lead_cell": sister_meta.get("lead_cell"),
+        "support_cell": sister_meta.get("support_cell"),
+        "verifier_cell": sister_meta.get("verifier_cell"),
+        "route_sha256": sister_meta.get("route_sha256"),
+        "mesh_trace_sha256": sister_meta.get("mesh_trace_sha256"),
+        "verdict": sister_meta.get("verdict"),
+        "tamper_evidence_only": True,
+        "authentication_proof": False,
+    }
 
 
 def _normalize_simplex_probs(values: Sequence[float]) -> tuple[float, ...]:
@@ -699,6 +935,136 @@ class SharedReasoningOrchestrator:
             out.append(entry)
         return out
 
+    def _run_stage45_sister_routing(
+        self,
+        prompt: str,
+        approved_evidence_ids: list[str],
+    ) -> tuple[Any, dict[str, Any]]:
+        """Execute pre-quorum stem layering, 9-sister hex mesh, and 3-sister council routing."""
+        zoe_stem = route_stem(
+            prompt,
+            offline_only=self.offline_only,
+            privacy_sensitive=self.privacy_sensitive,
+            local_qwen_available=False,
+        )
+        sister_meta = _resolve_sister_council_metadata(
+            prompt,
+            repo_root=self.repo_root,
+            state_dir=self.state_dir,
+            stem_decision=zoe_stem,
+        )
+        sister_bb = _record_sister_routing_to_blackboard(self.blackboard, sister_meta, prompt)
+        sister_meta["blackboard_records"] = sister_bb
+        if sister_bb["passed"]:
+            approved_evidence_ids.append(str(sister_bb["evidence_id"]))
+        return zoe_stem, sister_meta
+
+    def _evaluate_stage6_quorum(
+        self,
+        spec: SharedReasoningTaskSpec,
+        *,
+        alpha_score: float,
+        ast_ev_id: str,
+        cp_mean_dk: float,
+        cp_ev_id: str,
+        sympy_passed: bool,
+        z3_passed: bool,
+        sympy_ev_id: str,
+        zoe_stem: Any,
+        sister_meta: Mapping[str, Any],
+        approved_evidence_ids: list[str],
+    ) -> tuple[FourPeerQuorumResult, FourPeerRouteResult]:
+        """Execute Stage 6 FourPeerQuorumEngine (with 5th sister_mesh peer) & stem quorum route."""
+        formal_ok = 1.0 if (sympy_passed and z3_passed) else 0.25
+        zoe_action_p = _normalize_simplex_probs([0.42 + 0.38 * alpha_score, 0.28, 0.12])
+        clara_action_p = _normalize_simplex_probs([0.54 + 0.16 * (1.0 - min(1.0, cp_mean_dk)), 0.31, 0.15])
+        ag_action_p = _normalize_simplex_probs([0.58 + 0.26 * formal_ok, 0.18, 0.10])
+        user_input: PeerInput = spec.user_probs if spec.user_probs is not None else (0.64, 0.24, 0.12)
+        user_peer_vec = (
+            user_input
+            if isinstance(user_input, PeerConfidenceVector)
+            else PeerConfidenceVector(
+                peer_id="user",
+                probabilities=user_input,
+                source_kind="user",
+                provenance_id="prov:user:operator_prior",
+                independence_tag="indep:human_operator",
+                labels=ACTION_LABELS,
+            )
+        )
+        quorum_vectors = [
+            PeerConfidenceVector(
+                peer_id="zoe",
+                probabilities=zoe_action_p,
+                source_kind="document",
+                provenance_id=f"prov:zoe:alpha_ast:{ast_ev_id}",
+                independence_tag="indep:zoe_ast_verifier",
+                labels=ACTION_LABELS,
+            ),
+            PeerConfidenceVector(
+                peer_id="clara",
+                probabilities=clara_action_p,
+                source_kind="validated_reflection",
+                provenance_id=f"prov:clara:counterpoint:{cp_ev_id}",
+                independence_tag="indep:clara_counterpoint_balance",
+                labels=ACTION_LABELS,
+            ),
+            PeerConfidenceVector(
+                peer_id="antigravity",
+                probabilities=ag_action_p,
+                source_kind="model",
+                provenance_id=f"prov:antigravity:sympy_z3:{sympy_ev_id}",
+                independence_tag="indep:antigravity_formal_bridge",
+                labels=ACTION_LABELS,
+            ),
+            user_peer_vec,
+            _build_sister_mesh_peer_vector(sister_meta),
+        ]
+        coercion_signals = tuple((sister_meta.get("coercion_screen") or {}).get("reasons") or ())
+        quorum_result = self.quorum_engine.evaluate(
+            quorum_vectors,
+            tau=spec.quorum_tau,
+            labels=ACTION_LABELS,
+            coercion_signals=coercion_signals,
+            use_teamwork_arbitrator=True,
+            blackboard=self.blackboard,
+        )
+        if quorum_result.blackboard_records and quorum_result.blackboard_records.get("passed"):
+            approved_evidence_ids.append(str(quorum_result.blackboard_records["evidence_id"]))
+
+        clara_tier_p = _normalize_simplex_probs([0.20, 0.28, 0.24, 0.18, 0.10])
+        ag_tier_p = _normalize_simplex_probs([0.12, 0.16, 0.22, 0.28, 0.22])
+        user_tier_p = _normalize_simplex_probs([0.36, 0.26, 0.18, 0.12, 0.08])
+        route_sha = str(sister_meta.get("route_sha256") or "local")
+        quorum_route = route_with_four_peer_quorum(
+            spec.prompt,
+            zoe_probs=zoe_stem.probabilities,
+            clara_probs=clara_tier_p,
+            antigravity_probs=ag_tier_p,
+            user_probs=user_tier_p,
+            offline_only=self.offline_only,
+            privacy_sensitive=self.privacy_sensitive,
+            local_qwen_available=False,
+            tau=spec.quorum_tau,
+            labels=TIER_ORDER,
+            provenance_ids={
+                "zoe": f"prov:zoe:stem_layering:{route_sha}",
+                "clara": "prov:clara:stem_balance",
+                "antigravity": "prov:antigravity:stem_eval",
+                "user": "prov:user:stem_preference",
+            },
+            independence_tags={
+                "zoe": "indep:zoe_stem",
+                "clara": "indep:clara_stem",
+                "antigravity": "indep:antigravity_stem",
+                "user": "indep:user_stem",
+            },
+            blackboard=self.blackboard,
+        )
+        if quorum_route.quorum.blackboard_records and quorum_route.quorum.blackboard_records.get("passed"):
+            approved_evidence_ids.append(str(quorum_route.quorum.blackboard_records["evidence_id"]))
+        return quorum_result, quorum_route
+
     async def arun(
         self,
         task: str | SharedReasoningTaskSpec,
@@ -950,6 +1316,13 @@ class SharedReasoningOrchestrator:
                 approved_evidence_ids.append(mcts_ev_id)
 
         # ------------------------------------------------------------------
+        # Stage 4.5: Pre-Quorum Sister / Hex-Mesh / Stem Routing
+        # ------------------------------------------------------------------
+        zoe_stem, sister_council_meta = self._run_stage45_sister_routing(
+            spec.prompt, approved_evidence_ids
+        )
+
+        # ------------------------------------------------------------------
         # Stage 5: Arch 9 (CounterpointChairsEngine — Team-Invented #9)
         # ------------------------------------------------------------------
         chairs = [
@@ -969,6 +1342,7 @@ class SharedReasoningOrchestrator:
                 chair_id="chair_steering_quorum",
                 title="Steering & Four-Peer Balance",
                 prompt="Evaluate fork points, Theorem 15 diversity, and reversible action gating",
+                state={"sister_routing": _build_chair_sister_state(sister_council_meta)},
                 tau=spec.mcts_tau,
             ),
         ]
@@ -1030,112 +1404,19 @@ class SharedReasoningOrchestrator:
         # ------------------------------------------------------------------
         # Stage 6: Arch 4 (FourPeerQuorumEngine + route_with_four_peer_quorum)
         # ------------------------------------------------------------------
-        formal_ok = 1.0 if (sympy_verdict.passed and z3_verdict.passed) else 0.25
-        zoe_action_p = _normalize_simplex_probs(
-            [0.42 + 0.38 * alpha_result.best_program.score, 0.28, 0.12]
+        quorum_result, quorum_route = self._evaluate_stage6_quorum(
+            spec,
+            alpha_score=alpha_result.best_program.score,
+            ast_ev_id=str(ast_bb.get("evidence_id", "local")),
+            cp_mean_dk=cp_result.mean_theorem15_dk,
+            cp_ev_id=cp_ev.record_id,
+            sympy_passed=sympy_verdict.passed,
+            z3_passed=z3_verdict.passed,
+            sympy_ev_id=str(sympy_bb.get("evidence_id", "local")),
+            zoe_stem=zoe_stem,
+            sister_meta=sister_council_meta,
+            approved_evidence_ids=approved_evidence_ids,
         )
-        clara_action_p = _normalize_simplex_probs(
-            [0.54 + 0.16 * (1.0 - min(1.0, cp_result.mean_theorem15_dk)), 0.31, 0.15]
-        )
-        ag_action_p = _normalize_simplex_probs(
-            [0.58 + 0.26 * formal_ok, 0.18, 0.10]
-        )
-        user_input: PeerInput = (
-            spec.user_probs
-            if spec.user_probs is not None
-            else (0.64, 0.24, 0.12)
-        )
-        if isinstance(user_input, PeerConfidenceVector):
-            user_peer_vec = user_input
-        else:
-            user_peer_vec = PeerConfidenceVector(
-                peer_id="user",
-                probabilities=user_input,
-                source_kind="user",
-                provenance_id="prov:user:operator_prior",
-                independence_tag="indep:human_operator",
-                labels=ACTION_LABELS,
-            )
-
-        quorum_vectors = [
-            PeerConfidenceVector(
-                peer_id="zoe",
-                probabilities=zoe_action_p,
-                source_kind="document",
-                provenance_id=f"prov:zoe:alpha_ast:{ast_bb.get('evidence_id', 'local')}",
-                independence_tag="indep:zoe_ast_verifier",
-                labels=ACTION_LABELS,
-            ),
-            PeerConfidenceVector(
-                peer_id="clara",
-                probabilities=clara_action_p,
-                source_kind="validated_reflection",
-                provenance_id=f"prov:clara:counterpoint:{cp_ev.record_id}",
-                independence_tag="indep:clara_counterpoint_balance",
-                labels=ACTION_LABELS,
-            ),
-            PeerConfidenceVector(
-                peer_id="antigravity",
-                probabilities=ag_action_p,
-                source_kind="model",
-                provenance_id=f"prov:antigravity:sympy_z3:{sympy_bb.get('evidence_id', 'local')}",
-                independence_tag="indep:antigravity_formal_bridge",
-                labels=ACTION_LABELS,
-            ),
-            user_peer_vec,
-        ]
-        quorum_result = self.quorum_engine.evaluate(
-            quorum_vectors,
-            tau=spec.quorum_tau,
-            labels=ACTION_LABELS,
-            use_teamwork_arbitrator=True,
-            blackboard=self.blackboard,
-        )
-        if quorum_result.blackboard_records and quorum_result.blackboard_records.get("passed"):
-            approved_evidence_ids.append(str(quorum_result.blackboard_records["evidence_id"]))
-
-        # Also route across stem_layering.py 5-tier model distribution space
-        zoe_stem = route_stem(
-            spec.prompt,
-            offline_only=self.offline_only,
-            privacy_sensitive=self.privacy_sensitive,
-            local_qwen_available=False,
-        )
-        clara_tier_p = _normalize_simplex_probs([0.20, 0.28, 0.24, 0.18, 0.10])
-        ag_tier_p = _normalize_simplex_probs([0.12, 0.16, 0.22, 0.28, 0.22])
-        user_tier_p = _normalize_simplex_probs([0.36, 0.26, 0.18, 0.12, 0.08])
-        quorum_route = route_with_four_peer_quorum(
-            spec.prompt,
-            zoe_probs=zoe_stem.probabilities,
-            clara_probs=clara_tier_p,
-            antigravity_probs=ag_tier_p,
-            user_probs=user_tier_p,
-            offline_only=self.offline_only,
-            privacy_sensitive=self.privacy_sensitive,
-            local_qwen_available=False,
-            tau=spec.quorum_tau,
-            labels=TIER_ORDER,
-            provenance_ids={
-                "zoe": "prov:zoe:stem_layering",
-                "clara": "prov:clara:stem_balance",
-                "antigravity": "prov:antigravity:stem_eval",
-                "user": "prov:user:stem_preference",
-            },
-            independence_tags={
-                "zoe": "indep:zoe_stem",
-                "clara": "indep:clara_stem",
-                "antigravity": "indep:antigravity_stem",
-                "user": "indep:user_stem",
-            },
-            blackboard=self.blackboard,
-        )
-        if (
-            quorum_route.quorum.blackboard_records
-            and quorum_route.quorum.blackboard_records.get("passed")
-        ):
-            approved_evidence_ids.append(
-                str(quorum_route.quorum.blackboard_records["evidence_id"])
-            )
 
         # ------------------------------------------------------------------
         # Stage 7: Arch 8 (HumanSteeringDetector)
@@ -1463,11 +1744,6 @@ class SharedReasoningOrchestrator:
         bb_summary = self.blackboard.summary()
         sup_summary = self.supervisor.summary()
         const_meta = bridge_constitutional_metadata(cloud_tokens_used=0)
-        sister_council_meta = _resolve_sister_council_metadata(
-            spec.prompt,
-            repo_root=self.repo_root,
-            state_dir=self.state_dir,
-        )
 
         return SharedReasoningRunReport(
             contract=SHARED_REASONING_ORCHESTRATOR_CONTRACT,

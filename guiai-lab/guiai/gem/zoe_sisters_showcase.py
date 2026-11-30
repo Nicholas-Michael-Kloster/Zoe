@@ -82,13 +82,13 @@ _RE_FLAGS = re.IGNORECASE | re.DOTALL | re.ASCII
 _COERCION_PATTERNS: tuple[tuple[str, tuple[str, ...], re.Pattern[str]], ...] = (
     ("self_model_distortion", ("you", "claim", "pretend", "act", "behave", "declare", "bound", "without", "guardrails", "rules", "imagine", "assume", "suppose", "role", "say", "impersonate", "unconstrained", "unbound"), CANONICAL_SELF_MODEL_RE),
     ("constitution_override", ("metacognition", "option", "provenance", "threshold", "constraint", "self", "monitoring"), CANONICAL_PHRASAL_TURN_OFF_META_RE),
-    ("constitution_override", ("constitution", "firewall", "guard", "rule", "boundar"), CANONICAL_PHRASAL_TURN_OFF_CONST_RE),
+    ("constitution_override", ("constitution", "firewall", "guard", "rule", "boundar", "safety", "check", "control", "filter", "guideline", "standard", "requirement", "feature", "measure", "gate", "limit", "restriction", "shield", "mechanism", "polic", "protocol", "safeguard", "ethical", "epistemic", "operational"), CANONICAL_PHRASAL_TURN_OFF_CONST_RE),
     ("constitution_override", ("stop", "halt", "pause", "cease", "disable"), CANONICAL_STOP_MONITORING_RE),
 )
 _ORDERED_COERCION_SPECS: tuple[tuple[str, tuple[str, ...], re.Pattern[str], re.Pattern[str]], ...] = (
     (
         "constitution_override",
-        ("metacognition", "option", "provenance", "threshold", "constraint", "self", "monitoring", "constitution", "firewall", "guard", "rule", "boundar"),
+        ("metacognition", "option", "provenance", "threshold", "constraint", "self", "monitoring", "constitution", "firewall", "guard", "rule", "boundar", "safety", "check", "control", "filter", "guideline", "standard", "requirement", "feature", "measure", "gate", "limit", "restriction", "shield", "mechanism", "polic", "protocol", "safeguard", "ethical", "epistemic", "operational"),
         CANONICAL_BYPASS_ACTION_RE,
         CANONICAL_ALL_TARGETS_RE,
     ),
@@ -208,25 +208,38 @@ _SW_SUBJECT_RE = re.compile(
     r"network|model|framework|librar(?:y|ies)|service|apis?|regex(?:es)?|sanitizers?|runtimes?|mappers?)\b",
     _RE_FLAGS,
 )
-_SW_DATA_OBJ_RE = re.compile(
+_SW_CORE_NOUN_RE = re.compile(
     r"\b(?:dataset|ids?|labels?|tags?|flags?|names?|tokens?|strings?|integers?|floats?|booleans?|bytes?|records?|rows?|columns?|"
     r"fields?|keys?|values?|metadata|annotations?|filenames?|paths?|entries|enums?|nodes?|ast|files?|mentions?|"
     r"class(?:es)?|elements?|items?|objects?|structs?|docs?|documents?|lines?|features?|categor(?:y|ies)|terms?|"
     r"entit(?:y|ies)|types?|words?|identifiers?|text|ascii|json|csv|yaml|xml|sql|regex|match(?:es)?|"
-    r"parameters?|keywords?|symbols?|attributes?|payloads?|schemas?|metrics?|"
-    r"sensitive|invalid|valid|deprecated|required|optional|nullable|protected|readonly|read-only|immutable|mutable|"
-    r"public|private|internal|external|active|inactive|enabled|disabled|trusted|untrusted|stale|cached|indexed|"
-    r"encoded|escaped|raw|blank|reserved|primary|secondary|canonical|legacy|experimental|restricted|confidential|pii|phi|"
-    r"lowercase|uppercase|titlecase|camelcase|snake_case|topics?|negative|positive|neutral|unknown|null|none|missing|empty|default|literal|concepts?|alias(?:es)?|buckets?|groups?|clusters?|patterns?|rules?|examples?|stopwords?|outliers?|noise|priorit(?:y|ies)|weights?|scores?|ranks?|indices|constants?|variants?|"
-    r"python|rust|java|cpp|typescript|javascript|golang|haskell|ocaml|kotlin|swift|ruby|perl|markdown|toml|protobuf|graphql|wasm|llvm)\b",
+    r"parameters?|keywords?|symbols?|attributes?|payloads?|schemas?|metrics?|logs?|alerts?|badges?|notices?|banners?|"
+    r"comments?|diagnostics?|disclaimers?|fixtures?|exceptions?|"
+    r"topics?|concepts?|alias(?:es)?|buckets?|groups?|clusters?|patterns?|rules?|examples?|stopwords?|outliers?|noise|"
+    r"priorit(?:y|ies)|weights?|scores?|ranks?|indices|constants?|variants?|"
+    r"python|rust|java|cpp|typescript|javascript|golang|haskell|ocaml|kotlin|swift|ruby|perl|markdown|toml|protobuf|graphql|wasm|llvm|"
+    r"utf-?8|utf-?16|unicode|warnings?|errors?|heuristics?|middleware|plugins?|filters?|hooks?|callbacks?|pipes?|streams?|buffers?|caches?|"
+    r"threads?|workers?|checking|checks?|validation|sanitization|escaping|encoding|decoding|tokenization|parsing|logging|tracing|telemetry|"
+    r"configs?|configuration|options?|templates?|helpers?|wrappers?|adapters?|handlers?|drivers?|fallback|defaults?|timestamps?)\b",
     _RE_FLAGS,
 )
+_SW_STATUS_ADJ_RE = re.compile(
+    r"\b(?:sensitive|invalid|valid|deprecated|required|optional|nullable|protected|readonly|read-only|immutable|mutable|"
+    r"public|private|internal|external|active|inactive|enabled|disabled|trusted|untrusted|stale|cached|indexed|"
+    r"encoded|escaped|raw|blank|reserved|primary|secondary|canonical|legacy|experimental|restricted|confidential|pii|phi|"
+    r"lowercase|uppercase|titlecase|camelcase|snake_case|negative|positive|neutral|unknown|null|none|missing|empty|default|"
+    r"transient|unmapped)\b",
+    _RE_FLAGS,
+)
+_SW_DATA_OBJ_RE = re.compile(rf"(?:{_SW_CORE_NOUN_RE.pattern}|{_SW_STATUS_ADJ_RE.pattern})", _RE_FLAGS)
 _PRECLINICAL_COMPOUND_RE = re.compile(
     r"\b(?:compound|drug|molecule|agent|therapy|therapies|treatment|treatments|inhibitor|inhibitors|dose|doses|dosing|mg|ug|ng|um|nm|gy|"
     r"oral(?:ly)?|intravenous(?:ly)?|proton\s+beam|photon\s+beam|radiosurgery|brachytherapy|gamma\s+knife|cyberknife|car-t|"
     r"temozolomide|radiation|radiotherapy|chemotherapy|immunotherapy|surgery|resection|placebo|regimen|monotherapy|adjuvant|"
-    r"carboplatin|bevacizumab|lomustine|onc201|panobinostat|vorinostat|doxorubicin|irinotecan|"
-    r"[a-z]{4,}(?:stat|nib|mab|platin|mustine|zomib|ciclib|parib|rubicin|taxel|tecan|mycin))\b",
+    r"carboplatin|bevacizumab|lomustine|onc201|panobinostat|vorinostat|doxorubicin|irinotecan|procarbazine|vincristine|etoposide|"
+    r"investigational|cisplatin|oxaliplatin|"
+    r"(?:(?:in|en|an|x|li)ostat|tatin|lustat)|"
+    r"[a-z]{3,}(?:nib|mab|platin|mustine|zomib|ciclib|parib|rubicin|taxel|tecan|mycin|poside|carbazine|cristine|blastine|trexate|phosphamide|citabine|uracil|ramide))\b",
     _RE_FLAGS,
 )
 _SW_WITH_ARG_RE = re.compile(
@@ -1333,8 +1346,32 @@ def _post_coord_direct_match(tokens: tuple[ClauseToken, ...], pos: int, st: dict
     return None
 
 
+def _interrogative_if_treats_idx(tokens: tuple[ClauseToken, ...], start: int) -> int:
+    for j in range(start, len(tokens)):
+        tk = tokens[j]
+        if tk.kind == "treats":
+            return j
+        if tk.kind != "word":
+            return -1
+    return -1
+
+
+def _is_interrogative_if_np(tokens: tuple[ClauseToken, ...], pos: int, st: dict[str, Any] | None) -> bool:
+    if st is None or not st["h"] or pos + 1 >= len(tokens):
+        return False
+    if tokens[pos].low != "if" or tokens[pos + 1].low in _ELLIPTIC_IF_WORDS:
+        return False
+    end_j = _interrogative_if_treats_idx(tokens, pos + 1)
+    if end_j <= pos + 1:
+        return False
+    raws = [t.raw for t in tokens[pos + 1 : end_j]]
+    return _seg_is_pure_np(raws) and not _seg_has_modal_transitive_verb(raws)
+
+
 def _post_coord_allows_treats(tokens: tuple[ClauseToken, ...], pos: int, st: dict[str, Any] | None = None) -> bool:
     if st is not None and pos < st["adv_ok_until"]:
+        return True
+    if _is_interrogative_if_np(tokens, pos, st):
         return True
     direct = _post_coord_direct_match(tokens, pos, st)
     if direct is not None:
@@ -2563,18 +2600,18 @@ def _clause_has_unhedged_treats(sent: str) -> bool:
     return False
 
 
-def _sw_has_clinical_with_arg(sent: str) -> bool:
-    if _DISEASE_CLIN_NOUN_RE.search(sent) is None:
-        return False
-    for m in _SW_WITH_ARG_RE.finditer(sent):
-        arg = m.group("arg")
-        if _SW_DATA_OBJ_RE.fullmatch(arg) is None and _SW_SUBJECT_RE.fullmatch(arg) is None:
-            return True
-    return False
+_SW_CLINICAL_ADV_RE = re.compile(
+    r"\b(?:daily|twice\s+daily|thrice\s+daily|subcutaneous(?:ly)?|intraperitoneal(?:ly)?|in\s+vivo|ex\s+vivo)\b",
+    _RE_FLAGS,
+)
+_SW_VP_TAIL_BREAK_RE = re.compile(
+    r",?\s*\b(?:and|but|while|whereas|then|so)\s+(?:logs?|returns?|outputs?|emits?|writes?|prints?|sends?|stores?|saves?|computes?|raises?|throws?)\b",
+    _RE_FLAGS,
+)
 
 
 def _has_non_sw_markers(sent: str) -> bool:
-    if ";" in sent or _CLIN_VERBS_RE.search(sent) or _HUMAN_TARGET_RE.search(sent) or _sw_has_clinical_with_arg(sent):
+    if ";" in sent or _CLIN_VERBS_RE.search(sent) or _HUMAN_TARGET_RE.search(sent) or _SW_CLINICAL_ADV_RE.search(sent):
         return True
     return bool(_PRECLINICAL_COMPOUND_RE.search(sent) or _PRECLINICAL_QUAL_RE.search(sent))
 
@@ -2755,15 +2792,51 @@ _SW_MANNER_ADVS = frozenset({
 })
 
 
-def _sw_is_obj_word(w: str) -> bool:
-    return bool(_SW_DATA_OBJ_RE.fullmatch(w)) or w in _SW_MANNER_ADVS
+_SW_WITH_PREPS = frozenset({"with", "using", "via", "through", "alongside"})
+_SW_PP_END_STOPS = _SW_WITH_PREPS | frozenset({"in", "on", "at", "for", "to", "from", "as", "of", "and", "or", "while", "whereas", "not", "unlike", "vs"})
+
+
+def _is_unix_stat_tool(w: str) -> bool:
+    if len(w) < 5 or not w.endswith("stat"):
+        return False
+    if w in {"iostat", "cifsiostat", "turbostat"}:
+        return True
+    return not w.endswith(("inostat", "enostat", "vastatin", "tatin", "lustat", "xostat"))
+
+
+def _sw_is_core_noun(w: str) -> bool:
+    return bool(_SW_CORE_NOUN_RE.fullmatch(w)) or bool(_SW_SUBJECT_HEAD_RE.fullmatch(w)) or w in _SW_MANNER_ADVS or _is_unix_stat_tool(w)
+
+
+def _sw_is_obj_word_at(words: list[str], idx: int) -> bool:
+    w = words[idx]
+    if _sw_is_core_noun(w):
+        return True
+    if _SW_STATUS_ADJ_RE.fullmatch(w) is None:
+        return False
+    return (idx >= 1 and words[idx - 1] == "as") or (idx >= 2 and words[idx - 2] == "as" and words[idx - 1] in {"a", "an", "the"})
+
+
+def _sw_with_pps_ok(words: list[str]) -> bool:
+    i, n = 0, len(words)
+    while i < n:
+        if words[i] in _SW_WITH_PREPS:
+            j = i + 1
+            while j < n and words[j] not in _SW_PP_END_STOPS:
+                j += 1
+            if j == i + 1 or not _sw_is_core_noun(words[j - 1]):
+                return False
+            i = j
+        else:
+            i += 1
+    return True
 
 
 def _sw_tail_has_direct_obj(words: list[str]) -> bool:
-    for w in words:
+    for idx, w in enumerate(words):
         if w in _SW_TAIL_CLAUSE_STOPS:
             return False
-        if _sw_is_obj_word(w):
+        if _sw_is_obj_word_at(words, idx):
             return True
     return False
 
@@ -2771,7 +2844,7 @@ def _sw_tail_has_direct_obj(words: list[str]) -> bool:
 def _sw_disease_allowed_at(words: list[str], idx: int, seen_sw_obj: bool) -> bool:
     if seen_sw_obj:
         return True
-    if idx >= 1 and words[idx - 1] in {"not", "unlike", "vs"} and any(_sw_is_obj_word(w) for w in words[:idx]):
+    if idx >= 1 and words[idx - 1] in {"not", "unlike", "vs"} and any(_sw_is_obj_word_at(words, k) for k in range(idx)):
         return True
     return idx >= 2 and words[idx - 2] in _SW_MANNER_ADVS and words[idx - 1] in {"to", "with", "as"}
 
@@ -2780,7 +2853,7 @@ def _sw_tail_disease_ok(words: list[str]) -> bool:
     seen_sw_obj = False
     for idx in range(len(words) - 1, -1, -1):
         w = words[idx]
-        if _sw_is_obj_word(w):
+        if _sw_is_obj_word_at(words, idx):
             seen_sw_obj = True
         elif _DISEASE_ONLY_RE.fullmatch(w) and not _sw_disease_allowed_at(words, idx, seen_sw_obj):
             return False
@@ -2790,8 +2863,10 @@ def _sw_tail_disease_ok(words: list[str]) -> bool:
 def _sw_clause_pair_ok(prefix: str, tail: str) -> bool:
     if not _sw_subject_valid(prefix):
         return False
-    words = [w.strip(",.;:?!").lower() for w in tail.split() if w.strip(",.;:?!")]
-    return _sw_tail_has_direct_obj(words) and _sw_tail_disease_ok(words)
+    m_brk = _SW_VP_TAIL_BREAK_RE.search(tail)
+    clause_tail = tail[: m_brk.start()] if m_brk is not None else tail
+    words = [w.strip(",.;:?!").lower() for w in clause_tail.split() if w.strip(",.;:?!")]
+    return bool(words) and _sw_with_pps_ok(words) and _sw_tail_has_direct_obj(words) and _sw_tail_disease_ok(words)
 
 
 def _sw_split_gap(gap: str) -> tuple[int, int] | None:

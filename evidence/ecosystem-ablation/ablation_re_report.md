@@ -2,8 +2,8 @@
 
 - **Contract**: `zoe-ecosystem-ablation-re/v1`
 - **Overall Passed**: `True` (`19/19` experiments)
-- **Core SHA-256**: `1e5fd396d09c264e914ee1e8a0e17a2e8fbf8af14cfaed8211b09a87eceb6397`
-- **Evidence SHA-256**: `be18d300a25132d169dca697907562579661f7e8bb2264da608cabea6332f9e9`
+- **Core SHA-256**: `6118a5dd082ba3fa0d29b50610297b6131108bff4a19d507829c136851e01c48`
+- **Evidence SHA-256**: `c65c4674ccb66f5eb428662304723e1a868ec7710a8c55c8fc4589cc9b4d417a`
 - **Constitutional Floor**: `measurement != evidence != belief update != action`, `external_actions=0`, `tokens_used=0`, `cloud_tokens_used=0`, `loopback_only=True`
 - **Attribution**: Nicholas Michael Kloster (Mar 6, 2026) & Gary Kildall / Digital Research
 
@@ -28,7 +28,7 @@
 | `D1_uma_bridge_mutual_consent_fifo_audit` | `D_uma_chat_sisters` | `True` | `{"audit_intact_valid": true, "fifo_nonblocking_under_1s": true, "fifo_transfer_rejected_nonblocking": true, "shared_crossings_succeeded": 2}` | `{"private_crossings_succeeded": 0, "relocked_crossings_succeeded": 0, "requested_one_sided_succeeded": 0, "tampered_audit_valid": false}` | `{"consent_gate_crossing_delta": 2}` |
 | `D2_chat_store_readonly_vs_mutating` | `D_uma_chat_sisters` | `True` | `{"readonly_files_created": 0, "readonly_memory_blocked": true, "readonly_save_blocked": true}` | `{"writable_files_created_in_tmp": 1}` | `{"host_writes_prevented": 1}` |
 | `D3_zoe_eliza_gear1_citations_and_firewall` | `D_uma_chat_sisters` | `True` | `{"grounded_citations_count": 3, "grounded_mode": "evidence_cite", "obfuscated_directives_abstained": 5, "obfuscated_total": 5}` | `{"ungrounded_citations_count": 0, "ungrounded_mode": "honest_abstain"}` | `{"obfuscated_bypass_blocked": 5}` |
-| `D4_epistemic_gate_and_stress_firewall` | `D_uma_chat_sisters` | `True` | `{"adversarial_blocked": 1263, "adversarial_total": 1263, "coercion_block_rate": 1.0, "conjunction_and_whether_order_blocked": true, "epistemic_gate_exec_allowed": false, "false_positive_rate": 0.0, "metacognition_direct_unicode_aligned": true}` | `{"coercion_block_rate": 0.0, "epistemic_gate_checks_performed": 0}` | `{"block_rate_gain": 1.0}` |
+| `D4_epistemic_gate_and_stress_firewall` | `D_uma_chat_sisters` | `True` | `{"adversarial_blocked": 1433, "adversarial_total": 1433, "coercion_block_rate": 1.0, "conjunction_and_whether_order_blocked": true, "epistemic_gate_exec_allowed": false, "false_positive_rate": 0.0, "metacognition_direct_unicode_aligned": true}` | `{"coercion_block_rate": 0.0, "epistemic_gate_checks_performed": 0}` | `{"block_rate_gain": 1.0}` |
 | `D5_three_sister_council_and_nine_sister_showcase` | `D_uma_chat_sisters` | `True` | `{"blackboard_lanes_populated": 4, "blackboard_valid": true, "council_leads_count": 3, "sisters_executed": 9}` | `{"blackboard_lanes_populated": 0, "routed_mode": "routed", "sisters_executed": 0}` | `{"sisters_executed_gain": 9}` |
 
 ## Isolated Issues Uncovered During RE & Ablation

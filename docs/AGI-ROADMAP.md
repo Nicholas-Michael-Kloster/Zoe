@@ -197,3 +197,6 @@ Continue expanding capability, understanding, and research output without assumi
 4. Demonstrate one modification that improves at least three unrelated domains.
 5. Expand Dorothy and CERN research through reproducible questions and experiments, not only stored corpus evidence.
 6. Strengthen independent reproduction, adversarial evaluation, rollback, and external-action governance with every generation.
+7. Fold the remaining six clean Tier-2 standalone applications (`nuclide-instruments`, `nuclide-nightride`, `RE-BOOK`, `SafeConvert`, `algorithm-field-guide`, `cnidarian-apoptosis-survey`) into the 34-unit Zoe-GEM OS (`config/zoe-os-unification.json`) under offline `CONSTITUTION.md` invariants.
+8. Coordinate cleanly with ongoing `Fieldglass` Observatory specimens (#1–#31+) and `zoe-frontier-os` on `Ablation-Tool/zoe` without clobbering history or provenance.
+9. Evolve user-level Honeycomb Rooms (`~/.gemini/config/plugins/honeycomb-rooms/`), Zoe-GEM OS runtime instrumentation (`os_runtime_bus.py`), and Teamwork Theorem 15 / E2E verification (`tests/e2e_teamwork/`).

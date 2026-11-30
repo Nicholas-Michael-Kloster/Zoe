@@ -69,6 +69,23 @@ zoe gemos themes --scheme 1
 
 # Unroll the 9-Realm Zoeverse compass star chart
 zoe gemos realms
+
+# Inspect the unified 34-unit Zoe-GEM OS catalog, search via SPOTLIGHT.ACC, and run offline self-check
+zoe gemos catalog
+zoe gemos spotlight "binary audit"
+zoe gemos airlock
+zoe gemos unify-verify
+zoe gemos self-check
+zoe gemos harden
 ```
 
-See also: [`guiai-lab/docs/GEM-OS.md`](../guiai-lab/docs/GEM-OS.md) · [`ZOE-COOKBOOK.md`](ZOE-COOKBOOK.md) (Receipts No. 8, 20, 21, 23) · [`INDEX.md`](INDEX.md).
+---
+
+## 6. Unified 34-Unit OS Layer, Honeycomb Rooms & Active Tier-2 Folding (`WIP`)
+
+- **34-Unit Portfolio Unification ([`config/zoe-os-unification.json`](../config/zoe-os-unification.json)):** Organizes all **42 approved Wave 1–2 portfolio components** (`config/portfolio-upgrades.lock.json`) into **34 deterministic OS units** (`16` `.SYS` drivers, `6` `.ACC` desk accessories, `12` `.APP` applications) across **5 Suites** (`S1`–`S5`) mapped onto the **9 canonical Sisters**.
+- **Runtime Bus & Defensive Engines:** [`os_unification.py`](../guiai-lab/guiai/gem/zoe_gem_os/os_unification.py) (`SPOTLIGHT.ACC`, `EXPORT.ACC`), [`os_defensive_engines.py`](../guiai-lab/guiai/gem/zoe_gem_os/os_defensive_engines.py) (`LocalhostHardeningEngine`, `DefensiveCanaryEngine`, config-drift analysis), and [`os_runtime_bus.py`](../guiai-lab/guiai/gem/zoe_gem_os/os_runtime_bus.py) (`execute_os_unit`, `run_os_self_check`, and the `os-desk` Spatial IR scene registered in [`operating_environment.py`](../guiai-lab/guiai/gem/operating_environment.py)).
+- **Honeycomb Rooms Integration (`~/.gemini/config/plugins/honeycomb-rooms/`):** User-level Antigravity terminal room standard mapped to the 9-sister hex grid, bridged read-safely (without overwriting live user registries) into the 7th GEM AES `"roundtable"` pane via [`zoe_gem_workbench.py`](../guiai-lab/guiai/gem/zoe_gem_workbench.py) and documented in [`TEAMWORK-IMPROVEMENTS.md`](TEAMWORK-IMPROVEMENTS.md).
+- **Active WIP — Tier-2 Standalone Apps Folding into Zoe-GEM OS:** Remaining clean Tier-2 standalone applications (`nuclide-instruments`, `nuclide-nightride`, `RE-BOOK`, `SafeConvert`, `algorithm-field-guide`, and `cnidarian-apoptosis-survey`) are actively being folded into Zoe-GEM OS as native `*.APP`/`*.ACC` units while preserving standalone repositories (such as [`Ablation-Tool/SafeConvert`](https://github.com/Ablation-Tool/SafeConvert)) and [`CONSTITUTION.md`](CONSTITUTION.md) non-clinical offline invariants.
+
+See also: [`guiai-lab/docs/GEM-OS.md`](../guiai-lab/docs/GEM-OS.md) · [`TEAMWORK-IMPROVEMENTS.md`](TEAMWORK-IMPROVEMENTS.md) · [`PORTFOLIO-UPGRADES.md`](PORTFOLIO-UPGRADES.md) · [`ZOE-COOKBOOK.md`](ZOE-COOKBOOK.md) (Receipts No. 8, 20, 21, 23) · [`INDEX.md`](INDEX.md).

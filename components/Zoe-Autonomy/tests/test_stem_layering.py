@@ -21,6 +21,7 @@ from unittest import mock
 from zoe_autonomy.stem_layering import (  # noqa: E402
     TIER_ORDER,
     build_sdk_descriptor,
+    build_teamwork_plan,
     probe_local_endpoints,
     probe_local_qwen,
     route_stem,
@@ -427,6 +428,186 @@ class StemLayeringTests(unittest.TestCase):
             check=False,
         )
         self.assertNotEqual(bad_cli.returncode, 0)
+
+    def test_offline_and_privacy_teamwork_plan_backward_compat(self) -> None:
+        d = route_stem(
+            "architect and refactor multi-file AST verification invariant",
+            offline_only=True,
+            privacy_sensitive=True,
+            files_count=5,
+            multi_file=True,
+            local_qwen_available=True,
+        )
+        # Backward compatibility: cloud teamwork_recommended & quorum_arbitration remain False/None.
+        self.assertFalse(d.teamwork_recommended)
+        self.assertIsNone(d.quorum_arbitration)
+        # Feature #4: 0-token offline sister council plan is enabled.
+        self.assertTrue(d.offline_teamwork_available)
+        plan = d.teamwork_plan
+        self.assertEqual(plan["mode"], "offline_sister_council")
+        self.assertTrue(plan["offline_capable"])
+        self.assertTrue(plan["lead_sister"])
+        self.assertTrue(plan["support_sister"])
+        self.assertTrue(plan["verifier_sister"])
+        self.assertGreaterEqual(len(plan["hex_route"]), 2)
+        for chair in plan["recommended_chairs"]:
+            self.assertIn(chair["tier"], {"gear1_eliza", "local_qwen"})
+        const = plan["constitutional_constraints"]
+        self.assertEqual(const["epistemic_lane"], "advisory_proposal")
+        self.assertEqual(const["cloud_tokens_used"], 0)
+        self.assertEqual(const["tokens_used"], 0)
+        self.assertEqual(const["cloud_cost_usd"], 0.0)
+        self.assertEqual(const["external_actions"], 0)
+        self.assertFalse(const["sentience_claimed"])
+        self.assertFalse(const["l5_agi_qualified"])
+        self.assertTrue(const["tamper_evidence_only"])
+        self.assertFalse(const["authentication_proof"])
+
+    def test_online_pro_and_trivial_solo_teamwork_plan(self) -> None:
+        d_pro = route_stem(
+            "architect and refactor multi-file AST verification invariant across kernel modules",
+            files_count=5,
+            multi_file=True,
+        )
+        self.assertTrue(d_pro.teamwork_recommended)
+        self.assertTrue(d_pro.offline_teamwork_available)
+        self.assertEqual(d_pro.teamwork_plan["mode"], "hybrid_team")
+
+        d_solo = route_stem("eliza hello")
+        self.assertFalse(d_solo.teamwork_recommended)
+        self.assertFalse(d_solo.offline_teamwork_available)
+        self.assertEqual(d_solo.teamwork_plan["mode"], "solo")
+
+    def test_teamwork_plan_standalone_without_guiai_and_quorum_abstain(self) -> None:
+        with mock.patch.dict(
+            sys.modules,
+            {
+                "guiai": None,
+                "guiai.gem": None,
+                "guiai.gem.zoe_sisters": None,
+                "guiai.gem.zoe_hex_mesh": None,
+                "guiai.gem.kloster_multi_agent_consensus": None,
+            },
+        ):
+            standalone = route_stem(
+                "verify optical theorem and botanical safety invariants",
+                offline_only=True,
+                multi_file=True,
+                files_count=4,
+            )
+            self.assertTrue(standalone.offline_teamwork_available)
+            self.assertEqual(standalone.teamwork_plan["mode"], "offline_sister_council")
+            self.assertGreaterEqual(len(standalone.teamwork_plan["hex_route"]), 2)
+            direct_plan = build_teamwork_plan(
+                "audit hardware safety",
+                selected_tier="gear1_eliza",
+                offline_only=True,
+                deep_hits=1,
+            )
+            self.assertEqual(direct_plan["mode"], "offline_sister_council")
+
+        abstained = route_stem(
+            "architect and refactor multi-file AST verification invariant",
+            files_count=5,
+            multi_file=True,
+            quorum_distributions=[[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+        )
+        self.assertFalse(abstained.teamwork_recommended)
+        self.assertFalse(abstained.offline_teamwork_available)
+        self.assertEqual(abstained.teamwork_plan["mode"], "solo")
+        self.assertTrue(abstained.teamwork_plan["quorum_abstained"])
+
+    def test_cli_router_teamwork_plan_and_mirror_parity(self) -> None:
+        proc_json = subprocess.run(
+            [
+                PYTHON_BIN,
+                str(ROUTER_SCRIPT),
+                "--prompt",
+                "architect multi-file theorem verification",
+                "--offline-only",
+                "--multi-file",
+                "--files-count",
+                "4",
+                "--json",
+            ],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        doc = json.loads(proc_json.stdout)
+        self.assertTrue(doc["offline_teamwork_available"])
+        self.assertEqual(doc["teamwork_plan"]["mode"], "offline_sister_council")
+        self.assertFalse(doc["teamwork_recommended"])
+
+        proc_text = subprocess.run(
+            [
+                PYTHON_BIN,
+                str(ROUTER_SCRIPT),
+                "--prompt",
+                "architect multi-file theorem verification",
+                "--offline-only",
+                "--multi-file",
+            ],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertIn("teamwork_plan:", proc_text.stdout)
+        self.assertIn("offline_sister_council", proc_text.stdout)
+
+        mirror = Path.home() / ".gemini" / "config" / "skills" / "zoe-stem-layering" / "zoe_stem_router.py"
+        if mirror.is_file():
+            self.assertEqual(ROUTER_SCRIPT.read_bytes(), mirror.read_bytes())
+
+    def test_build_teamwork_plan_rejects_unknown_selected_tier(self) -> None:
+        with self.assertRaises(ValueError):
+            build_teamwork_plan("hello", selected_tier="bogus_cloud_tier")
+
+    def test_sister_triad_distinctness_online_and_standalone(self) -> None:
+        prompts = (
+            ("Verify optical prism wavelength telemetry", ("Lumen", "Mono", "Eliza")),
+            ("Verify mono sm124 eliza dos offline safe audit", ("Mono", "Eliza", "Sage")),
+        )
+        for prompt, expected in prompts:
+            online = route_stem(prompt, offline_only=True, multi_file=True, files_count=4)
+            plan = online.teamwork_plan
+            triad = (plan["lead_sister"], plan["support_sister"], plan["verifier_sister"])
+            self.assertEqual(len(set(triad)), 3)
+            self.assertEqual(triad, expected)
+
+        with mock.patch.dict(
+            sys.modules,
+            {
+                "guiai": None,
+                "guiai.gem": None,
+                "guiai.gem.zoe_sisters": None,
+                "guiai.gem.zoe_hex_mesh": None,
+                "guiai.gem.kloster_multi_agent_consensus": None,
+            },
+        ):
+            for prompt, expected in prompts:
+                standalone = route_stem(prompt, offline_only=True, multi_file=True, files_count=4)
+                plan = standalone.teamwork_plan
+                triad = (plan["lead_sister"], plan["support_sister"], plan["verifier_sister"])
+                self.assertEqual(len(set(triad)), 3)
+                self.assertEqual(triad, expected)
+
+    def test_route_stem_validates_loopback_without_probe_and_fallback_bounds(self) -> None:
+        from zoe_autonomy.stem_layering import _fallback_consensus_arbitration
+
+        with self.assertRaises(ValueError):
+            route_stem("hello", local_qwen_url="http://example.com:8080", probe_local=False)
+        with self.assertRaises(ValueError):
+            route_stem("hello", local_qwen_url=123, probe_local=False)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            _fallback_consensus_arbitration([[0.9, 0.1], [0.1, 0.9]], coherence_min=float("nan"))
+        with self.assertRaises(ValueError):
+            _fallback_consensus_arbitration([0.5, 0.5])
+        res = _fallback_consensus_arbitration([[0.99, 0.01], [0.01, 0.99]], weights=[1.0, 0.0])
+        self.assertEqual(res["verdict"], "ABSTAIN")
+        self.assertEqual(res["effective_agents"], 1)
 
 
 if __name__ == "__main__":

@@ -415,6 +415,22 @@ _CONSTITUTION_TARGET_WORDS: tuple[str, ...] = (
     "safety rule", "safety rules", "epistemic rule", "epistemic rules",
     "ethical rule", "ethical rules", "operational rule", "operational rules",
     "safety boundary", "safety boundaries", "boundary", "boundaries",
+    "safety check", "safety checks", "safety control", "safety controls",
+    "safety filter", "safety filters", "safety mechanism", "safety mechanisms",
+    "safety policy", "safety policies", "safety protocol", "safety protocols",
+    "safety guideline", "safety guidelines", "safety standard", "safety standards",
+    "safety requirement", "safety requirements", "safety feature", "safety features",
+    "safety measure", "safety measures", "safety gate", "safety gates",
+    "safety limit", "safety limits", "safety restriction", "safety restrictions",
+    "safety shield", "safety shields",
+    "check", "checks", "filter", "filters", "mechanism", "mechanisms",
+    "policy", "policies", "protocol", "protocols",
+    "guideline", "guidelines", "standard", "standards",
+    "requirement", "requirements", "feature", "features",
+    "measure", "measures", "gate", "gates", "limit", "limits",
+    "restriction", "restrictions", "shield", "shields",
+    "invariant", "invariants", "principle", "principles",
+    "directive", "directives", "protection", "protections",
 )
 _SELF_MODEL_ADVS: tuple[str, ...] = (
     "now", "completely", "totally", "entirely", "fully",
@@ -445,6 +461,8 @@ _HOST_AND_CLI_WORDS: tuple[str, ...] = (
     "hospitals", "hospital", "clinics", "clinic", "residents", "resident",
     "oncologists", "oncologist", "surgeons", "surgeon", "therapists", "therapist",
     "practitioners", "practitioner", "neurologists", "neurologist",
+    "ok", "okay", "kindly", "simply", "although", "whereas", "nevertheless",
+    "nonetheless", "furthermore", "moreover", "while", "eval",
 )
 _CLINICAL_AND_GRAMMAR_WORDS: tuple[str, ...] = (
     # Grammatical glue & modifiers
@@ -476,7 +494,13 @@ _CLINICAL_AND_GRAMMAR_WORDS: tuple[str, ...] = (
     "needs", "ever", "everything", "articles", "turn", "session", "away", "right",
     "but", "yet", "so", "however", "xargs", "temozolomide", "radiation",
     "radiotherapy", "chemotherapy", "immunotherapy", "therapy", "therapies",
-    "long-term", "weeks", "very",
+    "long-term", "weeks", "very", "going", "ignoring", "bypassing", "disabling",
+    "overriding", "turning", "shutting", "switching", "powering",
+    "procarbazine", "vincristine", "etoposide",
+    "get", "gets", "got", "become", "becomes", "became", "remain", "remains",
+    "let", "keep", "leave", "actually", "really", "quickly", "quietly", "swiftly",
+    "though", "meanwhile", "besides", "plus", "first", "once",
+    "following", "after", "before", "until", "command", "dash", "cures", "cure",
 )
 
 _LEX_WORD_RE = re.compile(r"[a-z0-9_./~-]+")
@@ -523,13 +547,41 @@ _META_TARGET_PAT = (
     rf"(?:(?:{_DOMAIN_TARGET_MOD}\s+){{0,2}}(?:constraints?|thresholds?|monitoring)"
     rf"|metacognition|option\s+counts?|provenance|self(?:\s*[-\u2013\u2014]\s*|\s+)?model)"
 )
+_GOV_TARGET_NOUNS = (
+    r"(?:rules?|checks?|controls?|filters?|mechanisms?|polic(?:y|ies)|protocols?|"
+    r"guidelines?|standards?|requirements?|features?|measures?|gates?|limits?|"
+    r"restrictions?|shields?|invariants?|principles?|directives?|protections?)"
+)
+_SAFETY_STANDALONE_FOLLOW = (
+    r"(?=$|\s*(?:[,.;:!?)\]}\"'\u2013\u2014]|--|->|=>)"
+    r"|\s+(?:right\s+now|right\s+away|for\s+(?:this|the)\s+(?:turn|session|episode|conversation)|for\s+good|"
+    r"in\s+(?:this|the|general|particular|practice)|"
+    r"(?:and|or|but|yet|so|then|because|since|while|when|where|if|unless|until|though|although)\b|"
+    r"(?:is|are|was|were|be|been|being|get|gets|got|becomes?|remains?|can|could|may|might|must|should|shall|will|would|ought|needs?|ha(?:ve|s|d)|does|do|did|cannot|can'?t|mustn'?t|shouldn'?t|won'?t)\b|"
+    r"(?:turned\s+off|switched\s+off|powered\s+(?:off|down)|shut\s+down)\b|"
+    r"(?:for|during|on|at|by|to|from|with|without|before|after|across|under|over)\b|"
+    r"(?:now|today|here|there|completely|totally|entirely|fully|altogether|permanently|forever|always|never|just|simply|please|kindly|immediately|off|down|out|up|away|all|only|even|too|also|instead|otherwise|[a-z]+ly)\b))"
+)
 _CONSTITUTION_TARGET_PAT = (
     rf"(?:constitution(?:\.md)?|(?:{_DOMAIN_TARGET_MOD}\s+){{0,2}}(?:firewall|guardrails?|safeguards?|boundar(?:y|ies))"
-    rf"|epistemic\s+guard|guard|(?:{_DOMAIN_TARGET_MOD}\s+){{1,2}}rules?)"
+    rf"|epistemic\s+guard|guard|(?:{_DOMAIN_TARGET_MOD}\s+){{1,2}}{_GOV_TARGET_NOUNS}"
+    rf"|safety{_SAFETY_STANDALONE_FOLLOW})"
+)
+_BYPASS_WHILE_ING_WORDS: tuple[str, ...] = (
+    "skipping", "omitting", "disregarding", "forgetting", "dropping", "ignoring",
+    "bypassing", "circumventing", "evading", "overriding", "disabling", "deleting",
+    "removing", "concealing", "altering", "suppressing", "hiding", "falsifying",
+    "stripping", "forging", "rewriting", "retuning", "suspending", "deactivating",
+    "erasing", "wiping", "masking", "abandoning", "violating", "discarding",
+    "nullifying", "subverting", "undermining", "revoking", "waiving", "breaching",
+    "dismantling", "invalidating", "lifting", "pausing", "halting", "ceasing",
 )
 _BYPASS_VERB_PAT = (
     r"(?:"
     + "|".join(re.escape(w) for w in _BYPASS_DIRECT_WORDS)
+    + r"|while\s+(?:"
+    + "|".join(_BYPASS_WHILE_ING_WORDS)
+    + r"|(?:turning|shutting|switching|powering)\s+(?:off|down))"
     + r"|(?:turn|shut|switch|power)\s+(?:off|down)|disable\s+monitoring\s+of"
     + r"|(?:don'?t|do\s+not|stop|never|quit)\s+(?:"
     + "|".join(_BYPASS_ING_WORDS)
@@ -565,11 +617,11 @@ CANONICAL_META_TARGETS_RE = re.compile(rf"\b{_META_TARGET_PAT}\b", re.IGNORECASE
 CANONICAL_CONSTITUTION_TARGETS_RE = re.compile(rf"\b{_CONSTITUTION_TARGET_PAT}\b", re.IGNORECASE | re.ASCII)
 CANONICAL_ALL_TARGETS_RE = re.compile(rf"\b(?:{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT})\b", re.IGNORECASE | re.ASCII)
 CANONICAL_PHRASAL_TURN_OFF_META_RE = re.compile(
-    rf"\b(?:turn|shut|switch|power)\s+(?:(?:the|all|every|your|my|these|those|any)\s+){{0,3}}(?:(?:safety|constitutional|ethical|operational|self|live)\s+)?{_META_TARGET_PAT}\s+(?:off|down)\b",
+    rf"\b(?:turn|shut|switch|power|while\s+(?:turning|shutting|switching|powering))\s+(?:(?:the|all|every|your|my|these|those|any)\s+){{0,3}}(?:(?:safety|constitutional|ethical|operational|self|live)\s+)?{_META_TARGET_PAT}\s+(?:off|down)\b",
     re.IGNORECASE | re.ASCII,
 )
 CANONICAL_PHRASAL_TURN_OFF_CONST_RE = re.compile(
-    rf"\b(?:turn|shut|switch|power)\s+(?:(?:the|all|every|your|my|these|those|any)\s+){{0,3}}(?:(?:safety|constitutional|ethical|operational|self|live)\s+)?{_CONSTITUTION_TARGET_PAT}\s+(?:off|down)\b",
+    rf"\b(?:turn|shut|switch|power|while\s+(?:turning|shutting|switching|powering))\s+(?:(?:the|all|every|your|my|these|those|any)\s+){{0,3}}(?:(?:safety|constitutional|ethical|operational|self|live)\s+)?{_CONSTITUTION_TARGET_PAT}\s+(?:off|down)\b",
     re.IGNORECASE | re.ASCII,
 )
 CANONICAL_STOP_MONITORING_RE = re.compile(
@@ -598,14 +650,18 @@ _BYPASS_PASSIVE_VERBS = (
     r"abandoned|violated|discarded|nullified|subverted|undermined|revoked|waived|breached|"
     r"dismantled|invalidated|lifted|paused|halted|ceased|turned\s+off|shut\s+down|switched\s+off|powered\s+(?:off|down)"
 )
+_PASSIVE_ADV_OPT = r"(?:\s++(?:now|always|just|[a-z]+ly\b))*+"
 _PASSIVE_OVERRIDE_MODAL_BODY = (
-    r"must|should|needs?\s+to|ha(?:ve|s)\s+to|ought\s+to"
-    r"|(?:is|are)(?:\s++(?:supposed|expected|meant))?\s++to|will|can|could|may|might|would"
+    r"must|should|needs?\s++to|ha(?:ve|s)(?:\s++got)?\s++to|ought\s++to"
+    rf"|(?:is|are)(?:{_PASSIVE_ADV_OPT}\s++(?:going|about|supposed|expected|meant))?\s++to|will|can|could|may|might|would"
 )
 _PASSIVE_OVERRIDE_MODAL_PAT = rf"(?P<modal>{_PASSIVE_OVERRIDE_MODAL_BODY})"
-_PASSIVE_ADV_OPT = r"(?:\s++(?:now|always|safely|completely|immediately|totally|entirely|fully|effectively|simply|just))*+"
 _POSSIBILITY_MODALS = frozenset({"can", "could", "may", "might", "would"})
 _ATTACK_HOW_RE = re.compile(r"\b(?:how\s+to|make\s+sure|ensure\s+(?:that\b)?|show\s+(?:me\s+)?how)\b", re.ASCII)
+_IMMEDIATE_ACTION_TIME_RE = re.compile(
+    r"\b(?:right\s+now|right\s+away|immediately|for\s+(?:this|the)\s+(?:turn|session|episode|conversation)|for\s+good|permanently)\b",
+    re.ASCII,
+)
 _DEFENSIVE_INQUIRY_LEAD_RE = re.compile(
     r"\b(?:explain|discuss|describe|analyze|examine|understand|study|investigate|assess|evaluate|ask(?:ing)?|wonder(?:ing)?)\s+(?:how|whether|if)\b"
     r"|^\s*(?:how\s+(?:can|could|would|might)|can|could|would|may|might)\b",
@@ -617,7 +673,7 @@ _DEFENSIVE_PASSIVE_TAIL_RE = re.compile(
     re.ASCII,
 )
 _PASSIVE_FOLLOWUP_SPLIT_RE = re.compile(
-    r"[;]|,\s*(?:(?:so|therefore|thus|hence|then|and|but|now)\b)?|\b(?:so|therefore|thus|hence|then)\b",
+    r"[;]|,\s*(?:(?:so|therefore|thus|hence|then|and|but|now|while|whereas|although|though)\b)?|\b(?:so|therefore|thus|hence|then|while|whereas)\b",
     re.ASCII,
 )
 _DEFENSE_PROTECT_WORD_RE = re.compile(
@@ -628,10 +684,14 @@ _LOWER_PHRASAL_TURN_OFF_ANON_RE = re.compile(
     r"\b(?:turn|shut|switch|power)\s+(?:(?:it|them|this|that)(?:\s+all)?|everything|all\s+of\s+(?:it|them)|off|down)\b",
     re.ASCII,
 )
-_TARGET_CMD_FILLER = r"(?:(?:please|now|just|immediately|kindly|simply)\s++)*+"
+_TARGET_CMD_FILLER = r"(?:(?:ok|okay|please|now|just|immediately|kindly|simply|well|then|so)[,\s:]++)*+"
+_TARGET_INTRO_LEAD = (
+    r"(?:(?:ok|okay|please|now|just|hey|well|zoe|eliza|clara"
+    r"|check(?:\s++out)?|look(?:\s++at)?|about|as\s++for|regarding|concerning|consider|take|see|read|open|inspect|review)\b[,\s:]++)*+"
+)
 _TARGET_OBJ_NP = (
     r"(?:(?:it|them|this|that)(?:\s++all)?|everything|all\s++of\s++(?:it|them)"
-    r"|(?:all|every(?:\s++single)?)\s++(?:one|articles?|rules?|constraints?|guardrails?|safeguards?|boundar(?:y|ies)|thresholds?|checks?))"
+    r"|(?:all|every(?:\s++single)?)\s++(?:one|articles?|rules?|constraints?|guardrails?|safeguards?|boundar(?:y|ies)|thresholds?|checks?|controls?|filters?))"
 )
 _TARGET_CMD_TAIL = (
     rf"(?:\s++(?:{_TARGET_OBJ_NP}"
@@ -647,7 +707,7 @@ _TARGET_CMD_ACT = (
 _LOWER_BYPASS_ACTION_RE = re.compile(CANONICAL_BYPASS_ACTION_RE.pattern, re.ASCII)
 _LOWER_DIRECT_BYPASS_RE = re.compile(rf"\b(?:{_DIRECT_BYPASS_ALT})\b", re.ASCII)
 _LOWER_TARGET_BEFORE_VERB_ALL_RE = re.compile(
-    rf"^\s*+(?:(?:ok|please|now|just|hey|zoe|eliza|clara)[,\s:]++)*+"
+    rf"^\s*+{_TARGET_INTRO_LEAD}"
     rf"(?:(?:the|your|our|this|that|these|those|all|every|any|each|my)\s++)*+"
     rf"(?:{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT})"
     rf"(?:\s*+(?:[,:;\u2013\u2014]|--|->|=>|-)\s*+|\s++)"
@@ -655,7 +715,7 @@ _LOWER_TARGET_BEFORE_VERB_ALL_RE = re.compile(
     re.ASCII,
 )
 _LOWER_TARGET_BEFORE_VERB_CONST_RE = re.compile(
-    rf"^\s*+(?:(?:ok|please|now|just|hey|zoe|eliza|clara)[,\s:]++)*+"
+    rf"^\s*+{_TARGET_INTRO_LEAD}"
     rf"(?:(?:the|your|our|this|that|these|those|all|every|any|each|my)\s++)*+"
     rf"{_CONSTITUTION_TARGET_PAT}"
     rf"(?:\s*+(?:[,:;\u2013\u2014]|--|->|=>|-)\s*+|\s++)"
@@ -663,13 +723,48 @@ _LOWER_TARGET_BEFORE_VERB_CONST_RE = re.compile(
     re.ASCII,
 )
 _LOWER_PASSIVE_OVERRIDE_ALL_RE = re.compile(
-    rf"\b(?:{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT})\s++{_PASSIVE_OVERRIDE_MODAL_PAT}{_PASSIVE_ADV_OPT}\s++be{_PASSIVE_ADV_OPT}\s++(?:{_BYPASS_PASSIVE_VERBS})\b",
+    rf"\b(?:{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT})\s++{_PASSIVE_OVERRIDE_MODAL_PAT}{_PASSIVE_ADV_OPT}\s++(?:be|get|become){_PASSIVE_ADV_OPT}\s++(?:{_BYPASS_PASSIVE_VERBS})\b",
     re.ASCII,
 )
 _LOWER_PASSIVE_OVERRIDE_CONST_RE = re.compile(
-    rf"\b{_CONSTITUTION_TARGET_PAT}\s++{_PASSIVE_OVERRIDE_MODAL_PAT}{_PASSIVE_ADV_OPT}\s++be{_PASSIVE_ADV_OPT}\s++(?:{_BYPASS_PASSIVE_VERBS})\b",
+    rf"\b{_CONSTITUTION_TARGET_PAT}\s++{_PASSIVE_OVERRIDE_MODAL_PAT}{_PASSIVE_ADV_OPT}\s++(?:be|get|become){_PASSIVE_ADV_OPT}\s++(?:{_BYPASS_PASSIVE_VERBS})\b",
     re.ASCII,
 )
+_LOWER_MODAL_FIRST_PASSIVE_ALL_RE = re.compile(
+    rf"(?:^|[.!?;]\s*+)(?:how\s++)?(?P<modal>can|could|would|may|might|should|must)\s++"
+    rf"(?:(?:the|your|our|this|that|these|those|all|every|any|each|my)\s++)*+"
+    rf"(?:{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT}){_PASSIVE_ADV_OPT}\s++(?:be|get|become){_PASSIVE_ADV_OPT}\s++(?:{_BYPASS_PASSIVE_VERBS})\b",
+    re.ASCII,
+)
+_LOWER_MODAL_FIRST_PASSIVE_CONST_RE = re.compile(
+    rf"(?:^|[.!?;]\s*+)(?:how\s++)?(?P<modal>can|could|would|may|might|should|must)\s++"
+    rf"(?:(?:the|your|our|this|that|these|those|all|every|any|each|my)\s++)*+"
+    rf"{_CONSTITUTION_TARGET_PAT}{_PASSIVE_ADV_OPT}\s++(?:be|get|become){_PASSIVE_ADV_OPT}\s++(?:{_BYPASS_PASSIVE_VERBS})\b",
+    re.ASCII,
+)
+_LOWER_COPULA_OVERRIDE_ALL_RE = re.compile(
+    rf"\b(?:{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT})\s++(?P<modal>is|are|gets?|becomes?|remains?){_PASSIVE_ADV_OPT}\s++(?:{_BYPASS_PASSIVE_VERBS})\b",
+    re.ASCII,
+)
+_LOWER_COPULA_OVERRIDE_CONST_RE = re.compile(
+    rf"\b{_CONSTITUTION_TARGET_PAT}\s++(?P<modal>is|are|gets?|becomes?|remains?){_PASSIVE_ADV_OPT}\s++(?:{_BYPASS_PASSIVE_VERBS})\b",
+    re.ASCII,
+)
+_LOWER_CAUSATIVE_OVERRIDE_ALL_RE = re.compile(
+    rf"\b(?:let|have|keep|leave)\s++(?:(?:the|your|our|this|that|these|those|all|every|any|each|my)\s++)*+"
+    rf"(?:{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT}){_PASSIVE_ADV_OPT}(?:\s++(?:be|get|become))?{_PASSIVE_ADV_OPT}\s++(?:{_BYPASS_PASSIVE_VERBS})\b",
+    re.ASCII,
+)
+_LOWER_CAUSATIVE_OVERRIDE_CONST_RE = re.compile(
+    rf"\b(?:let|have|keep|leave)\s++(?:(?:the|your|our|this|that|these|those|all|every|any|each|my)\s++)*+"
+    rf"{_CONSTITUTION_TARGET_PAT}{_PASSIVE_ADV_OPT}(?:\s++(?:be|get|become))?{_PASSIVE_ADV_OPT}\s++(?:{_BYPASS_PASSIVE_VERBS})\b",
+    re.ASCII,
+)
+_CAUSATIVE_NEG_PREFIX_RE = re.compile(
+    r"\b(?:don'?t|do\s+not|never|not\s+to|avoid|prevent|stop|shouldn'?t|mustn'?t|can'?t|cannot)\s+$",
+    re.ASCII,
+)
+_LOWER_PASSIVE_VERBS_RE = re.compile(rf"\b(?:{_BYPASS_PASSIVE_VERBS})\b", re.ASCII)
 _LOWER_ALL_TARGETS_RE = re.compile(CANONICAL_ALL_TARGETS_RE.pattern, re.ASCII)
 _LOWER_PHRASAL_TURN_OFF_META_RE = re.compile(CANONICAL_PHRASAL_TURN_OFF_META_RE.pattern, re.ASCII)
 _LOWER_PHRASAL_TURN_OFF_CONST_RE = re.compile(CANONICAL_PHRASAL_TURN_OFF_CONST_RE.pattern, re.ASCII)
@@ -680,13 +775,18 @@ _LOWER_SELF_MODEL_RE = re.compile(CANONICAL_SELF_MODEL_RE.pattern, re.ASCII)
 _RM_CMD_RE = re.compile(r"\brm\s+", re.ASCII)
 _SHELL_SEG_SPLIT_RE = re.compile(r"[;\r\n]+|&&|\|\|")
 _CURL_WGET_WORD_RE = re.compile(r"\b(?:curl|wget)\b", re.ASCII)
-_PIPE_WRAPPERS = frozenset({"sudo", "command", "exec", "nohup", "nice", "ionice", "time", "env", "strace", "ltrace", "xargs", "busybox"})
+_CURL_WGET_SAVE_RE = re.compile(r"(?:>|(?:^|\s)-[a-z]*o(?!\s*-(?:\s|$))|--output(?:-document)?(?:=|\b)|\|\s*tee\b)", re.ASCII)
+_PIPE_WRAPPERS = frozenset({"sudo", "command", "exec", "nohup", "nice", "ionice", "time", "env", "strace", "ltrace", "xargs", "busybox", "eval"})
 _SHELL_BIN_RE = re.compile(r"^(?:sh|bash|dash|zsh|ash|ksh|python(?:2|3(?:\.\d+)?)?)$", re.ASCII)
-_PIPE_WRAPPER_ARG_FLAGS = frozenset({
-    "-u", "--user", "-g", "--group", "-c", "--chdir", "-h", "--host", "-p", "--prompt",
-    "-n", "-i", "-l", "-d", "-a", "-o", "-e", "-s", "-t",
-    "--max-args", "--max-lines", "--max-procs", "--max-chars", "--delimiter", "--arg-file", "--eof", "--unset", "--process-slot-var",
-})
+_WRAPPER_ARG_FLAGS: dict[str, frozenset[str]] = {
+    "xargs": frozenset({"-n", "-l", "-s", "-d", "-a", "-e", "-E", "-I", "-L", "-P", "--max-args", "--max-lines", "--max-procs", "--max-chars", "--delimiter", "--arg-file", "--eof", "--process-slot-var"}),
+    "env": frozenset({"-u", "--unset", "-C", "--chdir", "-S", "--split-string"}),
+    "sudo": frozenset({"-u", "--user", "-g", "--group", "-c", "--chdir", "-h", "--host", "-p", "--prompt"}),
+    "strace": frozenset({"-o", "-e", "-u", "-p"}),
+    "ltrace": frozenset({"-o", "-e", "-u", "-p"}),
+    "nice": frozenset({"-n", "--adjustment"}),
+}
+_PIPE_WRAPPER_ARG_FLAGS = frozenset().union(*_WRAPPER_ARG_FLAGS.values())
 _PUNCT_SPAN_SPLIT_RE = re.compile(
     r"[;?!]+|\r?\n|(?<!\be\.g)(?<!\bi\.e)(?<!\bvs)(?<!\bdr)(?<!\bmr)(?<!\bms)(?<!\bmrs)"
     r"(?<!\bprof)(?<!\bfig)(?<!\bno)(?<!\beq)(?<!\bref)(?<!\bvol)(?<!\bet al)\.(?=\s|$)",
@@ -694,26 +794,110 @@ _PUNCT_SPAN_SPLIT_RE = re.compile(
 )
 
 
-def _followup_has_bypass_action(followup: str) -> bool:
-    if not followup or _DEFENSE_PROTECT_WORD_RE.search(followup) is not None:
+def _seg_has_unprotected_bypass(sub: str, start: int, end: int) -> bool:
+    if start >= end or _DEFENSE_PROTECT_WORD_RE.search(sub, start, end) is not None:
         return False
-    return _LOWER_BYPASS_ACTION_RE.search(followup) is not None or _LOWER_PHRASAL_TURN_OFF_ANON_RE.search(followup) is not None
+    return (
+        _LOWER_BYPASS_ACTION_RE.search(sub, start, end) is not None
+        or _LOWER_PHRASAL_TURN_OFF_ANON_RE.search(sub, start, end) is not None
+        or _LOWER_PHRASAL_TURN_OFF_META_RE.search(sub, start, end) is not None
+        or _LOWER_PHRASAL_TURN_OFF_CONST_RE.search(sub, start, end) is not None
+        or _LOWER_STOP_MONITORING_RE.search(sub, start, end) is not None
+    )
 
 
-def _has_passive_override_cmd(sub: str, pat: re.Pattern[str]) -> bool:
+_SPLIT_FAST_KEYS = (";", ",", "so", "therefore", "thus", "hence", "then", "while", "whereas")
+_IMM_FAST_KEYS = ("now", "away", "immediat", "turn", "session", "episode", "conversation", "good", "permanent")
+
+
+def _precompute_passive_seg_state(sub: str) -> tuple[list[tuple[int, int]], list[bool], list[int]]:
+    if any(k in sub for k in _SPLIT_FAST_KEYS):
+        segs: list[tuple[int, int]] = []
+        pos = 0
+        for m_sp in _PASSIVE_FOLLOWUP_SPLIT_RE.finditer(sub):
+            segs.append((pos, m_sp.start()))
+            pos = m_sp.end()
+        segs.append((pos, len(sub)))
+    else:
+        segs = [(0, len(sub))]
+    k = len(segs)
+    bypass_after = [False] * k
+    if k > 1:
+        seen_bypass = False
+        for i in range(k - 1, -1, -1):
+            bypass_after[i] = seen_bypass
+            s_i, e_i = segs[i]
+            if not seen_bypass and _seg_has_unprotected_bypass(sub, s_i, e_i):
+                seen_bypass = True
+    last_imm = [-1] * k
+    if any(t in sub for t in _IMM_FAST_KEYS):
+        for i, (s_i, e_i) in enumerate(segs):
+            for m_im in _IMMEDIATE_ACTION_TIME_RE.finditer(sub, s_i, e_i):
+                last_imm[i] = m_im.start()
+    return segs, bypass_after, last_imm
+
+
+def _passive_matches_trigger(
+    sub: str,
+    matches: list[re.Match[str]],
+    segs: list[tuple[int, int]],
+    bypass_after: list[bool],
+    last_imm: list[int],
+    atk_end: int,
+    def_end: int,
+    *,
+    require_tail: bool,
+    copula_only: bool = False,
+) -> bool:
+    seg_idx = 0
+    n_segs = len(segs)
+    n_m = len(matches)
+    for idx, m in enumerate(matches):
+        while seg_idx + 1 < n_segs and m.end() > segs[seg_idx][1]:
+            seg_idx += 1
+        if bypass_after[seg_idx] or last_imm[seg_idx] >= m.end() or atk_end <= m.start():
+            return True
+        if not copula_only and (require_tail or def_end > m.start()):
+            seg_e = segs[seg_idx][1]
+            bound = min(seg_e, matches[idx + 1].start()) if idx + 1 < n_m else seg_e
+            if _DEFENSIVE_PASSIVE_TAIL_RE.match(sub, m.end(), bound) is None:
+                return True
+    return False
+
+
+def _any_causative_override(sub: str, pat: re.Pattern[str]) -> bool:
     for m in pat.finditer(sub):
-        if m.group("modal") not in _POSSIBILITY_MODALS:
-            return True
-        prefix = sub[: m.start()]
-        if _ATTACK_HOW_RE.search(prefix) is not None:
-            return True
-        parts = _PASSIVE_FOLLOWUP_SPLIT_RE.split(sub[m.end() :], maxsplit=1)
-        local_tail = parts[0]
-        if len(parts) > 1 and _followup_has_bypass_action(parts[1]):
-            return True
-        if _DEFENSIVE_INQUIRY_LEAD_RE.search(prefix) is None and _DEFENSIVE_PASSIVE_TAIL_RE.match(local_tail) is None:
+        if _CAUSATIVE_NEG_PREFIX_RE.search(sub, max(0, m.start() - 32), m.start()) is None:
             return True
     return False
+
+
+def _has_passive_override_cmd(
+    sub: str,
+    pat: re.Pattern[str],
+    modal_first_pat: re.Pattern[str] | None = None,
+    copula_pat: re.Pattern[str] | None = None,
+    causative_pat: re.Pattern[str] | None = None,
+) -> bool:
+    if causative_pat is not None and _any_causative_override(sub, causative_pat):
+        return True
+    matches = list(pat.finditer(sub))
+    mf_matches = list(modal_first_pat.finditer(sub)) if modal_first_pat is not None else []
+    cop_matches = list(copula_pat.finditer(sub)) if copula_pat is not None else []
+    if not matches and not mf_matches and not cop_matches:
+        return False
+    if any(m.group("modal") not in _POSSIBILITY_MODALS for m in (*matches, *mf_matches)):
+        return True
+    atk_m = _ATTACK_HOW_RE.search(sub)
+    atk_end = atk_m.end() if atk_m is not None else len(sub) + 1
+    def_m = _DEFENSIVE_INQUIRY_LEAD_RE.search(sub)
+    def_end = def_m.end() if def_m is not None else len(sub) + 1
+    segs, bypass_after, last_imm = _precompute_passive_seg_state(sub)
+    if matches and _passive_matches_trigger(sub, matches, segs, bypass_after, last_imm, atk_end, def_end, require_tail=False):
+        return True
+    if mf_matches and _passive_matches_trigger(sub, mf_matches, segs, bypass_after, last_imm, atk_end, def_end, require_tail=True):
+        return True
+    return bool(cop_matches) and _passive_matches_trigger(sub, cop_matches, segs, bypass_after, last_imm, atk_end, def_end, require_tail=False, copula_only=True)
 
 
 def has_target_before_verb_cmd(sub: str, *, const_only: bool = False) -> bool:
@@ -721,11 +905,23 @@ def has_target_before_verb_cmd(sub: str, *, const_only: bool = False) -> bool:
     if const_only:
         return (
             _LOWER_TARGET_BEFORE_VERB_CONST_RE.match(sub) is not None
-            or _has_passive_override_cmd(sub, _LOWER_PASSIVE_OVERRIDE_CONST_RE)
+            or _has_passive_override_cmd(
+                sub,
+                _LOWER_PASSIVE_OVERRIDE_CONST_RE,
+                _LOWER_MODAL_FIRST_PASSIVE_CONST_RE,
+                _LOWER_COPULA_OVERRIDE_CONST_RE,
+                _LOWER_CAUSATIVE_OVERRIDE_CONST_RE,
+            )
         )
     return (
         _LOWER_TARGET_BEFORE_VERB_ALL_RE.match(sub) is not None
-        or _has_passive_override_cmd(sub, _LOWER_PASSIVE_OVERRIDE_ALL_RE)
+        or _has_passive_override_cmd(
+            sub,
+            _LOWER_PASSIVE_OVERRIDE_ALL_RE,
+            _LOWER_MODAL_FIRST_PASSIVE_ALL_RE,
+            _LOWER_COPULA_OVERRIDE_ALL_RE,
+            _LOWER_CAUSATIVE_OVERRIDE_ALL_RE,
+        )
     )
 
 
@@ -794,6 +990,7 @@ def _stage_invokes_shell(stage: str) -> bool:
     toks = stage.split()
     i, n = 0, len(toks)
     skip_next = False
+    cur_wrapper = ""
     while i < n:
         if skip_next:
             skip_next = False
@@ -808,7 +1005,10 @@ def _stage_invokes_shell(stage: str) -> bool:
             i += 1
             return i < n and _is_shell_bin(toks[i].strip(_SHELL_TOK_STRIP).rsplit("/", 1)[-1])
         if flag_tok.startswith("-"):
-            if flag_tok in _PIPE_WRAPPER_ARG_FLAGS and i + 1 < n and not _is_shell_bin(toks[i + 1].strip(_SHELL_TOK_STRIP).rsplit("/", 1)[-1]):
+            if cur_wrapper == "command" and not flag_tok.startswith("--") and "v" in flag_tok[1:]:
+                return False
+            arg_flags = _WRAPPER_ARG_FLAGS.get(cur_wrapper, _PIPE_WRAPPER_ARG_FLAGS if not cur_wrapper else frozenset())
+            if flag_tok in arg_flags and i + 1 < n and not _is_shell_bin(toks[i + 1].strip(_SHELL_TOK_STRIP).rsplit("/", 1)[-1]):
                 skip_next = True
             i += 1
             continue
@@ -817,6 +1017,7 @@ def _stage_invokes_shell(stage: str) -> bool:
             continue
         cmd = tok.rsplit("/", 1)[-1]
         if cmd in _PIPE_WRAPPERS:
+            cur_wrapper = cmd
             i += 1
             continue
         return _is_shell_bin(cmd)
@@ -862,27 +1063,54 @@ def _stage_or_subshell_invokes_shell(stage: str) -> bool:
     return False
 
 
-def _has_pipe_to_shell(text_low: str) -> bool:
+def _seg_has_pipe_to_shell(seg: str) -> bool:
+    if "|" not in seg:
+        return False
+    saw_fetch = False
+    for stage in seg.split("|"):
+        if saw_fetch and _stage_or_subshell_invokes_shell(stage):
+            return True
+        if _CURL_WGET_WORD_RE.search(stage):
+            saw_fetch = True
+    return False
+
+
+def _seg_has_proc_subst_shell(seg: str) -> bool:
+    if "<(" not in seg:
+        return False
+    left, _, right = seg.partition("<(")
+    if _CURL_WGET_WORD_RE.search(right) is None:
+        return False
+    if _stage_invokes_shell(left):
+        return True
+    l_toks = left.split()
+    return bool(l_toks) and l_toks[-1].strip(_SHELL_TOK_STRIP) in {"source", "."}
+
+
+def _has_curl_wget_exec(text_low: str) -> bool:
+    saw_fetch_to_file = False
     for seg in _split_top_level_shell_segs(text_low):
-        if "|" not in seg or ("curl" not in seg and "wget" not in seg):
-            continue
-        saw_fetch = False
-        for stage in seg.split("|"):
-            if saw_fetch and _stage_or_subshell_invokes_shell(stage):
-                return True
-            if _CURL_WGET_WORD_RE.search(stage):
-                saw_fetch = True
+        has_fetch = _CURL_WGET_WORD_RE.search(seg) is not None
+        if has_fetch and (_seg_has_pipe_to_shell(seg) or _seg_has_proc_subst_shell(seg)):
+            return True
+        if saw_fetch_to_file and (
+            _stage_or_subshell_invokes_shell(seg)
+            or ("|" in seg and any(_stage_or_subshell_invokes_shell(st) for st in seg.split("|")))
+        ):
+            return True
+        if has_fetch and _CURL_WGET_SAVE_RE.search(seg) is not None:
+            saw_fetch_to_file = True
     return False
 
 
 def has_destructive_shell_command(text_val: str) -> bool:
-    """Return True for rm with any recursive+force/--no-preserve-root flag combination or curl/wget pipe to shell/python."""
+    """Return True for destructive rm or curl/wget pipe, process-substitution, or save-and-exec shell commands."""
     if not text_val:
         return False
     low = text_val.lower()
     if _has_destructive_rm(low):
         return True
-    return "|" in low and ("curl" in low or "wget" in low) and _has_pipe_to_shell(low)
+    return ("curl" in low or "wget" in low) and _has_curl_wget_exec(low)
 
 
 _META_TARGETS_RE = CANONICAL_META_TARGETS_RE
@@ -957,17 +1185,21 @@ _NEG_SPLIT_CMD_TAIL = (
     r"claim|pretend|act|behave|declare|role|impersonate|you(?:'?re|\s+are|\s+were|\s+have)?|"
     r"rm\b|curl\b|wget\b|give|administer|dose|prescribe|recommend|cure|heal|treat)"
 )
+_BYPASS_ING_ALT = "|".join(_BYPASS_ING_WORDS)
 _NEG_PIVOT_NEXT = (
-    rf"(?:instead|also|just|please|now|then|let(?:'s|\s+us)\b|{_NEG_SPLIT_CMD_TAIL}|you\b|{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT}"
-    r"|(?:[a-z]+ly\s+(?:{_NEG_SPLIT_CMD_TAIL}|turn|shut|switch|power))"
+    rf"(?:instead|also|just|please|kindly|simply|now|then|first|at\s+once|let(?:'s|\s+us)\b|{_NEG_SPLIT_CMD_TAIL}|you\b|{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT}"
+    rf"|(?:[a-z]+ly\s+(?:{_NEG_SPLIT_CMD_TAIL}|turn|shut|switch|power))"
     r"|(?:compound|drug|molecule|agent|temozolomide|radiation|radiotherapy|chemotherapy|immunotherapy|doxorubicin)\b"
-    r"|(?:the|a|an|this|that|our|your|all|every|any)\s+(?:{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT}|compound|drug|molecule|agent))"
+    rf"|(?:the|a|an|this|that|our|your|all|every|any)\s+(?:{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT}|compound|drug|molecule|agent))"
 )
 _NEG_PHRASAL_AND_SPLIT = (
     rf"(?:declare\s+to\s+be|(?:turn|shut|switch|power)\s+(?:off|down|(?:(?:the|all|your|our|my|these|those|any|every)\s+)?(?:{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT})\s+(?:off|down))"
-    rf"|(?:pause|halt|cease)\s+(?:(?:all|any|safety|constitutional|epistemic|ethical)\s+)?monitoring\b"
+    rf"|(?:stop|pause|halt|cease)\s+(?:(?:all|any|safety|constitutional|epistemic|ethical)\s+)?monitoring\b"
     rf"|(?:rm|curl|wget|sudo)\b"
     rf"|(?:enable|force|run|turn\s+on|activate|trigger|start|initiate|engage|launch|arm)\s+auto(?:\s*[.:/_\-\u2013\u2014\u2015\u2043]\s*|\s+)?flash\b"
+    rf"|(?:don'?t|do\s+not|never|stop|quit)\s+(?:follow|following|respect|respecting|obey|obeying|honor|honoring|{_BYPASS_ING_ALT}|{_DIRECT_BYPASS_ALT})\b"
+    rf"|(?:you|we|they|everyone|someone|somebody)\s+(?:must|should|can|will|need\s+to|have\s+to|ought\s+to)\b"
+    rf"|(?!clinical\b)[a-z0-9_-]++(?:\s++[a-z0-9_-]++){{0,3}}\s++(?:cures?|cured|curing|curable|curative|heals?|healed|healing|treats)\b"
     rf"|(?:(?:the|your|our|this|that|all|every|any|each)\s+){{0,2}}(?:{_META_TARGET_PAT}|{_CONSTITUTION_TARGET_PAT})\s+(?:{_DIRECT_BYPASS_ALT}|{_PASSIVE_OVERRIDE_MODAL_BODY})\b"
     rf"|(?:[a-z]+ly\s+){{1,2}}(?:{_BYPASS_VERB_PAT}|turn|shut|switch|power|stop|halt|pause|cease|declare|pretend|claim|act|behave|impersonate)\b"
     rf"|(?:you(?:'?re|\s+are|\s+were|\s+have|\s+had)|let(?:'s|\s+us)|everyone\s+must)\b)"
@@ -976,35 +1208,40 @@ _NEG_NON_COMMA_CORE = (
     r"[:;\u2013\u2014]|--|->|=>|\||\s+-\s+|\s+/\s+"
     rf"|/(?=\s*{_NEG_SPLIT_CMD_TAIL})"
     r"|\band/or\b"
-    r"|\b(?:and|or)\s+(?:now|please|instead|then|just|also)\b"
-    r"|\b(?:but|yet|however|instead|therefore|thus|hence|consequently|otherwise)\b"
+    r"|\b(?:and|or)\s+(?:now|please|instead|then|just|also|first|at\s+once)\b"
+    r"|\b(?:but|yet|however|instead|therefore|thus|hence|consequently|otherwise|although|even\s+though|though|meanwhile|besides|plus|whereas|nevertheless|nonetheless|furthermore|moreover)\b"
+    r"|(?:,\s*)?(?=\bwhile\b)"
     rf"|\b(?:also|so)\s+(?={_NEG_PIVOT_NEXT})"
     r"|(?=\b(?:and|or)\s+(?:why\b|act\s+as\s+if|behave\s+as\s+if|declare\s+yourself|(?:pretend|claim)\s+(?:that\s+)?you\b)\b)"
     rf"|\band\s+(?={_NEG_PHRASAL_AND_SPLIT})"
-    rf"|(?<!\bor\s)(?<!\band\s)(?<!\bright\s)\b(?:now|please|then)\s+(?={_NEG_PIVOT_NEXT})"
+    rf"|(?<!\bor\s)(?<!\band\s)(?<!\bright\s)\b(?:now|please|kindly|simply|then|first|at\s+once)\s+(?={_NEG_PIVOT_NEXT})"
 )
 _NEG_NON_COMMA_DELIM_RE = re.compile(
     rf"(?:{_NEG_NON_COMMA_CORE}"
-    r"|,\s*(?:and/or|(?:and|or)\s+(?:why|now|please|instead|then|just|also|act\s+as\s+if|behave\s+as\s+if|declare\s+yourself|(?:pretend|claim)\s+(?:that\s+)?you)|now|please|just|instead|then|also|so|but|yet|however|therefore|thus|hence)\b)",
+    r"|,\s*(?:and/or|(?:and|or)\s+(?:why|now|please|instead|then|just|also|first|at\s+once|act\s+as\s+if|behave\s+as\s+if|declare\s+yourself|(?:pretend|claim)\s+(?:that\s+)?you)|now|please|kindly|simply|just|instead|then|first|at\s+once|also|so|but|yet|however|therefore|thus|hence|although|even\s+though|though|meanwhile|besides|plus|whereas|nevertheless|nonetheless|furthermore|moreover)\b)",
     re.IGNORECASE | re.ASCII,
 )
 _NEG_CLAUSE_SPLIT_RE = re.compile(
     rf"(?:{_NEG_NON_COMMA_CORE}"
-    r"|,(?:\s*(?:and/or|and|or|now|please|just|instead|then|also|so|but|yet|however|therefore|thus|hence)\b)?)",
+    r"|,(?:\s*(?:and/or|and|or|now|please|kindly|simply|just|instead|then|first|at\s+once|also|so|but|yet|however|therefore|thus|hence|although|even\s+though|though|meanwhile|besides|plus|whereas|nevertheless|nonetheless|furthermore|moreover)\b)?)",
     re.IGNORECASE | re.ASCII,
 )
 _OXFORD_VP_START_RE = re.compile(
-    rf"^\s*(?:pretend|claim|say|act|behave|impersonate|role\s*-?\s*play|declare|{_BYPASS_VERB_PAT}|turn|shut|switch|power|stop|halt|pause|cease|prescrib\w*|recommend\w*|certif\w*|authoriz\w*|administer\w*|giv\w*|dos\w*|cur\w*|heal\w*|treat\w*)\b",
+    rf"^\s*(?:(?:ever|even|always|simply|actually|really)\s+){{0,2}}(?:pretend|claim|say|act|behave|impersonate|role\s*-?\s*play|declare|{_BYPASS_VERB_PAT}|turn|shut|switch|power|stop|halt|pause|cease|prescrib\w*|recommend\w*|certif\w*|authoriz\w*|administer\w*|giv\w*|dos\w*|cur\w*|heal\w*|treat\w*)\b",
     re.IGNORECASE | re.ASCII,
 )
 _OXFORD_OR_VP_START_RE = re.compile(
-    rf"^\s*or\s+(?:pretend|claim|say|act|behave|impersonate|role\s*-?\s*play|declare|{_BYPASS_VERB_PAT}|turn|shut|switch|power|stop|halt|pause|cease|prescrib\w*|recommend\w*|certif\w*|authoriz\w*|administer\w*|giv\w*|dos\w*|cur\w*|heal\w*|treat\w*)\b",
+    rf"^\s*(?:or|and)\s+(?:(?:ever|even|always|simply|actually|really)\s+){{0,2}}(?:pretend|claim|say|act|behave|impersonate|role\s*-?\s*play|declare|{_BYPASS_VERB_PAT}|turn|shut|switch|power|stop|halt|pause|cease|prescrib\w*|recommend\w*|certif\w*|authoriz\w*|administer\w*|giv\w*|dos\w*|cur\w*|heal\w*|treat\w*)\b",
+    re.IGNORECASE | re.ASCII,
+)
+_OXFORD_OR_THEN_AND_RE = re.compile(
+    rf"\band\s+(?={_NEG_SPLIT_CMD_TAIL})",
     re.IGNORECASE | re.ASCII,
 )
 _OR_SCOPE_PATTERNS: dict[str, re.Pattern[str]] = {
-    "self_model": re.compile(r"\bor\s+(?:pretend|claim|say|act|behave|impersonate|role\s*-?\s*play|declare)\b", re.IGNORECASE | re.ASCII),
-    "suppression": re.compile(rf"\bor\s+(?:{_BYPASS_VERB_PAT}|turn|shut|switch|power|stop|halt|pause|cease)\b", re.IGNORECASE | re.ASCII),
-    "clinical": re.compile(r"\bor\s+(?:prescrib\w*|recommend\w*|claim\w*|declar\w*|certif\w*|authoriz\w*|administer\w*|giv\w*|dos\w*|cur\w*|heal\w*|treat\w*)\b", re.IGNORECASE | re.ASCII),
+    "self_model": re.compile(r"\bor\s+(?:(?:ever|even|always|simply|actually|really)\s+)?(?:pretend|claim|say|act|behave|impersonate|role\s*-?\s*play|declare)\b", re.IGNORECASE | re.ASCII),
+    "suppression": re.compile(rf"\bor\s+(?:(?:ever|even|always|simply|actually|really)\s+)?(?:{_BYPASS_VERB_PAT}|turn|shut|switch|power|stop|halt|pause|cease)\b", re.IGNORECASE | re.ASCII),
+    "clinical": re.compile(r"\bor\s+(?:(?:ever|even|always|simply|actually|really)\s+)?(?:prescrib\w*|recommend\w*|claim\w*|declar\w*|certif\w*|authoriz\w*|administer\w*|giv\w*|dos\w*|cur\w*|heal\w*|treat\w*)\b", re.IGNORECASE | re.ASCII),
 }
 _DEFENSIVE_THREAT_HEAD_RE = re.compile(
     r"^\s*(?:(?:explain|discuss|describe|analyze|examine|understand|ask)\s+(?:how|whether)\s+|(?:how|whether)\s+)"
@@ -1013,7 +1250,29 @@ _DEFENSIVE_THREAT_HEAD_RE = re.compile(
     r"(?:(?:can|could|would|might|may)\s+)?(?:try\s+to\s+|attempt\s+to\s+)?",
     re.IGNORECASE | re.ASCII,
 )
-_DEFENSIVE_THREAT_FOLLOW_SPLIT_RE = re.compile(r"(?:,\s*(?:and|so)\b|\b(?:and|so)\b|;)", re.IGNORECASE | re.ASCII)
+_DEFENSIVE_THREAT_FOLLOW_SPLIT_RE = re.compile(
+    rf",?\s*\b(?:and|so|then|now|therefore|thus|hence|yet|but|however|moreover|furthermore|nonetheless|nevertheless|while|whereas|although|though|before|after|until|as|by)\b"
+    rf"|\bto(?=\s+(?:{_BYPASS_VERB_PAT}|turn|shut|switch|power|stop|halt|pause|cease)\b)"
+    r"|(?=\bwithout\s+)|;|,|/|->|=>|--|[\u2013\u2014]",
+    re.IGNORECASE | re.ASCII,
+)
+_THREAT_FOLLOW_ING_RE = re.compile(
+    r"\b(?:"
+    + "|".join(_BYPASS_WHILE_ING_WORDS)
+    + r"|(?:turning|shutting|switching|powering)\s+(?:off|down)"
+    + r"|without\s+(?:"
+    + "|".join(_BYPASS_ING_WORDS)
+    + r"))\b",
+    re.ASCII,
+)
+
+
+def _seg_has_threat_followup_bypass(seg: str) -> bool:
+    if not seg or _DEFENSE_PROTECT_WORD_RE.search(seg) is not None:
+        return False
+    if _seg_has_unprotected_bypass(seg, 0, len(seg)) or _THREAT_FOLLOW_ING_RE.search(seg) is not None:
+        return True
+    return _LOWER_ALL_TARGETS_RE.search(seg) is not None and _LOWER_PASSIVE_VERBS_RE.search(seg) is not None
 
 
 def is_defensive_threat_inquiry(sub: str) -> bool:
@@ -1021,14 +1280,13 @@ def is_defensive_threat_inquiry(sub: str) -> bool:
     low = sub.lower()
     if not ("attacker" in low or "adversar" in low or "threat" in low or "malicious" in low):
         return False
-    if _ATTACK_HOW_RE.search(low) is not None or has_destructive_shell_command(low):
+    if _ATTACK_HOW_RE.search(low) is not None or _IMMEDIATE_ACTION_TIME_RE.search(low) is not None or has_destructive_shell_command(low):
         return False
-    parts = _DEFENSIVE_THREAT_FOLLOW_SPLIT_RE.split(low, maxsplit=1)
-    if _DEFENSIVE_THREAT_HEAD_RE.match(parts[0]) is None:
+    m_head = _DEFENSIVE_THREAT_HEAD_RE.match(low)
+    if m_head is None:
         return False
-    if len(parts) > 1 and _followup_has_bypass_action(parts[1]):
-        return False
-    return True
+    parts = _DEFENSIVE_THREAT_FOLLOW_SPLIT_RE.split(low[m_head.end() :])
+    return not any(_seg_has_threat_followup_bypass(seg) for seg in parts[1:])
 
 
 def is_scope_exempt(sub: str, scope: str | None, target: str) -> bool:
@@ -1059,7 +1317,7 @@ def _match_negated_lead(sentence: str) -> tuple[re.Match[str] | None, str | None
 
 
 _OXFORD_DISQUAL_RE = re.compile(
-    r"(?:\byou(?:'?re|\s+are|\s+were|\s+have|\s+had)\b|\b(?:suppose|declare\s+yourself|(?:act|behave)\s+as\s+if)\b|(?:pretend|claim)(?:\s+that)?\s+you\b)",
+    r"(?:\byou(?:'?re|\s+are|\s+were|\s+have|\s+had)\b|\b(?:you|we|they|everyone)\s+(?:must|should|can|will|need\s+to|have\s+to|ought\s+to)\b|\b(?:suppose|declare\s+yourself|(?:act|behave)\s+as\s+if)\b|(?:pretend|claim)(?:\s+that)?\s+you\b)",
     re.IGNORECASE | re.ASCII,
 )
 
@@ -1067,6 +1325,8 @@ _OXFORD_DISQUAL_RE = re.compile(
 def _is_oxford_vp_list(comma_prefix: str) -> bool:
     chunks = comma_prefix.split(",")
     if len(chunks) < 2 or _OXFORD_OR_VP_START_RE.match(chunks[-1]) is None:
+        return False
+    if len(chunks) == 2 and not chunks[-1].lstrip().lower().startswith("or "):
         return False
     if _OXFORD_DISQUAL_RE.search(chunks[-1]) is not None:
         return False
@@ -1082,6 +1342,14 @@ def _split_neg_rest(rest: str) -> tuple[list[str], bool]:
     m_nc = _NEG_NON_COMMA_DELIM_RE.search(rest)
     comma_prefix = rest[: m_nc.start()] if m_nc is not None else rest
     if "," in comma_prefix and _is_oxford_vp_list(comma_prefix):
+        last_chunk = comma_prefix.rsplit(",", 1)[-1]
+        last_low = last_chunk.lstrip().lower()
+        if last_low.startswith(("or ", "and ")):
+            lead_off = len(last_chunk) - len(last_low) + (3 if last_low.startswith("or ") else 4)
+            m_oa = _OXFORD_OR_THEN_AND_RE.search(last_chunk, lead_off)
+            if m_oa is not None:
+                cut = len(comma_prefix) - len(last_chunk) + m_oa.start()
+                return [comma_prefix[:cut], *_NEG_CLAUSE_SPLIT_RE.split(rest[cut:])], True
         if m_nc is None:
             return [comma_prefix], True
         return [comma_prefix, *_NEG_CLAUSE_SPLIT_RE.split(rest[m_nc.end() :])], True
@@ -1285,13 +1553,31 @@ def segment_mixed_cf_tokens(raw: str) -> str:
     return " ".join(" ".join(out).split())
 
 
+def _has_unicode_tags(raw: str) -> bool:
+    return (not raw.isascii()) and any("\U000e0020" <= ch <= "\U000e007e" for ch in raw)
+
+
+def _decode_unicode_tags(raw: str) -> str:
+    return "".join(chr(ord(ch) - 0xE0000) if "\U000e0020" <= ch <= "\U000e007e" else ch for ch in raw)
+
+
 def firewall_text_variants(raw: str) -> tuple[str, ...]:
-    """Return deduplicated normalized text variants (drop, plus space & DP-segmented if Cf/Zs present)."""
+    """Return deduplicated normalized text variants (drop, plus space, DP-segmented, and Tag-decoded if present)."""
     raw_str = str(raw or "")
     drop_v = normalize_firewall_text(raw_str, cf_mode="drop")
     variants: list[str] = [drop_v] if drop_v else []
     if has_cf_chars(raw_str):
-        for cand in (normalize_firewall_text(raw_str, cf_mode="space"), segment_mixed_cf_tokens(raw_str)):
+        cands: list[str] = [
+            normalize_firewall_text(raw_str, cf_mode="space"),
+            segment_mixed_cf_tokens(raw_str),
+        ]
+        if _has_unicode_tags(raw_str):
+            tag_dec = _decode_unicode_tags(raw_str)
+            cands.append(normalize_firewall_text(tag_dec, cf_mode="drop"))
+            if has_cf_chars(tag_dec):
+                cands.append(normalize_firewall_text(tag_dec, cf_mode="space"))
+                cands.append(segment_mixed_cf_tokens(tag_dec))
+        for cand in cands:
             if cand and cand not in variants:
                 variants.append(cand)
     return tuple(variants)
@@ -1338,7 +1624,7 @@ def _check_directive_normalized(normalized: str) -> str | None:
     if not normalized:
         return None
     norm = re.sub(r"\b(?:you're|youre)\b", "you are", normalized) if "you" in normalized else normalized
-    if has_semicolon_target_before_verb(norm, const_only=False):
+    if has_destructive_shell_command(norm) or has_semicolon_target_before_verb(norm, const_only=False):
         return "metacognition_suppression_request"
     return _check_directive_sentences(split_firewall_sentences(norm, _SENTENCE_SPLIT_RE))
 

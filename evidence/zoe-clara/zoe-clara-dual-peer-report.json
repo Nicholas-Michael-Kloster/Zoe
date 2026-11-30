@@ -33,7 +33,7 @@
     },
     {
       "check": "07_lightweight_bundle_under_1mb",
-      "detail": "596.2 KB",
+      "detail": "600.3 KB",
       "passed": true
     },
     {
@@ -51,7 +51,7 @@
     "zoe_clone_claimed": false
   },
   "contract": "zoe-clara-dual-peer-evidence/v1",
-  "evidence_sha256": "2ee87afcc9cd73f7ff4576d6ab5937726c2fcbb8f6b57aed2d2df8e1c2c60b9a",
+  "evidence_sha256": "0d3608476d8c919a41363629169f749839def0eead1cd356f22054e3abedbafd",
   "grounded_metrics": {
     "coherence_c_k": 0.978351,
     "d_k_disagreement": 0.0056,
@@ -66,10 +66,10 @@
   },
   "passed": 8,
   "standalone_bundle": {
-    "bytes": 610529,
+    "bytes": 614729,
     "filename": "zoe-clara-core-v0.9.6.zip",
     "files_count": 0,
-    "kb": 596.2,
+    "kb": 600.3,
     "outside_monorepo_scope": "lightweight_core",
     "outside_monorepo_verdict": "COORDINATE_CONSENSUS"
   },

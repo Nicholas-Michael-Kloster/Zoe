@@ -44,7 +44,8 @@ Welcome to the organized map of every documentation shelf across the Zoe monorep
 | **[`CAPABILITY-ATLAS.md`](CAPABILITY-ATLAS.md)** | 25-section audit directory mapping every system claim directly to code, tests, and JSON evidence artifacts (including DeepMind Science & Artline 2.0 Studios) |
 | **[`ZOE-AND-CLARA.md`](ZOE-AND-CLARA.md)** | Dedicated Dual-Peer Zoe & Clara field guide (equal L1-L5 peers, Theorem 15 echo-chamber/coercion guards, `:8768` web table, `< 1 MB` standalone zip bundle, `8/8` verifier) |
 | **[`SHARED_REASONING_ARCHITECTURES.md`](SHARED_REASONING_ARCHITECTURES.md)** | Zoe x Antigravity Shared-Reasoning Architectures (1-9), Digital Research GEM AES/VDI bridge, CLI (`zoe reasoning`), and MCP server |
-| **[`PORTFOLIO-UPGRADES.md`](PORTFOLIO-UPGRADES.md)** | Wave 1-3 integration of 42 portfolio repos, 5 Vault inventions, and Digital Research GSX / Atari TOS / GEM / ViewMAX instruments |
+| **[`PORTFOLIO-UPGRADES.md`](PORTFOLIO-UPGRADES.md)** | Wave 1-3 integration of 42 portfolio repos, 34-unit Zoe-GEM OS unification, 5 Vault inventions, Digital Research GSX/TOS/GEM instruments, and Tier-2 standalone app folding WIP |
+| **[`TEAMWORK-IMPROVEMENTS.md`](TEAMWORK-IMPROVEMENTS.md)** | M1–M5 multi-agent teamwork unification: 9-sister hex roundtable, 7th GEM AES pane, offline `$0.00` stem plans, Stage 4.5 pre-quorum, Honeycomb Rooms (`~/.gemini/config/plugins/honeycomb-rooms/`), Deck 13, and `114/114` E2E (`tests/e2e_teamwork/`) |
 
 ---
 

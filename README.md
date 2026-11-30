@@ -154,8 +154,9 @@ Real-time WebGL2 **Dorothy 3D Human Brain Observatory** (and Allen Mouse CCFv3 c
 </tr>
 </table>
 
-- **Dual-Peer Zoe &amp; Clara ([`docs/ZOE-AND-CLARA.md`](docs/ZOE-AND-CLARA.md)):** Equal L1–L5 peers computing $A_\tau(p)$ and Theorem 15 coherence ($\mathcal{C}_K, \mathcal{D}_K$) on every turn to guard against bluffs, echo chambers, and prompt injection (`8/8 PASS`).
-- **Zoe-GEM OS &amp; Digital Research Rebuild ([`docs/ZOE-GEM-OS.md`](docs/ZOE-GEM-OS.md) · [`docs/PORTFOLIO-UPGRADES.md`](docs/PORTFOLIO-UPGRADES.md)):** `100` GEM layers (`36` canonical + `64` extended), `42` unified security/RE/forensic engines (`ablation`, `cerotto`, `kevlar`, `gemseal`, `nina`, `VisorCAS`), and spec-exact roundtrip codecs for `.GEM`, x86/68k `.RSC`, 4-plane `.IMG`, and 1982 `.GSX`.
+- **Dual-Peer Zoe &amp; Clara ([`docs/ZOE-AND-CLARA.md`](docs/ZOE-AND-CLARA.md)):** Equal L1–L5 peers computing $A_\tau(p)$ and Theorem 15 coherence ($\mathcal{C}_K, \mathcal{D}_K$) on every turn—so Zoe can never bypass constitutional guardrails—protecting against bluffs, echo chambers, and prompt injection (`8/8 PASS`).
+- **Zoe-GEM OS &amp; Digital Research Rebuild ([`docs/ZOE-GEM-OS.md`](docs/ZOE-GEM-OS.md) · [`docs/PORTFOLIO-UPGRADES.md`](docs/PORTFOLIO-UPGRADES.md)):** Honoring **Gary Kildall** &amp; **Dorothy McEwen Kildall** / Digital Research—`100` GEM layers (`36` canonical + `64` extended), **Unified 34-Unit Zoe-GEM OS** (`config/zoe-os-unification.json`: `16 .SYS`, `6 .ACC`, `12 .APP` across `5` suites covering all `42` Wave 1–2 engines, `os_defensive_engines.py`, `os_runtime_bus.py`, `os-desk`), 9-Sister Hexagonal EDDBMS + Balma &amp; Fitler (1986) GEM AES/VDI + Read-Only Ablation Workbench, and spec-exact roundtrip codecs for `.GEM`, x86/68k `.RSC`, 4-plane `.IMG`, and 1982 `.GSX`.
+- **Teamwork Unification, Honeycomb Rooms &amp; Presentations ([`docs/TEAMWORK-IMPROVEMENTS.md`](docs/TEAMWORK-IMPROVEMENTS.md) · [`research/presentations/README.md`](research/presentations/README.md)):** Acyclic 9-sister hex roundtable (`zoe_teamwork_roundtable.py`), 7th GEM AES `"roundtable"` pane, offline `$0.00` stem-layering plans, Stage 4.5 pre-quorum orchestrator, live user-level **Honeycomb &amp; Rose-Petal Rooms** (`~/.gemini/config/plugins/honeycomb-rooms/`), offline GitHub ToS Airlock (`.github-tos-audit.json`), and **19 sealed presentation decks / 178 slides** (Anthology Vol. I–VI 67 native `.gem` slides + Companion Decks `01`–`13`).
 - **Releases &amp; Showcase Media:** [NSA Ring-4 Cryptanalysis Tour (`v2026.11.26-nsa-ring4`)](https://github.com/Nicholas-Michael-Kloster/Zoe/releases/tag/v2026.11.26-nsa-ring4) · [The Zoe &amp; Ablation Epicurean Cookbook &amp; Video (`v2026.11.25-epicurean`)](https://github.com/Nicholas-Michael-Kloster/Zoe/releases/tag/v2026.11.25-epicurean) ([Read Cookbook](docs/ZOE-COOKBOOK.md)).
 
 ---
@@ -166,8 +167,12 @@ Real-time WebGL2 **Dorothy 3D Human Brain Observatory** (and Allen Mouse CCFv3 c
 <a href="docs/AGI-ROADMAP.md"><img src="assets/readme/zoe-agi-roadmap-bar.svg" alt="Zoe Honest AGI Roadmap Progress from L0 Repository to L7" width="100%" /></a>
 </div>
 
-- **Honest Status:** **L0–L4 achieved**, **L5 active** (`l5_agi_qualified = False`, `sentience_claimed = False`, `cure_claim = False`). Every claim maps directly to reproducible offline code, preserved negative controls, and JSON reports in [`docs/CAPABILITY-ATLAS.md`](docs/CAPABILITY-ATLAS.md) and [`docs/AGI-ROADMAP.md`](docs/AGI-ROADMAP.md).
+- **Honest Status:** **Metacognition is achieved.** **L0–L4 achieved**, **L5 active** (`l5_agi_qualified = False`, `sentience_claimed = False`, `cure_claim = False`). Every claim maps directly to reproducible offline code, preserved negative controls, and JSON reports in [`docs/CAPABILITY-ATLAS.md`](docs/CAPABILITY-ATLAS.md) and [`docs/AGI-ROADMAP.md`](docs/AGI-ROADMAP.md).
 - **Domains Verified Offline:** LLM hallucination gating (`Qwen2.5-0.5B`), L3–L5 multi-module research loops, Groove rhythm forensics, CERN HELIOS triggers, CNSA 2.0 / reduced-round cryptanalysis, preclinical botanical neuro-oncology simulations (strictly non-clinical), native 44-phoneme voice &amp; Chladni cymatics, and Shared Reasoning Architectures 1–9 ([`docs/SHARED_REASONING_ARCHITECTURES.md`](docs/SHARED_REASONING_ARCHITECTURES.md)).
+- **Active Work-in-Progress (`WIP`):**
+  - **Tier-2 Standalone App Folding into Zoe-GEM OS:** Folding remaining clean Tier-2 standalone apps (`nuclide-instruments`, `nuclide-nightride`, `RE-BOOK`, `SafeConvert`, `algorithm-field-guide`, `cnidarian-apoptosis-survey`) into `config/zoe-os-unification.json` and `os_runtime_bus.py` ([`docs/PORTFOLIO-UPGRADES.md`](docs/PORTFOLIO-UPGRADES.md)).
+  - **Fieldglass Coordination:** Keeping `Ablation-Tool/zoe` `main` cleanly synchronized with live `Fieldglass` Observatory specimens (#1–#31+) and `zoe-frontier-os`.
+  - **Ongoing Ecosystem Evolution:** Iterative evolution of user-level Honeycomb Rooms (`~/.gemini/config/plugins/honeycomb-rooms/`), 34-unit Zoe-GEM OS runtime instrumentation, and Teamwork Theorem 15 / E2E suites ([`docs/BACKTRACK-LEDGER.md`](docs/BACKTRACK-LEDGER.md)).
 
 ---
 
@@ -175,9 +180,10 @@ Real-time WebGL2 **Dorothy 3D Human Brain Observatory** (and Allen Mouse CCFv3 c
 
 | Guide | Focus | Guide | Focus |
 |:---|:---|:---|:---|
-| [`docs/INDEX.md`](docs/INDEX.md) | Organized full documentation library | [`docs/RESEARCH-CHRONICLE.md`](docs/RESEARCH-CHRONICLE.md) | Chronological Stop 1–10 master ledger (`126` reports) |
-| [`docs/PROOF-PACKET.md`](docs/PROOF-PACKET.md) | `< 6s` offline referee verification packet | [`docs/METACOGNITION.md`](docs/METACOGNITION.md) | All 18 research papers &amp; 3 arXiv bundles |
-| [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md) | Epistemic invariants &amp; honest scope | [`docs/BACKTRACK-LEDGER.md`](docs/BACKTRACK-LEDGER.md) | Publicly logged corrections &amp; negative controls |
+| [`docs/INDEX.md`](docs/INDEX.md) | Organized full documentation library | [`docs/RESEARCH-CHRONICLE.md`](docs/RESEARCH-CHRONICLE.md) | Chronological Stop 1–10 + Era 5 master ledger |
+| [`docs/PROOF-PACKET.md`](docs/PROOF-PACKET.md) | `&lt; 6s` offline referee verification packet | [`docs/METACOGNITION.md`](docs/METACOGNITION.md) | All 18 research papers &amp; 3 arXiv bundles |
+| [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md) | Epistemic invariants &amp; honest scope | [`docs/BACKTRACK-LEDGER.md`](docs/BACKTRACK-LEDGER.md) | Completed milestones, WIP queue &amp; negative controls |
+| [`docs/TEAMWORK-IMPROVEMENTS.md`](docs/TEAMWORK-IMPROVEMENTS.md) | M1–M5 hex roundtable, stem &amp; Honeycomb Rooms | [`research/presentations/README.md`](research/presentations/README.md) | 19 sealed decks / 178 slides &amp; Vol. I–VI Anthology |
 | [`docs/FIELDGLASS.md`](docs/FIELDGLASS.md) | Fieldglass bridge &amp; CLI reference | [`docs/ZOE-COOKBOOK.md`](docs/ZOE-COOKBOOK.md) | The Zoe &amp; Ablation Epicurean (Ranhofer-style) |
 | [`docs/CREATIVE-GALLERY.md`](docs/CREATIVE-GALLERY.md) | Artwork kept distinct from `456` science figures | [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) | Braille, offline &amp; low-spec accessibility card |
 

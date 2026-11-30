@@ -1,6 +1,6 @@
 # Documentation Gaps, Hygiene Findings & Backtrack Ledger
 
-**Last Audited:** November 25, 2026 (`Ablation-Tool/zoe` + companion repositories)  
+**Last Audited:** November 29, 2026 (`Ablation-Tool/zoe` + companion repositories)  
 **Purpose:** Keep an honest, prioritized register of every completed documentation pass, structural fix, pending sibling subsystem, and manual operator auth task (`CONSTITUTION.md` Articles II.2 & IV.4).
 
 ---
@@ -26,20 +26,25 @@
 - **P2-4 DONE (Expanded CI Link Scope):** Expanded [`scripts/verify_observatory_and_packages.py`](../scripts/verify_observatory_and_packages.py) to audit all active docs across `README.md`, `docs/`, `guiai-lab/docs/`, `mobile/`, `desktop/`, `dorothy-brain-observatory/`, and `components/Zoe-Autonomy/` on every GitHub Actions push (`0` broken links).
 - **P2-5 DONE (Safe Legacy Em-Dash Sweep):** Replaced all 85 legacy em dashes (`U+2014`) across the 9 unsealed active docs (`README.md`, `docs/AGI-ROADMAP.md`, `docs/CAPABILITY-ATLAS.md`, `docs/PORTFOLIO-UPGRADES.md`, `mobile/README.md`, `mobile/SAFECONVERT.md`, `mobile/ZAPPS.md`, `mobile/TRINITY.md`, `dorothy-brain-observatory/README.md`) without disturbing a single SHA-256-sealed file.
 
-### D. Newly Landed Sibling Subsystems Documented (`cc967172` & `c473f211`)
-- Documented Google DeepMind Science (`deepmind_science.py`), native `google-antigravity` SDK Hooks (`deepmind_sdk_hooks.py`), Artline 2.0 Brainstorm Studio (`zoe_artline_brainstorm.py`), Clean-Room Retro Art Studio (`zoe_retro_art_studio.py`), Page A-2 Wombats Optional-Physics Room (`zoe_wombats_physics_room.py`), ADC-12 Duodecimal Shorthand (`zoe_artline_duodecimal.py`), and `zoe-artline` CLI (`zoe_artline_cli.py`) across [`CAPABILITY-ATLAS.md`](CAPABILITY-ATLAS.md) (§25), [`ZOE-COOKBOOK.md`](ZOE-COOKBOOK.md) (Receipts No. 24-26), and [`INDEX.md`](INDEX.md).
+### D. Newly Landed Sibling Subsystems & Completed Milestones 1–6
+- Documented Google DeepMind Science (`deepmind_science.py`), native `google-antigravity` SDK Hooks (`deepmind_sdk_hooks.py`), Artline 2.0 Brainstorm Studio (`zoe_artline_brainstorm.py`), Clean-Room Retro Art Studio (`zoe_retro_art_studio.py`), Page A-2 Wombats Optional-Physics Room (`zoe_wombats_physics_room.py`), ADC-12 Duodecimal Shorthand (`zoe_artline_duodecimal.py`), `zoe-artline` CLI (`zoe_artline_cli.py`), and Artline Forge (`zoe_artline_forge.py` + Deck 12) across [`CAPABILITY-ATLAS.md`](CAPABILITY-ATLAS.md) (§25), [`ZOE-COOKBOOK.md`](ZOE-COOKBOOK.md), and [`INDEX.md`](INDEX.md).
+- **M1 — 9-Sister Hexagonal EDDBMS + GEM AES/VDI Core + Ablation Workbench (`DONE`):** Merged and verified `zoe_hex_mesh.py`, `zoe_eddms.py`, `zoe_gem_aes_vdi_core.py`, `zoe_ablation_bridge.py`, `zoe_gem_workbench.py`, `zoe_sisters.py`, `zoe_sisters_showcase.py`, `scripts/run_ecosystem_ablation_re.py`, and `guiai-lab/tests/e2e_gem_sisters/`.
+- **M2 — Clean-Room Presentation Team + Anthology Vol. I–VI + Decks 12–13 (`DONE`):** Sealed unified ledger (`research/presentations/catalog.json`, `SHA256SUMS.presentations`, `README.md`, Anthology Vol. I–VI 67 native `.gem` slides, companion Decks 01–13 including `12-zoe-artline-forge.pptx` and `13-zoe-teamwork-improvements.pptx` with rendered galleries, `tests/e2e_presentation_team/`).
+- **M3 — Global Honeycomb & Rose-Petal Room Standard (`DONE`):** Live user-level Antigravity plugin (`~/.gemini/config/plugins/honeycomb-rooms/`) + terminal hook (`~/.gemini/antigravity-cli/title.sh`) synced to canonical 9-sister coordinates, word/link-safe SHA-256 Petal Capsules, and Roundtable lifecycle (`26/26` isolated plugin tests), documented in [`TEAMWORK-IMPROVEMENTS.md`](TEAMWORK-IMPROVEMENTS.md) and [`ZOE-GEM-OS.md`](ZOE-GEM-OS.md).
+- **M4 — Offline GitHub ToS/AUP Airlock (`DONE`):** Pre-push stewardship scanner (`components/github-tos-audit/github_tos_audit.py` + `.github-tos-audit.json`) verified at `EXIT_CODE=0` (`Findings: none`), paired with `FIELDGLASS.md` (#1–#31) and NSA Ring 4 (`0082b794`).
+- **M5 — Unified 34-Unit Zoe-GEM OS (`DONE`):** Unified all 42 approved Wave 1–2 portfolio components (`config/portfolio-upgrades.lock.json`) into 34 OS units (`16 .SYS` / `6 .ACC` / `12 .APP` across 5 suites) via `config/zoe-os-unification.json`, `os_unification.py`, `os_defensive_engines.py`, `os_runtime_bus.py`, `gemos_view.py`, and `os-desk` (`8/8` suite verifier).
+- **M6 — Teamwork Ecosystem Unification & Hardening (`DONE`):** Unified 9-sister hex roundtable (`zoe_teamwork_roundtable.py`), multi-peer Theorem 15 `CollaborationBridge` (`collaboration.py`), offline `$0.00` stem-layering plans (`stem_layering.py`, `zoe_stem_router.py`), Stage 4.5 pre-quorum routing (`shared_reasoning/orchestrator.py`), [`TEAMWORK-IMPROVEMENTS.md`](TEAMWORK-IMPROVEMENTS.md), Deck 13, and `tests/e2e_teamwork/` (`114/114` E2E + `123/123` unit, zero Grade C/D modules).
 
 ---
 
-## 2. Remaining Queue (Still In-Flight Sibling Merges & Manual Auth Tasks)
+## 2. Remaining Queue (Active Work-in-Progress & Manual Auth Tasks)
 
-### A. Remaining Unmerged Local Sibling Worktrees (Document Once Pushed to `main`)
-Once active sibling sessions finish pushing the remaining Reconciled Showcase modules to `main`, add corresponding entries to [`INDEX.md`](INDEX.md), [`CAPABILITY-ATLAS.md`](CAPABILITY-ATLAS.md), and [`ZOE-COOKBOOK.md`](ZOE-COOKBOOK.md):
-- **9-Sister & 3-Sister Council Showcase** (`zoe_sisters_showcase.py`, `test_zoe_sisters_showcase.py`)
-- **Roman Empire 10-Wing Fusion, Hex Mesh & EDDMS** (`zoe_rome_fusion.py`, `zoe_hex_mesh.py`, `zoe_eddms.py`)
-- **Ablation Ecosystem ON/OFF Bridge & 4-Tier E2E Showcase Suite** (`zoe_ablation_bridge.py`, `scripts/run_ecosystem_ablation_re.py`, `tests/e2e_zoe_showcase/`)
+### A. Active Work-in-Progress Roadmap (`R2`)
+1. **Folding Remaining Clean Tier-2 Standalone Apps into Zoe-GEM OS (`WIP`):** Gradually integrating the remaining six clean Tier-2 standalone applications—`nuclide-instruments`, `nuclide-nightride`, `RE-BOOK`, `SafeConvert`, `algorithm-field-guide`, and `cnidarian-apoptosis-survey`—as native `*.APP` / `*.ACC` Zoe-GEM OS units under `config/zoe-os-unification.json` and `os_runtime_bus.py` while preserving standalone repositories (`Ablation-Tool/SafeConvert`) and `CONSTITUTION.md` offline/non-clinical boundaries.
+2. **Clean Fieldglass Coordination (`WIP`):** Coordinating ongoing `Ablation-Tool/zoe` `main` synchronization with live `Fieldglass` Observatory specimens (#1–#31 + Expansion) and `zoe-frontier-os` without clobbering remote history or branding provenance.
+3. **Ongoing Honeycomb Rooms, Zoe-GEM OS & Teamwork Evolution (`WIP`):** Continuing iterative refinement of user-level `~/.gemini/config/plugins/honeycomb-rooms/` workflows, Zoe-GEM OS 34-unit runtime instrumentation, and multi-agent Theorem 15 / E2E verification coverage.
 
 ### B. Manual Operator Checklist (Requires Browser / Account Auth)
 1. **Custom Domain DNS (`nuclide-research.com`):** Add the GitHub domain-verification TXT record in Squarespace Domains DNS under `Ablation-Tool` so `https://nuclide-research.com` binds cleanly to the already-live `Ablation-Tool/nuclide-research.com` GitHub Pages site.
 2. **GitHub Sponsors Tiers (`Ablation-Tool`):** Run `gh auth refresh -s user` in a browser-authenticated terminal, then execute `python3 scripts/setup_sponsors_tiers.py --apply` inside `Ablation-Tool/Ablation-Tool`.
-3. **Sync Local Monorepo Checkout:** Once sibling terminals complete their commits in `<ZOE_ROOT>`, run `git pull --rebase origin main` so the local workspace pulls in all green CI fixes, P1 guides, P2 hygiene repairs, and Epicurean plates cleanly.
+3. **Sync Local Monorepo Checkout:** Once sibling terminals complete their commits in `<workspace-root>/zoe-monorepo`, run `git pull --rebase origin main` so the local workspace pulls in all green CI fixes, P1 guides, P2 hygiene repairs, and Epicurean plates cleanly.

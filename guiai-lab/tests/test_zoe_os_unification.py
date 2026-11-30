@@ -1,122 +1,129 @@
-"""Tests for the unified 42-component Zoe-GEM OS architecture, SPOTLIGHT.ACC, and EXPORT.ACC."""
+"""Unit and CLI integration tests for Zoe-GEM OS 42-component unification."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+import pytest
+
 from guiai.gem import gemos_view
-from guiai.gem.geometry import verify as verify_scene
-from guiai.gem.operating_environment import GemOperatingEnvironment
 from guiai.gem.zoe_gem_os import (
-    UNIFIED_OS_LAYERS,
-    list_unified_components,
-    os_suite_status,
+    list_os_units,
+    load_os_unification_manifest,
+    render_gem_desktop_catalog,
     run_export_airlock,
     spotlight_route,
-    unified_os_document,
-    verify_unified_os,
+    verify_os_unification,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_unified_os_manifest_covers_all_42_components() -> None:
-    report = verify_unified_os(REPO_ROOT, include_airlock=False)
-    assert report["ok"] is True, report["checks"]
-    status = report["status"]
-    assert status["total_components"] == 42
-    assert status["sources_present"] == 42
-    assert status["suite_count"] == 5
-    assert status["canonical_repository"] == "https://github.com/Nicholas-Michael-Kloster/Zoe"
-    assert [s["component_count"] for s in status["suites"]] == [9, 8, 6, 10, 9]
-    inv = status["constitutional_invariants"]
-    assert inv["sentience_claimed"] is False
-    assert inv["l5_agi_qualified"] is False
-    assert inv["clinical_action_authorized"] is False
-    assert inv["cure_claim"] is False
-    assert inv["auto_flash_allowed"] is False
-    assert inv["external_actions"] == 0
+def test_unification_covers_all_42_portfolio_components() -> None:
+    report = verify_os_unification(REPO_ROOT)
+    assert report["ok"] is True, json.dumps(report, indent=2)
+    assert report["expected_component_count"] == 42
+    assert report["mapped_component_count"] == 42
+    assert report["unmapped_components"] == []
+    assert report["extra_components"] == []
+    assert report["duplicate_components"] == []
+    assert report["missing_source_paths"] == []
+    assert report["invalid_sisters"] == []
+    assert report["sentience_claimed"] is False
+    assert report["external_actions"] == 0
+    assert report["clinical_action_authorized"] is False
+    assert report["cure_claim"] is False
+    assert report["auto_flash_allowed"] is False
 
 
-def test_filtering_by_suite_sister_and_kind() -> None:
-    suite1 = list_unified_components(REPO_ROOT, suite=1)
-    assert len(suite1) == 9
-    assert all(c["sister"] == "mono" for c in suite1)
+def test_unification_manifest_and_filters() -> None:
+    manifest = load_os_unification_manifest(REPO_ROOT)
+    assert manifest["contract"] == "zoe-gem-os-unification/v1"
+    all_units = list_os_units(repo_root=REPO_ROOT)
+    assert len(all_units) == 34
 
-    lumen_items = list_unified_components(REPO_ROOT, sister="lumen")
-    assert {c["source_id"] for c in lumen_items} == {
-        "nina",
-        "dBA",
-        "nuclide-color-framework-v2",
-        "rhythm-lab",
-    }
+    sys_units = list_os_units(repo_root=REPO_ROOT, kind="sys")
+    acc_units = list_os_units(repo_root=REPO_ROOT, kind="acc")
+    app_units = list_os_units(repo_root=REPO_ROOT, kind="app")
+    assert len(sys_units) + len(acc_units) + len(app_units) == len(all_units)
+    assert all(u.unit_id.endswith(".SYS") for u in sys_units)
+    assert all(u.unit_id.endswith(".ACC") for u in acc_units)
+    assert all(u.unit_id.endswith(".APP") for u in app_units)
 
-    sys_drivers = list_unified_components(REPO_ROOT, kind="sys")
-    acc_units = list_unified_components(REPO_ROOT, kind="acc")
-    app_units = list_unified_components(REPO_ROOT, kind="app")
-    assert len(sys_drivers) + len(acc_units) + len(app_units) == 42
+    for suite_id in range(1, 6):
+        suite_units = list_os_units(repo_root=REPO_ROOT, suite=suite_id)
+        assert len(suite_units) >= 5
+
+    mono_units = list_os_units(repo_root=REPO_ROOT, sister="mono")
+    assert any(u.unit_id == "SYSCALL.SYS" for u in mono_units)
+    assert any(u.unit_id == "EXPORT.ACC" for u in mono_units)
 
 
-def test_spotlight_acc_routes_across_all_5_suites() -> None:
-    probes = [
-        ("scrub audio metadata before whisper", "AUDIO.SYS"),
-        ("check github tos compliance before push", "EXPORT.ACC"),
-        ("draw animated svg block diagram", "DRAWPLUS.APP"),
-        ("tiered virtual memory pager context", "MEMBUS.SYS"),
-        ("custom vm bytecode disassembler onnx", "AUDIT.APP"),
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("block prompt injection on shell syscall", "SYSCALL.SYS"),
+        ("lint capability policy trust planes and authorization intent", "CAPO.ACC"),
+        ("encrypt private poetry drawer with chacha20", "VAULT.SYS"),
+        ("audit github tos compliance before publish", "EXPORT.ACC"),
+        ("sqlite blake3 event journal ledger", "JOURNAL.SYS"),
+        ("live local docker localhost topology blast radius", "SYSMAP.APP"),
+        ("custom vm bytecode rxvm disassembler", "AUDIT.APP"),
+        ("kloster accessible volume a_tau metacognition", "VOLUME.SYS"),
+        ("tiered virtual memory paging and chainsaw lobe router", "MEMBUS.SYS"),
+        ("scrub whisper audio metadata firewall", "AUDIO.SYS"),
+        ("oklab perceptual color cusum drift cascade", "COLOR.SYS"),
         ("preclinical protein sequence homology dorothy", "DOROTHY.APP"),
-        ("opa compliance scorecard constitution", "SCUBA.APP"),
-        ("book grounded librarian citation verify", "LIBRARIAN.APP"),
-    ]
-    for query, expected_unit in probes:
-        res = spotlight_route(query, REPO_ROOT, limit=3)
-        assert res["match_count"] >= 1, query
-        assert res["matches"][0]["os_unit"] == expected_unit, (query, res["matches"][0])
-        assert res["loopback_only"] is True
-        assert res["external_actions"] == 0
+        ("zero js animated svg architecture block diagram", "DRAWPLUS.APP"),
+    ],
+)
+def test_spotlight_semantic_routing(query: str, expected: str) -> None:
+    result = spotlight_route(query, repo_root=REPO_ROOT, top_k=3)
+    assert result["best"] is not None
+    assert result["best"]["id"] == expected
+    assert result["sentience_claimed"] is False
+    assert result["external_actions"] == 0
 
 
-def test_export_acc_airlock_passes_clean_zero_unsuppressed() -> None:
-    airlock = run_export_airlock(REPO_ROOT, fail_on="MEDIUM")
-    assert airlock["ok"] is True, airlock["unsuppressed_samples"]
-    assert airlock["exit_code"] == 0
-    assert airlock["unsuppressed_at_or_above_fail_on"] == 0
-    assert airlock["files_scanned"] > 1000
+def test_spotlight_rejects_blank_query() -> None:
+    with pytest.raises(ValueError):
+        spotlight_route("   ", repo_root=REPO_ROOT)
+
+
+def test_export_airlock_validates_allowlist() -> None:
+    airlock = run_export_airlock(REPO_ROOT)
+    assert airlock["ok"] is True
+    assert airlock["audit_tool_present"] is True
     assert airlock["allowlist_entries"] > 0
+    assert airlock["valid_entries"] == airlock["allowlist_entries"]
 
 
-def test_all_6_unified_os_gem_layers_verify_and_export(tmp_path: Path) -> None:
-    env = GemOperatingEnvironment(zoe_root=REPO_ROOT)
-    for layer_id in UNIFIED_OS_LAYERS:
-        scene, rep = unified_os_document(layer_id, REPO_ROOT)
-        check = verify_scene(scene)
-        assert check.passed, (layer_id, check.text())
-        assert rep["module"] == layer_id
-        opened = env.open(layer_id)
-        assert opened["layer"] == layer_id
-        gem_out = tmp_path / f"{layer_id}.gem"
-        exported = env.export(layer_id, gem_out)
-        assert gem_out.is_file() and gem_out.stat().st_size > 128
-        assert exported["layer"] == layer_id
+def test_desktop_catalog_and_gemos_cli(capsys: pytest.CaptureFixture[str]) -> None:
+    text = render_gem_desktop_catalog(repo_root=REPO_ROOT)
+    assert "ZOE-GEM OS (GEMZ) UNIFIED CATALOG" in text
+    assert "SYSCALL.SYS" in text
+    assert "SPOTLIGHT.ACC" in text
+    assert "DRAWPLUS.APP" in text
 
-
-def test_gemos_cli_unified_subcommands(capsys) -> None:
     assert gemos_view.main(["status", "--json"]) == 0
     st = json.loads(capsys.readouterr().out)
-    assert st["unified_components"] == 42
-    assert st["os_suites"] == 5
-    assert st["canonical_repository"] == "https://github.com/Nicholas-Michael-Kloster/Zoe"
+    assert st["unified_source_components"] == 42
+    assert st["unified_os_units"] == 34
 
-    assert gemos_view.main(["apps", "--suite", "5", "--json"]) == 0
-    apps = json.loads(capsys.readouterr().out)
-    assert apps["count"] == 9
+    assert gemos_view.main(["catalog", "--suite", "5", "--json"]) == 0
+    cat = json.loads(capsys.readouterr().out)
+    assert cat["unit_count"] == 8
+    assert all(u["suite"] == 5 for u in cat["units"])
 
-    assert gemos_view.main(["spotlight", "encrypt private poetry drawer", "--json"]) == 0
+    assert gemos_view.main(["spotlight", "scrub audio metadata for whisper", "--json"]) == 0
     sp = json.loads(capsys.readouterr().out)
-    assert sp["matches"][0]["os_unit"] == "VAULT.SYS"
+    assert sp["best"]["id"] == "AUDIO.SYS"
 
     assert gemos_view.main(["airlock", "--json"]) == 0
     al = json.loads(capsys.readouterr().out)
     assert al["ok"] is True
-    assert al["exit_code"] == 0
+
+    assert gemos_view.main(["unify-verify", "--json"]) == 0
+    uv = json.loads(capsys.readouterr().out)
+    assert uv["ok"] is True
