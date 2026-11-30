@@ -1,0 +1,551 @@
+{
+  "source": "EBI ChEMBL REST API (Phase 4 wet-lab IC50/Ki/Kd) + Pfizer Wager CNS-MPO + NIH ClinicalTrials.gov v2",
+  "retrieved_utc": "2026-11-27T22:04:08Z",
+  "elapsed_s": 43.22,
+  "min_mpo": 4.0,
+  "max_nm": 500.0,
+  "approved_bbb_pool_size": 1568,
+  "targets_screened": {
+    "CHEMBL2695": {
+      "gene": "PTK2",
+      "uniprot": "Q05397",
+      "pathway": "FAK1 (NF2-mutant meningioma vulnerability)"
+    },
+    "CHEMBL4722": {
+      "gene": "AURKA",
+      "uniprot": "O14965",
+      "pathway": "Aurora-A (high-grade meningioma ferroptosis axis, PMID 38642502)"
+    },
+    "CHEMBL5971": {
+      "gene": "SMO",
+      "uniprot": "Q99835",
+      "pathway": "Smoothened GPCR (skull-base meningioma Hedgehog driver)"
+    },
+    "CHEMBL279": {
+      "gene": "KDR",
+      "uniprot": "P35968",
+      "pathway": "VEGFR2 (peritumoral cerebral edema & tumor angiogenesis)"
+    },
+    "CHEMBL203": {
+      "gene": "EGFR",
+      "uniprot": "P00533",
+      "pathway": "EGFR (glioblastoma / CNS metastasis RTK driver)"
+    },
+    "CHEMBL4282": {
+      "gene": "AKT1",
+      "uniprot": "P31749",
+      "pathway": "AKT1 (skull-base meningioma E17K & glioma PI3K/AKT)"
+    },
+    "CHEMBL4794": {
+      "gene": "TRPV1",
+      "uniprot": "Q8NER1",
+      "pathway": "TRPV1 (meningeal / dural trigeminal pain nociceptor)"
+    },
+    "CHEMBL3798": {
+      "gene": "CALCRL",
+      "uniprot": "Q16602",
+      "pathway": "CGRP receptor subunit (trigeminovascular migraine pathway)"
+    },
+    "CHEMBL1804": {
+      "gene": "SSTR2",
+      "uniprot": "P30874",
+      "pathway": "Somatostatin receptor 2 (meningioma radioligand & signaling target)"
+    }
+  },
+  "hit_count": 12,
+  "hits": [
+    {
+      "drug": "FRUQUINTINIB",
+      "chembl_id": "CHEMBL4303214",
+      "target_gene": "KDR",
+      "target_chembl_id": "CHEMBL279",
+      "target_pathway": "VEGFR2 (peritumoral cerebral edema & tumor angiogenesis)",
+      "cns_mpo": 4.05,
+      "mw": 393.4,
+      "tpsa": 95.71,
+      "alogp": 3.85,
+      "oral": true,
+      "first_approval": 2023,
+      "atc": [
+        "L01EK04"
+      ],
+      "median_nm": 0.35,
+      "best_nm": 0.35,
+      "assay_count": 3,
+      "assay_types": [
+        "IC50"
+      ],
+      "sample_assays": [
+        "CHEMBL5512977",
+        "CHEMBL5524033",
+        "CHEMBL5626135"
+      ],
+      "sample_docs": [
+        "CHEMBL5512602",
+        "CHEMBL5523678",
+        "CHEMBL5625175"
+      ],
+      "clinical_trial_check": {
+        "brain_tumor_trials_found": 0,
+        "recruiting_count": 0,
+        "sample_ncts": [],
+        "repurposing_status": "OVERLOOKED_REPURPOSING_CANDIDATE"
+      }
+    },
+    {
+      "drug": "REPOTRECTINIB",
+      "chembl_id": "CHEMBL4298138",
+      "target_gene": "PTK2",
+      "target_chembl_id": "CHEMBL2695",
+      "target_pathway": "FAK1 (NF2-mutant meningioma vulnerability)",
+      "cns_mpo": 5.22,
+      "mw": 355.37,
+      "tpsa": 80.55,
+      "alogp": 2.55,
+      "oral": true,
+      "first_approval": 2023,
+      "atc": [
+        "L01EX28"
+      ],
+      "median_nm": 6.96,
+      "best_nm": 6.96,
+      "assay_count": 1,
+      "assay_types": [
+        "IC50"
+      ],
+      "sample_assays": [
+        "CHEMBL5737958"
+      ],
+      "sample_docs": [
+        "CHEMBL5729042"
+      ],
+      "clinical_trial_check": {
+        "brain_tumor_trials_found": 2,
+        "recruiting_count": 2,
+        "sample_ncts": [
+          "NCT04094610",
+          "NCT06315010"
+        ],
+        "repurposing_status": "VALIDATED_IN_BRAIN_TRIALS"
+      }
+    },
+    {
+      "drug": "CAPSAICIN",
+      "chembl_id": "CHEMBL294199",
+      "target_gene": "TRPV1",
+      "target_chembl_id": "CHEMBL4794",
+      "target_pathway": "TRPV1 (meningeal / dural trigeminal pain nociceptor)",
+      "cns_mpo": 4.21,
+      "mw": 305.42,
+      "tpsa": 58.56,
+      "alogp": 3.79,
+      "oral": false,
+      "first_approval": 2009,
+      "atc": [
+        "N01BX04",
+        "M02AB01"
+      ],
+      "median_nm": 8.0,
+      "best_nm": 6.0,
+      "assay_count": 6,
+      "assay_types": [
+        "IC50",
+        "Ki"
+      ],
+      "sample_assays": [
+        "CHEMBL1293060",
+        "CHEMBL3398874",
+        "CHEMBL4704867",
+        "CHEMBL5342621"
+      ],
+      "sample_docs": [
+        "CHEMBL1287670",
+        "CHEMBL3396955",
+        "CHEMBL4699615"
+      ],
+      "clinical_trial_check": {
+        "brain_tumor_trials_found": 0,
+        "recruiting_count": 0,
+        "sample_ncts": [],
+        "repurposing_status": "OVERLOOKED_REPURPOSING_CANDIDATE"
+      }
+    },
+    {
+      "drug": "ERLOTINIB",
+      "chembl_id": "CHEMBL553",
+      "target_gene": "EGFR",
+      "target_chembl_id": "CHEMBL203",
+      "target_pathway": "EGFR (glioblastoma / CNS metastasis RTK driver)",
+      "cns_mpo": 4.68,
+      "mw": 393.44,
+      "tpsa": 74.73,
+      "alogp": 3.41,
+      "oral": true,
+      "first_approval": 2004,
+      "atc": [
+        "L01EB02"
+      ],
+      "median_nm": 11.0,
+      "best_nm": 0.03,
+      "assay_count": 211,
+      "assay_types": [
+        "IC50",
+        "Kd",
+        "Ki"
+      ],
+      "sample_assays": [
+        "CHEMBL1009318",
+        "CHEMBL1050839",
+        "CHEMBL1051285",
+        "CHEMBL1051286"
+      ],
+      "sample_docs": [
+        "CHEMBL1138126",
+        "CHEMBL1139297",
+        "CHEMBL1140520"
+      ],
+      "clinical_trial_check": {
+        "brain_tumor_trials_found": 5,
+        "recruiting_count": 0,
+        "sample_ncts": [
+          "NCT00268684",
+          "NCT04193007",
+          "NCT00335764"
+        ],
+        "repurposing_status": "VALIDATED_IN_BRAIN_TRIALS"
+      }
+    },
+    {
+      "drug": "VORINOSTAT",
+      "chembl_id": "CHEMBL98",
+      "target_gene": "EGFR",
+      "target_chembl_id": "CHEMBL203",
+      "target_pathway": "EGFR (glioblastoma / CNS metastasis RTK driver)",
+      "cns_mpo": 4.93,
+      "mw": 264.32,
+      "tpsa": 78.43,
+      "alogp": 2.47,
+      "oral": true,
+      "first_approval": 2006,
+      "atc": [
+        "L01XH01"
+      ],
+      "median_nm": 12.0,
+      "best_nm": 12.0,
+      "assay_count": 1,
+      "assay_types": [
+        "IC50"
+      ],
+      "sample_assays": [
+        "CHEMBL5215094"
+      ],
+      "sample_docs": [
+        "CHEMBL5214883"
+      ],
+      "clinical_trial_check": {
+        "brain_tumor_trials_found": 5,
+        "recruiting_count": 0,
+        "sample_ncts": [
+          "NCT00555399",
+          "NCT00838929",
+          "NCT00939991"
+        ],
+        "repurposing_status": "VALIDATED_IN_BRAIN_TRIALS"
+      }
+    },
+    {
+      "drug": "LORLATINIB",
+      "chembl_id": "CHEMBL3286830",
+      "target_gene": "PTK2",
+      "target_chembl_id": "CHEMBL2695",
+      "target_pathway": "FAK1 (NF2-mutant meningioma vulnerability)",
+      "cns_mpo": 4.43,
+      "mw": 406.42,
+      "tpsa": 110.06,
+      "alogp": 2.8,
+      "oral": true,
+      "first_approval": 2018,
+      "atc": [
+        "L01ED05"
+      ],
+      "median_nm": 17.0,
+      "best_nm": 17.0,
+      "assay_count": 2,
+      "assay_types": [
+        "IC50",
+        "Ki"
+      ],
+      "sample_assays": [
+        "CHEMBL3293407",
+        "CHEMBL5213168"
+      ],
+      "sample_docs": [
+        "CHEMBL3286195",
+        "CHEMBL5212743"
+      ],
+      "clinical_trial_check": {
+        "brain_tumor_trials_found": 5,
+        "recruiting_count": 1,
+        "sample_ncts": [
+          "NCT06410040",
+          "NCT04634110",
+          "NCT06282874"
+        ],
+        "repurposing_status": "VALIDATED_IN_BRAIN_TRIALS"
+      }
+    },
+    {
+      "drug": "SUNITINIB",
+      "chembl_id": "CHEMBL535",
+      "target_gene": "KDR",
+      "target_chembl_id": "CHEMBL279",
+      "target_pathway": "VEGFR2 (peritumoral cerebral edema & tumor angiogenesis)",
+      "cns_mpo": 4.06,
+      "mw": 398.48,
+      "tpsa": 77.23,
+      "alogp": 3.33,
+      "oral": true,
+      "first_approval": 2006,
+      "atc": [
+        "L01EX01"
+      ],
+      "median_nm": 23.8,
+      "best_nm": 0.2,
+      "assay_count": 70,
+      "assay_types": [
+        "IC50",
+        "Kd",
+        "Ki"
+      ],
+      "sample_assays": [
+        "CHEMBL1051261",
+        "CHEMBL1110564",
+        "CHEMBL1176708",
+        "CHEMBL1243976"
+      ],
+      "sample_docs": [
+        "CHEMBL1136732",
+        "CHEMBL1141091",
+        "CHEMBL1144455"
+      ],
+      "clinical_trial_check": {
+        "brain_tumor_trials_found": 5,
+        "recruiting_count": 1,
+        "sample_ncts": [
+          "NCT00570908",
+          "NCT00864864",
+          "NCT02928575"
+        ],
+        "repurposing_status": "VALIDATED_IN_BRAIN_TRIALS"
+      }
+    },
+    {
+      "drug": "ERLOTINIB HYDROCHLORIDE",
+      "chembl_id": "CHEMBL1079742",
+      "target_gene": "EGFR",
+      "target_chembl_id": "CHEMBL203",
+      "target_pathway": "EGFR (glioblastoma / CNS metastasis RTK driver)",
+      "cns_mpo": 4.42,
+      "mw": 429.9,
+      "tpsa": 74.73,
+      "alogp": 3.41,
+      "oral": true,
+      "first_approval": 2004,
+      "atc": [],
+      "median_nm": 42.5,
+      "best_nm": 2.0,
+      "assay_count": 4,
+      "assay_types": [
+        "IC50"
+      ],
+      "sample_assays": [
+        "CHEMBL1116652",
+        "CHEMBL1116653",
+        "CHEMBL4273762",
+        "CHEMBL5512964"
+      ],
+      "sample_docs": [
+        "CHEMBL1154343",
+        "CHEMBL4270577",
+        "CHEMBL5512602"
+      ],
+      "clinical_trial_check": {
+        "brain_tumor_trials_found": 5,
+        "recruiting_count": 0,
+        "sample_ncts": [
+          "NCT00268684",
+          "NCT04193007",
+          "NCT00335764"
+        ],
+        "repurposing_status": "VALIDATED_IN_BRAIN_TRIALS"
+      }
+    },
+    {
+      "drug": "ERLOTINIB",
+      "chembl_id": "CHEMBL553",
+      "target_gene": "KDR",
+      "target_chembl_id": "CHEMBL279",
+      "target_pathway": "VEGFR2 (peritumoral cerebral edema & tumor angiogenesis)",
+      "cns_mpo": 4.68,
+      "mw": 393.44,
+      "tpsa": 74.73,
+      "alogp": 3.41,
+      "oral": true,
+      "first_approval": 2004,
+      "atc": [
+        "L01EB02"
+      ],
+      "median_nm": 124.7,
+      "best_nm": 50.12,
+      "assay_count": 6,
+      "assay_types": [
+        "IC50"
+      ],
+      "sample_assays": [
+        "CHEMBL2422667",
+        "CHEMBL3299341",
+        "CHEMBL3404062",
+        "CHEMBL4235835"
+      ],
+      "sample_docs": [
+        "CHEMBL2417410",
+        "CHEMBL3297731",
+        "CHEMBL3400114"
+      ],
+      "clinical_trial_check": {
+        "brain_tumor_trials_found": 5,
+        "recruiting_count": 0,
+        "sample_ncts": [
+          "NCT00268684",
+          "NCT04193007",
+          "NCT00335764"
+        ],
+        "repurposing_status": "VALIDATED_IN_BRAIN_TRIALS"
+      }
+    },
+    {
+      "drug": "SUNITINIB",
+      "chembl_id": "CHEMBL535",
+      "target_gene": "EGFR",
+      "target_chembl_id": "CHEMBL203",
+      "target_pathway": "EGFR (glioblastoma / CNS metastasis RTK driver)",
+      "cns_mpo": 4.06,
+      "mw": 398.48,
+      "tpsa": 77.23,
+      "alogp": 3.33,
+      "oral": true,
+      "first_approval": 2006,
+      "atc": [
+        "L01EX01"
+      ],
+      "median_nm": 172.1,
+      "best_nm": 31.8,
+      "assay_count": 6,
+      "assay_types": [
+        "IC50"
+      ],
+      "sample_assays": [
+        "CHEMBL3299340",
+        "CHEMBL3404061",
+        "CHEMBL4235834",
+        "CHEMBL4370290"
+      ],
+      "sample_docs": [
+        "CHEMBL3297731",
+        "CHEMBL3400114",
+        "CHEMBL4229524"
+      ],
+      "clinical_trial_check": {
+        "brain_tumor_trials_found": 5,
+        "recruiting_count": 1,
+        "sample_ncts": [
+          "NCT00570908",
+          "NCT00864864",
+          "NCT02928575"
+        ],
+        "repurposing_status": "VALIDATED_IN_BRAIN_TRIALS"
+      }
+    },
+    {
+      "drug": "LORLATINIB",
+      "chembl_id": "CHEMBL3286830",
+      "target_gene": "EGFR",
+      "target_chembl_id": "CHEMBL203",
+      "target_pathway": "EGFR (glioblastoma / CNS metastasis RTK driver)",
+      "cns_mpo": 4.43,
+      "mw": 406.42,
+      "tpsa": 110.06,
+      "alogp": 2.8,
+      "oral": true,
+      "first_approval": 2018,
+      "atc": [
+        "L01ED05"
+      ],
+      "median_nm": 187.5,
+      "best_nm": 56.0,
+      "assay_count": 2,
+      "assay_types": [
+        "Ki"
+      ],
+      "sample_assays": [
+        "CHEMBL5213166",
+        "CHEMBL5213167"
+      ],
+      "sample_docs": [
+        "CHEMBL5212743"
+      ],
+      "clinical_trial_check": {
+        "brain_tumor_trials_found": 5,
+        "recruiting_count": 1,
+        "sample_ncts": [
+          "NCT06410040",
+          "NCT04634110",
+          "NCT06282874"
+        ],
+        "repurposing_status": "VALIDATED_IN_BRAIN_TRIALS"
+      }
+    },
+    {
+      "drug": "SUNITINIB",
+      "chembl_id": "CHEMBL535",
+      "target_gene": "PTK2",
+      "target_chembl_id": "CHEMBL2695",
+      "target_pathway": "FAK1 (NF2-mutant meningioma vulnerability)",
+      "cns_mpo": 4.06,
+      "mw": 398.48,
+      "tpsa": 77.23,
+      "alogp": 3.33,
+      "oral": true,
+      "first_approval": 2006,
+      "atc": [
+        "L01EX01"
+      ],
+      "median_nm": 440.0,
+      "best_nm": 440.0,
+      "assay_count": 3,
+      "assay_types": [
+        "Kd"
+      ],
+      "sample_assays": [
+        "CHEMBL1061093",
+        "CHEMBL1244835",
+        "CHEMBL1908426"
+      ],
+      "sample_docs": [
+        "CHEMBL1150977",
+        "CHEMBL1240346",
+        "CHEMBL1908390"
+      ],
+      "clinical_trial_check": {
+        "brain_tumor_trials_found": 5,
+        "recruiting_count": 1,
+        "sample_ncts": [
+          "NCT00570908",
+          "NCT00864864",
+          "NCT02928575"
+        ],
+        "repurposing_status": "VALIDATED_IN_BRAIN_TRIALS"
+      }
+    }
+  ]
+}

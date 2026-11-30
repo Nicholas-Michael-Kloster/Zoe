@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neuro-suite"
+version = "0.1.0"
+description = "Neuro-Oncology & Migraine Computational Research Suite (open research and workflow tooling; not medical advice)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+viz = ["numpy>=1.24", "scipy>=1.11", "matplotlib>=3.8", "pypdf>=4.0", "pillow>=10.0"]
+semantic = ["torch>=2.0", "transformers>=4.40"]
+ui = ["PyQt6>=6.4"]
+imaging = ["nibabel>=5.0", "pydicom>=2.4"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+neuro-suite = "neuro_suite.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["neuro_suite*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "live: marks tests that hit external live public APIs or public datasets",
+]

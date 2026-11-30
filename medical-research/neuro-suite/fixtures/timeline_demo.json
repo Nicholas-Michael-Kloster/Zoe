@@ -1,0 +1,178 @@
+{
+  "case_id": "DEMO_CASE_01",
+  "description": "Synthetic non-PII 28-day neuro-oncology and migraine headache/medication diary fixture for Build 2 timeline verification.",
+  "advisory_only": true,
+  "clinical_action_authorized": false,
+  "sentience_claimed": false,
+  "headache_events": [
+    {
+      "timestamp": "2026-11-01T08:15:00Z",
+      "severity": 3.5,
+      "aura": false,
+      "triggers": ["post_sleep_pressure"],
+      "notes": "Mild morning frontal pressure; resolved within 90 minutes."
+    },
+    {
+      "timestamp": "2026-11-02T14:30:00Z",
+      "severity": 4.0,
+      "aura": false,
+      "triggers": ["screen_glare"],
+      "notes": "Afternoon photophobia during desk work."
+    },
+    {
+      "timestamp": "2026-11-04T09:10:00Z",
+      "severity": 6.5,
+      "aura": true,
+      "triggers": ["barometric_drop", "bright_light"],
+      "notes": "Visual scintillating scotoma for 25 min followed by throbbing hemicranial headache."
+    },
+    {
+      "timestamp": "2026-11-06T18:45:00Z",
+      "severity": 3.0,
+      "aura": false,
+      "triggers": ["dehydration"],
+      "notes": "Mild bilateral tension after low fluid intake."
+    },
+    {
+      "timestamp": "2026-11-08T07:50:00Z",
+      "severity": 4.5,
+      "aura": false,
+      "triggers": ["steroid_taper"],
+      "notes": "Morning headache on day 1 of dexamethasone step-down to 2 mg."
+    },
+    {
+      "timestamp": "2026-11-09T13:20:00Z",
+      "severity": 8.0,
+      "aura": true,
+      "triggers": ["steroid_taper", "bright_light"],
+      "notes": "Severe pulsating migraine with visual aura and nausea."
+    },
+    {
+      "timestamp": "2026-11-10T11:00:00Z",
+      "severity": 4.0,
+      "aura": false,
+      "triggers": ["sleep_disruption"],
+      "notes": "Postdrome fatigue and mild residual soreness."
+    },
+    {
+      "timestamp": "2026-11-12T15:40:00Z",
+      "severity": 7.0,
+      "aura": true,
+      "triggers": ["barometric_drop", "screen_glare"],
+      "notes": "Photophobia and shimmering arc aura before unilateral headache."
+    },
+    {
+      "timestamp": "2026-11-15T08:30:00Z",
+      "severity": 5.5,
+      "aura": false,
+      "triggers": ["steroid_taper", "post_sleep_pressure"],
+      "notes": "Step-down to dexamethasone 1 mg; moderate morning pressure."
+    },
+    {
+      "timestamp": "2026-11-16T19:15:00Z",
+      "severity": 5.0,
+      "aura": false,
+      "triggers": ["steroid_taper", "sleep_disruption"],
+      "notes": "Evening dull vertex ache during 1 mg taper phase."
+    },
+    {
+      "timestamp": "2026-11-19T10:05:00Z",
+      "severity": 7.5,
+      "aura": true,
+      "triggers": ["bright_light", "dehydration"],
+      "notes": "Zigzag visual aura 20 min followed by severe throbbing headache."
+    },
+    {
+      "timestamp": "2026-11-19T20:15:00Z",
+      "severity": 3.0,
+      "aura": false,
+      "triggers": ["sleep_disruption"],
+      "notes": "Evening residual mild discomfort after daytime acute dose."
+    },
+    {
+      "timestamp": "2026-11-22T09:40:00Z",
+      "severity": 8.5,
+      "aura": true,
+      "triggers": ["barometric_drop", "sleep_disruption"],
+      "notes": "Peak severity attack 24h after completing steroid taper; visual aura and photophobia."
+    },
+    {
+      "timestamp": "2026-11-23T16:10:00Z",
+      "severity": 4.0,
+      "aura": false,
+      "triggers": ["screen_glare"],
+      "notes": "Mild resolving discomfort; improved with dark rest."
+    },
+    {
+      "timestamp": "2026-11-25T12:25:00Z",
+      "severity": 6.0,
+      "aura": false,
+      "triggers": ["bright_light", "screen_glare"],
+      "notes": "Moderate afternoon migraine without visual aura."
+    },
+    {
+      "timestamp": "2026-11-28T08:45:00Z",
+      "severity": 2.0,
+      "aura": false,
+      "triggers": ["dehydration"],
+      "notes": "Brief mild morning tension; resolved without acute rescue med."
+    }
+  ],
+  "medication_events": [
+    {"timestamp": "2026-11-01T08:00:00Z", "drug": "dexamethasone", "dose": "4 mg", "taper_day": 1, "notes": "Steroid taper phase 1 (4 mg daily)."},
+    {"timestamp": "2026-11-02T08:00:00Z", "drug": "dexamethasone", "dose": "4 mg", "taper_day": 2, "notes": "Steroid taper phase 1 (4 mg daily)."},
+    {"timestamp": "2026-11-03T08:00:00Z", "drug": "dexamethasone", "dose": "4 mg", "taper_day": 3, "notes": "Steroid taper phase 1 (4 mg daily)."},
+    {"timestamp": "2026-11-04T08:00:00Z", "drug": "dexamethasone", "dose": "4 mg", "taper_day": 4, "notes": "Steroid taper phase 1 (4 mg daily)."},
+    {"timestamp": "2026-11-05T08:00:00Z", "drug": "dexamethasone", "dose": "4 mg", "taper_day": 5, "notes": "Steroid taper phase 1 (4 mg daily)."},
+    {"timestamp": "2026-11-06T08:00:00Z", "drug": "dexamethasone", "dose": "4 mg", "taper_day": 6, "notes": "Steroid taper phase 1 (4 mg daily)."},
+    {"timestamp": "2026-11-07T08:00:00Z", "drug": "dexamethasone", "dose": "4 mg", "taper_day": 7, "notes": "Steroid taper phase 1 (4 mg daily)."},
+    {"timestamp": "2026-11-08T08:00:00Z", "drug": "dexamethasone", "dose": "2 mg", "taper_day": 8, "notes": "Steroid taper phase 2 (2 mg daily)."},
+    {"timestamp": "2026-11-09T08:00:00Z", "drug": "dexamethasone", "dose": "2 mg", "taper_day": 9, "notes": "Steroid taper phase 2 (2 mg daily)."},
+    {"timestamp": "2026-11-10T08:00:00Z", "drug": "dexamethasone", "dose": "2 mg", "taper_day": 10, "notes": "Steroid taper phase 2 (2 mg daily)."},
+    {"timestamp": "2026-11-11T08:00:00Z", "drug": "dexamethasone", "dose": "2 mg", "taper_day": 11, "notes": "Steroid taper phase 2 (2 mg daily)."},
+    {"timestamp": "2026-11-12T08:00:00Z", "drug": "dexamethasone", "dose": "2 mg", "taper_day": 12, "notes": "Steroid taper phase 2 (2 mg daily)."},
+    {"timestamp": "2026-11-13T08:00:00Z", "drug": "dexamethasone", "dose": "2 mg", "taper_day": 13, "notes": "Steroid taper phase 2 (2 mg daily)."},
+    {"timestamp": "2026-11-14T08:00:00Z", "drug": "dexamethasone", "dose": "2 mg", "taper_day": 14, "notes": "Steroid taper phase 2 (2 mg daily)."},
+    {"timestamp": "2026-11-15T08:00:00Z", "drug": "dexamethasone", "dose": "1 mg", "taper_day": 15, "notes": "Steroid taper phase 3 (1 mg daily)."},
+    {"timestamp": "2026-11-16T08:00:00Z", "drug": "dexamethasone", "dose": "1 mg", "taper_day": 16, "notes": "Steroid taper phase 3 (1 mg daily)."},
+    {"timestamp": "2026-11-17T08:00:00Z", "drug": "dexamethasone", "dose": "1 mg", "taper_day": 17, "notes": "Steroid taper phase 3 (1 mg daily)."},
+    {"timestamp": "2026-11-18T08:00:00Z", "drug": "dexamethasone", "dose": "1 mg", "taper_day": 18, "notes": "Steroid taper phase 3 (1 mg daily)."},
+    {"timestamp": "2026-11-19T08:00:00Z", "drug": "dexamethasone", "dose": "1 mg", "taper_day": 19, "notes": "Steroid taper phase 3 (1 mg daily)."},
+    {"timestamp": "2026-11-20T08:00:00Z", "drug": "dexamethasone", "dose": "1 mg", "taper_day": 20, "notes": "Steroid taper phase 3 (1 mg daily)."},
+    {"timestamp": "2026-11-21T08:00:00Z", "drug": "dexamethasone", "dose": "1 mg", "taper_day": 21, "notes": "Steroid taper phase 3 final day (1 mg daily)."},
+    {"timestamp": "2026-11-01T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-02T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-03T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-04T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-05T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-06T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-07T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-08T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-09T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-10T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-11T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-12T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-13T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-14T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-15T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-16T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-17T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-18T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-19T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-20T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-21T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-22T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-23T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-24T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-25T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-26T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-27T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-28T08:05:00Z", "drug": "levetiracetam", "dose": "500 mg BID", "notes": "Maintenance antiseizure prophylaxis."},
+    {"timestamp": "2026-11-04T09:25:00Z", "drug": "rimegepant", "dose": "75 mg ODT", "notes": "Acute CGRP migraine rescue."},
+    {"timestamp": "2026-11-12T15:55:00Z", "drug": "rimegepant", "dose": "75 mg ODT", "notes": "Acute CGRP migraine rescue."},
+    {"timestamp": "2026-11-19T10:20:00Z", "drug": "rimegepant", "dose": "75 mg ODT", "notes": "Acute CGRP migraine rescue."},
+    {"timestamp": "2026-11-25T12:40:00Z", "drug": "rimegepant", "dose": "75 mg ODT", "notes": "Acute CGRP migraine rescue."},
+    {"timestamp": "2026-11-09T13:35:00Z", "drug": "sumatriptan", "dose": "50 mg", "notes": "Acute triptan rescue for severe aura attack."},
+    {"timestamp": "2026-11-22T09:55:00Z", "drug": "sumatriptan", "dose": "50 mg", "notes": "Acute triptan rescue for peak post-taper migraine."}
+  ]
+}

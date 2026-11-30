@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "case_id": "DEMO_CASE_01",
+  "advisory_only": true,
+  "clinical_action_authorized": false,
+  "sentience_claimed": false,
+  "disclaimer": "Synthetic non-PII computational research fixture for workflow verification only. Not medical advice.",
+  "headache_events": [
+    {
+      "timestamp": "2026-11-12T07:30:00Z",
+      "severity": 6,
+      "aura": true,
+      "triggers": ["bright_light", "sleep_deprivation"],
+      "notes": "DEMO_CASE_01 morning photophobia and scintillating scotoma"
+    },
+    {
+      "timestamp": "2026-11-15T14:15:00Z",
+      "severity": 8,
+      "aura": true,
+      "triggers": ["screen_glare", "dehydration"],
+      "notes": "DEMO_CASE_01 afternoon throbbing unilateral headache with phonophobia"
+    },
+    {
+      "timestamp": "2026-11-19T18:45:00Z",
+      "severity": 4,
+      "aura": false,
+      "triggers": ["barometric_shift"],
+      "notes": "DEMO_CASE_01 mild evening pressure sensation during steroid taper"
+    },
+    {
+      "timestamp": "2026-11-23T09:10:00Z",
+      "severity": 5,
+      "aura": false,
+      "triggers": ["bright_light"],
+      "notes": "DEMO_CASE_01 post-taper tension-type recurrence"
+    }
+  ],
+  "medication_events": [
+    {
+      "timestamp": "2026-11-12T08:00:00Z",
+      "drug": "dexamethasone",
+      "dose": "8 mg",
+      "taper_day": 1,
+      "notes": "DEMO_CASE_01 synthetic taper schedule day 1"
+    },
+    {
+      "timestamp": "2026-11-15T08:00:00Z",
+      "drug": "dexamethasone",
+      "dose": "4 mg",
+      "taper_day": 4,
+      "notes": "DEMO_CASE_01 synthetic taper schedule day 4"
+    },
+    {
+      "timestamp": "2026-11-15T14:30:00Z",
+      "drug": "rimegepant",
+      "dose": "75 mg",
+      "taper_day": null,
+      "notes": "DEMO_CASE_01 acute CGRP gepant log"
+    },
+    {
+      "timestamp": "2026-11-19T20:00:00Z",
+      "drug": "topiramate",
+      "dose": "50 mg",
+      "taper_day": null,
+      "notes": "DEMO_CASE_01 maintenance prophylaxis log"
+    },
+    {
+      "timestamp": "2026-11-23T09:20:00Z",
+      "drug": "sumatriptan",
+      "dose": "50 mg",
+      "taper_day": null,
+      "notes": "DEMO_CASE_01 acute triptan log"
+    }
+  ]
+}

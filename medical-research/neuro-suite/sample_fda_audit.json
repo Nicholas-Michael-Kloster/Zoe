@@ -1,0 +1,240 @@
+{
+  "source": "Live U.S. FDA OpenFDA Drug Labeling API + EBI ChEMBL REST API",
+  "retrieved_utc": "2026-11-27T21:34:43Z",
+  "disclaimer": "Open computational pharmacology check from official FDA labels. NOT medical advice. Confirm every flag with a licensed pharmacist or neuro-oncologist before changing any medication.",
+  "regimen": [
+    "vorasidenib",
+    "dexamethasone",
+    "rimegepant",
+    "carbamazepine",
+    "sumatriptan"
+  ],
+  "drug_profiles": [
+    {
+      "query": "vorasidenib",
+      "fda_found": true,
+      "fda_set_id": "31405fee-55b7-4857-987e-2724ee76be84",
+      "fda_effective_time": "20260620",
+      "generics": [
+        "VORASIDENIB"
+      ],
+      "brands": [
+        "VORANIGO"
+      ],
+      "has_boxed_warning": false,
+      "boxed_excerpt": "",
+      "chembl": {
+        "found": true,
+        "chembl_id": "CHEMBL4279047",
+        "mw": 414.74,
+        "alogp": 4.31,
+        "tpsa": 75.62,
+        "cns_mpo": 3.45
+      },
+      "cyp_roles": {
+        "inducer": [
+          "CYP2C19",
+          "CYP2C9",
+          "CYP3A",
+          "UGT"
+        ],
+        "inhibitor": [
+          "BCRP"
+        ],
+        "substrate": [
+          "BCRP",
+          "CYP1A2",
+          "CYP2C19",
+          "CYP2C9",
+          "CYP2D6",
+          "CYP3A",
+          "P-gp"
+        ]
+      },
+      "risk_flags": {
+        "Hepatotoxicity / Liver Enzymes": "4 CONTRAINDICATIONS None. None. ( 4 ) 5 WARNINGS AND PRECAUTIONS Hepatotoxicity : VORANIGO can cause hepatic transaminase elevations, which can lead to hepatic failure, hepatic necrosis, and autoimmune hepatitis. Monitor liver function tes"
+      }
+    },
+    {
+      "query": "dexamethasone",
+      "fda_found": true,
+      "fda_set_id": "01cfaa3e-5e30-18fa-e063-6394a90a084e",
+      "fda_effective_time": "20251029",
+      "generics": [
+        "DEXAMETHASONE"
+      ],
+      "brands": [
+        "Dexamethasone"
+      ],
+      "has_boxed_warning": false,
+      "boxed_excerpt": "",
+      "chembl": {
+        "found": true,
+        "chembl_id": "CHEMBL384467",
+        "mw": 392.47,
+        "alogp": 1.9,
+        "tpsa": 94.83,
+        "cns_mpo": 4.77
+      },
+      "cyp_roles": {
+        "inducer": [],
+        "inhibitor": [],
+        "substrate": []
+      },
+      "risk_flags": {}
+    },
+    {
+      "query": "rimegepant",
+      "fda_found": true,
+      "fda_set_id": "86ef19d2-d6dc-4ac1-a793-dc549cc6bb9b",
+      "fda_effective_time": "20260424",
+      "generics": [
+        "RIMEGEPANT SULFATE"
+      ],
+      "brands": [
+        "NURTEC ODT"
+      ],
+      "has_boxed_warning": false,
+      "boxed_excerpt": "",
+      "chembl": {
+        "found": true,
+        "chembl_id": "CHEMBL2178422",
+        "mw": 534.57,
+        "alogp": 4.49,
+        "tpsa": 119.13,
+        "cns_mpo": 1.78
+      },
+      "cyp_roles": {
+        "inducer": [
+          "CYP3A",
+          "CYP3A4"
+        ],
+        "inhibitor": [
+          "CYP3A",
+          "CYP3A4"
+        ],
+        "substrate": [
+          "BCRP",
+          "CYP2C9",
+          "CYP3A",
+          "CYP3A4",
+          "P-gp"
+        ]
+      },
+      "risk_flags": {}
+    },
+    {
+      "query": "carbamazepine",
+      "fda_found": true,
+      "fda_set_id": "047bc284-060a-4db9-bf37-75d10f95a0a6",
+      "fda_effective_time": "20250218",
+      "generics": [
+        "CARBAMAZEPINE"
+      ],
+      "brands": [
+        "Carbamazepine"
+      ],
+      "has_boxed_warning": true,
+      "boxed_excerpt": "WARNINGS SERIOUS DERMATOLOGIC REACTIONS AND HLA-B*1502 ALLELE SERIOUS AND SOMETIMES FATAL DERMATOLOGIC REACTIONS, INCLUDING TOXIC EPIDERMAL NECROLYSIS (TEN) AND STEVENS-JOHNSON SYNDROME (SJS), HAVE BEEN REPORTED DURING TREATMENT WITH CARBAMAZEPINE. THESE REACTIONS ARE ESTIMATED TO OCCUR IN 1 TO 6 PER 10,000 NEW USERS I",
+      "chembl": {
+        "found": true,
+        "chembl_id": "CHEMBL108",
+        "mw": 236.27,
+        "alogp": 3.39,
+        "tpsa": 46.33,
+        "cns_mpo": 4.94
+      },
+      "cyp_roles": {
+        "inducer": [
+          "CYP1A2"
+        ],
+        "inhibitor": [],
+        "substrate": [
+          "CYP3A4"
+        ]
+      },
+      "risk_flags": {
+        "Seizure / Convulsion Risk": "bamazepine should be withdrawn gradually to minimize the potential of increased seizure frequency. Hyponatremia can occur as a result of treatment with carbamazepine. In many cases, the hyponatremia appears to be caused by the syndrome of inapprop"
+      }
+    },
+    {
+      "query": "sumatriptan",
+      "fda_found": true,
+      "fda_set_id": "01293e09-d49a-411d-9647-6f23318ac201",
+      "fda_effective_time": "20240928",
+      "generics": [
+        "SUMATRIPTAN"
+      ],
+      "brands": [
+        "Sumatriptan"
+      ],
+      "has_boxed_warning": false,
+      "boxed_excerpt": "",
+      "chembl": {
+        "found": true,
+        "chembl_id": "CHEMBL128",
+        "mw": 295.41,
+        "alogp": 1.32,
+        "tpsa": 65.2,
+        "cns_mpo": 5.5
+      },
+      "cyp_roles": {
+        "inducer": [],
+        "inhibitor": [],
+        "substrate": []
+      },
+      "risk_flags": {
+        "Seizure / Convulsion Risk": "(5.6) \u2022 Serotonin syndrome: Discontinue Sumatriptan Injection if occurs (5.7) \u2022 Seizures: Use with caution in patients with epilepsy or a lowered seizure threshold (5.10) 5.1 Myocardial Ischemia, Myocardial Infarction, and Prinzmetal's Angina The u",
+        "Serotonin Syndrome": "rs (5.5) \u2022 Medication overuse headache: Detoxification may be necessary (5.6) \u2022 Serotonin syndrome: Discontinue Sumatriptan Injection if occurs (5.7) \u2022 Seizures: Use with caution in patients with epilepsy or a lowered seizure threshold (5.10) 5.1 Myocardial"
+      }
+    }
+  ],
+  "pairwise_clashes": [
+    {
+      "pair": "vorasidenib + rimegepant",
+      "severity": "HIGH_REVIEW",
+      "findings": [
+        "Enzyme/Transporter overlap (CYP2C9, CYP3A): vorasidenib label cites inducer activity and rimegepant label cites substrate pathway (may DECREASE blood/brain exposure of rimegepant).",
+        "Enzyme/Transporter overlap (BCRP): vorasidenib label cites inhibitor activity and rimegepant label cites substrate pathway (may INCREASE exposure/toxicity of rimegepant).",
+        "Enzyme/Transporter overlap (CYP3A): rimegepant label cites inducer activity and vorasidenib label cites substrate pathway (may DECREASE blood/brain exposure of vorasidenib).",
+        "Enzyme/Transporter overlap (CYP3A): rimegepant label cites inhibitor activity and vorasidenib label cites substrate pathway (may INCREASE exposure/toxicity of vorasidenib)."
+      ]
+    },
+    {
+      "pair": "vorasidenib + carbamazepine",
+      "severity": "HIGH_REVIEW",
+      "findings": [
+        "FDA label for carbamazepine mentions 'cyp1a2' (relevant to vorasidenib): \"...ns Carbamazepine is a potent inducer of hepatic 3A4 and is also known to be an inducer of CYP1A2, 2B6, 2C8/9/19 and may therefore reduce plasma concentrations of co-medications mainly metabolized by CYP 1A2, 2B6, 2C8/9/19 and 3A4, through induction of their metabolism. When u...\"",
+        "Enzyme/Transporter overlap (CYP1A2): carbamazepine label cites inducer activity and vorasidenib label cites substrate pathway (may DECREASE blood/brain exposure of vorasidenib)."
+      ]
+    },
+    {
+      "pair": "dexamethasone + carbamazepine",
+      "severity": "MODERATE_REVIEW",
+      "findings": [
+        "FDA label for dexamethasone mentions 'carbamazepine' (relevant to carbamazepine): \"...hich induce cytochrome P450 3A4 (CYP 3A4) enzyme activity (e.g., barbiturates, phenytoin, carbamazepine, rifampin) may enhance the metabolism of corticosteroids and require that the dosage of the corticosteroid be increased. Drugs which inhibit CYP 3A4 (e.g., ketoconazole, macrolide...\"",
+        "FDA label for carbamazepine mentions 'dexamethasone' (relevant to dexamethasone): \"...phone, bupropion, citalopram, clonazepam, clozapine, corticosteroids (e.g., prednisolone, dexamethasone), cyclosporine, dicumarol, dihydropyridine calcium channel blockers (e.g., felodipine), doxycycline, ethosuximide, everolimus, haloperidol, imatinib, itraconazole, lamotrigine, le...\""
+      ]
+    },
+    {
+      "pair": "rimegepant + carbamazepine",
+      "severity": "HIGH_REVIEW",
+      "findings": [
+        "Enzyme/Transporter overlap (CYP3A4): rimegepant label cites inducer activity and carbamazepine label cites substrate pathway (may DECREASE blood/brain exposure of carbamazepine).",
+        "Enzyme/Transporter overlap (CYP3A4): rimegepant label cites inhibitor activity and carbamazepine label cites substrate pathway (may INCREASE exposure/toxicity of carbamazepine)."
+      ]
+    }
+  ],
+  "regimen_risk_flags": {
+    "Seizure / Convulsion Risk": [
+      "carbamazepine",
+      "sumatriptan"
+    ],
+    "Hepatotoxicity / Liver Enzymes": [
+      "vorasidenib"
+    ],
+    "Serotonin Syndrome": [
+      "sumatriptan"
+    ]
+  }
+}
