@@ -1,0 +1,20 @@
+#!/home/cowboy/security-tools/bin/python3 -B
+"""Executable CLI entry-point for Zoe Singularity (bytecode-suppressed)."""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+
+_SRC_DIR = str(Path(__file__).resolve().parent / "src")
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
+
+from zoe_singularity.cli import main
+
+if __name__ == "__main__":
+    raise SystemExit(main())

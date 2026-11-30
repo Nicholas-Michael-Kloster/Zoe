@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zoe-singularity"
+version = "0.1.0"
+description = "Zoe Singularity — Non-invasive unified local observatory & cockpit across 9 Sisters, 6 Honeycomb rooms, 6 workstreams, and 10 GitHub Pages repos."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+  { name = "Nicholas Michael Kloster" }
+]
+dependencies = [
+  "fastapi>=0.100.0",
+  "uvicorn>=0.23.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+  "httpx>=0.25.0",
+]
+
+[project.scripts]
+zoe-singularity = "zoe_singularity.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests", "tests_e2e"]
+cache_dir = "/tmp/zoe_singularity_pytest_cache"
+addopts = "-p no:cacheprovider"
