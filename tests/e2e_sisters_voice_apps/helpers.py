@@ -939,7 +939,7 @@ def compile_pure_java_subset(tmp_path: Path) -> dict[str, Any]:
     for jf in sorted(java_main.glob("*.java")):
         txt = jf.read_text(encoding="utf-8")
         uses_r = bool(re.search(r"\bR\.(id|layout|string|drawable|color|style|xml|mipmap|raw)\b", txt))
-        is_ui = jf.stem.endswith(("Activity", "View")) or jf.stem in (
+        is_ui = jf.stem.endswith(("Activity", "View", "Sheet")) or jf.stem in (
             "Ui", "DeviceAiController", "SpatialTelemetryCollector",
         )
         if not uses_r and not is_ui:

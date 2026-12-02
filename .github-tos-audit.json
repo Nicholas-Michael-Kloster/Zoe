@@ -133,6 +133,11 @@
       "reason": "AWS documentation example key fixture (AKIAIOSFODNN7EXAMPLE) verifying redaction."
     },
     {
+      "path": "components/Zoe-Autonomy/tests/test_l5_phase8.py",
+      "category": "credentials",
+      "reason": "Synthetic offline unit-test mock pilot token fixture ('mock_pilot_secret_token_32chars_ok')."
+    },
+    {
       "path": "components/Zoe-Autonomy/tests/test_wave3_upgrades.py",
       "category": "credentials",
       "reason": "Synthetic robotics confirmation token fixture ('move-ok-42')."

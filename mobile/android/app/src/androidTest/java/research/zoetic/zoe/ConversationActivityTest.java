@@ -33,7 +33,6 @@ public class ConversationActivityTest {
     @Test
     public void conversationCanStartAndAlwaysStopsWithCleanChrome() {
         onView(withText("Ask AI ↗")).check(doesNotExist());
-        onView(withId(R.id.conversation_clear_btn)).check(matches(withText("Clear")));
         onView(withId(R.id.conversation_start)).perform(click());
         onView(withId(R.id.conversation_stop)).perform(click());
         onView(withId(R.id.conversation_status)).check(matches(withText("Conversation stopped · Microphone is off")));
@@ -41,7 +40,8 @@ public class ConversationActivityTest {
 
     @Test
     public void settingsSheetHoldsModeWebCaptionsAndVoiceCleanly() {
-        onView(withId(R.id.conversation_brain_settings)).perform(click());
+        onView(withId(R.id.conversation_threads_btn)).perform(click());
+        onView(withText("Settings & Accessibility")).perform(click());
         onView(withId(R.id.conversation_mode_auto)).check(matches(isDisplayed()));
         onView(withId(R.id.conversation_web_toggle)).check(matches(withText("Web: Off")));
         onView(withId(R.id.conversation_web_toggle)).perform(click());
@@ -61,6 +61,7 @@ public class ConversationActivityTest {
         onView(withId(R.id.conversation_send)).perform(click());
         onView(withId(R.id.conversation_action_bar)).check(matches(isDisplayed()));
         onView(withId(R.id.conversation_action_btn)).check(matches(withText(containsString("Central Park"))));
+        onView(withId(R.id.conversation_threads_btn)).perform(click());
         onView(withId(R.id.conversation_clear_btn)).perform(click());
         onView(withId(R.id.conversation_status)).check(matches(withText("Chat cleared")));
         onView(withText("Hi, I'm Zoe")).check(matches(isDisplayed()));

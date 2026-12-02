@@ -10,8 +10,8 @@ android {
         applicationId 'research.zoetic.zoe'
         minSdk 26
         targetSdk 36
-        versionCode 19
-        versionName '0.9.8'
+        versionCode 20
+        versionName '1.0.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         ndk {
             // Strip ~145 MB of x86/x86_64 emulator native libraries so Pixel 7 & all ARM phones stay fast & lean.

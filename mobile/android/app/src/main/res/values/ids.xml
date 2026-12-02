@@ -216,4 +216,17 @@
     <item name="home_ask_brain_btn" type="id" />
     <item name="home_brain_media_btn" type="id" />
     <item name="zoe_gem_home" type="id" />
+    <item name="live_dock_camera_btn" type="id" />
+    <item name="live_dock_pause_sight_btn" type="id" />
+    <item name="live_dock_flip_btn" type="id" />
+    <item name="live_sister_switcher_bar" type="id" />
+    <item name="live_quick_photo_btn" type="id" />
+    <item name="live_quick_gallery_btn" type="id" />
+    <item name="live_quick_teach_btn" type="id" />
+    <item name="home_crest_view" type="id" />
+    <item name="home_version_badge" type="id" />
+    <item name="home_quick_cards" type="id" />
+    <item name="conversation_sister_bar" type="id" />
+    <item name="conversation_attach_bar" type="id" />
+    <item name="conversation_teach_btn" type="id" />
 </resources>

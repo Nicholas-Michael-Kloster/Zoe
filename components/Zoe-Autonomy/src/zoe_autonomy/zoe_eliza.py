@@ -77,10 +77,13 @@ EPISTEMIC_BOUNDARIES: Dict[str, Any] = {
     "pytorch_required": False,
     "sentience_claimed": False,
     "zoe_clone_claimed": False,
+    "l5_agi_qualified": False,
     "external_actions": 0,
     "clinical_action_authorized": False,
     "glass_box_transparent": True,
     "local_llm_loopback_only": True,
+    "loopback_only": True,
+    "cloud_cost_usd": 0.0,
     "identity_role": "research_partner_workbench",
 }
 
@@ -943,10 +946,38 @@ class ZoeElizaEngine:
         tmp.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         tmp.replace(self.eliza_state_path)
 
+    def _is_local_llm_reachable(self) -> bool:
+        """Check whether a loopback Ollama or llama-server instance is currently reachable."""
+        probe = self.llm_bridge.probe()
+        return bool(probe.get("ollama_available") or probe.get("llama_server_available"))
+
+    def _resolve_gear_request(self, gear: str | None) -> Tuple[str, str, str | None]:
+        """Resolve requested gear while preserving gear=None -> self.default_gear."""
+        if gear is None:
+            return self.default_gear, self.default_gear, None
+        if not isinstance(gear, str):
+            raise ValueError("gear must be a string")
+        norm = gear.strip().lower()
+        if norm in {"gear1", "gear2"}:
+            return norm, norm, None
+        if norm in {"", "auto"}:
+            gear_exec = "gear2" if self._is_local_llm_reachable() else self.default_gear
+            return (norm or "auto"), gear_exec, None
+        if norm in {"gear3", "frontier"}:
+            gear_exec = "gear2" if self._is_local_llm_reachable() else "gear1"
+            note = (
+                "Gear 3 frontier text routing uses local Gear 2 on /api/chat; use /api/vision-chat for multimodal vision."
+                if gear_exec == "gear2"
+                else "Gear 3 frontier and Gear 2 local LLM unavailable; using Gear 1 cleanly."
+            )
+            return norm, gear_exec, note
+        raise ValueError("gear must be 'gear1', 'gear2', 'gear3', 'frontier', or 'auto'")
+
     def set_gear(self, gear: str) -> Dict[str, Any]:
-        if gear not in {"gear1", "gear2"}:
-            raise ValueError("gear must be 'gear1' or 'gear2'")
-        self.default_gear = gear
+        if gear is None:
+            raise ValueError("gear must be 'gear1', 'gear2', 'gear3', 'frontier', or 'auto'")
+        _, resolved, _ = self._resolve_gear_request(gear)
+        self.default_gear = resolved
         self._save_eliza_state()
         return self.status()
 
@@ -1386,6 +1417,7 @@ class ZoeElizaEngine:
         cymatics: Dict[str, Any],
         voice_hint: Dict[str, str] | None,
         reply: str,
+        gear3_note: str | None = None,
     ) -> Dict[str, Any]:
         doc: Dict[str, Any] = {
             "contract": ELIZA_CONTRACT,
@@ -1395,6 +1427,7 @@ class ZoeElizaEngine:
             "gear_requested": gear_req,
             "gear_used": gear_used,
             "gear2_note": gear2_note,
+            "gear3_note": gear3_note,
             "latency_ms": latency_ms,
             "metacognition": metacog,
             "eliza_trace": {
@@ -1430,9 +1463,7 @@ class ZoeElizaEngine:
         raw = str(user_text or "").strip()
         if not raw:
             raise ValueError("input message must not be empty")
-        gear_req = gear or self.default_gear
-        if gear_req not in {"gear1", "gear2"}:
-            raise ValueError("gear must be 'gear1' or 'gear2'")
+        gear_req, gear_exec, gear3_note = self._resolve_gear_request(gear)
 
         normalized = normalize_input(raw)
         violation = _eliza_constitutional_violation(raw, normalized)
@@ -1452,7 +1483,7 @@ class ZoeElizaEngine:
         ungrounded = _looks_ungrounded_factual_ask(raw, normalized, cite_strong, rule)
 
         scores = self._score_intent_routes(
-            raw, normalized, rule, citations, notes_found, gear_req, violation,
+            raw, normalized, rule, citations, notes_found, gear_exec, violation,
             is_relay, is_remember, is_recall, is_voice, is_identity, cite_strong, ungrounded,
         )
         metacog = self._compute_metacognition(scores)
@@ -1478,7 +1509,7 @@ class ZoeElizaEngine:
             mode, reply, reflections, popped_cue, voice_hint = self._dispatch_voice_reply(
                 raw, normalized, rule, decomp_pat, groups, from_raw=True
             )
-        elif gear_req == "gear2":
+        elif gear_exec == "gear2":
             mode, gear_used, gear2_note, reply = self._dispatch_gear2_reply(raw, citations, model)
 
         if not reply:
@@ -1495,6 +1526,7 @@ class ZoeElizaEngine:
         return self._build_response_doc(
             raw, normalized, mode, gear_req, gear_used, gear2_note, latency_ms, metacog,
             rule, matched_kw, decomp_pat, reflections, popped_cue, citations, episode_id, cymatics, voice_hint, reply,
+            gear3_note=gear3_note,
         )
 
     def memory_snapshot(self) -> Dict[str, Any]:

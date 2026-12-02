@@ -810,10 +810,45 @@ def _post_forge_export(handler: Any, _ctx: _ServerContext, body: Dict[str, Any])
 
 # Handle POST /api/gear
 def _post_gear(handler: Any, ctx: _ServerContext, body: Dict[str, Any]) -> None:
-    gear = str(body.get("gear") or "gear1")
+    raw_gear = body.get("gear")
+    gear = "gear1" if raw_gear is None else str(raw_gear)
     with ctx.lock:
         st = ctx.engine.set_gear(gear)
     handler.send_json(200, st)
+
+
+# Handle POST /api/vision-chat without holding ctx.lock during vision/network inference
+def _post_vision_chat(handler: Any, ctx: _ServerContext, body: Dict[str, Any]) -> None:
+    from .eliza_vision_chat import run_vision_chat, stream_vision_chat_sse
+
+    headers = getattr(handler, "headers", None)
+    accept_hdr = str(headers.get("Accept", "") or "") if headers is not None else ""
+    stream = (
+        bool(body.get("stream", False))
+        or str(body.get("mode") or "").strip().lower() == "sse"
+        or ("text/event-stream" in accept_hdr.lower())
+    )
+
+    def _offline_reply(prompt_text: str) -> str:
+        with ctx.lock:
+            res = ctx.engine.respond(prompt_text, gear="gear1")
+        return str(res.get("reply") or "")
+
+    if stream:
+        stream_vision_chat_sse(
+            handler,
+            body,
+            accept_header=accept_hdr,
+            offline_reply_fn=_offline_reply,
+        )
+        return
+
+    payload = run_vision_chat(
+        body,
+        accept_header=accept_hdr,
+        offline_reply_fn=_offline_reply,
+    )
+    handler.send_json(200, payload)
 
 
 # Handle POST /api/stop
@@ -827,6 +862,7 @@ def _post_stop(handler: Any, ctx: _ServerContext, _body: Dict[str, Any]) -> None
 def _build_post_routes() -> Dict[str, Callable[[Any, _ServerContext, Dict[str, Any]], None]]:
     routes: Dict[str, Callable[[Any, _ServerContext, Dict[str, Any]], None]] = {
         "/api/chat": _post_chat,
+        "/api/vision-chat": _post_vision_chat,
         "/api/speak": _post_speak,
         "/api/harmonica/wav": _post_harmonica_wav,
         "/api/playroom/jam": _post_playroom_jam,
@@ -864,7 +900,7 @@ def dispatch_get(handler: Any, ctx: _ServerContext, path: str) -> None:
 # Dispatch an incoming POST request path with JSON error mapping
 def dispatch_post(handler: Any, ctx: _ServerContext, path: str) -> None:
     try:
-        body = handler.read_json()
+        body = handler.read_json(max_bytes=4_194_304) if path == "/api/vision-chat" else handler.read_json()
         route_fn = _POST_ROUTES.get(path)
         if route_fn is None:
             handler.send_error(404, "not found")

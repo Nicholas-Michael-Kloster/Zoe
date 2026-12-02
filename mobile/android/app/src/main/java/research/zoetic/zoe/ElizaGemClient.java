@@ -19,6 +19,7 @@ import java.util.Map;
 final class ElizaGemClient {
     static final String DEFAULT_ENDPOINT = "http://127.0.0.1:8765";
     static final String DEFAULT_KOKORO_ENDPOINT = "http://127.0.0.1:8766";
+    static final String DEFAULT_TALK_BRIDGE_ENDPOINT = "http://127.0.0.1:8767";
     static final String DEFAULT_ROME_ENDPOINT = "http://127.0.0.1:8774";
     private static final String PREFS = "zoe_eliza_prefs";
     private static final String KEY_ENDPOINT = "endpoint";
@@ -347,10 +348,23 @@ final class ElizaGemClient {
         return parseStatus(requestWithConnectTimeout(validateEndpoint(baseUrl), "GET", "/api/status", null, 450, 600));
     }
 
+    static String normalizeChatGear(String rawGear) {
+        if (rawGear == null) {
+            return "gear2";
+        }
+        String g = rawGear.trim().toLowerCase(Locale.US);
+        if ("gear1".equals(g) || "1".equals(g) || "offline".equals(g)) {
+            return "gear1";
+        }
+        // Never send invalid "gear3" or unaccepted tokens to /api/chat.
+        // Multimodal / frontier vision turns belong on POST /api/vision-chat.
+        return "gear2";
+    }
+
     ChatReply chat(String baseUrl, String message, String gear) throws IOException {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("message", message == null ? "" : message);
-        body.put("gear", gear == null || gear.isEmpty() ? "auto" : gear);
+        body.put("gear", normalizeChatGear(gear));
         return parseChatReply(request(validateEndpoint(baseUrl), "POST", "/api/chat", MiniJson.stringify(body), 30_000));
     }
 

@@ -356,7 +356,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
       <div class="messages" id="messages"></div>
       <form class="composer" onsubmit="event.preventDefault(); sendChat();">
         <input id="promptInput" type="text" autocomplete="off"
-               placeholder="Talk with Eliza-GEM (0 cloud tokens) — use `relay ...` for Zoe, `remember ...`, or ask repo questions..." />
+               placeholder="Talk with Eliza-GEM (0 cloud tokens) -- use `relay ...` for Zoe, `remember ...`, or ask repo questions..." />
         <button class="send-btn" type="submit">Send</button>
       </form>
     </section>
@@ -681,7 +681,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
       const relays = mem.relay_notes || [];
       const notes = mem.active_notes || [];
       if (relays.length === 0 && notes.length === 0) {
-        list.innerHTML = `<div class="note-item" style="color:var(--muted);">No saved notes yet — use <code>relay ...</code> for Zoe or <code>remember ...</code>.</div>`;
+        list.innerHTML = `<div class="note-item" style="color:var(--muted);">No saved notes yet -- use <code>relay ...</code> for Zoe or <code>remember ...</code>.</div>`;
         return;
       }
       for (const r of relays) {
@@ -991,7 +991,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
       bindCymaticsPad();
       addMessage(
         "zoe",
-        "Hey Nicholas! Welcome to Eliza-GEM — our local offline Glass-Box Workbench & Shared Lab Notebook (NOT a copy of Zoe, 0 cloud tokens).\nTalk freely, ask about anything in the Zoe monorepo, say `relay <note>` to pin thoughts for Zoe, drag the Chladni plate or click Evolve Jam, or inspect live L5 Phase 3 pillars on the right.",
+        "Hey Nicholas! Welcome to Eliza-GEM -- our local offline Glass-Box Workbench & Shared Lab Notebook (NOT a copy of Zoe, 0 cloud tokens).\nTalk freely, ask about anything in the Zoe monorepo, say `relay <note>` to pin thoughts for Zoe, drag the Chladni plate or click Evolve Jam, or inspect live L5 Phase 3 pillars on the right.",
         {mode: "eliza_reflect", gear_used: currentGear}
       );
       let savedReactions = Array.isArray(st.adc12_reactions) ? st.adc12_reactions : [];
@@ -1083,13 +1083,29 @@ class ElizaHandler(BaseHTTPRequestHandler):
         raw = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
         self.send_bytes(code, "application/json; charset=utf-8", raw, no_store=True)
 
-    # Parse bounded JSON object request body (max 512 KiB)
-    def read_json(self) -> Dict[str, Any]:
+    # Begin an HTTP Server-Sent Events (SSE) response stream
+    def begin_sse(self, code: int = 200) -> None:
+        self.send_response(code)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.flush()
+
+    # Emit one formatted SSE event frame with strict UTF-8 JSON payload
+    def send_sse_event(self, event: str, payload: Dict[str, Any]) -> None:
+        data = json.dumps(payload, ensure_ascii=False, allow_nan=False)
+        frame = f"event: {event}\ndata: {data}\n\n".encode("utf-8")
+        self.wfile.write(frame)
+        self.wfile.flush()
+
+    # Parse bounded JSON object request body (default max 512 KiB)
+    def read_json(self, *, max_bytes: int = 524_288) -> Dict[str, Any]:
         length = int(self.headers.get("Content-Length", "0") or "0")
         if length < 0:
             raise ValueError("invalid Content-Length")
-        # Enforce strict 512 KiB request payload limit
-        if length > 524_288:
+        # Enforce strict request payload limit (default 512 KiB)
+        if length > max_bytes:
             raise ValueError("request body too large")
         raw = self.rfile.read(length) if length > 0 else b"{}"
         doc = json.loads(raw.decode("utf-8"))

@@ -3,10 +3,7 @@ package research.zoetic.zoe;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Color;
-import android.graphics.Outline;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -14,9 +11,7 @@ import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.widget.Button;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -27,19 +22,16 @@ import androidx.core.view.ViewCompat;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Zoe Home Screen with Dorothy 3D Brain Observatory as the interactive Centerpiece:
- *   - Clean borderless top bar (= menu · zoe ready • · theme toggle)
- *   - Compact Zoe smiling red gem + "hi, i'm zoe" greeting
- *   - Hero Dorothy 3D Brain Centerpiece card (real MNI152 cortex preview + 1-tap Explore 3D Brain,
- *     Ask Zoe: Brain, and Videos & Gallery)
+ * Zoe Home Screen (v1.0.0):
+ *   - Clean borderless top bar (= menu · Zoe Ready · theme toggle)
+ *   - HomeHeroView: Crimson 4-stroke flower crest + "Hi, I'm Zoe" + "v1.0.0 · 9 Sisters" badge +
+ *     Dorothy 3D Brain centerpiece + 1-tap cards to Live Guided Vision, 9-Sister Voice Chat, & Look & Read
  *   - Quick Neuroscience Q&A prompt chips powered by Zoe's offline Dorothy Neuro-Atlas
- *   - Bottom ergonomic capsule (+ | ask zoe | Guided Vision | Zoe Explore)
  */
 final class HomeView extends ScrollView {
     private final MainActivity host;
@@ -63,7 +55,7 @@ final class HomeView extends ScrollView {
         content.setPadding(Ui.dp(activity, sidePadDp), Ui.dp(activity, 4), Ui.dp(activity, sidePadDp), Ui.dp(activity, 16));
         addView(content);
 
-        // 1. Quiet Borderless Top Bar (= menu · zoe ready • · theme toggle)
+        // 1. Quiet Borderless Top Bar (= menu · Zoe Ready · theme toggle)
         LinearLayout topBar = new LinearLayout(activity);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -128,43 +120,19 @@ final class HomeView extends ScrollView {
         topBar.addView(themeButton, new LinearLayout.LayoutParams(Ui.dp(activity, 48), Ui.dp(activity, 48)));
         content.addView(topBar);
 
-        // 2. Compact Zoe Greeting Header
-        LinearLayout greetRow = new LinearLayout(activity);
-        greetRow.setOrientation(LinearLayout.HORIZONTAL);
-        greetRow.setGravity(Gravity.CENTER_VERTICAL);
-        greetRow.setPadding(Ui.dp(activity, 20), Ui.dp(activity, 8), Ui.dp(activity, 20), Ui.dp(activity, 10));
+        // 2. HomeHeroView (Crimson 4-stroke crest + v1.0.0 badge + Dorothy 3D Brain centerpiece + 1-tap cards)
+        HomeHeroView heroView = new HomeHeroView(
+                activity,
+                () -> open(ConversationActivity.class),
+                activity::openLiveGuidedVision,
+                activity::showVision,
+                activity::openBrainObservatory,
+                () -> activity.openBrainObservatory("askzoe", ""),
+                () -> activity.openBrainObservatory("media", ""));
+        content.addView(heroView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        ImageView heroGem = Ui.zoeSparkIcon(activity, 44);
-        heroGem.setClickable(true);
-        heroGem.setFocusable(true);
-        heroGem.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-        heroGem.setContentDescription("Zoe");
-        Ui.attachPressSpring(heroGem);
-        heroGem.setOnClickListener(Ui.withHaptic(v -> open(ConversationActivity.class)));
-        LinearLayout.LayoutParams gemLp = new LinearLayout.LayoutParams(Ui.dp(activity, 46), Ui.dp(activity, 46));
-        gemLp.setMargins(0, 0, Ui.dp(activity, 12), 0);
-        greetRow.addView(heroGem, gemLp);
-
-        LinearLayout greetCol = Ui.vertical(activity);
-        greetCol.setBackgroundColor(Color.TRANSPARENT);
-        TextView greeting = Ui.text(activity, "Hi, I'm Zoe", 26f, Ui.TEXT);
-        greeting.setTypeface(Ui.SANS_MEDIUM);
-        greeting.setLetterSpacing(-0.02f);
-        greeting.setPadding(0, 0, 0, 0);
-        greeting.setContentDescription("Hi, I'm Zoe");
-        Ui.applyGeminiGreetingShader(greeting);
-        greetCol.addView(greeting);
-        greetRow.addView(greetCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
-        content.addView(greetRow);
-
-        // 3. CENTERPIECE: Dorothy 3D Brain Observatory Hero Card
-        LinearLayout brainCard = buildDorothyCenterpieceCard(activity);
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardLp.setMargins(Ui.dp(activity, 16), Ui.dp(activity, 2), Ui.dp(activity, 16), Ui.dp(activity, 12));
-        content.addView(brainCard, cardLp);
-
-        // 4. Stacked 2-Column Neuroscience Quick Topics ("Ask Zoe about the brain")
+        // 3. Stacked 2-Column Neuroscience Quick Topics ("Ask Zoe about the brain")
         TextView askHdr = Ui.text(activity, "Ask Zoe about the brain", 13.5f, Ui.MUTED);
         askHdr.setTypeface(Ui.SANS_MEDIUM);
         askHdr.setPadding(Ui.dp(activity, 22), Ui.dp(activity, 4), Ui.dp(activity, 22), Ui.dp(activity, 8));
@@ -217,150 +185,6 @@ final class HomeView extends ScrollView {
         refreshDynamic();
     }
 
-    private LinearLayout buildDorothyCenterpieceCard(MainActivity activity) {
-        LinearLayout card = Ui.vertical(activity);
-        card.setId(R.id.home_dorothy_centerpiece);
-        int cardBgColor = Color.rgb(11, 17, 29);
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(cardBgColor);
-        cardBg.setCornerRadius(Ui.dp(activity, 26));
-        cardBg.setStroke(Ui.strokePx(activity, 1.1f), Color.argb(135, 245, 208, 120));
-        card.setBackground(cardBg);
-        card.setElevation(Ui.dp(activity, 8));
-        card.setClipToOutline(true);
-        card.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), Ui.dp(activity, 26));
-            }
-        });
-
-        // Hero Real 3D Brain Visual (loaded cleanly from bundled observatory preview asset)
-        FrameLayout mediaFrame = new FrameLayout(activity);
-        mediaFrame.setBackgroundColor(Color.rgb(7, 11, 18));
-        mediaFrame.setClickable(true);
-        mediaFrame.setFocusable(true);
-        mediaFrame.setContentDescription("Open Dorothy 3D Brain Observatory");
-        mediaFrame.setOnClickListener(Ui.withHaptic(v -> host.openBrainObservatory()));
-
-        ImageView heroImg = new ImageView(activity);
-        heroImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        Bitmap bmp = loadAssetBitmap(activity, "dorothy_brain_observatory/previews/hero_brain_card.jpg");
-        if (bmp == null) {
-            bmp = loadAssetBitmap(activity, "dorothy_brain_observatory/previews/01_hero_tissue.jpg");
-        }
-        if (bmp != null) {
-            heroImg.setImageBitmap(bmp);
-        } else {
-            heroImg.setImageResource(R.drawable.zoe_emblem);
-            heroImg.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        }
-        int heroHeightDp = activity.getResources().getConfiguration().screenWidthDp >= 600 ? 256 : 210;
-        mediaFrame.addView(heroImg, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(activity, heroHeightDp)));
-
-        // Bottom dark scrim for crystal-clear gold typography over 3D render
-        View scrim = new View(activity);
-        GradientDrawable scrimBg = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.argb(0, 7, 11, 18), Color.argb(65, 7, 11, 18), Color.argb(242, 11, 17, 29)});
-        scrim.setBackground(scrimBg);
-        mediaFrame.addView(scrim, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(activity, heroHeightDp)));
-
-        // Bottom overlay title on hero visual
-        LinearLayout heroText = Ui.vertical(activity);
-        heroText.setBackgroundColor(Color.TRANSPARENT);
-        heroText.setPadding(Ui.dp(activity, 16), 0, Ui.dp(activity, 16), Ui.dp(activity, 10));
-        TextView heroTitle = Ui.text(activity, "Dorothy 3D Brain", 22f, Ui.TEXT);
-        heroTitle.setTextColor(Color.rgb(245, 208, 120));
-        heroTitle.setTypeface(Ui.SANS_BOLD);
-        heroTitle.setPadding(0, 0, 0, 0);
-        heroText.addView(heroTitle);
-
-        FrameLayout.LayoutParams htLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        mediaFrame.addView(heroText, htLp);
-        card.addView(mediaFrame);
-
-        // Action Controls inside Centerpiece Card
-        LinearLayout actions = Ui.vertical(activity);
-        actions.setBackgroundColor(cardBgColor);
-        actions.setPadding(Ui.dp(activity, 14), Ui.dp(activity, 10), Ui.dp(activity, 14), Ui.dp(activity, 14));
-
-        Button openBrainBtn = new Button(activity);
-        openBrainBtn.setId(R.id.home_open_brain_btn);
-        openBrainBtn.setText("Explore Dorothy 3D Brain");
-        openBrainBtn.setAllCaps(false);
-        openBrainBtn.setTextSize(15.5f);
-        openBrainBtn.setTypeface(Ui.SANS_BOLD);
-        openBrainBtn.setTextColor(Color.rgb(7, 11, 18));
-        openBrainBtn.setMinHeight(Ui.dp(activity, 48));
-        openBrainBtn.setMinimumHeight(Ui.dp(activity, 48));
-        GradientDrawable goldBtnBg = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Color.rgb(245, 208, 120), Color.rgb(251, 191, 36)});
-        goldBtnBg.setCornerRadius(Ui.dp(activity, 24));
-        openBrainBtn.setBackground(goldBtnBg);
-        openBrainBtn.setStateListAnimator(null);
-        Ui.attachPressSpring(openBrainBtn);
-        openBrainBtn.setOnClickListener(Ui.withHaptic(v -> host.openBrainObservatory()));
-        actions.addView(openBrainBtn, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout subRow = new LinearLayout(activity);
-        subRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams subRowLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subRowLp.setMargins(0, Ui.dp(activity, 8), 0, 0);
-
-        Button askBrainBtn = darkCardButton(activity, "Ask Zoe: Brain", Color.rgb(56, 189, 248),
-                v -> host.openBrainObservatory("askzoe", ""));
-        askBrainBtn.setId(R.id.home_ask_brain_btn);
-        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        leftLp.setMargins(0, 0, Ui.dp(activity, 4), 0);
-        subRow.addView(askBrainBtn, leftLp);
-
-        Button mediaBtn = darkCardButton(activity, "Videos & Gallery", Color.rgb(52, 211, 153),
-                v -> host.openBrainObservatory("media", ""));
-        mediaBtn.setId(R.id.home_brain_media_btn);
-        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        rightLp.setMargins(Ui.dp(activity, 4), 0, 0, 0);
-        subRow.addView(mediaBtn, rightLp);
-
-        actions.addView(subRow, subRowLp);
-        card.addView(actions);
-        return card;
-    }
-
-    private Button darkCardButton(Context ctx, String label, int accentColor, OnClickListener listener) {
-        Button b = new Button(ctx);
-        b.setText(label);
-        b.setAllCaps(false);
-        b.setTextSize(13.5f);
-        b.setTypeface(Ui.SANS_MEDIUM);
-        b.setTextColor(accentColor);
-        b.setMinHeight(Ui.dp(ctx, 44));
-        b.setMinimumHeight(Ui.dp(ctx, 44));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.rgb(20, 29, 46));
-        bg.setCornerRadius(Ui.dp(ctx, 22));
-        bg.setStroke(Ui.strokePx(ctx, 0.9f), Ui.withAlpha(accentColor, 140));
-        b.setBackground(bg);
-        b.setStateListAnimator(null);
-        Ui.attachPressSpring(b);
-        b.setOnClickListener(Ui.withHaptic(listener));
-        return b;
-    }
-
-    private static Bitmap loadAssetBitmap(Context ctx, String assetPath) {
-        try (InputStream in = ctx.getAssets().open(assetPath)) {
-            return BitmapFactory.decodeStream(in);
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
     private void shareKnowledgeSeed() {
         Context ctx = getContext();
         Context appCtx = ctx.getApplicationContext();
@@ -370,13 +194,18 @@ final class HomeView extends ScrollView {
                 MobileDigestionBundle.Summary summary = MobileDigestionBundle.collect(appCtx, brain);
                 MobileDigestionBundle.assertOutgoingFirewall(summary.bundleJson);
                 File dir = new File(appCtx.getCacheDir(), "zoe_learn");
-                if (!dir.exists()) dir.mkdirs();
+                if (!dir.exists()) {
+                    dir.mkdirs();
+                }
                 File out = new File(dir, "zoe-knowledge-seed.json");
                 try (FileOutputStream fos = new FileOutputStream(out)) {
                     fos.write(summary.bundleJson.getBytes(StandardCharsets.UTF_8));
                 }
                 Uri uri = FileProvider.getUriForFile(appCtx, appCtx.getPackageName() + ".fileprovider", out);
                 post(() -> {
+                    if (host.isFinishing() || host.isDestroyed()) {
+                        return;
+                    }
                     Intent share = new Intent(Intent.ACTION_SEND)
                             .setType("application/json")
                             .putExtra(Intent.EXTRA_STREAM, uri)
@@ -405,7 +234,9 @@ final class HomeView extends ScrollView {
             try {
                 ElizaGemClient.Status st = studioClient.fetchStatusQuick(endpoint);
                 post(() -> {
-                    if (host.isFinishing() || host.isDestroyed()) return;
+                    if (host.isFinishing() || host.isDestroyed()) {
+                        return;
+                    }
                     if (st.frontierReady) {
                         modePillLabel.setText("Pro · Linked");
                         setStatusDotColor(Ui.resolveColor(getContext(), Ui.GREEN));
@@ -460,7 +291,7 @@ final class HomeView extends ScrollView {
                     dialog.dismiss();
                     host.openBrainObservatory("media", "");
                 }));
-        box.addView(Ui.geminiActionRow(ctx, "Chat", "Talk, Question & Research with Zoe",
+        box.addView(Ui.geminiActionRow(ctx, "Chat", "Talk, Question & Research with 9 Sisters + Clara",
                 R.drawable.ic_zoe_talk, Ui.RUBY, v -> {
                     dialog.dismiss();
                     open(ConversationActivity.class);
@@ -470,10 +301,10 @@ final class HomeView extends ScrollView {
                     dialog.dismiss();
                     host.showVision();
                 }));
-        box.addView(Ui.geminiActionRow(ctx, "Zoe Explore", "Live Camera, Voice & AR Sight",
+        box.addView(Ui.geminiActionRow(ctx, "Live Guided Vision", "Full-Screen Camera, AEC Voice & 9-Sister HUD",
                 R.drawable.ic_zoe_live, Ui.CYAN, v -> {
                     dialog.dismiss();
-                    host.openLiveExplore();
+                    host.openLiveGuidedVision();
                 }));
         box.addView(Ui.geminiActionRow(ctx, "Share Knowledge Seed", "Export Learned Contours & Notes",
                 R.drawable.ic_zoe_gem, Ui.GREEN, v -> {
@@ -520,7 +351,7 @@ final class HomeView extends ScrollView {
         title.setPadding(0, 0, 0, 0);
         ViewCompat.setAccessibilityHeading(title, true);
         titleCol.addView(title);
-        TextView ver = Ui.text(ctx, "v0.9.8 · Live Guided Vision · 9-Sister & Clara Voice", 13.5f, Ui.MUTED);
+        TextView ver = Ui.text(ctx, "v1.0.0 · Live Guided Vision · 9-Sister & Clara Voice", 13.5f, Ui.MUTED);
         ver.setPadding(0, 0, 0, 0);
         titleCol.addView(ver);
         top.addView(titleCol);
@@ -536,7 +367,7 @@ final class HomeView extends ScrollView {
                 "Created with Nicholas Michael Kloster · Theme: "
                         + Ui.themeLabel(ctx) + " · Learned objects: " + learnedObjectsCount
                         + "\nSaved sightings: " + savedSightingsCount
-                        + " · sentience_claimed=false",
+                        + " · advisory_only=true · clinical_action_authorized=false · sentience_claimed=false",
                 13f, Ui.MUTED);
         credit.setPadding(0, 0, 0, Ui.dp(ctx, 16));
         box.addView(credit);
@@ -555,5 +386,11 @@ final class HomeView extends ScrollView {
         if (!host.isComfortMode()) {
             host.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        probeExecutor.shutdownNow();
     }
 }
