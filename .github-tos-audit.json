@@ -180,7 +180,7 @@
     {
       "path": "evidence/constitution/zoe-constitution-signing-cert.pem",
       "category": "sensitive-files",
-      "reason": "Public X.509 verification certificate ONLY (BEGIN CERTIFICATE — zero private key material)."
+      "reason": "Public X.509 verification certificate ONLY (BEGIN CERTIFICATE \u2014 zero private key material)."
     },
     {
       "path": "mobile/dist/windows/ZoeTrinity.exe",
@@ -201,6 +201,11 @@
       "path": "scripts/verify_wave2_upgrades.py",
       "category": "credentials",
       "reason": "Synthetic AWS example key fixture verifying dBA audio firewall in offline verifier."
+    },
+    {
+      "path": "components/Zoe-Autonomy/tests/test_l5_phase8.py",
+      "category": "credentials",
+      "reason": "Synthetic offline mock HTTP bearer token fixture ('mock_pilot_secret_token_32chars_ok') in L5 Phase 8 unit test."
     }
   ]
 }

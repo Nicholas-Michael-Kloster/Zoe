@@ -26,7 +26,8 @@ $$
 **[Singularity Cockpit](singularity/README.md)** ·
 **[9-Tab Neuro-Suite (Non-Clinical)](medical-research/neuro-suite/README.md)** ·
 **[Zoe &amp; Clara Core (`525 KB`)](https://github.com/Nicholas-Michael-Kloster/Zoe/releases/download/v0.9.6-beta/zoe-clara-core-v0.9.6.zip)** ·
-**[Docs Library](docs/INDEX.md)**
+**[Docs Library](docs/INDEX.md)** ·
+**[Support &amp; Collector Perks](docs/SPONSORS.md)**
 
 <p align="center"><img src="assets/readme/divider-ruby.svg" alt="" width="100%" /></p>
 
@@ -433,6 +434,7 @@ Built from scratch in pure Python stdlib and open hardware (`tokens_used=0`, zer
 | [`docs/TEAMWORK-IMPROVEMENTS.md`](docs/TEAMWORK-IMPROVEMENTS.md) | M1-M5 hex roundtable, stem &amp; Honeycomb Rooms | [`research/presentations/README.md`](research/presentations/README.md) | 19 sealed decks / 178 slides &amp; Vol. I-VI Anthology |
 | [`docs/FIELDGLASS.md`](docs/FIELDGLASS.md) | Fieldglass bridge &amp; CLI reference | [`docs/ZOE-COOKBOOK.md`](docs/ZOE-COOKBOOK.md) | The Zoe &amp; Ablation Epicurean (Ranhofer-style) |
 | [`docs/NINE-SISTERS.md`](docs/NINE-SISTERS.md) | Personal profiles, emblems &amp; OSes for all 9 sisters | [`docs/KLOSTER-EQUATION-EXPLAINED.md`](docs/KLOSTER-EQUATION-EXPLAINED.md) | Plain-English guide to $A_\tau(p)$ &amp; $\mathcal{K}_\phi(p)$ |
+| [`docs/SPONSORS.md`](docs/SPONSORS.md) | Support open research · Zoe patches, stickers &amp; buttons | [`evidence/sponsor-merch-kit/PRINT_SPECS.md`](evidence/sponsor-merch-kit/PRINT_SPECS.md) | 300-DPI print-ready merch templates &amp; specs |
 | [`docs/CREATIVE-GALLERY.md`](docs/CREATIVE-GALLERY.md) | Artwork kept distinct from `456` science figures | [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) | Braille, offline &amp; low-spec accessibility card |
 
 ```bash

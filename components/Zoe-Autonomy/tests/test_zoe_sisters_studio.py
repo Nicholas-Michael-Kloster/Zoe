@@ -277,6 +277,28 @@ def test_zoe_atelier_cli_headless_and_json_modes(tmp_path: Path, capsys: pytest.
     assert out_leave["room_bg_hex"] == zss.NICK_OCEAN_TEAL_BG
 
 
+def test_sponsor_merch_kit_vector_generation_and_hygiene(tmp_path: Path) -> None:
+    import importlib.util
+
+    gen_path = REPO_ROOT / "scripts" / "generate_sponsor_merch_kit.py"
+    spec = importlib.util.spec_from_file_location("generate_sponsor_merch_kit", gen_path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    out = mod.generate_kit(tmp_path / "vec")
+    assert len(out["vector_files"]) == 4
+    for fname in (
+        "nine_sisters_sticker_sheet_4x6in.svg",
+        "zoe_ruby_gem_sticker_3in.svg",
+        "zoe_ruby_gem_button_1.25in.svg",
+    ):
+        txt = (tmp_path / "vec" / fname).read_text(encoding="utf-8")
+        assert "\u2014" not in txt
+        assert "/home/" not in txt and "/media/" not in txt
+        assert ET.fromstring(txt).tag.endswith("svg")
+
+
 def test_loopback_http_handler_and_non_loopback_guard(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         zss.serve_sisters_atelier(host="0.0.0.0", port=0)

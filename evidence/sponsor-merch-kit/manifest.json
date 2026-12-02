@@ -1,0 +1,35 @@
+{
+  "kit": "zoe-sponsor-merch-print-kit",
+  "files": {
+    "sticker_sheet_4x6_svg": "nine_sisters_sticker_sheet_4x6in.svg",
+    "ruby_gem_sticker_3in_svg": "zoe_ruby_gem_sticker_3in.svg",
+    "ruby_gem_button_1_25in_svg": "zoe_ruby_gem_button_1.25in.svg",
+    "print_specs_md": "PRINT_SPECS.md"
+  },
+  "patches": [
+    {
+      "slug": "bauhaus_gem_1984",
+      "title": "1984 Bauhaus GEM",
+      "source": "assets/branding/patches/zoe-patch-bauhaus-gem-1984.jpg"
+    },
+    {
+      "slug": "skyward_gem_kite",
+      "title": "Skyward GEM Kite",
+      "source": "assets/branding/patches/zoe-patch-ghibli-gem-kite.jpg"
+    },
+    {
+      "slug": "neurogarden_rose_gem",
+      "title": "Neurogarden Rose & GEM",
+      "source": "assets/branding/patches/zoe-patch-neurogarden-prince.jpg"
+    }
+  ],
+  "advisory_only": true,
+  "clinical_action_authorized": false,
+  "flight_control_authorized": false,
+  "cure_claim": false,
+  "sentience_claimed": false,
+  "zoe_clone_claimed": false,
+  "wet_lab_validation_required": true,
+  "tokens_used": 0,
+  "cloud_cost_usd": 0.0
+}
