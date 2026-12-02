@@ -665,6 +665,7 @@ class TimelineTab(BaseSisterTab):
             token.raise_if_cancelled()
             progress_cb(30, "Rendering 1-page Letter clinician PDF...")
             with MATPLOTLIB_LOCK:
+                token.raise_if_cancelled()
                 res = export_pdf(db_raw, target_pdf, label="DEMO_CASE_01")
             token.raise_if_cancelled()
             progress_cb(75, "Rasterizing inline PDF preview via pdftoppm...")

@@ -197,7 +197,7 @@ class MriDiffTab(BaseSisterTab):
         action_row.setContentsMargins(0, 4, 0, 0)
         action_row.setSpacing(8)
 
-        self.run_btn = QPushButton("Compute MRI Diff", form_card)
+        self.run_btn = QPushButton("Compute Diff", form_card)
         self.run_btn.setObjectName("tetra_run_btn")
         self.run_btn.setProperty("primary", True)
         self.run_btn.clicked.connect(self._on_run_clicked)
@@ -226,7 +226,7 @@ class MriDiffTab(BaseSisterTab):
         form_layout.addWidget(self.progress_bar)
 
         self.status_label = QLabel(
-            "Zero-cloud 3D MRI reader ready. Provide baseline and follow-up paths and click Compute MRI Diff.",
+            "Zero-cloud 3D MRI reader ready. Provide baseline and follow-up paths and click Compute Diff.",
             form_card,
         )
         self.status_label.setObjectName("tetra_status_label")
@@ -282,7 +282,8 @@ class MriDiffTab(BaseSisterTab):
             self,
         )
         self.summary_view = QTextEdit(glossary_card)
-        self.summary_view.setObjectName("tetra_summary_view")
+        self.summary_view.setObjectName("tetra_glossary_view")
+        self.glossary_view = self.summary_view
         self.summary_view.setReadOnly(True)
         self.summary_view.setMinimumHeight(165)
         self.summary_view.setPlainText(_default_glossary_text())
@@ -462,6 +463,7 @@ class MriDiffTab(BaseSisterTab):
 
             if out_png_path is not None:
                 with MATPLOTLIB_LOCK:
+                    token.raise_if_cancelled()
                     res = compute_mri_diff(
                         base_p,
                         fu_p,
@@ -475,6 +477,7 @@ class MriDiffTab(BaseSisterTab):
                 with tempfile.TemporaryDirectory(prefix="tetra_mri_preview_") as tmpdir:
                     tmp_png = Path(tmpdir) / "preview_overlay.png"
                     with MATPLOTLIB_LOCK:
+                        token.raise_if_cancelled()
                         res = compute_mri_diff(
                             base_p,
                             fu_p,

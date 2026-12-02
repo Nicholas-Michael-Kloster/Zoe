@@ -30,9 +30,9 @@ def parse_window_size(raw: str) -> tuple[int, int]:
         )
     width = int(m.group(1))
     height = int(m.group(2))
-    if width < 800 or height < 600 or width > 8192 or height > 8192:
+    if width < 1024 or height < 680 or width > 8192 or height > 8192:
         raise ValidationError(
-            f"Window size {width}x{height} out of supported range (800x600 .. 8192x8192)."
+            f"Window size {width}x{height} out of supported range (1024x680 .. 8192x8192)."
         )
     return width, height
 

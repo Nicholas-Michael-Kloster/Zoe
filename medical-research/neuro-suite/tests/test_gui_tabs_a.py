@@ -5,7 +5,11 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import time
+import urllib.error
+import urllib.request
+from email.message import Message
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +32,7 @@ from neuro_suite.gui.tabs.tab_dossier import DossierTab
 from neuro_suite.gui.tabs.tab_timeline import TimelineTab, _render_pdf_preview_image
 from neuro_suite.gui.tabs.tab_trials import TrialsTab
 from neuro_suite.gui.themes import ThemeMode
+from neuro_suite.gui.workers import MATPLOTLIB_LOCK
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOSSIER_DIR = Path("/home/cowboy/medical_research/neuro_oncology_live")
@@ -573,3 +578,262 @@ def test_group_a_tabs_layout_audit_across_resolutions_and_themes(
 
     win.close()
     qapp.processEvents()
+
+
+def test_tier5_p2c_prelock_cancel_gemma_and_eliza_do_not_write_pdf(
+    tmp_path: Path,
+    qapp: QApplication,
+) -> None:
+    """ISSUE-03 / P2C: Cancelling while MATPLOTLIB_LOCK is held skips PDF generation."""
+    # Gemma TrialsTab pre-lock cancel
+    gemma = TrialsTab(dry_run_shield=True)
+    gemma.show()
+    qapp.processEvents()
+
+    cache_path = DOSSIER_DIR / "clinical_trials_live.json"
+    gemma.tumor_input.setText("glioma")
+    gemma.cache_input.setText(str(cache_path))
+    gemma.run_btn.click()
+    assert _pump_until(qapp, lambda: gemma.worker_tracker.active_count() == 0 and gemma._last_result is not None)
+
+    cancelled_gemma_pdf = tmp_path / "cancelled_gemma.pdf"
+    gemma.out_pdf_input.setText(str(cancelled_gemma_pdf))
+    assert MATPLOTLIB_LOCK.acquire(timeout=2.0)
+    try:
+        gemma.export_pdf_btn.click()
+        assert _pump_until(
+            qapp,
+            lambda: gemma.worker_tracker.active_count() == 1,
+            timeout_ms=3000,
+        )
+        # Allow worker thread to enter `with MATPLOTLIB_LOCK:` before cancelling
+        deadline = time.monotonic() + 0.08
+        while time.monotonic() < deadline:
+            qapp.processEvents()
+            time.sleep(0.01)
+        gemma.cancel_btn.click()
+    finally:
+        MATPLOTLIB_LOCK.release()
+
+    assert _pump_until(qapp, lambda: gemma.worker_tracker.active_count() == 0, timeout_ms=4000)
+    assert not cancelled_gemma_pdf.exists()
+    assert "cancel" in gemma.status_label.text().lower()
+    gemma.cleanup()
+    gemma.close()
+
+    # Eliza TimelineTab pre-lock cancel
+    eliza = TimelineTab(dry_run_shield=True)
+    eliza.show()
+    qapp.processEvents()
+
+    db_path = tmp_path / "p2c_eliza.db"
+    eliza.db_input.setText(str(db_path))
+    eliza.init_btn.click()
+    assert _pump_until(qapp, lambda: eliza.worker_tracker.active_count() == 0 and db_path.is_file())
+
+    cancelled_eliza_pdf = tmp_path / "cancelled_eliza.pdf"
+    eliza.out_pdf_input.setText(str(cancelled_eliza_pdf))
+    assert MATPLOTLIB_LOCK.acquire(timeout=2.0)
+    try:
+        eliza.export_pdf_btn.click()
+        assert _pump_until(
+            qapp,
+            lambda: eliza.worker_tracker.active_count() == 1,
+            timeout_ms=3000,
+        )
+        deadline = time.monotonic() + 0.08
+        while time.monotonic() < deadline:
+            qapp.processEvents()
+            time.sleep(0.01)
+        eliza.worker_tracker.cancel_all()
+    finally:
+        MATPLOTLIB_LOCK.release()
+
+    assert _pump_until(qapp, lambda: eliza.worker_tracker.active_count() == 0, timeout_ms=4000)
+    assert not cancelled_eliza_pdf.exists()
+    assert "cancel" in eliza.status_label.text().lower()
+    eliza.cleanup()
+    eliza.close()
+
+
+def test_tier5_p2b_zero_trial_pdf_and_empty_db_mathtext_pdf(
+    tmp_path: Path,
+    qapp: QApplication,
+) -> None:
+    """P2B regression: 0-trial Gemma PDF and empty-DB/mathtext Eliza PDF succeed as 1-page PDFs."""
+    gemma = TrialsTab(dry_run_shield=True)
+    gemma.show()
+    qapp.processEvents()
+
+    gemma.tumor_input.setText("zzzznonexistentcondition999")
+    gemma.cache_input.setText(str(DOSSIER_DIR / "clinical_trials_live.json"))
+    gemma.run_btn.click()
+    assert _pump_until(qapp, lambda: gemma.worker_tracker.active_count() == 0 and gemma._last_result is not None)
+    assert gemma.results_table.rowCount() == 0
+
+    zero_pdf = tmp_path / "nested_gemma" / "zero_trials.pdf"
+    gemma.out_pdf_input.setText(str(zero_pdf))
+    gemma.export_pdf_btn.click()
+    assert _pump_until(qapp, lambda: gemma.worker_tracker.active_count() == 0 and zero_pdf.is_file())
+    assert len(PdfReader(str(zero_pdf)).pages) == 1
+    gemma.cleanup()
+    gemma.close()
+
+    eliza = TimelineTab(dry_run_shield=True)
+    eliza.show()
+    qapp.processEvents()
+
+    empty_db = tmp_path / "empty_eliza.db"
+    eliza.db_input.setText(str(empty_db))
+    eliza.init_btn.click()
+    assert _pump_until(qapp, lambda: eliza.worker_tracker.active_count() == 0 and empty_db.is_file())
+
+    empty_pdf = tmp_path / "nested_eliza" / "empty_visit.pdf"
+    eliza.out_pdf_input.setText(str(empty_pdf))
+    eliza.export_pdf_btn.click()
+    assert _pump_until(qapp, lambda: eliza.worker_tracker.active_count() == 0 and empty_pdf.is_file())
+    assert len(PdfReader(str(empty_pdf)).pages) == 1
+
+    # Add headache event containing matplotlib mathtext special characters like $bad{tex$
+    eliza.hd_date_input.setText("2026-11-25")
+    eliza.hd_triggers_input.setText("glare")
+    eliza.hd_notes_input.setText("$bad{tex$ photophobia check")
+    eliza.add_headache_btn.click()
+    assert _pump_until(qapp, lambda: eliza.worker_tracker.active_count() == 0)
+    assert "Logged headache" in eliza.status_label.text()
+
+    mathtext_pdf = tmp_path / "nested_eliza" / "mathtext_visit.pdf"
+    eliza.out_pdf_input.setText(str(mathtext_pdf))
+    eliza.export_pdf_btn.click()
+    assert _pump_until(qapp, lambda: eliza.worker_tracker.active_count() == 0 and mathtext_pdf.is_file())
+    assert len(PdfReader(str(mathtext_pdf)).pages) == 1
+    eliza.cleanup()
+    eliza.close()
+
+
+def test_tier5_p5c_midflight_cancel_sage_and_tosi(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    qapp: QApplication,
+) -> None:
+    """P5C regression: local cancel_btn cancels mid-flight HTTP backoff in BiobertTab and DossierTab."""
+    def _retry_429_urlopen(req: Any, timeout: float | None = None) -> Any:
+        _ = timeout
+        hdrs = Message()
+        hdrs["Retry-After"] = "3"
+        raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", hdrs, None)
+
+    monkeypatch.setattr(urllib.request, "urlopen", _retry_429_urlopen)
+
+    # BiobertTab mid-flight cancel
+    sage = BiobertTab(dry_run_shield=True)
+    sage.show()
+    qapp.processEvents()
+    sage.genes_input.setText("IDH1")
+    sage.cache_input.setText("")
+    sage.run_btn.click()
+    assert _pump_until(
+        qapp,
+        lambda: sage.worker_tracker.active_count() == 1 and sage.cancel_btn.isEnabled(),
+        timeout_ms=2000,
+    )
+    sage.cancel_btn.click()
+    assert _pump_until(qapp, lambda: sage.worker_tracker.active_count() == 0, timeout_ms=4000)
+    assert "cancel" in sage.status_label.text().lower()
+    sage.cleanup()
+    sage.close()
+
+    # DossierTab mid-flight cancel on live NCT fallback
+    dossier_dir = tmp_path / "tosi_trunc_dossier"
+    dossier_dir.mkdir(parents=True, exist_ok=True)
+    (dossier_dir / "clinical_trials_live.json").write_text(
+        json.dumps(
+            {
+                "tracks": {
+                    "meningioma": [
+                        {
+                            "nct_id": "NCT99990001",
+                            "title": "Synthetic Meningioma Trial",
+                            "conditions": ["meningioma"],
+                            "status": "RECRUITING",
+                            "phases": ["PHASE2"],
+                            "us_states_sample": [
+                                "Alabama",
+                                "Alaska",
+                                "Arizona",
+                                "Arkansas",
+                                "California",
+                                "Colorado",
+                                "Connecticut",
+                                "Delaware",
+                                "Florida",
+                                "Georgia",
+                            ],
+                        }
+                    ]
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    (dossier_dir / "bbb_repurposing_hits.json").write_text(json.dumps({"hits": []}), encoding="utf-8")
+    (dossier_dir / "biobert_bench.json").write_text(
+        json.dumps({"benchmark1_uniprot": {"proteins": [], "pairs": []}}),
+        encoding="utf-8",
+    )
+    (dossier_dir / "pubmed_evidence.json").write_text(json.dumps({"articles": []}), encoding="utf-8")
+
+    tosi = DossierTab(dry_run_shield=True)
+    tosi.show()
+    qapp.processEvents()
+    tosi.data_dir_input.setText(str(dossier_dir))
+    tosi.state_input.setText("MO")
+    tosi.no_live_fallback_cb.setChecked(False)
+    tosi.run_btn.click()
+    assert _pump_until(
+        qapp,
+        lambda: tosi.worker_tracker.active_count() == 1 and tosi.cancel_btn.isEnabled(),
+        timeout_ms=2000,
+    )
+    tosi.cancel_btn.click()
+    assert _pump_until(qapp, lambda: tosi.worker_tracker.active_count() == 0, timeout_ms=4000)
+    assert "cancel" in tosi.status_label.text().lower()
+    tosi.cleanup()
+    tosi.close()
+
+
+def test_tier5_p5d_sage_rna_sibling_cache_and_empty_clinvar_na(
+    tmp_path: Path,
+    qapp: QApplication,
+) -> None:
+    """P5D regression: BiobertTab derives rna from :dna cache and renders N/A for empty ClinVar."""
+    cache_dir = _seed_biobert_cache(tmp_path / "sage_rna_cache")
+    # Overwrite ClinVar with empty genes mapping
+    (cache_dir / "clinvar_variants.json").write_text(
+        json.dumps({"schema_version": 1, "retrieved_utc": "2026-11-28T00:00:00Z", "genes": {}}),
+        encoding="utf-8",
+    )
+
+    sage = BiobertTab(dry_run_shield=True)
+    sage.show()
+    qapp.processEvents()
+
+    idx_rna = sage.seq_type_combo.findData("rna")
+    assert idx_rna >= 0
+    sage.seq_type_combo.setCurrentIndex(idx_rna)
+    sage.genes_input.setText("IDH1,IDH2")
+    sage.cache_input.setText(str(cache_dir))
+    sage.run_btn.click()
+
+    assert _pump_until(
+        qapp,
+        lambda: sage.worker_tracker.active_count() == 0 and sage._last_result is not None,
+    )
+    summary_txt = sage.gate_summary.text()
+    assert "Benchmark 2 (ClinVar): ROC-AUC=N/A | PR-AUC=N/A | Variants=0" in summary_txt
+    assert sage._last_result is not None
+    assert sage._last_result.get("seq_type") == "rna"
+    assert "U" in json.dumps(sage._last_result)
+
+    sage.cleanup()
+    sage.close()

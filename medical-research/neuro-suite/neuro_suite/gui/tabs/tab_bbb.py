@@ -427,7 +427,7 @@ class BbbMinerTab(BaseSisterTab):
                 20,
                 f"Querying EBI ChEMBL Phase 4 BBB pool & assays for {tgt_genes}...",
             )
-            client = make_cancellable_http_client(token, timeout=25.0, max_retries=2)
+            client = make_cancellable_http_client(token, timeout=20.0, max_retries=3)
             out = run_bbb_miner(
                 min_mpo=min_mpo,
                 max_nm=max_nm,

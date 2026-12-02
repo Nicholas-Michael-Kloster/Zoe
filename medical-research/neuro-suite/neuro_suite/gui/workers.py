@@ -29,6 +29,8 @@ _PROXY_ENV_KEYS = (
 )
 
 MATPLOTLIB_LOCK: threading.Lock = threading.Lock()
+_LIVE_REFS_LOCK: threading.Lock = threading.Lock()
+_LIVE_REFS: set[WorkerHandle] = set()
 
 ProgressCallback = Callable[[int, str], None]
 WorkerTask = Callable[["CancellationToken", ProgressCallback], Any]
@@ -340,7 +342,9 @@ class WorkerTracker(QObject):
             handles = list(self._handles)
         all_done = True
         for handle in handles:
-            if not handle.wait(timeout_ms):
+            if handle.wait(timeout_ms):
+                self.discard(handle)
+            else:
                 all_done = False
         return all_done
 
@@ -387,6 +391,9 @@ def run_in_thread(
     if tracker is not None:
         tracker.add(handle)
 
+    with _LIVE_REFS_LOCK:
+        _LIVE_REFS.add(handle)
+
     if on_started is not None:
         worker.started.connect(_guard_cb(on_started))
     if on_progress is not None:
@@ -401,8 +408,12 @@ def run_in_thread(
         worker.finished.connect(_guard_cb(on_finished))
 
     def _cleanup_refs() -> None:
-        if tracker is not None:
-            tracker.discard(handle)
+        try:
+            if tracker is not None:
+                tracker.discard(handle)
+        finally:
+            with _LIVE_REFS_LOCK:
+                _LIVE_REFS.discard(handle)
 
     thread.started.connect(worker.run)
     # PyQt6's QtCore.pyi omits the optional Qt.ConnectionType parameter on pyqtBoundSignal.connect.
@@ -413,9 +424,12 @@ def run_in_thread(
     worker.finished.connect(worker.deleteLater)
     cast(Callable[[Any, Qt.ConnectionType], Any], thread.finished.connect)(
         _cleanup_refs,
-        Qt.ConnectionType.DirectConnection,
+        Qt.ConnectionType.QueuedConnection,
     )
-    thread.finished.connect(thread.deleteLater)
+    cast(Callable[[Any, Qt.ConnectionType], Any], thread.finished.connect)(
+        thread.deleteLater,
+        Qt.ConnectionType.QueuedConnection,
+    )
 
     thread.start()
     return handle

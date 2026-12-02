@@ -593,6 +593,7 @@ class TrialsTab(BaseSisterTab):
             token.raise_if_cancelled()
             progress_cb(30, "Acquiring Matplotlib lock for 1-page PDF...")
             with MATPLOTLIB_LOCK:
+                token.raise_if_cancelled()
                 out_path = render_pdf_brief(payload_snapshot, target)
             token.raise_if_cancelled()
             progress_cb(95, "1-page PDF written.")

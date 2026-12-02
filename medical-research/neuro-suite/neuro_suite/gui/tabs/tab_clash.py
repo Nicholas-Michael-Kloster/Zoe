@@ -45,10 +45,38 @@ from neuro_suite.gui.workers import (
 )
 
 _HEADLESS_PLATFORMS = frozenset({"offscreen", "minimal", "minimalegl", "vnc", "linuxfb"})
+_MAX_REGIMEN_DRUGS = 15
+
+_PII_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("email address", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
+    ("SSN", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
+    (
+        "phone number",
+        re.compile(
+            r"(?<!\d)(?:\+?1[-.\s]?)?(?:\(\d{3}\)[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4})(?!\d)"
+        ),
+    ),
+    (
+        "tagged personal identifier",
+        re.compile(
+            r"\b(?:dob|date\s+of\s+birth|mrn|patient\s+name|ssn|social\s+security)\s*[:=]\s*\S+",
+            re.IGNORECASE,
+        ),
+    ),
+)
 
 
 def _is_headless_platform() -> bool:
     return os.environ.get("QT_QPA_PLATFORM", "").strip().lower() in _HEADLESS_PLATFORMS
+
+
+def _reject_pii(text: str, field_name: str) -> None:
+    for pii_kind, pattern in _PII_PATTERNS:
+        if pattern.search(text):
+            raise ValidationError(
+                f"{field_name} appears to contain prohibited personal PII ({pii_kind}). "
+                "Enter non-PII medication names only."
+            )
 
 
 class ClashAuditorTab(BaseSisterTab):
@@ -158,7 +186,7 @@ class ClashAuditorTab(BaseSisterTab):
         action_row.setContentsMargins(0, 4, 0, 0)
         action_row.setSpacing(8)
 
-        self.run_btn = QPushButton("Run Clash Audit", form_card)
+        self.run_btn = QPushButton("Audit Regimen", form_card)
         self.run_btn.setObjectName("mono_run_btn")
         self.run_btn.setProperty("primary", True)
         self.run_btn.clicked.connect(self._on_run_clicked)
@@ -187,7 +215,7 @@ class ClashAuditorTab(BaseSisterTab):
         form_layout.addWidget(self.progress_bar)
 
         self.status_label = QLabel(
-            "Ready. Enter 2+ distinct medications (comma-separated) and click Run Clash Audit.",
+            "Ready. Enter 2+ distinct medications (comma-separated) and click Audit Regimen.",
             form_card,
         )
         self.status_label.setObjectName("mono_status_label")
@@ -202,7 +230,8 @@ class ClashAuditorTab(BaseSisterTab):
             "HIGH_REVIEW, MODERATE_REVIEW, or LOW_REVIEW with FDA set_id citations.",
             review_card,
         )
-        self.review_summary.setObjectName("mono_review_summary")
+        self.review_summary.setObjectName("mono_badges_summary")
+        self.badges_summary = self.review_summary
         self.review_summary.setWordWrap(True)
         review_layout.addWidget(self.review_summary)
         root.addWidget(review_card)
@@ -344,10 +373,19 @@ class ClashAuditorTab(BaseSisterTab):
         raw = self.drugs_input.text()
         if "\u2014" in raw:
             raise ValidationError("Medication input must not contain U+2014 em dashes.")
+        _reject_pii(raw, "Medication input")
         if not raw.strip():
             return validate_regimen_drugs([])
         parts = [seg.strip() for seg in re.split(r"[,;\n]+", raw) if seg.strip()]
-        return validate_regimen_drugs(parts)
+        for part in parts:
+            _reject_pii(part, "Medication token")
+        validated = validate_regimen_drugs(parts)
+        if len(validated) > _MAX_REGIMEN_DRUGS:
+            raise ValidationError(
+                f"Medication regimens are capped at {_MAX_REGIMEN_DRUGS} medications per audit "
+                f"(got {len(validated)})."
+            )
+        return validated
 
     def _resolve_export_path(
         self,

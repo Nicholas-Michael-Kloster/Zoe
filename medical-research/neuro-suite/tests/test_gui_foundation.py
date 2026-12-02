@@ -696,3 +696,249 @@ def test_doctor_probe_apis_propagates_cancellation_immediately() -> None:
     with pytest.raises(TaskCancelledError):
         collect_doctor_report(ping_apis=True, client=client_mid)
     assert len(mid_calls) == 1
+
+
+def test_tier5_window_size_alignment_1024x680(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ISSUE-04 regression: parse_window_size minimum matches setMinimumSize(1024, 680)."""
+    assert parse_window_size("1024x680") == (1024, 680)
+    with pytest.raises(ValidationError):
+        parse_window_size("800x600")
+    with pytest.raises(ValidationError):
+        parse_window_size("1023x680")
+    with pytest.raises(ValidationError):
+        parse_window_size("1024x679")
+
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    cap_min = tmp_path / "cap_1024x680"
+    rc = launch_workbench(
+        ["--theme", "dark", "--size", "1024x680", "--dry-run-shield", "--screenshot-dir", str(cap_min)]
+    )
+    assert rc == 0
+    audit = json.loads((cap_min / "layout_audit.json").read_text(encoding="utf-8"))
+    assert audit["all_ok"] is True
+    assert audit["requested_size"] == [1024, 680]
+    for slug in ("zoe", "gemma", "eliza", "sage", "tosi", "mono", "flora", "tetra", "lumen"):
+        tab_audit = audit["tabs"][slug]
+        assert tab_audit["ok"] is True
+        assert tab_audit["window_size"] == [1024, 680]
+        assert tab_audit["png_size"] == [1024, 680]
+        img = QImage(str(cap_min / f"{slug}.png"))
+        assert (img.width(), img.height()) == (1024, 680)
+
+
+def test_tier5_multi_tab_concurrent_workers_cancel_all(
+    monkeypatch: pytest.MonkeyPatch,
+    qapp: QApplication,
+) -> None:
+    """P2 regression: 4 concurrent workers (Zoe+Gemma+Mono+Flora) cancelled via cancel_all_btn."""
+    import urllib.request
+    import neuro_suite.gui.zoe_center as zc
+    from neuro_suite.gui.tabs.tab_bbb import BbbMinerTab
+    from neuro_suite.gui.tabs.tab_clash import ClashAuditorTab
+    from neuro_suite.gui.tabs.tab_trials import TrialsTab
+
+    def _slow_doctor_report(*, ping_apis: bool = False, client: Any = None) -> tuple[dict[str, Any], int]:
+        if ping_apis and client is not None:
+            client.sleep_fn(3.0)
+        return (
+            {
+                "ok": True,
+                "python": {"version": "3.14.4", "ok": True},
+                "packages": {},
+                "bio_bert": {"sys_path_importable": True, "env_installed": False, "path": "/mock"},
+                "neuro_oncology_live": {"exists": True, "path": "/mock_live"},
+                "pdf_backend": {"matplotlib_pdf_pages": True, "pypdf": True},
+                "builds": {
+                    "total": 8,
+                    "implemented": 8,
+                    "items": [
+                        {"sister": str(b["sister"]), "implemented": True}
+                        for b in SISTERS_BUILD_REGISTRY
+                    ],
+                },
+                "apis": {"requested": ping_apis, "all_ok": False, "endpoints": {}},
+            },
+            0,
+        )
+
+    def _retry_429_urlopen(req: Any, timeout: float | None = None) -> Any:
+        _ = timeout
+        hdrs = Message()
+        hdrs["Retry-After"] = "3"
+        raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", hdrs, None)
+
+    monkeypatch.setattr(zc, "collect_doctor_report", _slow_doctor_report)
+    monkeypatch.setattr(urllib.request, "urlopen", _retry_429_urlopen)
+
+    win = NeuroWorkbenchWindow(
+        theme=ThemeMode.DARK_OBSERVATORY,
+        initial_tab="zoe",
+        dry_run_shield=True,
+    )
+    win.show()
+    qapp.processEvents()
+
+    gemma = win.get_tab("gemma")
+    mono = win.get_tab("mono")
+    flora = win.get_tab("flora")
+    assert isinstance(gemma, TrialsTab)
+    assert isinstance(mono, ClashAuditorTab)
+    assert isinstance(flora, BbbMinerTab)
+
+    win.zoe_center.start_api_ping()
+    gemma.tumor_input.setText("glioma")
+    gemma.cache_input.setText("")
+    gemma.run_btn.click()
+
+    mono.drugs_input.setText("vorasidenib, dexamethasone")
+    mono.run_btn.click()
+
+    flora.targets_input.setText("KDR")
+    flora.run_btn.click()
+
+    assert _pump_until(
+        qapp,
+        lambda: "4 active" in win._worker_status_label.text() and win.cancel_all_btn.isEnabled(),
+        timeout_ms=3000,
+    )
+
+    t0 = time.monotonic()
+    win.cancel_all_btn.click()
+    assert _pump_until(
+        qapp,
+        lambda: win._worker_status_label.text() == "Workers: Idle" and not win.cancel_all_btn.isEnabled(),
+        timeout_ms=4000,
+    )
+    elapsed = time.monotonic() - t0
+    assert elapsed < 2.0
+    assert "cancel" in gemma.status_label.text().lower()
+    assert "cancel" in mono.status_label.text().lower()
+    assert "cancel" in flora.status_label.text().lower()
+
+    win.close()
+    qapp.processEvents()
+
+
+def test_tier5_worker_tracker_waits_for_queued_gui_callbacks(
+    qapp: QApplication,
+) -> None:
+    """P1/M4 regression: WorkerTracker must stay >0 until queued GUI callbacks run."""
+    from neuro_suite.gui.workers import _LIVE_REFS
+
+    qapp.processEvents()
+    main_tid = threading.get_ident()
+    tracker = WorkerTracker()
+
+    # 1. Cancelled path: thread finishes BEFORE processEvents() pumps GUI callbacks.
+    started_ev = threading.Event()
+    release_ev = threading.Event()
+    cancelled_seen: list[tuple[bool, int]] = []
+    finished_seen: list[tuple[bool, int]] = []
+    count_transitions: list[tuple[int, int, int]] = []
+
+    tracker.active_count_changed.connect(
+        lambda cnt: count_transitions.append((cnt, len(cancelled_seen), len(finished_seen)))
+    )
+
+    def _cancellable_task(token: CancellationToken, _progress_cb: ProgressCallback) -> str:
+        started_ev.set()
+        release_ev.wait(2.0)
+        token.raise_if_cancelled()
+        return "unexpected"
+
+    h_cancel = run_in_thread(
+        _cancellable_task,
+        label="queued-cancel-race-check",
+        tracker=tracker,
+        on_cancelled=lambda: cancelled_seen.append(
+            (threading.get_ident() == main_tid, tracker.active_count())
+        ),
+        on_finished=lambda: finished_seen.append(
+            (threading.get_ident() == main_tid, tracker.active_count())
+        ),
+    )
+    assert started_ev.wait(2.0)
+    tracker.cancel_all()
+    release_ev.set()
+
+    # Join QThread synchronously without pumping Qt events: queued GUI signals are still pending.
+    assert h_cancel.wait(2000)
+    assert not h_cancel.is_running()
+    assert cancelled_seen == []
+    assert finished_seen == []
+    assert tracker.active_count() == 1
+
+    assert _pump_until(qapp, lambda: tracker.active_count() == 0, timeout_ms=3000)
+    assert cancelled_seen == [(True, 1)]
+    assert finished_seen == [(True, 1)]
+    assert count_transitions[-1] == (0, 1, 1)
+
+    # 2. Succeeded & failed paths: active_count() remains >0 until GUI callbacks execute.
+    ok_seen: list[tuple[Any, bool, int]] = []
+    ok_finished: list[tuple[bool, int]] = []
+
+    def _fast_ok(_token: CancellationToken, _progress_cb: ProgressCallback) -> dict[str, int]:
+        return {"value": 7}
+
+    h_ok = run_in_thread(
+        _fast_ok,
+        label="queued-ok-race-check",
+        tracker=tracker,
+        on_succeeded=lambda res: ok_seen.append(
+            (res, threading.get_ident() == main_tid, tracker.active_count())
+        ),
+        on_finished=lambda: ok_finished.append(
+            (threading.get_ident() == main_tid, tracker.active_count())
+        ),
+    )
+    assert h_ok.wait(2000)
+    assert not h_ok.is_running()
+    assert ok_seen == []
+    assert ok_finished == []
+    assert tracker.active_count() == 1
+
+    assert _pump_until(qapp, lambda: tracker.active_count() == 0, timeout_ms=3000)
+    assert ok_seen == [({"value": 7}, True, 1)]
+    assert ok_finished == [(True, 1)]
+
+    err_seen: list[tuple[str, bool, int]] = []
+    err_finished: list[tuple[bool, int]] = []
+
+    def _fast_fail(_token: CancellationToken, _progress_cb: ProgressCallback) -> None:
+        raise RuntimeError("boom")
+
+    h_fail = run_in_thread(
+        _fast_fail,
+        label="queued-fail-race-check",
+        tracker=tracker,
+        on_failed=lambda msg: err_seen.append(
+            (msg, threading.get_ident() == main_tid, tracker.active_count())
+        ),
+        on_finished=lambda: err_finished.append(
+            (threading.get_ident() == main_tid, tracker.active_count())
+        ),
+    )
+    assert h_fail.wait(2000)
+    assert not h_fail.is_running()
+    assert err_seen == []
+    assert err_finished == []
+    assert tracker.active_count() == 1
+
+    assert _pump_until(qapp, lambda: tracker.active_count() == 0, timeout_ms=3000)
+    assert len(err_seen) == 1
+    assert "boom" in err_seen[0][0]
+    assert err_seen[0][1:] == (True, 1)
+    assert err_finished == [(True, 1)]
+
+    # 3. Fire-and-forget worker (no tracker, no parent, handle discarded) cleans up _LIVE_REFS.
+    anon_done: list[bool] = []
+    run_in_thread(
+        _fast_ok,
+        label="fire-and-forget",
+        on_finished=lambda: anon_done.append(True),
+    )
+    gc.collect()
+    assert _pump_until(qapp, lambda: anon_done == [True] and len(_LIVE_REFS) == 0, timeout_ms=3000)

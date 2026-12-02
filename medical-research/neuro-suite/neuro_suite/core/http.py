@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import http.client
+import io
 import json
+import os
 import socket
 import threading
 import time
@@ -11,6 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping
+from email.message import Message
 from pathlib import Path
 from typing import Any, cast
 
@@ -21,7 +24,7 @@ DEFAULT_USER_AGENT = "NeuroSuite/1.0 (open-biomedical-research; non-clinical)"
 DEFAULT_HOST_INTERVALS: dict[str, float] = {
     "eutils.ncbi.nlm.nih.gov": 0.35,
     "api.fda.gov": 0.25,
-    "www.ebi.ac.uk": 0.15,
+    "www.ebi.ac.uk": 0.10,
     "clinicaltrials.gov": 0.20,
     "rest.uniprot.org": 0.10,
     "rxnav.nlm.nih.gov": 0.10,
@@ -30,6 +33,72 @@ DEFAULT_HOST_INTERVALS: dict[str, float] = {
 
 DEFAULT_MIN_INTERVAL = 0.0
 RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({429, 500, 502, 503, 504})
+
+_ORIG_URLOPEN = urllib.request.urlopen
+_PROXY_ENV_KEYS = (
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "all_proxy",
+)
+_KEEPALIVE_TLS = threading.local()
+
+
+def _build_keepalive_opener() -> Callable[..., Any]:
+    """Return a thread-safe HTTP keep-alive opener when no proxy override is active."""
+    if urllib.request.urlopen is not _ORIG_URLOPEN:
+        return urllib.request.urlopen
+    if any(os.environ.get(k, "").strip() for k in _PROXY_ENV_KEYS):
+        return urllib.request.urlopen
+    try:
+        import requests
+        from requests.adapters import HTTPAdapter
+    except ImportError:
+        return urllib.request.urlopen
+
+    def _get_thread_session() -> Any:
+        sess = getattr(_KEEPALIVE_TLS, "session", None)
+        if sess is None:
+            sess = requests.Session()
+            adapter = HTTPAdapter(pool_connections=4, pool_maxsize=4)
+            sess.mount("https://", adapter)
+            sess.mount("http://", adapter)
+            _KEEPALIVE_TLS.session = sess
+        return sess
+
+    def _keepalive_open(
+        req: urllib.request.Request,
+        timeout: float | None = None,
+    ) -> io.BytesIO:
+        if (
+            urllib.request.urlopen is not _ORIG_URLOPEN
+            or any(os.environ.get(k, "").strip() for k in _PROXY_ENV_KEYS)
+        ):
+            with urllib.request.urlopen(req, timeout=timeout) as fallback_resp:
+                return io.BytesIO(fallback_resp.read())
+        hdrs = {str(k): str(v) for k, v in req.header_items()}
+        eff_timeout = 20.0 if timeout is None else float(timeout)
+        session = _get_thread_session()
+        try:
+            resp = session.get(req.full_url, headers=hdrs, timeout=eff_timeout)
+        except requests.RequestException as exc:
+            raise urllib.error.URLError(str(exc)) from exc
+        if resp.status_code >= 400:
+            msg_hdrs = Message()
+            for hk, hv in resp.headers.items():
+                msg_hdrs[str(hk)] = str(hv)
+            raise urllib.error.HTTPError(
+                req.full_url,
+                int(resp.status_code),
+                str(resp.reason or f"HTTP {resp.status_code}"),
+                msg_hdrs,
+                io.BytesIO(resp.content),
+            )
+        return io.BytesIO(resp.content)
+
+    return _keepalive_open
 
 
 class ApiError(RuntimeError):
@@ -162,7 +231,11 @@ class HttpClient:
             req_headers.update(headers)
 
         host = (parsed.hostname or parsed.netloc).lower()
-        opener = self._opener if self._opener is not None else urllib.request.urlopen
+        opener = (
+            self._opener
+            if self._opener is not None
+            else _build_keepalive_opener()
+        )
         total_attempts = self.max_retries + 1
 
         for attempt in range(total_attempts):

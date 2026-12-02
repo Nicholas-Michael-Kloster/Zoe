@@ -171,6 +171,35 @@ def parse_targets(raw_targets: str | None) -> dict[str, dict[str, str]]:
     return selected
 
 
+def _is_transient_upstream_error(exc: ApiError) -> bool:
+    """Return True for transient upstream 429/5xx or read-timeout ApiErrors."""
+    if exc.status_code in {429, 500, 502, 503, 504}:
+        return True
+    msg = (exc.message or "").lower()
+    return "timed out" in msg
+
+
+def _child_retry_client(client: HttpClient, max_retries: int = 1) -> HttpClient:
+    """Return a child HttpClient with capped retries, sharing opener/throttling/sleep."""
+    if type(client) is not HttpClient or client.max_retries <= max_retries:
+        return client
+    child = HttpClient(
+        user_agent=client.user_agent,
+        timeout=client.timeout,
+        max_retries=max_retries,
+        backoff_base=client.backoff_base,
+        max_backoff=client.max_backoff,
+        host_intervals=client.host_intervals,
+        default_interval=client.default_interval,
+        opener=client._opener,
+        sleep_fn=client.sleep_fn,
+        clock_fn=client.clock_fn,
+    )
+    child._lock = client._lock
+    child._last_request_ts = client._last_request_ts
+    return child
+
+
 def fetch_approved_bbb_drugs(
     min_mpo: float = 4.0,
     *,
@@ -189,20 +218,60 @@ def fetch_approved_bbb_drugs(
     approved: dict[str, dict[str, Any]] = {}
     total_scanned = 0
 
-    def _fetch_molecule_page(page_offset: int) -> dict[str, Any]:
+    def _fetch_molecule_page(
+        page_offset: int,
+        page_limit: int = 500,
+        page_client: HttpClient | None = None,
+    ) -> dict[str, Any]:
         params = urllib.parse.urlencode(
             {
                 "max_phase": "4",
                 "molecule_type": "Small molecule",
                 "molecule_properties__full_mwt__lte": "500",
                 "molecule_properties__psa__lte": "115",
-                "limit": "500",
+                "only": (
+                    "molecule_chembl_id,pref_name,oral,first_approval,"
+                    "molecule_properties,atc_classifications"
+                ),
+                "limit": str(page_limit),
                 "offset": str(page_offset),
             }
         )
         url = f"https://www.ebi.ac.uk/chembl/api/data/molecule.json?{params}"
-        res = active_client.fetch_json(url, timeout=30.0)
+        req_client = page_client if page_client is not None else active_client
+        res = req_client.fetch_json(url, timeout=25.0)
         return dict(res) if isinstance(res, Mapping) else {}
+
+    def _fetch_molecule_window(
+        page_offset: int,
+        page_limit: int = 500,
+        win_client: HttpClient | None = None,
+    ) -> list[dict[str, Any]]:
+        req_client = win_client if win_client is not None else active_client
+        try:
+            return [_fetch_molecule_page(page_offset, page_limit, req_client)]
+        except ApiError as exc:
+            if (
+                active_client.max_retries > 0
+                and page_limit > 125
+                and _is_transient_upstream_error(exc)
+            ):
+                active_client.sleep_fn(2.0)
+                half = page_limit // 2
+                rem = page_limit - half
+                child_client = _child_retry_client(active_client, max_retries=1)
+                left = _fetch_molecule_window(page_offset, half, child_client)
+                left_meta = left[-1].get("page_meta") if left else None
+                left_total = (
+                    left_meta.get("total_count")
+                    if isinstance(left_meta, Mapping)
+                    else None
+                )
+                if isinstance(left_total, int) and (page_offset + half) >= left_total:
+                    return left
+                right = _fetch_molecule_window(page_offset + half, rem, child_client)
+                return left + right
+            raise
 
     def _ingest_molecules(mols: list[Any]) -> None:
         nonlocal total_scanned
@@ -241,13 +310,19 @@ def fetch_approved_bbb_drugs(
                 "atc": m.get("atc_classifications") if isinstance(m.get("atc_classifications"), list) else [],
             }
 
-    first_data = _fetch_molecule_page(0)
-    raw_first_mols = first_data.get("molecules")
-    first_mols = raw_first_mols if isinstance(raw_first_mols, list) else []
+    first_pages = _fetch_molecule_window(0, 500)
+    first_mols: list[Any] = []
+    first_meta: Mapping[str, Any] = {}
+    for pdata in first_pages:
+        raw_pmols = pdata.get("molecules")
+        if isinstance(raw_pmols, list) and raw_pmols:
+            first_mols.extend(raw_pmols)
+        raw_pmeta = pdata.get("page_meta")
+        if isinstance(raw_pmeta, Mapping):
+            first_meta = raw_pmeta
+
     if first_mols:
         _ingest_molecules(first_mols)
-        raw_first_meta = first_data.get("page_meta")
-        first_meta = raw_first_meta if isinstance(raw_first_meta, Mapping) else {}
         total_count = first_meta.get("total_count")
         if first_meta.get("next"):
             offset = len(first_mols)
@@ -259,21 +334,23 @@ def fetch_approved_bbb_drugs(
             elif isinstance(total_count, int) and total_count > offset and max_offset >= 1000:
                 stop_at = min(total_count, max_offset)
                 rem_offsets = list(range(offset, stop_at, 500))
-                ex = ThreadPoolExecutor(max_workers=4)
+                ex = ThreadPoolExecutor(max_workers=min(3, len(rem_offsets)))
                 try:
-                    futures: list[Future[dict[str, Any]]] = [
-                        ex.submit(_fetch_molecule_page, off) for off in rem_offsets
+                    futures: list[Future[list[dict[str, Any]]]] = [
+                        ex.submit(_fetch_molecule_window, off, 500)
+                        for off in rem_offsets
                     ]
-                    pages = [fut.result() for fut in futures]
+                    page_groups = [fut.result() for fut in futures]
                 except BaseException:
                     ex.shutdown(wait=False, cancel_futures=True)
                     raise
                 else:
                     ex.shutdown(wait=True)
-                for pdata in pages:
-                    pmols = pdata.get("molecules")
-                    if isinstance(pmols, list) and pmols:
-                        _ingest_molecules(pmols)
+                for pgroup in page_groups:
+                    for pdata in pgroup:
+                        pmols = pdata.get("molecules")
+                        if isinstance(pmols, list) and pmols:
+                            _ingest_molecules(pmols)
                 if total_count > max_offset:
                     sys.stderr.write(
                         f"  [warn] molecule pagination reached max_offset={max_offset}; stopping early.\n"
@@ -281,17 +358,22 @@ def fetch_approved_bbb_drugs(
                     sys.stderr.flush()
             else:
                 while True:
-                    data = _fetch_molecule_page(offset)
-                    raw_mols = data.get("molecules")
-                    mols = raw_mols if isinstance(raw_mols, list) else []
-                    if not mols:
+                    page_group = _fetch_molecule_window(offset, 500)
+                    group_mols: list[Any] = []
+                    page_meta: Mapping[str, Any] = {}
+                    for pdata in page_group:
+                        raw_mols = pdata.get("molecules")
+                        if isinstance(raw_mols, list) and raw_mols:
+                            group_mols.extend(raw_mols)
+                        raw_meta = pdata.get("page_meta")
+                        if isinstance(raw_meta, Mapping):
+                            page_meta = raw_meta
+                    if not group_mols:
                         break
-                    _ingest_molecules(mols)
-                    raw_meta = data.get("page_meta")
-                    page_meta = raw_meta if isinstance(raw_meta, Mapping) else {}
+                    _ingest_molecules(group_mols)
                     if not page_meta.get("next"):
                         break
-                    offset += len(mols)
+                    offset += len(group_mols)
                     if offset >= max_offset:
                         sys.stderr.write(
                             f"  [warn] molecule pagination reached max_offset={max_offset}; stopping early.\n"
@@ -344,9 +426,11 @@ def mine_wetlab_activities(
     def _fetch_activity_batch(
         batch_start: int,
         batch: list[str],
+        batch_client: HttpClient | None = None,
     ) -> list[tuple[str, str, dict[str, Any]]]:
         offset = 0
         out_items: list[tuple[str, str, dict[str, Any]]] = []
+        req_client = batch_client if batch_client is not None else active_client
         while True:
             params = urllib.parse.urlencode(
                 {
@@ -356,12 +440,16 @@ def mine_wetlab_activities(
                     "standard_units": "nM",
                     "standard_value__lte": str(eff_max_nm),
                     "standard_relation__in": "=,<=,<",
+                    "only": (
+                        "molecule_chembl_id,target_chembl_id,standard_type,"
+                        "standard_value,assay_chembl_id,document_chembl_id,document_journal"
+                    ),
                     "limit": "1000",
                     "offset": str(offset),
                 }
             )
             url = f"https://www.ebi.ac.uk/chembl/api/data/activity.json?{params}"
-            data = active_client.fetch_json(url, timeout=30.0)
+            data = req_client.fetch_json(url, timeout=25.0)
             raw_acts = data.get("activities") if isinstance(data, Mapping) else None
             activities = raw_acts if isinstance(raw_acts, list) else []
             for act in activities:
@@ -408,10 +496,64 @@ def mine_wetlab_activities(
                 break
         return out_items
 
+    def _fetch_activity_batch_resilient(
+        batch_start: int,
+        batch: list[str],
+        batch_client: HttpClient | None = None,
+    ) -> list[tuple[str, str, dict[str, Any]]]:
+        req_client = batch_client if batch_client is not None else active_client
+        try:
+            return _fetch_activity_batch(batch_start, batch, req_client)
+        except ApiError as exc:
+            if (
+                active_client.max_retries > 0
+                and len(batch) > 19
+                and _is_transient_upstream_error(exc)
+            ):
+                active_client.sleep_fn(2.0)
+                mid = (len(batch) + 1) // 2
+                child_client = _child_retry_client(active_client, max_retries=1)
+                left_items: list[tuple[str, str, dict[str, Any]]] | None = None
+                left_err: ApiError | None = None
+                right_items: list[tuple[str, str, dict[str, Any]]] | None = None
+                right_err: ApiError | None = None
+                try:
+                    left_items = _fetch_activity_batch_resilient(
+                        batch_start, batch[:mid], child_client
+                    )
+                except ApiError as l_exc:
+                    left_err = l_exc
+                try:
+                    right_items = _fetch_activity_batch_resilient(
+                        batch_start + mid, batch[mid:], child_client
+                    )
+                except ApiError as r_exc:
+                    right_err = r_exc
+
+                if left_items is not None and right_items is not None:
+                    return left_items + right_items
+                if left_items is not None and right_err is not None:
+                    sys.stderr.write(
+                        f"  [warn] sub-batch {batch_start + mid} API error: {clean_str(str(right_err))}\n"
+                    )
+                    sys.stderr.flush()
+                    return left_items
+                if right_items is not None and left_err is not None:
+                    sys.stderr.write(
+                        f"  [warn] sub-batch {batch_start} API error: {clean_str(str(left_err))}\n"
+                    )
+                    sys.stderr.flush()
+                    return right_items
+                if left_err is not None:
+                    raise left_err
+                assert right_err is not None
+                raise right_err
+            raise
+
     if total_batches <= 2:
         for batch_start, batch in batches:
             try:
-                for cid_s, tid_s, rec in _fetch_activity_batch(batch_start, batch):
+                for cid_s, tid_s, rec in _fetch_activity_batch_resilient(batch_start, batch):
                     grouped.setdefault((cid_s, tid_s), []).append(rec)
             except ApiError as exc:
                 failed_batches += 1
@@ -421,10 +563,10 @@ def mine_wetlab_activities(
                 )
                 sys.stderr.flush()
     else:
-        ex_act = ThreadPoolExecutor(max_workers=4)
+        ex_act = ThreadPoolExecutor(max_workers=6)
         try:
             act_futures: list[tuple[int, Future[list[tuple[str, str, dict[str, Any]]]]]] = [
-                (b_start, ex_act.submit(_fetch_activity_batch, b_start, b_cids))
+                (b_start, ex_act.submit(_fetch_activity_batch_resilient, b_start, b_cids))
                 for b_start, b_cids in batches
             ]
             for b_start, fut in act_futures:

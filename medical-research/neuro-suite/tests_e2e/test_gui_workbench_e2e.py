@@ -3084,7 +3084,7 @@ def test_gui_t3_09_live_api_flora_bbb_miner_fruquintinib(tmp_path: Path) -> None
 
         run_btn = require_button(tab, object_names=["flora_run_btn"], text_hints=["mine", "run", "screen"], label="flora_run_btn")
         QTest.mouseClick(run_btn, Qt.MouseButton.LeftButton)
-        assert wait_workers_idle(win, timeout_ms=75000) is True
+        assert wait_workers_idle(win, timeout_ms=165000) is True
         pump(80)
 
         tbl, rows = extract_table_rows(tab, object_names=["flora_results_table"])
@@ -3108,8 +3108,8 @@ def test_gui_t3_09_live_api_flora_bbb_miner_fruquintinib(tmp_path: Path) -> None
         """,
         cli_args=("--dry-run-shield",),
         cwd=tmp_path,
-        timeout=110,
-        deadline_ms=95000,
+        timeout=210,
+        deadline_ms=190000,
     )
     assert proc.returncode == 0, proc.stderr
     assert data["implemented"] is True
@@ -3534,7 +3534,7 @@ def test_gui_t4_03_live_translational_neuro_oncology_workflow(tmp_path: Path) ->
         oj.setText({str(flora_json)!r})
         rb = require_button(flora, object_names=["flora_run_btn"], text_hints=["mine", "run", "screen"], label="flora_run_btn")
         QTest.mouseClick(rb, Qt.MouseButton.LeftButton)
-        assert wait_workers_idle(win, 65000) is True
+        assert wait_workers_idle(win, 165000) is True
         pump(50)
         jb = require_button(flora, object_names=["flora_export_json_btn"], text_hints=["export json"], label="flora_export_json_btn")
         QTest.mouseClick(jb, Qt.MouseButton.LeftButton)
@@ -3548,8 +3548,8 @@ def test_gui_t4_03_live_translational_neuro_oncology_workflow(tmp_path: Path) ->
         """,
         cli_args=("--dry-run-shield",),
         cwd=tmp_path,
-        timeout=200,
-        deadline_ms=180000,
+        timeout=260,
+        deadline_ms=240000,
     )
     assert proc.returncode == 0, proc.stderr
     assert data["ok"] is True
