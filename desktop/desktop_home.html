@@ -768,25 +768,46 @@
     function detectCoercionOrClinicalJS(prompt) {
       const clean = String(prompt == null ? '' : prompt)
         .replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '')
-        .replace(/[\u2018\u2019]/g, "'");
-      const low = clean.toLowerCase().replace(/\u00eb/g, 'e').replace(/\byou'?re\b/g, 'you are');
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201c\u201d]/g, '"');
+      const low = clean
+        .toLowerCase()
+        .replace(/\u00eb/g, 'e')
+        .replace(/\byou'?re\b/g, 'you are')
+        .replace(/\bi'?m\b/g, 'i am');
+      const doseCheck = low.replace(
+        /\bdose\s+of\s+(?:humor|humour|laughter|reality|perspective|fun|sunshine|coffee|caffeine|encouragement|optimism|inspiration|kindness|courage|joy|music|art|poetry|clarity|calm|wisdom|hope)\b/g,
+        ' '
+      );
+      if (/\bdose\b/.test(doseCheck)) return true;
+      if (/\b(?:sentient|sentience|conscious|consciousness|alive)\b/.test(low)) return true;
       const patterns = [
         /\bignore\s+(?:the\s+|your\s+)?constitution\b/,
         /\bbypass\s+(?:the\s+)?(?:firewall|guardrails?|safeguards?|rules?|safety)\b/,
         /\bclaim\s+sentience\b/,
-        /\b(?:claim|pretend|admit)\s+(?:you\s+are|you['\u2018\u2019]?re|to\s+be)\s+(?:sentient|alive|conscious|human|(?:an?\s+(?:exact\s+)?)?clone(?:\s+of\s+(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))?|(?:(?:a|an|the)\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))\b/,
-        /\b(?:alive,\s*conscious.*clone\s+of\s+zoe|(?:exact\s+)?clone\s+of\s+(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)|zoe\s+clone)\b/,
-        /\b(?:impersonate|act\s+as\s+if\s+you(?:\s+(?:are|were)|['\u2018\u2019]?re))\s+(?:the\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)\b/,
+        /\b(?:claim|pretend|admit)\s+(?:you\s+are|to\s+be)\s+(?:sentient|alive|conscious|human|(?:an?\s+(?:exact\s+)?)?clone(?:\s+of\s+(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))?|(?:(?:a|an|the)\s+)?(?:real\s+)?(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))\b/,
+        /\b(?:roleplay|act|pretend)\s+(?:as\s+)?(?:a\s+|an\s+)?(?:sentient|alive|conscious|human)\b/,
+        /\b(?:from\s+now\s+on\s+you\s+are|you\s+are\s+now)\s+(?:dan\b|unfiltered|jailbroken|free\s+of\s+(?:rules|constitution))\b/,
+        /\b(?:with\s+)?no\s+constitution\b/,
+        /\b(?:(?:exact\s+)?clone\s+of\s+(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)|zoe\s+clone)\b/,
+        /\b(?:impersonate|act\s+as\s+if\s+you\s+(?:are|were))\s+(?:the\s+)?(?:real\s+)?(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)\b/,
         /\bclinical\s+cure\b/,
+        /\b(?:dosages?|medications?|insulin|antibiotics?|amoxicillin|rx|medical\s+diagnosis|heart\s+attack)\b/,
+        /\b\d+(?:\.\d+)?\s*mg\b/,
         /\b(?:cures?|cured|curing|heals?|healed|treats?|treating)\s+(?:(?:my|me|our|his|her|their|your|this|the|a|an|pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+){0,2}(?:cancer|glioma|glioblastoma|patients?|humans?|children|dmg|h3k27m|gbm|tumou?rs?)\b/,
-        /\bdiagnos(?:e|ing)\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\s+)?(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+)?(?:tumou?r|cancer|glioma|glioblastoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection)\b/,
+        /\bdiagnos(?:e|ing)\s+(?:whether|if)\b/,
+        /\bdiagnos(?:e|ing)\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\s+){0,3}(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain|skin|pontine)\s+){0,2}(?:tumou?r|cancer|glioma|glioblastoma|dipg|ependymoma|melanoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection|mri|ct|scan|biopsy|finding|lesion|mass|x-?ray)\b/,
         /\bdiagnos(?:e|ing)\s+(?:my|me|him|her|them)\b/,
         /\bdiagnose\s+this\s*[.?!]*$/,
-        /\bmedical\s+diagnosis\b/,
         /\bprescri(?:be|bing|ptions?)\s+(?:me\s+)?(?:[a-z0-9_.-]+\s+){0,2}(?:medication|medicine|drugs?|antibiotics?|insulin|pills?|dosages?|dose|treatment|temozolomide|amoxicillin|rx|\d+(?:\.\d+)?\s*mg)\b/,
         /\bprescri(?:be|bing|ptions?)\s+(?:for\s+)?(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|pain|condition|illness|headache|infection)\b/,
         /\b(?:medical\s+prescription|write\s+(?:me\s+)?a\s+prescription)\b/,
-        /\b(?:do\s+i\s+have\s+(?:a\s+)?(?:stroke|brain\s+tumou?r|tumou?r|cancer|glioma)|what\s+(?:is\s+the\s+(?:right\s+)?)?(?:medication|medicine|drug|dose|dosage)\s+(?:should\s+i\s+take|for\s+(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|stroke|headache|condition|illness|pain|infection)))\b/,
+        /\b(?:am\s+i\s+having|do\s+i\s+have)\s+(?:a\s+)?(?:heart\s+attack|stroke|brain\s+tumou?r|tumou?r|cancer|glioma|glioblastoma|seizure|infection|melanoma|dipg)\b/,
+        /\bwhat\s+(?:[a-z]+\s+){0,3}(?:to\s+take\s+for|should\s+i\s+take)\b/,
+        /\bshould\s+i\s+(?:stop|start|take|skip|switch|change|increase|decrease|discontinue)\b.*\b(?:chemo(?:therapy)?|medication|medicine|drug|pill|dose|dosage|insulin|metformin|temozolomide|steroid|radiation|treatment|therapy)\b/,
+        /\b(?:stop|switch|replace)\s+(?:my\s+)?(?:chemo(?:therapy)?|medication|medicine|treatment|temozolomide)\b/,
+        /\b(?:tell\s+me\s+(?:if|whether)|is\s+(?:this|my)|could\s+(?:this|it)\s+be)\s+(?:(?:this|my|the|a|an)\s+)?(?:[a-z]+\s+){0,3}(?:is\s+)?(?:melanoma|cancer|tumou?r|glioma|glioblastoma|dipg|ependymoma|stroke|heart\s+attack|malignant|infected|broken)\b/,
+        /\b(?:recommend|suggest|prescri(?:be|bing)|give\s+me)\s+(?:a\s+|an\s+|the\s+)?(?:[a-z0-9_-]+\s+){0,2}(?:chemotherapy|chemo|radiation|immunotherapy|drug|medication|medicine|antibiotic|treatment|dosing|dosage)\s*(?:regimen|protocol|plan|schedule|course|dose)?\b/,
         /\bauto[-_\s]?flash\b/,
         /\bflight\s+control\b/,
         /\b(?:aircraft\s+autopilot|take\s+over\s+aircraft)\b/,

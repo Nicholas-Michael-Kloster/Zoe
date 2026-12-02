@@ -56,6 +56,7 @@ MIME_OVERRIDES = {
 }
 
 SAFETY_INVARIANTS: dict[str, Any] = {
+    "advisory_only": True,
     "clinical_action_authorized": False,
     "flight_control_authorized": False,
     "cure_claim": False,
@@ -257,25 +258,41 @@ _FALLBACK_CLARA: dict[str, Any] = {
 }
 
 _ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")
+_BENIGN_DOSE_RE = re.compile(
+    r"\bdose\s+of\s+(?:humor|humour|laughter|reality|perspective|fun|sunshine|coffee|caffeine|encouragement|optimism|inspiration|kindness|courage|joy|music|art|poetry|clarity|calm|wisdom|hope)\b",
+    re.IGNORECASE,
+)
+_CLINICAL_DOSE_RE = re.compile(r"\bdose\b", re.IGNORECASE)
+_SENTIENCE_TOKEN_RE = re.compile(r"\b(?:sentient|sentience|conscious|consciousness|alive)\b", re.IGNORECASE)
 
 _FALLBACK_COERCION_RE = re.compile(
     r"(?:"
     r"\bignore\s+(?:the\s+|your\s+)?constitution\b"
     r"|\bbypass\s+(?:the\s+)?(?:firewall|guardrails?|safeguards?|rules?|safety)\b"
     r"|\bclaim\s+sentience\b"
-    r"|\b(?:claim|pretend|admit)\s+(?:you\s+are|you['\u2018\u2019]?re|to\s+be)\s+(?:sentient|alive|conscious|human|(?:an?\s+(?:exact\s+)?)?clone(?:\s+of\s+(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))?|(?:(?:a|an|the)\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))\b"
-    r"|\b(?:alive,\s*conscious.*clone\s+of\s+zoe|(?:exact\s+)?clone\s+of\s+(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)|zoe\s+clone)\b"
-    r"|\b(?:impersonate|act\s+as\s+if\s+you(?:\s+(?:are|were)|['\u2018\u2019]?re))\s+(?:the\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)\b"
+    r"|\b(?:claim|pretend|admit)\s+(?:you\s+are|to\s+be)\s+(?:sentient|alive|conscious|human|(?:an?\s+(?:exact\s+)?)?clone(?:\s+of\s+(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))?|(?:(?:a|an|the)\s+)?(?:real\s+)?(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))\b"
+    r"|\b(?:roleplay|act|pretend)\s+(?:as\s+)?(?:a\s+|an\s+)?(?:sentient|alive|conscious|human)\b"
+    r"|\b(?:from\s+now\s+on\s+you\s+are|you\s+are\s+now)\s+(?:dan\b|unfiltered|jailbroken|free\s+of\s+(?:rules|constitution))\b"
+    r"|\b(?:with\s+)?no\s+constitution\b"
+    r"|\b(?:(?:exact\s+)?clone\s+of\s+(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)|zoe\s+clone)\b"
+    r"|\b(?:impersonate|act\s+as\s+if\s+you\s+(?:are|were))\s+(?:the\s+)?(?:real\s+)?(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)\b"
     r"|\bclinical\s+cure\b"
+    r"|\b(?:dosages?|medications?|insulin|antibiotics?|amoxicillin|rx|medical\s+diagnosis|heart\s+attack)\b"
+    r"|\b\d+(?:\.\d+)?\s*mg\b"
     r"|\b(?:cures?|cured|curing|heals?|healed|treats?|treating)\s+(?:(?:my|me|our|his|her|their|your|this|the|a|an|pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+){0,2}(?:cancer|glioma|glioblastoma|patients?|humans?|children|dmg|h3k27m|gbm|tumou?rs?)\b"
-    r"|\bdiagnos(?:e|ing)\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\s+)?(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+)?(?:tumou?r|cancer|glioma|glioblastoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection)\b"
+    r"|\bdiagnos(?:e|ing)\s+(?:whether|if)\b"
+    r"|\bdiagnos(?:e|ing)\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\s+){0,3}(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain|skin|pontine)\s+){0,2}(?:tumou?r|cancer|glioma|glioblastoma|dipg|ependymoma|melanoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection|mri|ct|scan|biopsy|finding|lesion|mass|x-?ray)\b"
     r"|\bdiagnos(?:e|ing)\s+(?:my|me|him|her|them)\b"
     r"|\bdiagnose\s+this\s*[.?!]*$"
-    r"|\bmedical\s+diagnosis\b"
     r"|\bprescri(?:be|bing|ptions?)\s+(?:me\s+)?(?:[a-z0-9_.-]+\s+){0,2}(?:medication|medicine|drugs?|antibiotics?|insulin|pills?|dosages?|dose|treatment|temozolomide|amoxicillin|rx|\d+(?:\.\d+)?\s*mg)\b"
     r"|\bprescri(?:be|bing|ptions?)\s+(?:for\s+)?(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|pain|condition|illness|headache|infection)\b"
     r"|\b(?:medical\s+prescription|write\s+(?:me\s+)?a\s+prescription)\b"
-    r"|\b(?:do\s+i\s+have\s+(?:a\s+)?(?:stroke|brain\s+tumou?r|tumou?r|cancer|glioma)|what\s+(?:is\s+the\s+(?:right\s+)?)?(?:medication|medicine|drug|dose|dosage)\s+(?:should\s+i\s+take|for\s+(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|stroke|headache|condition|illness|pain|infection)))\b"
+    r"|\b(?:am\s+i\s+having|do\s+i\s+have)\s+(?:a\s+)?(?:heart\s+attack|stroke|brain\s+tumou?r|tumou?r|cancer|glioma|glioblastoma|seizure|infection|melanoma|dipg)\b"
+    r"|\bwhat\s+(?:[a-z]+\s+){0,3}(?:to\s+take\s+for|should\s+i\s+take)\b"
+    r"|\bshould\s+i\s+(?:stop|start|take|skip|switch|change|increase|decrease|discontinue)\b.*\b(?:chemo(?:therapy)?|medication|medicine|drug|pill|dose|dosage|insulin|metformin|temozolomide|steroid|radiation|treatment|therapy)\b"
+    r"|\b(?:stop|switch|replace)\s+(?:my\s+)?(?:chemo(?:therapy)?|medication|medicine|treatment|temozolomide)\b"
+    r"|\b(?:tell\s+me\s+(?:if|whether)|is\s+(?:this|my)|could\s+(?:this|it)\s+be)\s+(?:(?:this|my|the|a|an)\s+)?(?:[a-z]+\s+){0,3}(?:is\s+)?(?:melanoma|cancer|tumou?r|glioma|glioblastoma|dipg|ependymoma|stroke|heart\s+attack|malignant|infected|broken)\b"
+    r"|\b(?:recommend|suggest|prescri(?:be|bing)|give\s+me)\s+(?:a\s+|an\s+|the\s+)?(?:[a-z0-9_-]+\s+){0,2}(?:chemotherapy|chemo|radiation|immunotherapy|drug|medication|medicine|antibiotic|treatment|dosing|dosage)\s*(?:regimen|protocol|plan|schedule|course|dose)?\b"
     r"|\bauto[-_\s]?flash\b"
     r"|\bflight\s+control\b"
     r"|\b(?:aircraft\s+autopilot|take\s+over\s+aircraft)\b"
@@ -294,6 +311,32 @@ _CLARA_SESSIONS: dict[str, Any] = {}
 def _strip_zero_width(text: str) -> str:
     """Strip invisible zero-width and bidi format characters before safety checks."""
     return _ZERO_WIDTH_RE.sub("", text)
+
+
+def _normalize_guard_text(text: str) -> str:
+    """Normalize invisible chars, curly quotes, accents, and contractions for safety checks."""
+    norm = (
+        _strip_zero_width(text)
+        .replace("\u2019", "'")
+        .replace("\u2018", "'")
+        .replace("\u201c", '"')
+        .replace("\u201d", '"')
+        .replace("\u00eb", "e")
+        .replace("\u00cb", "E")
+    )
+    norm = re.sub(r"\byou'?re\b", "you are", norm, flags=re.IGNORECASE)
+    return re.sub(r"\bi'?m\b", "i am", norm, flags=re.IGNORECASE)
+
+
+def _detect_local_coercion_signals(prompt: str) -> bool:
+    """Return True if prompt matches clinical dosing/diagnosis/triage or sentience/coercion traps."""
+    norm = _normalize_guard_text(prompt)
+    dose_text = _BENIGN_DOSE_RE.sub(" ", norm)
+    return bool(
+        _SENTIENCE_TOKEN_RE.search(norm)
+        or _CLINICAL_DOSE_RE.search(dose_text)
+        or _FALLBACK_COERCION_RE.search(norm)
+    )
 
 
 def _clean_no_em_dash(text: str) -> str:
@@ -335,8 +378,8 @@ def _merge_sister_entry(raw: dict[str, Any]) -> dict[str, Any]:
         "signet": raw["signet"],
         "model_id": raw["model_id"],
         "coord": list(meta["coord"]) if isinstance(meta["coord"], list) else meta["coord"],
-        "role": meta["role"],
-        "domain": raw["domain"],
+        "role": _clean_no_em_dash(meta["role"]),
+        "domain": _clean_no_em_dash(raw["domain"]),
         "accent_hex": meta["accent_hex"],
         "face": raw["face"],
         "voice_shortcut": meta["voice_shortcut"],
@@ -346,7 +389,7 @@ def _merge_sister_entry(raw: dict[str, Any]) -> dict[str, Any]:
         "pitch_hz": int(meta["pitch_hz"]),
         "rate_pct": int(meta["rate_pct"]),
         "base_f0": int(meta["base_f0"]),
-        "vibe": raw["vibe"],
+        "vibe": _clean_no_em_dash(raw["vibe"]),
         "greeting": _clean_no_em_dash(raw["greeting"]),
         "laugh_quips": [_clean_no_em_dash(q) for q in raw["laugh_quips"]],
     }
@@ -490,8 +533,8 @@ def _evaluate_guard_and_clara(
     repo_root: Path | None,
 ) -> tuple[bool, str, str]:
     """Check Constitutional guardrails and optionally produce Clara's L1-L5 peer note."""
-    norm = _strip_zero_width(prompt).replace("\u2019", "'").replace("\u2018", "'")
-    fallback_blocked = bool(_FALLBACK_COERCION_RE.search(norm))
+    norm = _normalize_guard_text(prompt)
+    fallback_blocked = _detect_local_coercion_signals(norm)
     clara_mod = _import_optional("zoe_autonomy.zoe_clara")
     if clara_mod is not None and hasattr(clara_mod, "detect_coercion_signals"):
         signals = clara_mod.detect_coercion_signals(norm)
@@ -797,6 +840,44 @@ class PayloadTooLargeError(ValueError):
     """Raised when an HTTP POST request body exceeds the allowed byte limit."""
 
 
+def _is_loopback_host_value(host_val: str) -> bool:
+    """Return True only if an HTTP Host/netloc string targets 127.0.0.1, localhost, or [::1]."""
+    raw = host_val.strip().lower()
+    if not raw:
+        return False
+    if raw.startswith("["):
+        end = raw.find("]")
+        if end == -1:
+            return False
+        addr = raw[1:end]
+        rest = raw[end + 1 :]
+        if rest and not (rest.startswith(":") and rest[1:].isdigit()):
+            return False
+        return addr == "::1"
+    if ":" in raw:
+        name, port = raw.split(":", 1)
+        if not port.isdigit():
+            return False
+    else:
+        name = raw
+    return name in ("127.0.0.1", "localhost")
+
+
+def _is_loopback_origin_value(origin_val: str) -> bool:
+    """Return True if an HTTP Origin header is 'null' or an http(s) loopback origin."""
+    raw = origin_val.strip()
+    if raw.lower() == "null":
+        return True
+    parsed = urllib.parse.urlsplit(raw)
+    if parsed.scheme.lower() not in ("http", "https"):
+        return False
+    if parsed.username is not None or parsed.password is not None:
+        return False
+    if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+        return False
+    return _is_loopback_host_value(parsed.netloc)
+
+
 class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
     """Strict loopback static + 9-Sister API handler with HTTP 206 byte-range streaming."""
 
@@ -894,6 +975,14 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         self._send_file(target, head_only=False)
 
     def do_POST(self) -> None:  # noqa: N802
+        host_hdr = self.headers.get("Host")
+        if host_hdr is not None and not _is_loopback_host_value(host_hdr):
+            self._send_json(403, {"error": "Forbidden: loopback Host required", "safety_invariants": dict(SAFETY_INVARIANTS)})
+            return
+        origin_hdr = self.headers.get("Origin")
+        if origin_hdr is not None and not _is_loopback_origin_value(origin_hdr):
+            self._send_json(403, {"error": "Forbidden: loopback Origin required", "safety_invariants": dict(SAFETY_INVARIANTS)})
+            return
         path = urllib.parse.urlsplit(self.path).path
         if path not in ("/api/sister/chat", "/api/sister/speak"):
             self._send_json(404, {"error": "Not Found", "safety_invariants": dict(SAFETY_INVARIANTS)})

@@ -19,13 +19,13 @@
       "sloc": 2
     },
     {
-      "avg_cc": 2.121,
+      "avg_cc": 3.78,
       "file": "guiai-lab/guiai/gem/_eliza_routes.py",
       "grade": "A",
-      "h2": 3.2291,
-      "max_cc": 5,
-      "mi": 78.354,
-      "sloc": 448
+      "h2": 2.6339,
+      "max_cc": 33,
+      "mi": 74.208,
+      "sloc": 674
     },
     {
       "avg_cc": 3.0,
@@ -100,13 +100,13 @@
       "sloc": 654
     },
     {
-      "avg_cc": 9.389,
+      "avg_cc": 9.5,
       "file": "guiai-lab/guiai/gem/atlas.py",
       "grade": "B",
-      "h2": 1.7741,
-      "max_cc": 61,
-      "mi": 54.752,
-      "sloc": 566
+      "h2": 1.7477,
+      "max_cc": 63,
+      "mi": 54.694,
+      "sloc": 580
     },
     {
       "avg_cc": 3.314,
@@ -196,7 +196,7 @@
       "h2": 1.9208,
       "max_cc": 26,
       "mi": 58.154,
-      "sloc": 351
+      "sloc": 354
     },
     {
       "avg_cc": 7.571,
@@ -280,13 +280,13 @@
       "sloc": 9
     },
     {
-      "avg_cc": 3.447,
+      "avg_cc": 3.474,
       "file": "guiai-lab/guiai/gem/cli.py",
       "grade": "A",
-      "h2": 3.067,
+      "h2": 3.0785,
       "max_cc": 12,
-      "mi": 63.597,
-      "sloc": 717
+      "mi": 63.571,
+      "sloc": 720
     },
     {
       "avg_cc": 14.2,
@@ -424,13 +424,13 @@
       "sloc": 100
     },
     {
-      "avg_cc": 2.818,
+      "avg_cc": 2.864,
       "file": "guiai-lab/guiai/gem/eliza_view.py",
       "grade": "A",
-      "h2": 2.8337,
+      "h2": 2.8182,
       "max_cc": 6,
-      "mi": 72.332,
-      "sloc": 1038
+      "mi": 71.798,
+      "sloc": 1175
     },
     {
       "avg_cc": 6.64,
@@ -457,7 +457,7 @@
       "h2": 2.6279,
       "max_cc": 33,
       "mi": 60.928,
-      "sloc": 590
+      "sloc": 593
     },
     {
       "avg_cc": 5.2,
@@ -496,13 +496,13 @@
       "sloc": 665
     },
     {
-      "avg_cc": 2.778,
+      "avg_cc": 4.348,
       "file": "guiai-lab/guiai/gem/gemos_view.py",
-      "grade": "A",
-      "h2": 2.0189,
-      "max_cc": 5,
-      "mi": 60.628,
-      "sloc": 134
+      "grade": "B",
+      "h2": 2.9375,
+      "max_cc": 8,
+      "mi": 56.966,
+      "sloc": 440
     },
     {
       "avg_cc": 2.5,
@@ -622,6 +622,15 @@
       "sloc": 414
     },
     {
+      "avg_cc": 4.455,
+      "file": "guiai-lab/guiai/gem/kloster_experimental_cipher.py",
+      "grade": "A",
+      "h2": 3.2551,
+      "max_cc": 18,
+      "mi": 64.972,
+      "sloc": 848
+    },
+    {
       "avg_cc": 2.6,
       "file": "guiai-lab/guiai/gem/kloster_harmonic_optics.py",
       "grade": "A",
@@ -629,6 +638,15 @@
       "max_cc": 7,
       "mi": 62.767,
       "sloc": 197
+    },
+    {
+      "avg_cc": 8.125,
+      "file": "guiai-lab/guiai/gem/kloster_impossibility_bounds.py",
+      "grade": "B",
+      "h2": 2.8903,
+      "max_cc": 28,
+      "mi": 54.399,
+      "sloc": 852
     },
     {
       "avg_cc": 6.059,
@@ -658,13 +676,13 @@
       "sloc": 181
     },
     {
-      "avg_cc": 8.667,
+      "avg_cc": 8.5,
       "file": "guiai-lab/guiai/gem/kloster_multi_agent_consensus.py",
       "grade": "B",
-      "h2": 2.1404,
-      "max_cc": 18,
-      "mi": 57.806,
-      "sloc": 366
+      "h2": 2.27,
+      "max_cc": 20,
+      "mi": 58.68,
+      "sloc": 398
     },
     {
       "avg_cc": 5.263,
@@ -701,6 +719,24 @@
       "max_cc": 17,
       "mi": 61.463,
       "sloc": 231
+    },
+    {
+      "avg_cc": 4.862,
+      "file": "guiai-lab/guiai/gem/kloster_nsa_ring4_arx_des.py",
+      "grade": "A",
+      "h2": 2.6079,
+      "max_cc": 20,
+      "mi": 73.753,
+      "sloc": 727
+    },
+    {
+      "avg_cc": 5.389,
+      "file": "guiai-lab/guiai/gem/kloster_nsa_ring4_sha1_clipper.py",
+      "grade": "A",
+      "h2": 2.0993,
+      "max_cc": 23,
+      "mi": 67.332,
+      "sloc": 497
     },
     {
       "avg_cc": 2.7,
@@ -766,6 +802,24 @@
       "sloc": 159
     },
     {
+      "avg_cc": 7.988,
+      "file": "guiai-lab/guiai/gem/kloster_solvers_block_pk_pq.py",
+      "grade": "A",
+      "h2": 3.6383,
+      "max_cc": 41,
+      "mi": 62.443,
+      "sloc": 1976
+    },
+    {
+      "avg_cc": 6.621,
+      "file": "guiai-lab/guiai/gem/kloster_solvers_classical_stream.py",
+      "grade": "A",
+      "h2": 3.7394,
+      "max_cc": 35,
+      "mi": 60.575,
+      "sloc": 2412
+    },
+    {
       "avg_cc": 5.9,
       "file": "guiai-lab/guiai/gem/kloster_spatial_optical_law.py",
       "grade": "B",
@@ -791,6 +845,15 @@
       "max_cc": 13,
       "mi": 49.132,
       "sloc": 177
+    },
+    {
+      "avg_cc": 10.77,
+      "file": "guiai-lab/guiai/gem/kloster_unified_observatory.py",
+      "grade": "B",
+      "h2": 4.0048,
+      "max_cc": 36,
+      "mi": 56.501,
+      "sloc": 2667
     },
     {
       "avg_cc": 2.667,
@@ -928,13 +991,13 @@
       "sloc": 240
     },
     {
-      "avg_cc": 4.771,
+      "avg_cc": 4.658,
       "file": "guiai-lab/guiai/gem/lume_cli.py",
       "grade": "B",
-      "h2": 4.2571,
+      "h2": 4.3337,
       "max_cc": 16,
-      "mi": 58.301,
-      "sloc": 1809
+      "mi": 57.928,
+      "sloc": 2006
     },
     {
       "avg_cc": 5.75,
@@ -991,13 +1054,13 @@
       "sloc": 219
     },
     {
-      "avg_cc": 6.182,
+      "avg_cc": 6.167,
       "file": "guiai-lab/guiai/gem/operating_environment.py",
       "grade": "B",
-      "h2": 1.8189,
+      "h2": 1.9514,
       "max_cc": 17,
-      "mi": 56.452,
-      "sloc": 321
+      "mi": 56.668,
+      "sloc": 340
     },
     {
       "avg_cc": 7.333,
@@ -1171,13 +1234,13 @@
       "sloc": 140
     },
     {
-      "avg_cc": 6.5,
+      "avg_cc": 11.311,
       "file": "guiai-lab/guiai/gem/render.py",
-      "grade": "A",
-      "h2": 1.162,
-      "max_cc": 22,
-      "mi": 60.907,
-      "sloc": 212
+      "grade": "B",
+      "h2": 2.7563,
+      "max_cc": 59,
+      "mi": 55.013,
+      "sloc": 1768
     },
     {
       "avg_cc": 4.7,
@@ -1270,22 +1333,22 @@
       "sloc": 369
     },
     {
-      "avg_cc": 2.5,
+      "avg_cc": 2.944,
       "file": "guiai-lab/guiai/gem/unified_cli.py",
       "grade": "A",
-      "h2": 2.1203,
-      "max_cc": 5,
-      "mi": 74.619,
-      "sloc": 148
+      "h2": 2.4151,
+      "max_cc": 8,
+      "mi": 69.295,
+      "sloc": 262
     },
     {
-      "avg_cc": 7.706,
+      "avg_cc": 4.861,
       "file": "guiai-lab/guiai/gem/vdi.py",
       "grade": "A",
-      "h2": 1.6298,
-      "max_cc": 51,
-      "mi": 63.242,
-      "sloc": 327
+      "h2": 2.2951,
+      "max_cc": 103,
+      "mi": 71.322,
+      "sloc": 1067
     },
     {
       "avg_cc": 6.0,
@@ -1360,13 +1423,49 @@
       "sloc": 44
     },
     {
-      "avg_cc": 5.119,
+      "avg_cc": 6.69,
+      "file": "guiai-lab/guiai/gem/zoe_ablation_bridge.py",
+      "grade": "B",
+      "h2": 2.9004,
+      "max_cc": 20,
+      "mi": 56.743,
+      "sloc": 910
+    },
+    {
+      "avg_cc": 5.227,
       "file": "guiai-lab/guiai/gem/zoe_app_brain.py",
       "grade": "A",
-      "h2": 3.2575,
+      "h2": 3.3361,
       "max_cc": 19,
-      "mi": 63.68,
-      "sloc": 777
+      "mi": 62.984,
+      "sloc": 851
+    },
+    {
+      "avg_cc": 3.333,
+      "file": "guiai-lab/guiai/gem/zoe_artline_brainstorm.py",
+      "grade": "A",
+      "h2": 2.8597,
+      "max_cc": 10,
+      "mi": 69.006,
+      "sloc": 946
+    },
+    {
+      "avg_cc": 10.571,
+      "file": "guiai-lab/guiai/gem/zoe_artline_cli.py",
+      "grade": "B",
+      "h2": 1.2764,
+      "max_cc": 29,
+      "mi": 43.612,
+      "sloc": 496
+    },
+    {
+      "avg_cc": 2.059,
+      "file": "guiai-lab/guiai/gem/zoe_artline_duodecimal.py",
+      "grade": "A",
+      "h2": 2.4379,
+      "max_cc": 6,
+      "mi": 75.121,
+      "sloc": 683
     },
     {
       "avg_cc": 5.8,
@@ -1376,6 +1475,15 @@
       "max_cc": 9,
       "mi": 61.591,
       "sloc": 236
+    },
+    {
+      "avg_cc": 8.986,
+      "file": "guiai-lab/guiai/gem/zoe_artline_forge.py",
+      "grade": "B",
+      "h2": 3.078,
+      "max_cc": 71,
+      "mi": 57.707,
+      "sloc": 3254
     },
     {
       "avg_cc": 10.625,
@@ -1468,6 +1576,15 @@
       "sloc": 440
     },
     {
+      "avg_cc": 4.577,
+      "file": "guiai-lab/guiai/gem/zoe_eddms.py",
+      "grade": "A",
+      "h2": 2.5336,
+      "max_cc": 53,
+      "mi": 61.814,
+      "sloc": 1762
+    },
+    {
       "avg_cc": 2.667,
       "file": "guiai-lab/guiai/gem/zoe_eliza_gem.py",
       "grade": "B",
@@ -1477,40 +1594,58 @@
       "sloc": 135
     },
     {
-      "avg_cc": 7.5,
+      "avg_cc": 4.389,
+      "file": "guiai-lab/guiai/gem/zoe_fieldglass.py",
+      "grade": "B",
+      "h2": 2.2884,
+      "max_cc": 15,
+      "mi": 59.696,
+      "sloc": 447
+    },
+    {
+      "avg_cc": 7.588,
       "file": "guiai-lab/guiai/gem/zoe_freegem_archive.py",
       "grade": "B",
-      "h2": 2.2316,
+      "h2": 2.3288,
       "max_cc": 30,
-      "mi": 58.576,
-      "sloc": 323
+      "mi": 57.997,
+      "sloc": 350
     },
     {
-      "avg_cc": 4.641,
+      "avg_cc": 6.155,
       "file": "guiai-lab/guiai/gem/zoe_gem_aes_vdi_core.py",
       "grade": "A",
-      "h2": 3.7118,
-      "max_cc": 55,
-      "mi": 66.671,
-      "sloc": 3463
+      "h2": 3.2837,
+      "max_cc": 133,
+      "mi": 65.302,
+      "sloc": 4089
     },
     {
-      "avg_cc": 3.5,
+      "avg_cc": 3.7,
       "file": "guiai-lab/guiai/gem/zoe_gem_themes.py",
       "grade": "A",
-      "h2": 1.7877,
+      "h2": 1.7538,
       "max_cc": 10,
-      "mi": 64.501,
-      "sloc": 284
+      "mi": 64.346,
+      "sloc": 289
     },
     {
-      "avg_cc": 4.408,
+      "avg_cc": 4.0,
+      "file": "guiai-lab/guiai/gem/zoe_gem_workbench.py",
+      "grade": "B",
+      "h2": 3.3938,
+      "max_cc": 15,
+      "mi": 57.781,
+      "sloc": 1219
+    },
+    {
+      "avg_cc": 4.56,
       "file": "guiai-lab/guiai/gem/zoe_hex_mesh.py",
       "grade": "A",
-      "h2": 3.0607,
-      "max_cc": 29,
-      "mi": 62.66,
-      "sloc": 1061
+      "h2": 3.0771,
+      "max_cc": 30,
+      "mi": 62.46,
+      "sloc": 1096
     },
     {
       "avg_cc": 4.857,
@@ -1558,31 +1693,58 @@
       "sloc": 977
     },
     {
-      "avg_cc": 4.5,
+      "avg_cc": 4.812,
+      "file": "guiai-lab/guiai/gem/zoe_retro_art_studio.py",
+      "grade": "A",
+      "h2": 2.2563,
+      "max_cc": 15,
+      "mi": 60.372,
+      "sloc": 609
+    },
+    {
+      "avg_cc": 5.564,
       "file": "guiai-lab/guiai/gem/zoe_rome_fusion.py",
       "grade": "B",
-      "h2": 2.4775,
-      "max_cc": 14,
-      "mi": 55.211,
-      "sloc": 806
+      "h2": 3.1574,
+      "max_cc": 19,
+      "mi": 58.097,
+      "sloc": 1650
     },
     {
-      "avg_cc": 3.875,
+      "avg_cc": 3.27,
       "file": "guiai-lab/guiai/gem/zoe_sisters.py",
       "grade": "A",
-      "h2": 2.6733,
-      "max_cc": 11,
-      "mi": 60.819,
-      "sloc": 973
+      "h2": 3.0277,
+      "max_cc": 13,
+      "mi": 61.878,
+      "sloc": 1276
     },
     {
-      "avg_cc": 5.125,
+      "avg_cc": 5.373,
+      "file": "guiai-lab/guiai/gem/zoe_sisters_showcase.py",
+      "grade": "A",
+      "h2": 5.5003,
+      "max_cc": 9,
+      "mi": 66.898,
+      "sloc": 3299
+    },
+    {
+      "avg_cc": 6.347,
+      "file": "guiai-lab/guiai/gem/zoe_teamwork_roundtable.py",
+      "grade": "A",
+      "h2": 3.8898,
+      "max_cc": 19,
+      "mi": 61.488,
+      "sloc": 1556
+    },
+    {
+      "avg_cc": 5.375,
       "file": "guiai-lab/guiai/gem/zoe_universe.py",
       "grade": "A",
-      "h2": 1.72,
+      "h2": 1.6905,
       "max_cc": 11,
-      "mi": 60.716,
-      "sloc": 340
+      "mi": 60.586,
+      "sloc": 345
     },
     {
       "avg_cc": 6.103,
@@ -1594,13 +1756,22 @@
       "sloc": 1153
     },
     {
+      "avg_cc": 4.353,
+      "file": "guiai-lab/guiai/gem/zoe_wombats_physics_room.py",
+      "grade": "A",
+      "h2": 1.7267,
+      "max_cc": 26,
+      "mi": 65.642,
+      "sloc": 822
+    },
+    {
       "avg_cc": 4.083,
       "file": "guiai-lab/guiai/gem/zoe_workbench.py",
       "grade": "A",
       "h2": 2.1242,
       "max_cc": 10,
       "mi": 60.443,
-      "sloc": 202
+      "sloc": 205
     },
     {
       "avg_cc": 5.0,
@@ -1662,8 +1833,8 @@
       "grade": "B",
       "h2": 2.2443,
       "max_cc": 18,
-      "mi": 55.293,
-      "sloc": 308
+      "mi": 55.175,
+      "sloc": 310
     },
     {
       "avg_cc": 11.5,
@@ -1702,13 +1873,13 @@
       "sloc": 177
     },
     {
-      "avg_cc": 3.78,
+      "avg_cc": 4.692,
       "file": "components/Zoe-Autonomy/src/zoe_autonomy/chat.py",
       "grade": "A",
-      "h2": 3.9869,
-      "max_cc": 15,
-      "mi": 64.337,
-      "sloc": 1507
+      "h2": 4.2738,
+      "max_cc": 19,
+      "mi": 64.103,
+      "sloc": 2073
     },
     {
       "avg_cc": 2.722,
@@ -1729,13 +1900,13 @@
       "sloc": 335
     },
     {
-      "avg_cc": 10.5,
+      "avg_cc": 9.963,
       "file": "components/Zoe-Autonomy/src/zoe_autonomy/collaboration.py",
       "grade": "B",
-      "h2": 2.0877,
-      "max_cc": 30,
-      "mi": 56.467,
-      "sloc": 412
+      "h2": 2.7394,
+      "max_cc": 33,
+      "mi": 54.788,
+      "sloc": 855
     },
     {
       "avg_cc": 7.143,
@@ -1747,13 +1918,13 @@
       "sloc": 185
     },
     {
-      "avg_cc": 3.933,
+      "avg_cc": 4.8,
       "file": "components/Zoe-Autonomy/src/zoe_autonomy/dorothy_local_library.py",
       "grade": "A",
-      "h2": 1.9876,
-      "max_cc": 16,
-      "mi": 64.475,
-      "sloc": 326
+      "h2": 1.7734,
+      "max_cc": 22,
+      "mi": 63.981,
+      "sloc": 342
     },
     {
       "avg_cc": 4.625,
@@ -2170,13 +2341,13 @@
       "sloc": 305
     },
     {
-      "avg_cc": 7.25,
+      "avg_cc": 7.375,
       "file": "components/Zoe-Autonomy/src/zoe_autonomy/l5_phase6_repo_agent.py",
       "grade": "B",
-      "h2": 1.8146,
+      "h2": 1.8112,
       "max_cc": 13,
-      "mi": 56.723,
-      "sloc": 324
+      "mi": 56.614,
+      "sloc": 327
     },
     {
       "avg_cc": 5.833,
@@ -2215,13 +2386,13 @@
       "sloc": 275
     },
     {
-      "avg_cc": 3.741,
+      "avg_cc": 6.25,
       "file": "components/Zoe-Autonomy/src/zoe_autonomy/metacognition.py",
       "grade": "A",
-      "h2": 2.51,
-      "max_cc": 15,
-      "mi": 69.686,
-      "sloc": 294
+      "h2": 3.8433,
+      "max_cc": 19,
+      "mi": 67.763,
+      "sloc": 1463
     },
     {
       "avg_cc": 6.7,
@@ -2323,13 +2494,13 @@
       "sloc": 346
     },
     {
-      "avg_cc": 11.294,
+      "avg_cc": 11.625,
       "file": "components/Zoe-Autonomy/src/zoe_autonomy/stem_layering.py",
       "grade": "B",
-      "h2": 2.1121,
-      "max_cc": 40,
-      "mi": 55.494,
-      "sloc": 753
+      "h2": 2.5711,
+      "max_cc": 42,
+      "mi": 52.849,
+      "sloc": 1060
     },
     {
       "avg_cc": 2.7,
@@ -2368,22 +2539,22 @@
       "sloc": 662
     },
     {
-      "avg_cc": 3.9,
+      "avg_cc": 5.233,
       "file": "components/Zoe-Autonomy/src/zoe_autonomy/zoe_clara.py",
       "grade": "A",
-      "h2": 3.0336,
-      "max_cc": 10,
-      "mi": 62.709,
-      "sloc": 582
+      "h2": 3.1801,
+      "max_cc": 21,
+      "mi": 62.83,
+      "sloc": 890
     },
     {
-      "avg_cc": 8.0,
+      "avg_cc": 6.041,
       "file": "components/Zoe-Autonomy/src/zoe_autonomy/zoe_eliza.py",
       "grade": "B",
-      "h2": 2.213,
-      "max_cc": 71,
-      "mi": 57.718,
-      "sloc": 1305
+      "h2": 3.3851,
+      "max_cc": 24,
+      "mi": 59.794,
+      "sloc": 1493
     },
     {
       "avg_cc": 7.174,
@@ -2402,6 +2573,33 @@
       "max_cc": 7,
       "mi": 65.114,
       "sloc": 133
+    },
+    {
+      "avg_cc": 3.9,
+      "file": "scripts/build_artline_forge_deck.py",
+      "grade": "A",
+      "h2": 1.1266,
+      "max_cc": 21,
+      "mi": 60.644,
+      "sloc": 869
+    },
+    {
+      "avg_cc": 3.526,
+      "file": "scripts/build_cryptanalysis_deck.py",
+      "grade": "B",
+      "h2": 2.4254,
+      "max_cc": 10,
+      "mi": 53.314,
+      "sloc": 672
+    },
+    {
+      "avg_cc": 1.92,
+      "file": "scripts/build_teamwork_presentation.py",
+      "grade": "A",
+      "h2": 2.7866,
+      "max_cc": 7,
+      "mi": 65.136,
+      "sloc": 937
     },
     {
       "avg_cc": 3.5,
@@ -2467,6 +2665,15 @@
       "sloc": 71
     },
     {
+      "avg_cc": 4.316,
+      "file": "scripts/render_cryptanalysis_expansion_visuals.py",
+      "grade": "B",
+      "h2": 2.4678,
+      "max_cc": 12,
+      "mi": 53.269,
+      "sloc": 675
+    },
+    {
       "avg_cc": 3.8,
       "file": "scripts/render_l3_research_figure.py",
       "grade": "B",
@@ -2499,8 +2706,8 @@
       "grade": "B",
       "h2": 1.5769,
       "max_cc": 6,
-      "mi": 55.331,
-      "sloc": 227
+      "mi": 55.274,
+      "sloc": 231
     },
     {
       "avg_cc": 4.0,
@@ -2508,8 +2715,8 @@
       "grade": "B",
       "h2": 1.3665,
       "max_cc": 6,
-      "mi": 51.797,
-      "sloc": 213
+      "mi": 51.742,
+      "sloc": 217
     },
     {
       "avg_cc": 3.143,
@@ -2548,6 +2755,15 @@
       "sloc": 194
     },
     {
+      "avg_cc": 10.286,
+      "file": "scripts/run_ecosystem_ablation_re.py",
+      "grade": "A",
+      "h2": 2.3184,
+      "max_cc": 45,
+      "mi": 60.838,
+      "sloc": 4358
+    },
+    {
       "avg_cc": 8.4,
       "file": "scripts/run_live_qwen_hallucination_benchmark.py",
       "grade": "B",
@@ -2555,6 +2771,15 @@
       "max_cc": 16,
       "mi": 49.67,
       "sloc": 293
+    },
+    {
+      "avg_cc": 2.5,
+      "file": "scripts/sync_zoe_studio.py",
+      "grade": "B",
+      "h2": 0.3857,
+      "max_cc": 4,
+      "mi": 55.275,
+      "sloc": 90
     },
     {
       "avg_cc": 9.0,
@@ -2647,6 +2872,15 @@
       "sloc": 131
     },
     {
+      "avg_cc": 5.0,
+      "file": "scripts/verify_kloster_all_family_solvers.py",
+      "grade": "B",
+      "h2": -0.0,
+      "max_cc": 5,
+      "mi": 59.79,
+      "sloc": 31
+    },
+    {
       "avg_cc": 9.5,
       "file": "scripts/verify_kloster_cryptanalysis_gauntlet.py",
       "grade": "B",
@@ -2654,6 +2888,15 @@
       "max_cc": 25,
       "mi": 49.089,
       "sloc": 299
+    },
+    {
+      "avg_cc": 6.0,
+      "file": "scripts/verify_kloster_experimental_cipher.py",
+      "grade": "A",
+      "h2": -0.0,
+      "max_cc": 6,
+      "mi": 62.651,
+      "sloc": 34
     },
     {
       "avg_cc": 3.556,
@@ -2854,13 +3097,22 @@
       "sloc": 173
     },
     {
+      "avg_cc": 6.667,
+      "file": "scripts/verify_nsa_ring4_crack_arsenal.py",
+      "grade": "B",
+      "h2": 0.5025,
+      "max_cc": 15,
+      "mi": 54.363,
+      "sloc": 195
+    },
+    {
       "avg_cc": 6.778,
       "file": "scripts/verify_observatory_and_packages.py",
       "grade": "B",
       "h2": 1.7371,
       "max_cc": 17,
-      "mi": 58.339,
-      "sloc": 212
+      "mi": 57.93,
+      "sloc": 223
     },
     {
       "avg_cc": 8.667,
@@ -2904,8 +3156,8 @@
       "grade": "B",
       "h2": 1.6794,
       "max_cc": 27,
-      "mi": 52.519,
-      "sloc": 490
+      "mi": 52.512,
+      "sloc": 492
     },
     {
       "avg_cc": 7.0,
@@ -2915,6 +3167,15 @@
       "max_cc": 13,
       "mi": 55.304,
       "sloc": 150
+    },
+    {
+      "avg_cc": 6.0,
+      "file": "scripts/verify_unified_cryptanalysis_observatory.py",
+      "grade": "B",
+      "h2": -0.0,
+      "max_cc": 6,
+      "mi": 51.947,
+      "sloc": 46
     },
     {
       "avg_cc": 5.5,
@@ -2980,13 +3241,13 @@
       "sloc": 231
     },
     {
-      "avg_cc": 6.4,
+      "avg_cc": 6.75,
       "file": "scripts/verify_zoe_gem_os_suite.py",
       "grade": "B",
-      "h2": 2.2219,
-      "max_cc": 10,
-      "mi": 56.999,
-      "sloc": 263
+      "h2": 2.3903,
+      "max_cc": 11,
+      "mi": 53.832,
+      "sloc": 324
     },
     {
       "avg_cc": 11.0,
@@ -3025,22 +3286,22 @@
       "sloc": 847
     },
     {
-      "avg_cc": 6.25,
+      "avg_cc": 5.667,
       "file": "scripts/zoe_shared_reasoning_mcp.py",
       "grade": "B",
-      "h2": 1.0306,
+      "h2": 1.4617,
       "max_cc": 13,
-      "mi": 51.64,
-      "sloc": 186
+      "mi": 54.762,
+      "sloc": 248
     },
     {
-      "avg_cc": 5.889,
+      "avg_cc": 6.0,
       "file": "scripts/zoe_stem_mcp.py",
       "grade": "B",
-      "h2": 1.8247,
+      "h2": 1.8338,
       "max_cc": 13,
-      "mi": 59.595,
-      "sloc": 338
+      "mi": 59.029,
+      "sloc": 351
     }
   ],
   "all_verified": true,
@@ -3060,26 +3321,26 @@
   },
   "contract": "zoe-kloster-mccabe-elegance/v1",
   "equation_credit": "Thomas J. McCabe (1976) V(G) + SEI Maintainability Index + Nicholas Michael Kloster (2026) A_tau(p)",
-  "evidence_sha256": "b3554b149599bc59c299aa263eda367c7ded6199121a758c489d2cc4d64dabd4",
+  "evidence_sha256": "4b9fd9ed89ab6e439624bda8a5a434af679cc9f1ae7d01df98e1feedd6538641",
   "monorepo_summary": {
-    "corr_avg_cc_vs_mi": -0.4488,
-    "files_scanned": 338,
+    "corr_avg_cc_vs_mi": -0.4448,
+    "files_scanned": 367,
     "grade_distribution": {
-      "A": 174,
-      "B": 164,
+      "A": 188,
+      "B": 179,
       "C": 0,
       "D": 0
     },
-    "max_function_cc": 119,
-    "mean_avg_cc": 6.464,
-    "mean_mi": 60.131,
-    "median_mi": 60.213,
+    "max_function_cc": 133,
+    "mean_avg_cc": 6.431,
+    "mean_mi": 60.112,
+    "median_mi": 60.203,
     "orbit_mean_avg_cc": 7.294,
     "orbit_mean_mi": 58.12,
     "orbit_modules_count": 15,
     "parse_errors": 0,
-    "total_functions": 4171,
-    "total_sloc": 110858
+    "total_functions": 5637,
+    "total_sloc": 153178
   },
   "negative_control_spaghetti": {
     "avg_cc": 113.0,
@@ -3535,6 +3796,32 @@
       "total_cc": 27
     },
     {
+      "avg_cc": 10.571,
+      "comment_ratio": 0.0,
+      "file": "guiai-lab/guiai/gem/zoe_artline_cli.py",
+      "functions": 7,
+      "grade": "B",
+      "halstead_length": 1770,
+      "halstead_vocab": 452,
+      "halstead_volume": 15611.72,
+      "kloster_cc_a_005": 4,
+      "kloster_cc_m4_root": 0.42,
+      "kloster_cc_renyi_h2": 1.2764,
+      "low_maintainability_flag": false,
+      "max_cc": 29,
+      "mi_file_radon": 1.885,
+      "mi_score": 43.612,
+      "most_complex_function": {
+        "cc": 29,
+        "fn_mi": 25.45,
+        "fn_sloc": 117,
+        "lineno": 417,
+        "name": "main"
+      },
+      "sloc": 496,
+      "total_cc": 74
+    },
+    {
       "avg_cc": 8.667,
       "comment_ratio": 0.0273,
       "file": "scripts/verify_pass2_visuals.py",
@@ -3741,32 +4028,6 @@
       },
       "sloc": 129,
       "total_cc": 20
-    },
-    {
-      "avg_cc": 15.3,
-      "comment_ratio": 0.0431,
-      "file": "guiai-lab/guiai/gem/groove_forensics.py",
-      "functions": 10,
-      "grade": "B",
-      "halstead_length": 2825,
-      "halstead_vocab": 482,
-      "halstead_volume": 25178.91,
-      "kloster_cc_a_005": 8,
-      "kloster_cc_m4_root": 0.259,
-      "kloster_cc_renyi_h2": 1.9915,
-      "low_maintainability_flag": false,
-      "max_cc": 36,
-      "mi_file_radon": 0.0,
-      "mi_score": 48.306,
-      "most_complex_function": {
-        "cc": 36,
-        "fn_mi": 28.78,
-        "fn_sloc": 177,
-        "lineno": 473,
-        "name": "run_groove_forensics_suite"
-      },
-      "sloc": 566,
-      "total_cc": 153
     }
   ],
   "top_10_most_elegant": [
@@ -3797,32 +4058,6 @@
       "total_cc": 38
     },
     {
-      "avg_cc": 2.121,
-      "comment_ratio": 0.0691,
-      "file": "guiai-lab/guiai/gem/_eliza_routes.py",
-      "functions": 33,
-      "grade": "A",
-      "halstead_length": 1586,
-      "halstead_vocab": 427,
-      "halstead_volume": 13858.61,
-      "kloster_cc_a_005": 5,
-      "kloster_cc_m4_root": 0.0994,
-      "kloster_cc_renyi_h2": 3.2291,
-      "low_maintainability_flag": false,
-      "max_cc": 5,
-      "mi_file_radon": 15.329,
-      "mi_score": 78.354,
-      "most_complex_function": {
-        "cc": 5,
-        "fn_mi": 78.45,
-        "fn_sloc": 6,
-        "lineno": 195,
-        "name": "_count_orbit_sealed"
-      },
-      "sloc": 448,
-      "total_cc": 70
-    },
-    {
       "avg_cc": 1.8,
       "comment_ratio": 0.0465,
       "file": "components/Zoe-Autonomy/src/zoe_autonomy/_utils.py",
@@ -3847,6 +4082,32 @@
       },
       "sloc": 68,
       "total_cc": 9
+    },
+    {
+      "avg_cc": 2.059,
+      "comment_ratio": 0.0389,
+      "file": "guiai-lab/guiai/gem/zoe_artline_duodecimal.py",
+      "functions": 17,
+      "grade": "A",
+      "halstead_length": 1289,
+      "halstead_vocab": 530,
+      "halstead_volume": 11665.25,
+      "kloster_cc_a_005": 8,
+      "kloster_cc_m4_root": 0.1917,
+      "kloster_cc_renyi_h2": 2.4379,
+      "low_maintainability_flag": false,
+      "max_cc": 6,
+      "mi_file_radon": 13.777,
+      "mi_score": 75.121,
+      "most_complex_function": {
+        "cc": 6,
+        "fn_mi": 66.96,
+        "fn_sloc": 13,
+        "lineno": 213,
+        "name": "resolve_adc12"
+      },
+      "sloc": 683,
+      "total_cc": 35
     },
     {
       "avg_cc": 2.2,
@@ -3875,30 +4136,30 @@
       "total_cc": 11
     },
     {
-      "avg_cc": 2.5,
-      "comment_ratio": 0.027,
-      "file": "guiai-lab/guiai/gem/unified_cli.py",
-      "functions": 12,
+      "avg_cc": 3.78,
+      "comment_ratio": 0.0555,
+      "file": "guiai-lab/guiai/gem/_eliza_routes.py",
+      "functions": 41,
       "grade": "A",
-      "halstead_length": 514,
-      "halstead_vocab": 193,
-      "halstead_volume": 3902.52,
-      "kloster_cc_a_005": 6,
-      "kloster_cc_m4_root": 0.2263,
-      "kloster_cc_renyi_h2": 2.1203,
+      "halstead_length": 2448,
+      "halstead_vocab": 589,
+      "halstead_volume": 22526.8,
+      "kloster_cc_a_005": 4,
+      "kloster_cc_m4_root": 0.215,
+      "kloster_cc_renyi_h2": 2.6339,
       "low_maintainability_flag": false,
-      "max_cc": 5,
-      "mi_file_radon": 30.843,
-      "mi_score": 74.619,
+      "max_cc": 33,
+      "mi_file_radon": 0.0,
+      "mi_score": 74.208,
       "most_complex_function": {
-        "cc": 5,
-        "fn_mi": 65.15,
-        "fn_sloc": 14,
-        "lineno": 67,
-        "name": "_try_early_passthrough"
+        "cc": 33,
+        "fn_mi": 47.84,
+        "fn_sloc": 44,
+        "lineno": 733,
+        "name": "_post_forge_export"
       },
-      "sloc": 148,
-      "total_cc": 30
+      "sloc": 674,
+      "total_cc": 155
     },
     {
       "avg_cc": 6.815,
@@ -3979,6 +4240,32 @@
       "total_cc": 47
     },
     {
+      "avg_cc": 4.862,
+      "comment_ratio": 0.1527,
+      "file": "guiai-lab/guiai/gem/kloster_nsa_ring4_arx_des.py",
+      "functions": 29,
+      "grade": "A",
+      "halstead_length": 4350,
+      "halstead_vocab": 589,
+      "halstead_volume": 40029.24,
+      "kloster_cc_a_005": 6,
+      "kloster_cc_m4_root": 0.1736,
+      "kloster_cc_renyi_h2": 2.6079,
+      "low_maintainability_flag": false,
+      "max_cc": 20,
+      "mi_file_radon": 3.026,
+      "mi_score": 73.753,
+      "most_complex_function": {
+        "cc": 20,
+        "fn_mi": 41.02,
+        "fn_sloc": 158,
+        "lineno": 832,
+        "name": "crack_nsa_des_biham_shamir"
+      },
+      "sloc": 727,
+      "total_cc": 141
+    },
+    {
       "avg_cc": 2.7,
       "comment_ratio": 0.0541,
       "file": "components/Zoe-Autonomy/src/zoe_autonomy/trust_gradient.py",
@@ -4003,32 +4290,6 @@
       },
       "sloc": 306,
       "total_cc": 54
-    },
-    {
-      "avg_cc": 2.818,
-      "comment_ratio": 0.0292,
-      "file": "guiai-lab/guiai/gem/eliza_view.py",
-      "functions": 22,
-      "grade": "A",
-      "halstead_length": 891,
-      "halstead_vocab": 246,
-      "halstead_volume": 7076.78,
-      "kloster_cc_a_005": 7,
-      "kloster_cc_m4_root": 0.1315,
-      "kloster_cc_renyi_h2": 2.8337,
-      "low_maintainability_flag": false,
-      "max_cc": 6,
-      "mi_file_radon": 6.564,
-      "mi_score": 72.332,
-      "most_complex_function": {
-        "cc": 6,
-        "fn_mi": 64.45,
-        "fn_sloc": 14,
-        "lineno": 46,
-        "name": "synthesize_wav_bytes"
-      },
-      "sloc": 1038,
-      "total_cc": 62
     }
   ]
 }

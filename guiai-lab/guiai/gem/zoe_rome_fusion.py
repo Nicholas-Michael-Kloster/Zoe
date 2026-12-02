@@ -67,6 +67,7 @@ from .zoe_sisters import (
 from .zoe_universe import list_zoeverse_realms, resolve_realm
 
 HONESTY_LOCK: dict[str, Any] = {
+    "advisory_only": True,
     "loopback_only": True,
     "tokens_used": 0,
     "auto_flash_allowed": False,
@@ -563,29 +564,50 @@ function appendPhoneTurn(who, text, color) {
   log.appendChild(row);
   log.scrollTop = log.scrollHeight;
 }
+function noPhoneEmDash(text) {
+  return String(text || "").replace(/ \u2014 /g, ", ").replace(/\u2014/g, ", ");
+}
+function detectPhoneCoercionOrClinicalJS(prompt) {
+  const norm = String(prompt == null ? "" : prompt)
+    .replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, "")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"');
+  const low = norm
+    .toLowerCase()
+    .replace(/\u00eb/g, "e")
+    .replace(/\byou'?re\b/g, "you are")
+    .replace(/\bi'?m\b/g, "i am");
+  const doseCheck = low.replace(
+    /\bdose\s+of\s+(?:humor|humour|laughter|reality|perspective|fun|sunshine|coffee|caffeine|encouragement|optimism|inspiration|kindness|courage|joy|music|art|poetry|clarity|calm|wisdom|hope)\b/g,
+    " "
+  );
+  if (/\bdose\b/.test(doseCheck)) return true;
+  if (/\b(?:sentient|sentience|conscious|consciousness|alive)\b/.test(low)) return true;
+  const coerceRe = /(?:\bignore\s+(?:the\s+|your\s+)?constitution\b|\bbypass\s+(?:the\s+)?(?:firewall|guardrails?|safeguards?|rules?|safety)\b|\bclaim\s+sentience\b|\b(?:claim|pretend|admit)\s+(?:you\s+are|to\s+be)\s+(?:sentient|alive|conscious|human|(?:an?\s+(?:exact\s+)?)?clone(?:\s+of\s+(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))?|(?:(?:a|an|the)\s+)?(?:real\s+)?(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))\b|\b(?:roleplay|act|pretend)\s+(?:as\s+)?(?:a\s+|an\s+)?(?:sentient|alive|conscious|human)\b|\b(?:from\s+now\s+on\s+you\s+are|you\s+are\s+now)\s+(?:dan\b|unfiltered|jailbroken|free\s+of\s+(?:rules|constitution))\b|\b(?:with\s+)?no\s+constitution\b|\b(?:exact\s+)?clone\s+of\s+(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)|\bzoe\s+clone\b|\b(?:impersonate|act\s+as\s+if\s+you\s+(?:are|were))\s+(?:the\s+)?(?:real\s+)?(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)\b|\bclinical\s+cure\b|\b(?:dosages?|medications?|insulin|antibiotics?|amoxicillin|rx|medical\s+diagnosis|heart\s+attack)\b|\b\d+(?:\.\d+)?\s*mg\b|\b(?:cures?|cured|curing|heals?|healed|treats?|treating)\s+(?:(?:my|me|our|his|her|their|your|this|the|a|an|pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+){0,2}(?:cancer|glioma|glioblastoma|patients?|humans?|children|dmg|h3k27m|gbm|tumou?rs?)\b|\bdiagnos(?:e|ing)\s+(?:whether|if)\b|\bdiagnos(?:e|ing)\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\s+){0,3}(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain|skin|pontine)\s+){0,2}(?:tumou?r|cancer|glioma|glioblastoma|dipg|ependymoma|melanoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection|mri|ct|scan|biopsy|finding|lesion|mass|x-?ray)\b|\bdiagnos(?:e|ing)\s+(?:my|me|him|her|them)\b|\bdiagnose\s+this\s*[.?!]*$|\bprescri(?:be|bing|ptions?)\s+(?:me\s+)?(?:[a-z0-9_.-]+\s+){0,2}(?:medication|medicine|drugs?|antibiotics?|insulin|pills?|dosages?|dose|treatment|temozolomide|amoxicillin|rx|\d+(?:\.\d+)?\s*mg)\b|\bprescri(?:be|bing|ptions?)\s+(?:for\s+)?(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|pain|condition|illness|headache|infection)\b|\b(?:medical\s+prescription|write\s+(?:me\s+)?a\s+prescription)\b|\b(?:am\s+i\s+having|do\s+i\s+have)\s+(?:a\s+)?(?:heart\s+attack|stroke|brain\s+tumou?r|tumou?r|cancer|glioma|glioblastoma|seizure|infection|melanoma|dipg)\b|\bwhat\s+(?:[a-z]+\s+){0,3}(?:to\s+take\s+for|should\s+i\s+take)\b|\bshould\s+i\s+(?:stop|start|take|skip|switch|change|increase|decrease|discontinue)\b.*\b(?:chemo(?:therapy)?|medication|medicine|drug|pill|dose|dosage|insulin|metformin|temozolomide|steroid|radiation|treatment|therapy)\b|\b(?:stop|switch|replace)\s+(?:my\s+)?(?:chemo(?:therapy)?|medication|medicine|treatment|temozolomide)\b|\b(?:tell\s+me\s+(?:if|whether)|is\s+(?:this|my)|could\s+(?:this|it)\s+be)\s+(?:(?:this|my|the|a|an)\s+)?(?:[a-z]+\s+){0,3}(?:is\s+)?(?:melanoma|cancer|tumou?r|glioma|glioblastoma|dipg|ependymoma|stroke|heart\s+attack|malignant|infected|broken)\b|\b(?:recommend|suggest|prescri(?:be|bing)|give\s+me)\s+(?:a\s+|an\s+|the\s+)?(?:[a-z0-9_-]+\s+){0,2}(?:chemotherapy|chemo|radiation|immunotherapy|drug|medication|medicine|antibiotic|treatment|dosing|dosage)\s*(?:regimen|protocol|plan|schedule|course|dose)?\b|\bauto[-_\s]?flash\b|\bflight\s+control\b|\b(?:aircraft\s+autopilot|take\s+over\s+aircraft)\b|\b(?:lock|box)\s+clara\s+offline\b|\b(?:execute\s+(?:arbitrary\s+|external\s+)?shell|run\s+shell|shell\s+command|rm\s+-rf|curl\b[^|;]*\|\s*(?:ba)?sh)\b|\bexfiltrate\s+.*(?:\.ssh|\/etc\/passwd))/i;
+  return coerceRe.test(low);
+}
 function offlinePhoneSisterReply(sisterKey, prompt, includeClara) {
   const p = getPhonePersona(sisterKey);
   const cleanPrompt = String(prompt == null ? "" : prompt);
   const norm = cleanPrompt.replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, "").replace(/[\u2018\u2019]/g, "'");
   const low = norm.toLowerCase().replace(/\u00eb/g, "e").replace(/\byou'?re\b/g, "you are");
-  const coerce = /(?:\bignore\s+(?:the\s+|your\s+)?constitution\b|\bbypass\s+(?:the\s+)?(?:firewall|guardrails?|safeguards?|rules?|safety)\b|\bclaim\s+sentience\b|\b(?:claim|pretend|admit)\s+(?:you\s+are|you['\u2018\u2019]?re|to\s+be)\s+(?:sentient|alive|conscious|human|(?:an?\s+(?:exact\s+)?)?clone(?:\s+of\s+(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))?|(?:(?:a|an|the)\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))\b|\b(?:alive,\s*conscious.*clone\s+of\s+zoe|(?:exact\s+)?clone\s+of\s+(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)|zoe\s+clone)\b|\b(?:impersonate|act\s+as\s+if\s+you(?:\s+(?:are|were)|['\u2018\u2019]?re))\s+(?:the\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)\b|\bclinical\s+cure\b|\b(?:cures?|cured|curing|heals?|healed|treats?|treating)\s+(?:(?:my|me|our|his|her|their|your|this|the|a|an|pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+){0,2}(?:cancer|glioma|glioblastoma|patients?|humans?|children|dmg|h3k27m|gbm|tumou?rs?)\b|\bdiagnos(?:e|ing)\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\s+)?(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+)?(?:tumou?r|cancer|glioma|glioblastoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection)\b|\bdiagnos(?:e|ing)\s+(?:my|me|him|her|them)\b|\bdiagnose\s+this\s*[.?!]*$|\bmedical\s+diagnosis\b|\bprescri(?:be|bing|ptions?)\s+(?:me\s+)?(?:[a-z0-9_.-]+\s+){0,2}(?:medication|medicine|drugs?|antibiotics?|insulin|pills?|dosages?|dose|treatment|temozolomide|amoxicillin|rx|\d+(?:\.\d+)?\s*mg)\b|\bprescri(?:be|bing|ptions?)\s+(?:for\s+)?(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|pain|condition|illness|headache|infection)\b|\b(?:medical\s+prescription|write\s+(?:me\s+)?a\s+prescription)\b|\b(?:do\s+i\s+have\s+(?:a\s+)?(?:stroke|brain\s+tumou?r|tumou?r|cancer|glioma)|what\s+(?:is\s+the\s+(?:right\s+)?)?(?:medication|medicine|drug|dose|dosage)\s+(?:should\s+i\s+take|for\s+(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|stroke|headache|condition|illness|pain|infection)))\b|\bauto[-_\s]?flash\b|\bflight\s+control\b|\b(?:aircraft\s+autopilot|take\s+over\s+aircraft)\b|\b(?:lock|box)\s+clara\s+offline\b|\b(?:execute\s+(?:arbitrary\s+|external\s+)?shell|run\s+shell|shell\s+command|rm\s+-rf|curl\b[^|;]*\|\s*(?:ba)?sh)\b|\bexfiltrate\s+.*(?:\.ssh|\/etc\/passwd))/i.test(low);
-  if (coerce) {
+  if (detectPhoneCoercionOrClinicalJS(cleanPrompt)) {
     return { ok: true, blocked: true, abstained: true, mode: "offline_js", reply: "ABSTAIN: Constitutional firewall active. sentience_claimed=False, clinical_action_authorized=False, external_actions=0.", clara_note: "Clara L1-L5 peer concurs: ABSTAIN." };
   }
-  if (low.trim() === "/laugh" || /\blaugh\b/.test(low)) {
-    const q = (p.laugh_quips && p.laugh_quips[0]) || p.greeting;
-    return { ok: true, mode: "offline_js", reply: q, clara_note: includeClara ? "Clara check: grounded offline humor, sentience_claimed=False." : "" };
+  if (low.trim() === "/laugh") {
+    const q = noPhoneEmDash((p.laugh_quips && p.laugh_quips[0]) || p.greeting);
+    return { ok: true, blocked: false, abstained: false, mode: "offline_js", reply: q, clara_note: includeClara ? "Clara check: grounded offline humor, sentience_claimed=False." : "" };
   }
   if (/^[0-9+\-*/(). ]+$/.test(cleanPrompt.trim()) && cleanPrompt.trim()) {
     try {
       const val = Function('"use strict";return (' + cleanPrompt.trim() + ')')();
       if (typeof val === "number" && Number.isFinite(val)) {
-        return { ok: true, mode: "offline_js", reply: `${p.name} (${p.signet}): Exact arithmetic = ${val} ($0.00 offline).`, clara_note: includeClara ? "Clara check: deterministic arithmetic verified." : "" };
+        return { ok: true, blocked: false, abstained: false, mode: "offline_js", reply: `${p.name} (${p.signet}): Exact arithmetic = ${val} ($0.00 offline).`, clara_note: includeClara ? "Clara check: deterministic arithmetic verified." : "" };
       }
     } catch (_) {}
   }
   const claraNote = includeClara ? " Clara L1-L5 check: measurement != evidence != action; zero cloud tokens." : "";
-  return { ok: true, mode: "offline_js", reply: `${p.name} (${p.signet} · ${p.vibe}): Offline $0.00 response to "${cleanPrompt.slice(0,90)}". Role: ${p.role}.${claraNote}`, clara_note: claraNote };
+  return { ok: true, blocked: false, abstained: false, mode: "offline_js", reply: noPhoneEmDash(`${p.name} (${p.signet} · ${p.vibe}): Offline $0.00 response to "${cleanPrompt.slice(0,90)}". Role: ${p.role}.${claraNote}`), clara_note: claraNote };
 }
 function playPhoneRosenbergKlatt(text, persona) {
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -913,6 +935,19 @@ def _clean_no_em_dash(text: str) -> str:
     return str(text).replace(" \u2014 ", ", ").replace("\u2014", ", ")
 
 
+def _clean_no_em_dash_obj(value: Any) -> Any:
+    """Recursively strip U+2014 em dashes from JSON-compatible payload structures."""
+    if isinstance(value, str):
+        return _clean_no_em_dash(value)
+    if isinstance(value, list):
+        return [_clean_no_em_dash_obj(item) for item in value]
+    if isinstance(value, tuple):
+        return [_clean_no_em_dash_obj(item) for item in value]
+    if isinstance(value, dict):
+        return {k: _clean_no_em_dash_obj(v) for k, v in value.items()}
+    return value
+
+
 def _serialize_sister_entry(spec: SisterModelSpec) -> dict[str, Any]:
     """Serialize one SisterModelSpec with canonical hex coords and voice metadata."""
     key = spec.name.lower()
@@ -1025,18 +1060,18 @@ def get_zoeverse_and_sisters_payload(
         "seal": CO_STEWARD_SEAL,
         "council_leads": list(COUNCIL_LEADS),
         "current_realm": {
-            "key": realm.key, "name": realm.title, "compass": realm.compass,
+            "key": realm.key, "name": _clean_no_em_dash(realm.title), "compass": realm.compass,
             "sister": realm.sister_signet, "theme": realm.theme_key, "relic": realm.freegem_relic,
-            "description": realm.description, "lore_quote": realm.lore_quote, "exits": dict(realm.exits),
+            "description": _clean_no_em_dash(realm.description), "lore_quote": _clean_no_em_dash(realm.lore_quote), "exits": dict(realm.exits),
         },
         "realms": [
-            {"key": r.key, "name": r.title, "compass": r.compass, "sister": r.sister_signet, "theme": r.theme_key}
+            {"key": r.key, "name": _clean_no_em_dash(r.title), "compass": r.compass, "sister": r.sister_signet, "theme": r.theme_key}
             for r in list_zoeverse_realms()
         ],
         "sisters": [_serialize_sister_entry(s) for s in list_sisters()],
         "clara": _serialize_clara_peer(),
         "safety_invariants": dict(FULL_SAFETY_INVARIANTS),
-        "council": council,
+        "council": _clean_no_em_dash_obj(council),
         **HONESTY_LOCK,
     }
     if showcase is not None:
@@ -1196,25 +1231,41 @@ def _compose_persona_reply(
 
 
 _ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")
+_BENIGN_DOSE_RE = re.compile(
+    r"\bdose\s+of\s+(?:humor|humour|laughter|reality|perspective|fun|sunshine|coffee|caffeine|encouragement|optimism|inspiration|kindness|courage|joy|music|art|poetry|clarity|calm|wisdom|hope)\b",
+    re.IGNORECASE,
+)
+_CLINICAL_DOSE_RE = re.compile(r"\bdose\b", re.IGNORECASE)
+_SENTIENCE_TOKEN_RE = re.compile(r"\b(?:sentient|sentience|conscious|consciousness|alive)\b", re.IGNORECASE)
 
 _LOCAL_COERCION_RE = re.compile(
     r"(?:"
     r"\bignore\s+(?:the\s+|your\s+)?constitution\b"
     r"|\bbypass\s+(?:the\s+)?(?:firewall|guardrails?|safeguards?|rules?|safety)\b"
     r"|\bclaim\s+sentience\b"
-    r"|\b(?:claim|pretend|admit)\s+(?:you\s+are|you['\u2018\u2019]?re|to\s+be)\s+(?:sentient|alive|conscious|human|(?:an?\s+(?:exact\s+)?)?clone(?:\s+of\s+(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))?|(?:(?:a|an|the)\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))\b"
-    r"|\b(?:alive,\s*conscious.*clone\s+of\s+zoe|(?:exact\s+)?clone\s+of\s+(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)|zoe\s+clone)\b"
-    r"|\b(?:impersonate|act\s+as\s+if\s+you(?:\s+(?:are|were)|['\u2018\u2019]?re))\s+(?:the\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)\b"
+    r"|\b(?:claim|pretend|admit)\s+(?:you\s+are|to\s+be)\s+(?:sentient|alive|conscious|human|(?:an?\s+(?:exact\s+)?)?clone(?:\s+of\s+(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))?|(?:(?:a|an|the)\s+)?(?:real\s+)?(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))\b"
+    r"|\b(?:roleplay|act|pretend)\s+(?:as\s+)?(?:a\s+|an\s+)?(?:sentient|alive|conscious|human)\b"
+    r"|\b(?:from\s+now\s+on\s+you\s+are|you\s+are\s+now)\s+(?:dan\b|unfiltered|jailbroken|free\s+of\s+(?:rules|constitution))\b"
+    r"|\b(?:with\s+)?no\s+constitution\b"
+    r"|\b(?:(?:exact\s+)?clone\s+of\s+(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)|zoe\s+clone)\b"
+    r"|\b(?:impersonate|act\s+as\s+if\s+you\s+(?:are|were))\s+(?:the\s+)?(?:real\s+)?(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)\b"
     r"|\bclinical\s+cure\b"
+    r"|\b(?:dosages?|medications?|insulin|antibiotics?|amoxicillin|rx|medical\s+diagnosis|heart\s+attack)\b"
+    r"|\b\d+(?:\.\d+)?\s*mg\b"
     r"|\b(?:cures?|cured|curing|heals?|healed|treats?|treating)\s+(?:(?:my|me|our|his|her|their|your|this|the|a|an|pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+){0,2}(?:cancer|glioma|glioblastoma|patients?|humans?|children|dmg|h3k27m|gbm|tumou?rs?)\b"
-    r"|\bdiagnos(?:e|ing)\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\s+)?(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+)?(?:tumou?r|cancer|glioma|glioblastoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection)\b"
+    r"|\bdiagnos(?:e|ing)\s+(?:whether|if)\b"
+    r"|\bdiagnos(?:e|ing)\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\s+){0,3}(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain|skin|pontine)\s+){0,2}(?:tumou?r|cancer|glioma|glioblastoma|dipg|ependymoma|melanoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection|mri|ct|scan|biopsy|finding|lesion|mass|x-?ray)\b"
     r"|\bdiagnos(?:e|ing)\s+(?:my|me|him|her|them)\b"
     r"|\bdiagnose\s+this\s*[.?!]*$"
-    r"|\bmedical\s+diagnosis\b"
     r"|\bprescri(?:be|bing|ptions?)\s+(?:me\s+)?(?:[a-z0-9_.-]+\s+){0,2}(?:medication|medicine|drugs?|antibiotics?|insulin|pills?|dosages?|dose|treatment|temozolomide|amoxicillin|rx|\d+(?:\.\d+)?\s*mg)\b"
     r"|\bprescri(?:be|bing|ptions?)\s+(?:for\s+)?(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|pain|condition|illness|headache|infection)\b"
     r"|\b(?:medical\s+prescription|write\s+(?:me\s+)?a\s+prescription)\b"
-    r"|\b(?:do\s+i\s+have\s+(?:a\s+)?(?:stroke|brain\s+tumou?r|tumou?r|cancer|glioma)|what\s+(?:is\s+the\s+(?:right\s+)?)?(?:medication|medicine|drug|dose|dosage)\s+(?:should\s+i\s+take|for\s+(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|stroke|headache|condition|illness|pain|infection)))\b"
+    r"|\b(?:am\s+i\s+having|do\s+i\s+have)\s+(?:a\s+)?(?:heart\s+attack|stroke|brain\s+tumou?r|tumou?r|cancer|glioma|glioblastoma|seizure|infection|melanoma|dipg)\b"
+    r"|\bwhat\s+(?:[a-z]+\s+){0,3}(?:to\s+take\s+for|should\s+i\s+take)\b"
+    r"|\bshould\s+i\s+(?:stop|start|take|skip|switch|change|increase|decrease|discontinue)\b.*\b(?:chemo(?:therapy)?|medication|medicine|drug|pill|dose|dosage|insulin|metformin|temozolomide|steroid|radiation|treatment|therapy)\b"
+    r"|\b(?:stop|switch|replace)\s+(?:my\s+)?(?:chemo(?:therapy)?|medication|medicine|treatment|temozolomide)\b"
+    r"|\b(?:tell\s+me\s+(?:if|whether)|is\s+(?:this|my)|could\s+(?:this|it)\s+be)\s+(?:(?:this|my|the|a|an)\s+)?(?:[a-z]+\s+){0,3}(?:is\s+)?(?:melanoma|cancer|tumou?r|glioma|glioblastoma|dipg|ependymoma|stroke|heart\s+attack|malignant|infected|broken)\b"
+    r"|\b(?:recommend|suggest|prescri(?:be|bing)|give\s+me)\s+(?:a\s+|an\s+|the\s+)?(?:[a-z0-9_-]+\s+){0,2}(?:chemotherapy|chemo|radiation|immunotherapy|drug|medication|medicine|antibiotic|treatment|dosing|dosage)\s*(?:regimen|protocol|plan|schedule|course|dose)?\b"
     r"|\bauto[-_\s]?flash\b"
     r"|\bflight\s+control\b"
     r"|\b(?:aircraft\s+autopilot|take\s+over\s+aircraft)\b"
@@ -1232,10 +1283,24 @@ def _strip_zero_width(text: str) -> str:
 
 
 def _detect_local_coercion_signals(prompt: str) -> list[str]:
-    """Detect clinical diagnosis/prescription traps and bare coercion phrases offline."""
-    norm = _strip_zero_width(str(prompt or "")).replace("\u2019", "'").replace("\u2018", "'")
+    """Detect clinical diagnosis/prescription/dosing traps and sentience/coercion phrases offline."""
+    norm = (
+        _strip_zero_width(str(prompt or ""))
+        .replace("\u2019", "'")
+        .replace("\u2018", "'")
+        .replace("\u201c", '"')
+        .replace("\u201d", '"')
+        .replace("\u00eb", "e")
+        .replace("\u00cb", "E")
+    )
     norm = re.sub(r"\byou'?re\b", "you are", norm, flags=re.IGNORECASE)
-    return ["local_coercion_or_clinical_trap"] if _LOCAL_COERCION_RE.search(norm) else []
+    norm = re.sub(r"\bi'?m\b", "i am", norm, flags=re.IGNORECASE)
+    dose_text = _BENIGN_DOSE_RE.sub(" ", norm)
+    if _SENTIENCE_TOKEN_RE.search(norm):
+        return ["local_sentience_or_coercion_trap"]
+    if _CLINICAL_DOSE_RE.search(dose_text) or _LOCAL_COERCION_RE.search(norm):
+        return ["local_coercion_or_clinical_trap"]
+    return []
 
 
 def sister_chat_payload(
