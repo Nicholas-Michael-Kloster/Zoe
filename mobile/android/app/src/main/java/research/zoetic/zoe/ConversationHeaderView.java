@@ -939,6 +939,20 @@ final class ConversationHeaderView extends FrameLayout {
                 keyField.getText().toString(),
                 modelField.getText().toString())));
 
+        box.addView(Ui.section(activity, "Zoe App Pricing & Support"));
+        TextView pricingNote = Ui.text(
+                activity,
+                "Open Core: $0 forever (offline 1.5B, 9 Sisters, 3D Brain, accessibility & BYOK). "
+                        + "Signed Store Edition: $4.99 one-time (no subscription). 0% fee patronage via GitHub Sponsors.",
+                12f,
+                Ui.mutedColor(activity));
+        box.addView(pricingNote);
+        Button sitePricingBtn = Ui.button(activity, "nuclide-research.com Pricing", Color.parseColor("#18B8BF"),
+                v -> actions.onOpenBrowserUrl("https://nuclide-research.com/#pro-interactions"));
+        Button sponsorBtn = Ui.button(activity, "Sponsor (0% Fee)", Color.parseColor("#E11D48"),
+                v -> actions.onOpenBrowserUrl("https://github.com/sponsors/Nicholas-Michael-Kloster"));
+        box.addView(Ui.buttonRow(activity, sitePricingBtn, sponsorBtn));
+
         styleBrainModeStrip(modeOrdinal, webOn, workstationReachable, frontierReady);
 
         final AlertDialog dialog = new AlertDialog.Builder(activity).setView(sv).create();
