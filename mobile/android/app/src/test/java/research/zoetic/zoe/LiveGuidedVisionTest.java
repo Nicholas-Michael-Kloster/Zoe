@@ -1,0 +1,179 @@
+package research.zoetic.zoe;
+
+import org.junit.Test;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Map;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+public final class LiveGuidedVisionTest {
+
+    private static int[] solidPixels(int w, int h, int rgb) {
+        int[] px = new int[w * h];
+        Arrays.fill(px, 0xFF000000 | (rgb & 0x00FFFFFF));
+        return px;
+    }
+
+    @Test
+    public void lumaFingerprintAndFrameDeltaBehaveDeterministically() {
+        byte[] dark = LiveVisionStreamEngine.computeLumaFingerprint8x8(solidPixels(64, 48, 0x000000), 64, 48);
+        byte[] bright = LiveVisionStreamEngine.computeLumaFingerprint8x8(solidPixels(64, 48, 0xFFFFFF), 64, 48);
+        assertEquals(LiveVisionStreamEngine.THUMB_BYTES, dark.length);
+        assertEquals(0.0, LiveVisionStreamEngine.frameDelta(dark, dark), 1e-6);
+        assertTrue(LiveVisionStreamEngine.frameDelta(dark, bright) > 0.95);
+        assertEquals(1.0, LiveVisionStreamEngine.frameDelta(null, bright), 1e-6);
+    }
+
+    @Test
+    public void adaptiveAnalyzeAndStreamGatesThrottleMotionAndPause() {
+        LiveVisionStreamEngine engine = new LiveVisionStreamEngine();
+        byte[] frameA = LiveVisionStreamEngine.computeLumaFingerprint8x8(solidPixels(32, 32, 0x202020), 32, 32);
+        byte[] frameB = LiveVisionStreamEngine.computeLumaFingerprint8x8(solidPixels(32, 32, 0xD8D8D8), 32, 32);
+
+        long t0 = 10_000L;
+        assertTrue(engine.evaluateAnalyzeGate(frameA, t0).shouldEmit);
+        assertFalse(engine.evaluateAnalyzeGate(frameB, t0 + 200L).shouldEmit); // throttled <550ms
+        assertFalse(engine.evaluateAnalyzeGate(frameA, t0 + 900L).shouldEmit); // steady view skipped
+        assertTrue(engine.evaluateAnalyzeGate(frameB, t0 + 900L).shouldEmit);  // scene motion emits
+        assertTrue(engine.evaluateAnalyzeGate(frameB, t0 + 4_600L).shouldEmit); // heartbeat emits
+
+        assertTrue(engine.evaluateLiveApiStreamGate(frameA, t0).shouldEmit);
+        assertFalse(engine.evaluateLiveApiStreamGate(frameB, t0 + 300L).shouldEmit);
+        assertTrue(engine.evaluateLiveApiStreamGate(frameB, t0 + 800L).shouldEmit);
+
+        engine.setPaused(true);
+        assertFalse(engine.evaluateAnalyzeGate(frameA, t0 + 10_000L).shouldEmit);
+        assertFalse(engine.evaluateLiveApiStreamGate(frameA, t0 + 10_000L).shouldEmit);
+    }
+
+    @Test
+    public void rollingVisualContextTracksTransitionsBoundsAndExpiry() {
+        LiveVisionStreamEngine engine = new LiveVisionStreamEngine();
+        long t0 = 100_000L;
+        engine.recordObservation(t0, "desk lamp", "", "warm", "", 1.0);
+        engine.recordObservation(t0 + 2_000L, "desk lamp", "", "warm", "", 0.01); // steady dedup
+        assertEquals(1, engine.keyframeCount(t0 + 2_000L));
+
+        engine.recordObservation(t0 + 6_000L, "notebook", "Theorem 4", "bright", "", 0.25);
+        engine.recordObservation(t0 + 11_000L, "circuit board", "5V GND", "cool", "Pixel board", 0.31);
+        assertEquals(3, engine.keyframeCount(t0 + 11_000L));
+
+        String ctx = engine.buildRollingVisualContext(t0 + 12_000L, 600);
+        assertTrue(ctx.contains("Rolling live sight timeline"));
+        assertTrue(ctx.contains("desk lamp"));
+        assertTrue(ctx.contains("Theorem 4"));
+        assertTrue(ctx.contains("Pixel board"));
+        assertFalse(ctx.contains("\u2014"));
+
+        String hud = engine.buildLiveHudSummary("LIVE · LINKED", "Zoe", t0 + 12_000L);
+        assertTrue(hud.contains("LIVE · LINKED"));
+        assertTrue(hud.contains("circuit board"));
+
+        // Entries older than 45s expire cleanly
+        assertEquals(0, engine.keyframeCount(t0 + 70_000L));
+    }
+
+    @Test
+    public void bargeInDetectorGuardsStartupAndRequiresSustainedSpeech() {
+        long t0 = 5_000L;
+        LiveBargeInMonitor.BargeInDetector det = new LiveBargeInMonitor.BargeInDetector(t0);
+        // Loud spike during startup guard must NOT trigger
+        for (int i = 0; i < 6; i++) {
+            assertFalse(det.feedFrameRms(0.25, t0 + 40L * i));
+        }
+        // 3 frames of click noise after guard must NOT trigger
+        assertFalse(det.feedFrameRms(0.18, t0 + 400L));
+        assertFalse(det.feedFrameRms(0.18, t0 + 420L));
+        assertFalse(det.feedFrameRms(0.18, t0 + 440L));
+        assertFalse(det.feedFrameRms(0.01, t0 + 460L)); // resets streak
+
+        // 4 consecutive speech frames DO trigger barge-in cleanly
+        assertFalse(det.feedFrameRms(0.20, t0 + 500L));
+        assertFalse(det.feedFrameRms(0.22, t0 + 520L));
+        assertFalse(det.feedFrameRms(0.21, t0 + 540L));
+        assertTrue(det.feedFrameRms(0.23, t0 + 560L));
+        assertTrue(det.isTriggered());
+
+        short[] silence = new short[320];
+        short[] loud = new short[320];
+        Arrays.fill(loud, (short) 16384);
+        assertEquals(0.0, LiveBargeInMonitor.BargeInDetector.computeNormalizedRms(silence, silence.length), 1e-6);
+        assertEquals(0.5, LiveBargeInMonitor.BargeInDetector.computeNormalizedRms(loud, loud.length), 1e-3);
+    }
+
+    @Test
+    public void geminiLiveRfc6455AcceptKeyAndFrameRoundTrip() throws Exception {
+        // Official RFC 6455 Section 1.3 handshake vector
+        assertEquals("s3pPLMBiTxaQ9kYGzzhZRbK+xOo=",
+                GeminiLiveClient.computeAcceptKey("dGhlIHNhbXBsZSBub25jZQ=="));
+
+        byte[] mask = new byte[]{0x37, (byte) 0xFA, 0x21, 0x3D};
+        for (int size : new int[]{12, 300, 70_000}) {
+            byte[] payload = new byte[size];
+            for (int i = 0; i < size; i++) {
+                payload[i] = (byte) ('A' + (i % 26));
+            }
+            byte[] wire = GeminiLiveClient.encodeClientFrame(GeminiLiveClient.OPCODE_TEXT, payload, mask);
+            GeminiLiveClient.WsFrame decoded = GeminiLiveClient.decodeServerFrame(new ByteArrayInputStream(wire));
+            assertTrue(decoded.fin);
+            assertEquals(GeminiLiveClient.OPCODE_TEXT, decoded.opcode);
+            assertArrayEquals(payload, decoded.payload);
+        }
+    }
+
+    @Test
+    public void geminiLiveProtocolBuildersParsersAndValidation() {
+        assertEquals("models/gemini-2.0-flash-live-001", GeminiLiveClient.validateLiveModel(""));
+        assertEquals("models/gemini-2.5-flash", GeminiLiveClient.validateLiveModel("gemini-2.5-flash"));
+        try {
+            GeminiLiveClient.validateLiveModel("../evil?x=1");
+            fail("Expected invalid model rejection");
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
+
+        String setup = GeminiLiveClient.buildSetupMessage("gemini-2.0-flash-live-001", "You are Zoe.");
+        assertTrue(setup.contains("advisory_only=true"));
+        assertTrue(setup.contains("clinical_action_authorized=false"));
+        assertTrue(setup.contains("sentience_claimed=false"));
+        assertTrue(setup.contains("zoe_clone_claimed=false"));
+        assertFalse(setup.contains("\u2014"));
+
+        String frameMsg = GeminiLiveClient.buildVideoFrameMessage(new byte[]{(byte) 0xFF, (byte) 0xD8, 1, 2});
+        Map<String, Object> parsedFrame = MiniJson.parseObject(frameMsg);
+        assertTrue(parsedFrame.containsKey("realtimeInput"));
+
+        String turnMsg = GeminiLiveClient.buildUserTurnMessage("What is to the left?", new byte[]{1, 2, 3});
+        Map<String, Object> parsedTurn = MiniJson.parseObject(turnMsg);
+        assertTrue(parsedTurn.containsKey("clientContent"));
+
+        GeminiLiveClient.ServerEvent setupEv = GeminiLiveClient.parseServerEvent("{\"setupComplete\":{}}");
+        assertTrue(setupEv.setupComplete);
+
+        GeminiLiveClient.ServerEvent deltaEv = GeminiLiveClient.parseServerEvent(
+                "{\"serverContent\":{\"modelTurn\":{\"parts\":[{\"text\":\"I see a notebook.\"}]},\"turnComplete\":true,\"interrupted\":false}}");
+        assertEquals("I see a notebook.", deltaEv.textDelta);
+        assertTrue(deltaEv.turnComplete);
+        assertFalse(deltaEv.interrupted);
+
+        GeminiLiveClient.ServerEvent bargeEv = GeminiLiveClient.parseServerEvent(
+                "{\"serverContent\":{\"interrupted\":true}}");
+        assertTrue(bargeEv.interrupted);
+    }
+
+    @Test
+    public void cloudVisionSseDataLineParserHandlesChunksAndDone() {
+        String sse = "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Hello live!\"}]}}]}";
+        assertEquals("Hello live!", CloudVisionClient.parseSseDataLine(sse));
+        assertEquals("", CloudVisionClient.parseSseDataLine("data: [DONE]"));
+        assertEquals("", CloudVisionClient.parseSseDataLine("event: ping"));
+        assertEquals("", CloudVisionClient.parseSseDataLine(""));
+    }
+}

@@ -520,7 +520,7 @@ final class HomeView extends ScrollView {
         title.setPadding(0, 0, 0, 0);
         ViewCompat.setAccessibilityHeading(title, true);
         titleCol.addView(title);
-        TextView ver = Ui.text(ctx, "v0.9.7 · 9-Sister & Clara Live Voice · Dorothy 3D Brain", 13.5f, Ui.MUTED);
+        TextView ver = Ui.text(ctx, "v0.9.8 · Live Guided Vision · 9-Sister & Clara Voice", 13.5f, Ui.MUTED);
         ver.setPadding(0, 0, 0, 0);
         titleCol.addView(ver);
         top.addView(titleCol);

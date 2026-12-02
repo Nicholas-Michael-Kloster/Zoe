@@ -118,6 +118,29 @@ final class CloudVisionClient {
         return out.toString().trim();
     }
 
+    interface StreamListener {
+        void onPartial(String accumulatedText);
+    }
+
+    static String parseSseDataLine(String line) {
+        if (line == null) {
+            return "";
+        }
+        String trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) {
+            return "";
+        }
+        String json = trimmed.substring(5).trim();
+        if (json.isEmpty() || "[DONE]".equals(json)) {
+            return "";
+        }
+        try {
+            return parseResponseText(json);
+        } catch (IllegalArgumentException ignored) {
+            return "";
+        }
+    }
+
     static String askText(String apiKey, String model, String prompt) throws IOException {
         return invoke(apiKey, model, buildRequestJson(prompt, null));
     }
@@ -128,6 +151,77 @@ final class CloudVisionClient {
         }
         String base64 = Base64.getEncoder().encodeToString(jpegBytes);
         return invoke(apiKey, model, buildRequestJson(prompt, base64));
+    }
+
+    static String askVisionStreaming(String apiKey, String model, String prompt,
+                                     byte[] jpegBytes, StreamListener listener) throws IOException {
+        if (jpegBytes == null || jpegBytes.length == 0) {
+            throw new IOException("No captured frame is ready to send");
+        }
+        if (apiKey == null || apiKey.trim().isEmpty()) {
+            throw new IOException("No Gemini API key saved yet.");
+        }
+        String safeModel = validateModel(model == null || model.isEmpty() ? DEFAULT_MODEL : model);
+        String base64 = Base64.getEncoder().encodeToString(jpegBytes);
+        String jsonBody = buildRequestJson(prompt, base64);
+        URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models/"
+                + safeModel + ":streamGenerateContent?alt=sse");
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        try {
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(10_000);
+            connection.setReadTimeout(25_000);
+            connection.setUseCaches(false);
+            connection.setInstanceFollowRedirects(false);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            connection.setRequestProperty("Accept", "text/event-stream");
+            connection.setRequestProperty("x-goog-api-key", apiKey.trim());
+            byte[] payload = jsonBody.getBytes(StandardCharsets.UTF_8);
+            connection.setFixedLengthStreamingMode(payload.length);
+            connection.getOutputStream().write(payload);
+
+            int code = connection.getResponseCode();
+            if (code != 200) {
+                String response = readBounded(connection.getErrorStream());
+                String message = "Cloud Gemini HTTP " + code;
+                try {
+                    Map<String, Object> errRoot = MiniJson.parseObject(response);
+                    Map<String, Object> errObj = MiniJson.asObject(errRoot.get("error"));
+                    if (errObj != null) {
+                        message = MiniJson.asString(errObj, "message", message);
+                    }
+                } catch (IllegalArgumentException ignored) {
+                }
+                throw new IOException(message);
+            }
+            StringBuilder acc = new StringBuilder();
+            try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                int totalChars = 0;
+                while ((line = reader.readLine()) != null) {
+                    totalChars += line.length();
+                    if (totalChars > MAX_RESPONSE_BYTES) {
+                        break;
+                    }
+                    String delta = parseSseDataLine(line);
+                    if (!delta.isEmpty()) {
+                        acc.append(delta);
+                        if (listener != null) {
+                            listener.onPartial(acc.toString());
+                        }
+                    }
+                }
+            }
+            String finalText = acc.toString().trim();
+            if (finalText.isEmpty()) {
+                throw new IOException("Empty streaming response from Cloud Gemini");
+            }
+            return finalText;
+        } finally {
+            connection.disconnect();
+        }
     }
 
     private static String invoke(String apiKey, String model, String jsonBody) throws IOException {

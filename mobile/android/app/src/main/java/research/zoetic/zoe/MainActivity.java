@@ -147,6 +147,16 @@ public final class MainActivity extends ComponentActivity {
         }
     }
 
+    void openLiveGuidedVision() {
+        Intent intent = new Intent(this, ZoeLiveActivity.class)
+                .putExtra(ZoeLiveActivity.EXTRA_AUTO_START_LIVE, true)
+                .putExtra(ZoeLiveActivity.EXTRA_GUIDED_VISION_MODE, true);
+        startActivity(intent);
+        if (!comfortMode) {
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        }
+    }
+
     void openBrainObservatory() {
         openBrainObservatory("", "");
     }

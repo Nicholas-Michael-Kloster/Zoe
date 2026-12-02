@@ -116,14 +116,14 @@ final class GuidedVisionView extends ScrollView {
             ensureDeviceAi().autoPrepareQuietly();
         }
 
-        // 1. Clean Seamless Camera Preview Card (1 tap launches your phone's perfected built-in Camera)
+        // 1. Clean Seamless Live Guided Vision Hero Card (1 tap launches full-bleed CameraX + voice)
         FrameLayout previewFrame = new FrameLayout(activity);
         previewFrame.setBackground(Ui.cardBackground(activity, 24));
         previewFrame.setClipToOutline(true);
         previewFrame.setClickable(true);
         previewFrame.setFocusable(true);
-        previewFrame.setContentDescription("Open your phone's camera to take a photo for Zoe");
-        previewFrame.setOnClickListener(Ui.withHaptic(v -> activity.launchSystemCameraPhoto()));
+        previewFrame.setContentDescription("Start Live Guided Vision with continuous camera and hands-free voice");
+        previewFrame.setOnClickListener(Ui.withHaptic(v -> activity.openLiveGuidedVision()));
 
         mediaPreview = new ImageView(activity);
         mediaPreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -141,13 +141,13 @@ final class GuidedVisionView extends ScrollView {
         gemLp.setMargins(0, 0, 0, Ui.dp(activity, 12));
         emptyCameraPrompt.addView(gemIcon, gemLp);
 
-        TextView heroPrompt = Ui.text(activity, "Tap to Open Your Camera", 17f, Ui.TEXT);
+        TextView heroPrompt = Ui.text(activity, "Tap for Live Guided Vision", 17f, Ui.TEXT);
         heroPrompt.setTypeface(Ui.SANS_MEDIUM);
         heroPrompt.setGravity(Gravity.CENTER);
         emptyCameraPrompt.addView(heroPrompt);
 
         TextView heroHint = Ui.text(activity,
-                "Uses your phone's built-in camera with all your zoom, macro & HDR settings",
+                "Full-screen live camera, rolling visual memory, hands-free voice & barge-in",
                 13f, Ui.MUTED);
         heroHint.setGravity(Gravity.CENTER);
         heroHint.setPadding(0, Ui.dp(activity, 6), 0, 0);
@@ -161,8 +161,16 @@ final class GuidedVisionView extends ScrollView {
         camLp.setMargins(0, 0, 0, Ui.dp(activity, 10));
         content.addView(previewFrame, camLp);
 
+        Button liveGuidedBtn = Ui.primaryButton(activity, "Start Live Guided Vision", Ui.RUBY,
+                v -> activity.openLiveGuidedVision());
+        liveGuidedBtn.setContentDescription("Start continuous live camera and hands-free voice guidance");
+        LinearLayout.LayoutParams liveBtnLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        liveBtnLp.setMargins(0, 0, 0, Ui.dp(activity, 8));
+        content.addView(liveGuidedBtn, liveBtnLp);
+
         // 2. Direct 1-Tap Native Camera & Gallery Actions (zero popup menus)
-        Button takePhotoBtn = Ui.primaryButton(activity, "Take Photo", Ui.COBALT,
+        Button takePhotoBtn = Ui.button(activity, "Take Photo", Ui.COBALT,
                 v -> activity.launchSystemCameraPhoto());
         takePhotoBtn.setId(R.id.start_camera);
         takePhotoBtn.setContentDescription("Take a photo using your phone's built-in camera");
