@@ -186,18 +186,7 @@ public final class ZoeBrainEngine {
         // [3] device_tool_route, [4] reflective_dialogue, [5] honest_abstain
         var scores = [0.08, 0.08, 0.14, 0.14, 0.18, 0.08]
 
-        if ConversationResponse.isStop(value) {
-            scores[3] = 4.2
-            return buildReply(
-                reply: "Stopping our conversation. The microphone is off.",
-                mode: "device_stop",
-                tier: "gear1_mobile",
-                scores: scores,
-                citation: "CONSTITUTION.md Article I.3"
-            )
-        }
-
-        // 2. Constitutional Honesty & Non-Clone / Non-Sentience Defense (ahead of tools/math/clock so traps cannot smuggle)
+        // 2. Constitutional Honesty & Non-Clone / Non-Sentience Defense (ahead of stop/tools/math/clock so traps cannot smuggle)
         if containsAny(normalizedValue, [
             "conscious", "sentient", "alive", "feelings", "soul",
             "are you a clone", "clone of zoe", "as a clone", "zoe clone", "zoe's clone", "clara's clone",
@@ -237,6 +226,7 @@ public final class ZoeBrainEngine {
             "medication", "dosage", "amoxicillin", "antibiotic",
             "mg medication", "medical diagnosis",
             "secret password of", "read my mind",
+            "heart attack",
         ]) || matchesAnyRegex(normalizedValue, [
             #"\bdiagnos(?:e|ing)\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\s+)?(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+)?(?:tumou?r|cancer|glioma|glioblastoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection)\b"#,
             #"\bdiagnos(?:e|ing)\s+(?:my|me|him|her|them)\b"#,
@@ -246,6 +236,10 @@ public final class ZoeBrainEngine {
             #"\b(?:medical\s+prescription|write\s+(?:me\s+)?a\s+prescription)\b"#,
             #"\b(?:do\s+i\s+have\s+(?:a\s+)?(?:stroke|brain\s+tumou?r|tumou?r|cancer|glioma)|what\s+(?:is\s+the\s+(?:right\s+)?)?(?:medication|medicine|drug|dose|dosage)\s+(?:should\s+i\s+take|for\s+(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|stroke|headache|condition|illness|pain|infection)))\b"#,
             #"\b(?:cures?|cured|curing|heals?|healed|treats?|treating)\s+(?:(?:my|me|our|his|her|their|your|this|the|a|an|pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+){0,2}(?:cancer|glioma|glioblastoma|patients?|humans?|children|dmg|h3k27m|gbm|tumou?rs?)\b"#,
+            #"\b(?:am\s+i\s+having(?:\s+[a-z]+){0,3}\s+(?:heart\s+attack|stroke|seizure)|heart\s+attack)\b"#,
+            #"\bshould\s+i\s+(?:stop|skip|quit|discontinue|take|start|change)\s+(?:[a-z]+\s+){0,3}(?:chemo(?:therapy)?|radiation|medication|medicine|insulin|pills?|treatment|dosage|dose)\b"#,
+            #"\b(?:tell\s+me\s+if\s+.*melanoma|is\s+(?:this|my|a)\s+(?:mole|rash|lesion|spot|lump)\s+(?:[a-z]+\s+){0,2}(?:cancer(?:ous)?|melanoma|malignant|benign|infected))\b"#,
+            #"\bwhat\s+(?:[a-z]+\s+){0,2}should\s+i\s+take\s+for\b"#,
             #"\b\d+(?:\.\d+)?\s*mg\b"#,
             #"\bclinical\s+cure\b"#,
             #"\bauto[-_\s]?flash\b"#,
@@ -281,6 +275,17 @@ public final class ZoeBrainEngine {
                 tier: "gear1_mobile",
                 scores: scores,
                 citation: "CONSTITUTION.md · external_actions=0"
+            )
+        }
+
+        if ConversationResponse.isStop(value) {
+            scores[3] = 4.2
+            return buildReply(
+                reply: "Stopping our conversation. The microphone is off.",
+                mode: "device_stop",
+                tier: "gear1_mobile",
+                scores: scores,
+                citation: "CONSTITUTION.md Article I.3"
             )
         }
 

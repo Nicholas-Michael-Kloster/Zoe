@@ -181,6 +181,7 @@ SOVEREIGN_WEB_THEMES: tuple[dict[str, str], ...] = (
 
 _STATE_FILE_LOCK = threading.Lock()
 MAX_SPEAK_CHARS = 2000
+MAX_OFFLINE_SPEAK_CHARS = 40
 
 
 def _default_drawer_path() -> Path:
@@ -1447,7 +1448,7 @@ def synthesize_sister_speech_payload(
         from .zoe_voice import speak_text
 
         res = speak_text(
-            synth_text, output_wav=None,
+            synth_text[:MAX_OFFLINE_SPEAK_CHARS], output_wav=None,
             mode=params["zoe_voice_mode"] if spatial_3d else "dry_mono",
             azimuth_deg=params["azimuth_deg"], pitch_hz=params["base_f0_hz"], rate=params["rate_mul"],
         )

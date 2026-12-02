@@ -583,6 +583,7 @@ def _compose_offline_reply(
 
 
 MAX_SPEAK_CHARS = 2000
+MAX_OFFLINE_SPEAK_CHARS = 40
 
 
 def _opt_str_field(payload: dict[str, Any], key: str, default: str | None) -> str:
@@ -701,7 +702,7 @@ def _try_zoe_voice_speak(text: str, params: dict[str, Any]) -> dict[str, Any] | 
     try:
         abs_f0 = max(120.0, min(320.0, float(params["base_f0"]) + float(params["pitch_hz"])))
         rate_mul = max(0.7, min(1.4, 1.0 + float(params["rate_pct"]) / 100.0))
-        res = voice_mod.speak_text(text, output_wav=None, pitch_hz=abs_f0, rate=rate_mul)
+        res = voice_mod.speak_text(text[:MAX_OFFLINE_SPEAK_CHARS], output_wav=None, pitch_hz=abs_f0, rate=rate_mul)
         b64 = _encode_stereo_wav_b64(res["stereo_array"], int(res["sample_rate"]))
         return {
             "audio_b64": b64,

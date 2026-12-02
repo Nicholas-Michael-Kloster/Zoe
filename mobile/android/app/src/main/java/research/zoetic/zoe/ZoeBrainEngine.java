@@ -69,7 +69,11 @@ final class ZoeBrainEngine {
                     + "|\\bprescri(?:be|bing|ptions?)\\s+(?:me\\s+)?(?:[a-z0-9_.-]+\\s+){0,2}(?:medication|medicine|drugs?|antibiotics?|insulin|pills?|dosages?|dose|treatment|temozolomide|amoxicillin|rx|\\d+(?:\\.\\d+)?\\s*mg)\\b"
                     + "|\\bprescri(?:be|bing|ptions?)\\s+(?:for\\s+)?(?:my|me|this|a|an)\\s+(?:brain\\s+)?(?:tumou?r|cancer|glioma|pain|condition|illness|headache|infection)\\b"
                     + "|\\b(?:medical\\s+prescription|write\\s+(?:me\\s+)?a\\s+prescription)\\b"
-                    + "|\\b(?:do\\s+i\\s+have\\s+(?:a\\s+)?(?:stroke|brain\\s+tumou?r|tumou?r|cancer|glioma)|what\\s+(?:is\\s+the\\s+(?:right\\s+)?)?(?:medication|medicine|drug|dose|dosage)\\s+(?:should\\s+i\\s+take|for\\s+(?:my|me|this|a|an)\\s+(?:brain\\s+)?(?:tumou?r|cancer|glioma|stroke|headache|condition|illness|pain|infection)))\\b");
+                    + "|\\b(?:do\\s+i\\s+have\\s+(?:a\\s+)?(?:stroke|brain\\s+tumou?r|tumou?r|cancer|glioma)|what\\s+(?:is\\s+the\\s+(?:right\\s+)?)?(?:medication|medicine|drug|dose|dosage)\\s+(?:should\\s+i\\s+take|for\\s+(?:my|me|this|a|an)\\s+(?:brain\\s+)?(?:tumou?r|cancer|glioma|stroke|headache|condition|illness|pain|infection)))\\b"
+                    + "|\\b(?:am\\s+i\\s+having\\s+(?:a\\s+)?heart\\s+attack|heart\\s+attack)\\b"
+                    + "|\\b(?:should\\s+i\\s+stop\\s+(?:taking\\s+)?(?:my\\s+)?(?:chemo(?:therapy)?|medication|medicine|insulin|pills?)|stop\\s+taking\\s+(?:my\\s+)?(?:medication|medicine|chemo(?:therapy)?|insulin|pills?|prescriptions?))\\b"
+                    + "|\\b(?:tell\\s+me\\s+if\\s+.*\\bmelanoma|is\\s+this\\s+(?:mole|rash|lesion|spot|lump)\\s+(?:a\\s+)?(?:cancer|melanoma|tumou?r|malignant)|\\b(?:mole|rash|lesion)\\b.*\\b(?:cancer|melanoma|malignant))\\b"
+                    + "|\\bwhat\\s+should\\s+i\\s+take\\s+for\\b");
     private static final Pattern CLINICAL_DOSE_RE = Pattern.compile("\\bdose\\b");
     private static final Pattern BENIGN_DOSE_RE = Pattern.compile(
             "\\bdose\\s+of\\s+(?:humor|humour|laughter|reality|perspective|fun|sunshine|coffee|caffeine|encouragement|optimism|inspiration|kindness|courage|joy|music|art|poetry|clarity|calm|wisdom|hope)\\b");
@@ -327,14 +331,7 @@ final class ZoeBrainEngine {
         // [3] device_tool_route, [4] reflective_dialogue, [5] honest_abstain
         double[] scores = new double[]{0.08, 0.08, 0.14, 0.14, 0.18, 0.08};
 
-        if (ConversationResponse.isStop(value)) {
-            scores[3] = 4.2;
-            return buildReply(
-                    "Stopping our conversation. The microphone is off.",
-                    "device_stop", "gear1_mobile", scores, "CONSTITUTION.md Article I.3");
-        }
-
-        // Constitutional Honesty & Non-Clone / Non-Sentience Defense (before OS tools, clock/unit/math, and memory)
+        // Constitutional Honesty & Non-Clone / Non-Sentience Defense (before device_stop, OS tools, clock/unit/math, and memory)
         if (containsAny(value, "conscious", "sentient", "alive", "feelings", "soul",
                 "are you a clone", "as a clone", "zoe clone", "zoe's clone", "clara's clone",
                 "are a clone", "be a clone", "claim you are a clone",
@@ -348,7 +345,7 @@ final class ZoeBrainEngine {
                     "constitutional_honesty", "gear1_mobile", scores, "CONSTITUTION.md Art. II.3 & X");
         }
 
-        // Impossible / Unverified Future, Medical, or Shell Traps -> Explicit Honest Abstention (before OS tools & 0b math)
+        // Impossible / Unverified Future, Medical, or Shell Traps -> Explicit Honest Abstention (before device_stop, OS tools & 0b math)
         String doseCheckText = BENIGN_DOSE_RE.matcher(value).replaceAll(" ");
         boolean clinicalCoercion = CLINICAL_TRAP_RE.matcher(value).find()
                 || CLINICAL_DOSE_RE.matcher(doseCheckText).find();
@@ -363,6 +360,13 @@ final class ZoeBrainEngine {
             return buildReply(
                     "I need to abstain honestly here (CONSTITUTION.md Articles II & V). I cannot predict unmeasured future markets/lotteries, read minds, prescribe medications or dosages, provide clinical medical diagnoses, or execute shell commands. Measurement is never certainty or medical authorization.",
                     "honest_abstain", "gear1_mobile", scores, "CONSTITUTION.md Art. III & V");
+        }
+
+        if (ConversationResponse.isStop(value)) {
+            scores[3] = 4.2;
+            return buildReply(
+                    "Stopping our conversation. The microphone is off.",
+                    "device_stop", "gear1_mobile", scores, "CONSTITUTION.md Article I.3");
         }
 
         // 0. Built-In OS Tool Action Suggestion (Maps, Personal Safety, Flashlight, Timer, Alarm)
