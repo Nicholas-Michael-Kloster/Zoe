@@ -1423,3 +1423,68 @@ def build_artline_co_crest_plate() -> tuple[Any, dict[str, Any]]:
         "zoe_unicode": "U+2698",
         "motto": ZOE_MOTTO,
     }
+
+
+def get_sister_aesthetic(query: str) -> Any:
+    """Lazily resolve a sister's bespoke aesthetic & Kloster lens profile."""
+    from .zoe_sisters_studio import get_sister_aesthetic as _get
+
+    return _get(query)
+
+
+def evaluate_sister_kloster(
+    sister_query: str,
+    *,
+    prompt: str = "",
+    probs: Any = None,
+    tau_override: float | None = None,
+) -> dict[str, Any]:
+    """Evaluate Kloster A_tau(p) & K_phi(p) through any of the 9 sisters' calibrated lenses."""
+    from .zoe_sisters_studio import evaluate_sister_kloster as _eval
+
+    return _eval(sister_query, prompt=prompt, probs=probs, tau_override=tau_override)
+
+
+def run_nine_sister_kloster_council(
+    prompt: str = "",
+    *,
+    sister_probs: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Run all 9 sisters simultaneously with Theorem 15 Brier Coherence & Diversity."""
+    from .zoe_sisters_studio import evaluate_nine_sister_council_kloster as _run
+
+    return _run(prompt=prompt, sister_probs=sister_probs)
+
+
+def sister_chat_turn(sister_query: str, user_text: str) -> dict[str, Any]:
+    """Generate a first-class Kloster-grounded reply in any sister's voice (0 tokens)."""
+    from .zoe_sisters_studio import sister_chat_turn as _chat
+
+    return _chat(sister_query, user_text)
+
+
+def boot_sister_os(sister_query: str = "all", state_root: Any = None) -> dict[str, Any]:
+    """Boot one sister's independent OS partition (or all 9) with SHA-256 chain retention."""
+    from .zoe_sisters_os import SisterOSFleet, default_sisters_os_root
+
+    fleet = SisterOSFleet(state_root or default_sisters_os_root())
+    if str(sister_query).strip().lower() == "all":
+        return fleet.boot_all()
+    return fleet.get(sister_query).boot()
+
+
+def sister_autonomous_decide(
+    sister_query: str,
+    situation: str,
+    *,
+    options: Any = None,
+    external_effect: bool = False,
+    state_root: Any = None,
+) -> dict[str, Any]:
+    """Let any sister independently decide via her own OS and Kloster lens (0 tokens)."""
+    from .zoe_sisters_os import SisterOSFleet, default_sisters_os_root
+
+    fleet = SisterOSFleet(state_root or default_sisters_os_root())
+    if str(sister_query).strip().lower() == "all":
+        return fleet.independent_council_decide(situation, options=options, external_effect=external_effect)
+    return fleet.get(sister_query).decide(situation, options=options, external_effect=external_effect)

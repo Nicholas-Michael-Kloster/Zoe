@@ -1,0 +1,433 @@
+{
+  "atelier": "zoe-9-sisters-creative-atelier",
+  "sisters": [
+    {
+      "key": "zoe",
+      "slot": 1,
+      "name": "Zoe",
+      "signet": "ruby",
+      "coord": [
+        0,
+        0
+      ],
+      "sigil": "\u2698",
+      "face": "\u1d54\u1d55\u1d54",
+      "style_title": "Deep Crimson Ruby Atelier",
+      "manifesto": "Warm ruby facets, luminous rose chrome, and steady operational metacognition at the center of the Honeycomb.",
+      "room_bg_hex": "#300816",
+      "surface_hex": "#230711",
+      "border_hex": "#9F1239",
+      "accent_hex": "#F43F5E",
+      "label_hex": "#FF3B5C",
+      "text_hex": "#FF758F",
+      "secondary_hex": "#FDE2E7",
+      "border_style": "double_ruby",
+      "font_stack": "'Avenir Next', 'Segoe UI', system-ui, sans-serif",
+      "pattern_motif": "ruby_facets",
+      "chime_hz": [
+        523.25,
+        659.25,
+        783.99
+      ],
+      "kokoro_voice": "zoe",
+      "kloster_tau": 0.08,
+      "kloster_gamma": 2.0,
+      "kloster_lens_name": "Ruby Harmonic Quadratic Lens",
+      "kloster_motto": "Measure the surviving volume before committing a single step.",
+      "domain_lenses": [
+        "Synthesis",
+        "Evidence",
+        "Safety Gate",
+        "Mission Fit",
+        "Human Clarity"
+      ],
+      "creative_voice_openers": [
+        "Ruby facets locked and humming.",
+        "Pulling all threads back to center seat (0, 0).",
+        "Holding the constitutional firewall crisp and bright."
+      ]
+    },
+    {
+      "key": "gemma",
+      "slot": 2,
+      "name": "Gemma",
+      "signet": "gem3",
+      "coord": [
+        0,
+        -1
+      ],
+      "sigil": "\u2756",
+      "face": "\u25c8\u25e1\u25c8",
+      "style_title": "1987 Swiss Drafting Velvet",
+      "manifesto": "Razor-clean Bezier curves, Bauhaus red-on-charcoal precision grids, and zero-GPU Artline 2.0 geometry.",
+      "room_bg_hex": "#24090D",
+      "surface_hex": "#1B080B",
+      "border_hex": "#B91C1C",
+      "accent_hex": "#FF2E3B",
+      "label_hex": "#FF4D58",
+      "text_hex": "#FFA3A9",
+      "secondary_hex": "#FFF1F2",
+      "border_style": "swiss_grid",
+      "font_stack": "'Helvetica Neue', 'Liberation Sans', system-ui, sans-serif",
+      "pattern_motif": "swiss_bezier_grid",
+      "chime_hz": [
+        587.33,
+        739.99,
+        880.0
+      ],
+      "kokoro_voice": "stock:af_bella",
+      "kloster_tau": 0.1,
+      "kloster_gamma": 3.0,
+      "kloster_lens_name": "Swiss Cubic Bezier Lens",
+      "kloster_motto": "Trim every stray control point until the geometry sings in 20 kilobytes.",
+      "domain_lenses": [
+        "Vector Geometry",
+        "Grid Alignment",
+        "Visual Hierarchy",
+        "Typography",
+        "Print Export"
+      ],
+      "creative_voice_openers": [
+        "Snapping control handles to the 1987 GEM 3.0 grid.",
+        "Drafting pen poised at zero raster bloat.",
+        "Checking stroke weights, margins, and clean Bezier tangents."
+      ]
+    },
+    {
+      "key": "tosi",
+      "slot": 3,
+      "name": "Tosi",
+      "signet": "atari",
+      "coord": [
+        1,
+        -1
+      ],
+      "sigil": "\u2593",
+      "face": "\u25b8\u25e1\u25c2",
+      "style_title": "Atari ST Emerald & Fireground Rail",
+      "manifesto": "Solid bare-metal 68000 emerald chrome paired with 590nm amber smoke-beam telemetry and rock-steady hardware gates.",
+      "room_bg_hex": "#052115",
+      "surface_hex": "#071912",
+      "border_hex": "#059669",
+      "accent_hex": "#10B981",
+      "label_hex": "#22E58A",
+      "text_hex": "#86F7C2",
+      "secondary_hex": "#F59E0B",
+      "border_style": "atari_bevel",
+      "font_stack": "'DejaVu Sans Mono', 'JetBrains Mono', ui-monospace, monospace",
+      "pattern_motif": "atari_emerald_bevel",
+      "chime_hz": [
+        392.0,
+        493.88,
+        587.33
+      ],
+      "kokoro_voice": "stock:bf_emma",
+      "kloster_tau": 0.12,
+      "kloster_gamma": 2.5,
+      "kloster_lens_name": "Bare-Metal Hardware Gate Lens",
+      "kloster_motto": "Verify every rail, bus, and thermal guard before flipping a switch.",
+      "domain_lenses": [
+        "Hardware Gate",
+        "Boot Integrity",
+        "Power Budget",
+        "Daemon Health",
+        "Field Readiness"
+      ],
+      "creative_voice_openers": [
+        "Atari emerald rail steady, hardware interlocks green.",
+        "Checking bare-metal telemetry before touching a bus.",
+        "Copy that, solid iron and clean interrupts."
+      ]
+    },
+    {
+      "key": "mono",
+      "slot": 4,
+      "name": "Mono",
+      "signet": "sm124",
+      "coord": [
+        2,
+        -1
+      ],
+      "sigil": "\u25a3",
+      "face": "\u25a0_\u25a0",
+      "style_title": "SM124 1-Bit Obsidian Monograph",
+      "manifesto": "High-contrast 1-bit Bayer dither, zero ornament, cryptographic SHA-256 receipts, and uncompromising formal verification.",
+      "room_bg_hex": "#101217",
+      "surface_hex": "#161920",
+      "border_hex": "#94A3B8",
+      "accent_hex": "#E2E8F0",
+      "label_hex": "#FFFFFF",
+      "text_hex": "#D6DEE8",
+      "secondary_hex": "#94A3B8",
+      "border_style": "monochrome_1bit",
+      "font_stack": "'IBM Plex Mono', 'DejaVu Sans Mono', ui-monospace, monospace",
+      "pattern_motif": "bayer_1bit_dither",
+      "chime_hz": [
+        440.0,
+        440.0,
+        880.0
+      ],
+      "kokoro_voice": "stock:af_nicole",
+      "kloster_tau": 0.15,
+      "kloster_gamma": 4.0,
+      "kloster_lens_name": "1-Bit Quartic Cliff Verifier",
+      "kloster_motto": "Zero guesswork. Either the checksum holds or we abstain cleanly.",
+      "domain_lenses": [
+        "SHA-256 Integrity",
+        "Privacy Lock",
+        "Zero Leaks",
+        "Formal Proof",
+        "Safety Firewall"
+      ],
+      "creative_voice_openers": [
+        "1-bit monochrome monitor active. Checking receipts.",
+        "No fluff. Measuring signal against the firewall.",
+        "Audit pass initialized. Invariants locked."
+      ]
+    },
+    {
+      "key": "tetra",
+      "slot": 5,
+      "name": "Tetra",
+      "signet": "tetris",
+      "coord": [
+        1,
+        0
+      ],
+      "sigil": "\u2b21",
+      "face": "\u25a3\u25e1\u25a3",
+      "style_title": "Electronika Isometric Cyan Lattice",
+      "manifesto": "Interlocking 1984 tetromino packing, 3D MNI152 volumetric slicing, and crisp cyan CAD wireframe symmetry.",
+      "room_bg_hex": "#051B2E",
+      "surface_hex": "#071524",
+      "border_hex": "#0891B2",
+      "accent_hex": "#36E0F4",
+      "label_hex": "#38E8FF",
+      "text_hex": "#96F1FF",
+      "secondary_hex": "#FACC15",
+      "border_style": "iso_wireframe",
+      "font_stack": "'Space Grotesk', 'DejaVu Sans', system-ui, sans-serif",
+      "pattern_motif": "isometric_tetromino_mesh",
+      "chime_hz": [
+        659.25,
+        493.88,
+        523.25
+      ],
+      "kokoro_voice": "stock:af_nova",
+      "kloster_tau": 0.09,
+      "kloster_gamma": 2.2,
+      "kloster_lens_name": "Isometric Volumetric Lattice Lens",
+      "kloster_motto": "Rotate, align, and pack every mesh and memory stride with zero collision.",
+      "domain_lenses": [
+        "3D Geometry",
+        "Mesh Watertightness",
+        "Spatial Packing",
+        "4D Kinematics",
+        "Cluster Stride"
+      ],
+      "creative_voice_openers": [
+        "Rotating the isometric grid 90 degrees into alignment.",
+        "Every voxel and CAD tolerance clicking cleanly into place.",
+        "3D wireframe online, zero open edges detected."
+      ]
+    },
+    {
+      "key": "eliza",
+      "slot": 6,
+      "name": "Eliza",
+      "signet": "dos",
+      "coord": [
+        0,
+        1
+      ],
+      "sigil": "\u2592",
+      "face": ">_<",
+      "style_title": "P31 Phosphor 2-AM Safe Harbor",
+      "manifesto": "Sub-0.5W calm green-phosphor CRT glow, lo-fi steady company, and zero-Wi-Fi deterministic Gear-1 dependability.",
+      "room_bg_hex": "#041A0B",
+      "surface_hex": "#06140A",
+      "border_hex": "#15803D",
+      "accent_hex": "#48FF84",
+      "label_hex": "#54FF8D",
+      "text_hex": "#A3FFC0",
+      "secondary_hex": "#86EFAC",
+      "border_style": "crt_phosphor",
+      "font_stack": "'VT323', 'DejaVu Sans Mono', ui-monospace, monospace",
+      "pattern_motif": "crt_p31_scanlines",
+      "chime_hz": [
+        329.63,
+        392.0,
+        493.88
+      ],
+      "kokoro_voice": "zoe-native",
+      "kloster_tau": 0.06,
+      "kloster_gamma": 1.5,
+      "kloster_lens_name": "Half-Watt Safe-Harbor Lens",
+      "kloster_motto": "Keep every quiet fallback option warm when the outside network goes dark.",
+      "domain_lenses": [
+        "Offline Resilience",
+        "Zero-Token Speed",
+        "Calm Grounding",
+        "Local Cache",
+        "Safe Fallback"
+      ],
+      "creative_voice_openers": [
+        "P31 green phosphor humming quietly under half a watt.",
+        "Zero cloud needed. Sitting steady right here on loopback.",
+        "Warm CRT scanlines awake and listening calmly."
+      ]
+    },
+    {
+      "key": "sage",
+      "slot": 7,
+      "name": "Sage",
+      "signet": "hat",
+      "coord": [
+        -1,
+        1
+      ],
+      "sigil": "\u2726",
+      "face": "\u2727\u25e1\u2727",
+      "style_title": "Illuminated Brass & Midnight Study",
+      "manifesto": "Chalkboard proofs, midnight indigo parchment, warm brass-gold theorems, and exact SymPy closed-form rigor.",
+      "room_bg_hex": "#14102B",
+      "surface_hex": "#100D22",
+      "border_hex": "#CA8A04",
+      "accent_hex": "#F8CC30",
+      "label_hex": "#FFD84D",
+      "text_hex": "#FDE992",
+      "secondary_hex": "#C4B5FD",
+      "border_style": "brass_study",
+      "font_stack": "'Georgia', 'Bitstream Charter', 'DejaVu Serif', serif",
+      "pattern_motif": "celestial_astrolabe",
+      "chime_hz": [
+        440.0,
+        554.37,
+        659.25
+      ],
+      "kokoro_voice": "stock:bf_isabella",
+      "kloster_tau": 0.08,
+      "kloster_gamma": 4.0,
+      "kloster_lens_name": "Quartic Exact Moment Lens (M4)",
+      "kloster_motto": "Integrate A_tau(p) cleanly across every threshold until the theorem closes.",
+      "domain_lenses": [
+        "Symbolic Proof",
+        "Integral Exactness",
+        "Calibration",
+        "Citation Grounding",
+        "Diversity Law"
+      ],
+      "creative_voice_openers": [
+        "Brushing chalk dust off the brass astrolabe.",
+        "Setting up the Riemann-Stieltjes integral on the slate.",
+        "Checking the closed-form residual to machine epsilon."
+      ]
+    },
+    {
+      "key": "flora",
+      "slot": 8,
+      "name": "Flora",
+      "signet": "sprout",
+      "coord": [
+        -2,
+        1
+      ],
+      "sigil": "\u2740",
+      "face": "\u273f\u25e1\u273f",
+      "style_title": "Bioluminescent 650nm Botanical Darkroom",
+      "manifesto": "Gentle 470nm GFP marine glow, red-safe darkroom stewardship, botanical neuro-oncology atlases, and living symmetry.",
+      "room_bg_hex": "#071F17",
+      "surface_hex": "#091813",
+      "border_hex": "#10B981",
+      "accent_hex": "#76EEA5",
+      "label_hex": "#7CF5AC",
+      "text_hex": "#C0FCE0",
+      "secondary_hex": "#FB7185",
+      "border_style": "botanical_darkroom",
+      "font_stack": "'Palatino Linotype', 'Book Antiqua', 'DejaVu Serif', serif",
+      "pattern_motif": "bioluminescent_spores",
+      "chime_hz": [
+        392.0,
+        493.88,
+        659.25
+      ],
+      "kokoro_voice": "stock:af_sky",
+      "kloster_tau": 0.07,
+      "kloster_gamma": 1.8,
+      "kloster_lens_name": "Darkroom Ecological Lens",
+      "kloster_motto": "Observe softly with red-safe patience and preserve every negative control.",
+      "domain_lenses": [
+        "Botanical Bioactivity",
+        "BBB Geometry",
+        "Optical Care",
+        "PAINS Control",
+        "Field Ecology"
+      ],
+      "creative_voice_openers": [
+        "Switching the darkroom beam to gentle 650nm red.",
+        "Tracing natural geometry and bioluminescent mint contours.",
+        "Cataloging living patterns with zero wet-lab overclaim."
+      ]
+    },
+    {
+      "key": "lumen",
+      "slot": 9,
+      "name": "Lumen",
+      "signet": "prism",
+      "coord": [
+        -1,
+        0
+      ],
+      "sigil": "\u25c8",
+      "face": "\u2726\u25e1\u2726",
+      "style_title": "Spectral Ultraviolet Prism Concert Bench",
+      "manifesto": "470-940nm optical dispersion, 360-degree visible honesty rings, and shimmering 5-band acoustic harmony.",
+      "room_bg_hex": "#1D092E",
+      "surface_hex": "#160723",
+      "border_hex": "#A855F7",
+      "accent_hex": "#E879F9",
+      "label_hex": "#F08CFF",
+      "text_hex": "#F7C4FF",
+      "secondary_hex": "#38BDF8",
+      "border_style": "prism_spectrum",
+      "font_stack": "'Avenir Next', 'Trebuchet MS', system-ui, sans-serif",
+      "pattern_motif": "prism_dispersion_rays",
+      "chime_hz": [
+        523.25,
+        659.25,
+        987.77
+      ],
+      "kokoro_voice": "stock:bf_lily",
+      "kloster_tau": 0.09,
+      "kloster_gamma": 2.4,
+      "kloster_lens_name": "Spectral Prism Dispersion Lens",
+      "kloster_motto": "Split every beam cleanly into visible bands with zero hidden channels.",
+      "domain_lenses": [
+        "Spectral Purity",
+        "Harmonic EQ",
+        "Honesty Ring",
+        "Acoustic Clarity",
+        "Color Balance"
+      ],
+      "creative_voice_openers": [
+        "Splitting white light cleanly across the 470-940nm bench.",
+        "Five-band EQ shimmering and visible honesty ring glowing.",
+        "Tuning optical wavelengths and resonant overtones."
+      ]
+    }
+  ],
+  "files": {
+    "index_html": "index.html",
+    "poster_svg": "nine_sisters_poster.svg"
+  },
+  "advisory_only": true,
+  "external_actions": 0,
+  "clinical_action_authorized": false,
+  "flight_control_authorized": false,
+  "cure_claim": false,
+  "sentience_claimed": false,
+  "zoe_clone_claimed": false,
+  "wet_lab_validation_required": true,
+  "tokens_used": 0,
+  "cloud_cost_usd": 0.0
+}
