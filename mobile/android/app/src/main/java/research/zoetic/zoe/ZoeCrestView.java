@@ -1,51 +1,60 @@
 package research.zoetic.zoe;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.RectF;
+import android.graphics.Shader;
 import android.view.View;
 
 /**
- * Pixel-crisp vector renderer for Zoe Ruth Kloster's canonical 18x18 crimson
- * 4-stroke flower crest (from zoe_gem_fb.c: #C81E3A crimson field, #FAF8F2 ivory
- * petals & stem, #9CA4B4 brushed bezel, #141822 outer frame).
+ * Gilded circular portrait medallion rendering Zoe's official painting
+ * ({@code R.drawable.zoe_official_portrait}) as Zoe's sole visual emblem.
  */
 final class ZoeCrestView extends View {
-    private static final String[] GRID = {
-            "BBBBBBBBBBBBBBBBBB",
-            "BWWWWWWWWWWWWWWWWB",
-            "BWCCCCCCCCCCCCCCWB",
-            "BWCCCCCCCCCCCCCCWB",
-            "BWCCWWCCWWCCWWCCWB",
-            "BWCCCWWWWWWWWCCCWB",
-            "BWCCCCWWWWWWCCCCWB",
-            "BWCCCCCCWWCCCCCCWB",
-            "BWCCCCCCWWCCCCCCWB",
-            "BWCCCWWCWWCWWCCCWB",
-            "BWCCCCWWWWWWCCCCWB",
-            "BWCCCCCCWWCCCCCCWB",
-            "BWCCCCCCWWCCCCCCWB",
-            "BWCCCCCCWWCCCCCCWB",
-            "BWCCCCCCWWCCCCCCWB",
-            "BWCCCCCCCCCCCCCCWB",
-            "BGGGGGGGGGGGGGGGGB",
-            "BBBBBBBBBBBBBBBBBB"
-    };
+    private static volatile Bitmap cachedPortrait;
 
-    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF cellRect = new RectF();
-    private final RectF outerRect = new RectF();
-    private final int colorCrimson = Color.parseColor("#C81E3A");
-    private final int colorIvory = Color.parseColor("#FAF8F2");
-    private final int colorBezel = Color.parseColor("#9CA4B4");
-    private final int colorFrame = Color.parseColor("#141822");
+    private final Paint imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint fallbackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint goldRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint rubyRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Matrix shaderMatrix = new Matrix();
+    private BitmapShader shader;
+    private Bitmap boundBitmap;
     private boolean roundedBadge = true;
 
     ZoeCrestView(Context context) {
         super(context);
-        setContentDescription("Zoe crimson flower crest");
+        setContentDescription("Official painting of Zoe");
+
+        fallbackPaint.setStyle(Paint.Style.FILL);
+        fallbackPaint.setColor(Color.parseColor("#300816"));
+
+        goldRingPaint.setStyle(Paint.Style.STROKE);
+        goldRingPaint.setColor(Color.parseColor("#D8A848"));
+
+        rubyRingPaint.setStyle(Paint.Style.STROKE);
+        rubyRingPaint.setColor(Color.parseColor("#A61C3C"));
+    }
+
+    static Bitmap getOfficialPortraitBitmap(Context context) {
+        Bitmap bmp = cachedPortrait;
+        if (bmp != null && !bmp.isRecycled()) {
+            return bmp;
+        }
+        try {
+            Bitmap decoded = BitmapFactory.decodeResource(context.getResources(), R.drawable.zoe_official_portrait);
+            if (decoded != null) {
+                cachedPortrait = decoded;
+            }
+            return decoded;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     void setRoundedBadge(boolean rounded) {
@@ -61,54 +70,43 @@ final class ZoeCrestView extends View {
         if (w <= 0 || h <= 0) {
             return;
         }
+
         float size = Math.min(w, h);
-        float left = (w - size) * 0.5f;
-        float top = (h - size) * 0.5f;
+        float cx = w * 0.5f;
+        float cy = h * 0.5f;
+        float outerStroke = Math.max(1.5f, size * 0.045f);
+        float innerStroke = Math.max(1.0f, size * 0.02f);
+        float radius = (size * 0.5f) - outerStroke;
+        if (radius <= 1f) {
+            return;
+        }
+
+        Bitmap bmp = getOfficialPortraitBitmap(getContext());
+        if (bmp != null && !bmp.isRecycled() && bmp.getWidth() > 0 && bmp.getHeight() > 0) {
+            if (shader == null || boundBitmap != bmp) {
+                shader = new BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                imagePaint.setShader(shader);
+                boundBitmap = bmp;
+            }
+            float diameter = radius * 2f;
+            float scale = Math.max(diameter / bmp.getWidth(), diameter / bmp.getHeight());
+            float dx = cx - (bmp.getWidth() * scale * 0.5f);
+            float dy = cy - (bmp.getHeight() * scale * 0.44f);
+            shaderMatrix.reset();
+            shaderMatrix.setScale(scale, scale);
+            shaderMatrix.postTranslate(dx, dy);
+            shader.setLocalMatrix(shaderMatrix);
+            canvas.drawCircle(cx, cy, radius, imagePaint);
+        } else {
+            canvas.drawCircle(cx, cy, radius, fallbackPaint);
+        }
 
         if (roundedBadge) {
-            outerRect.set(left, top, left + size, top + size);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(colorFrame);
-            float radius = size * 0.24f;
-            canvas.drawRoundRect(outerRect, radius, radius, paint);
+            rubyRingPaint.setStrokeWidth(innerStroke);
+            canvas.drawCircle(cx, cy, Math.max(1f, radius - innerStroke * 0.5f), rubyRingPaint);
 
-            float inset = size * 0.09f;
-            float innerSize = size - inset * 2f;
-            drawGrid(canvas, left + inset, top + inset, innerSize);
-        } else {
-            drawGrid(canvas, left, top, size);
+            goldRingPaint.setStrokeWidth(outerStroke);
+            canvas.drawCircle(cx, cy, radius + outerStroke * 0.35f, goldRingPaint);
         }
-    }
-
-    private void drawGrid(Canvas canvas, float startX, float startY, float totalSize) {
-        int rows = GRID.length;
-        int cols = GRID[0].length();
-        float cellW = totalSize / cols;
-        float cellH = totalSize / rows;
-        paint.setStyle(Paint.Style.FILL);
-        paint.setAntiAlias(false);
-
-        for (int r = 0; r < rows; r++) {
-            String row = GRID[r];
-            for (int c = 0; c < cols; c++) {
-                char ch = row.charAt(c);
-                if (ch == 'C') {
-                    paint.setColor(colorCrimson);
-                } else if (ch == 'W') {
-                    paint.setColor(colorIvory);
-                } else if (ch == 'G') {
-                    paint.setColor(colorBezel);
-                } else {
-                    paint.setColor(colorFrame);
-                }
-                cellRect.set(
-                        startX + c * cellW,
-                        startY + r * cellH,
-                        startX + (c + 1) * cellW + 0.5f,
-                        startY + (r + 1) * cellH + 0.5f);
-                canvas.drawRect(cellRect, paint);
-            }
-        }
-        paint.setAntiAlias(true);
     }
 }

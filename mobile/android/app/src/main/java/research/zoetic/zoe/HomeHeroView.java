@@ -46,37 +46,28 @@ final class HomeHeroView extends LinearLayout {
         setOrientation(VERTICAL);
         setBackgroundColor(Color.TRANSPARENT);
 
-        // 1. Greeting Header: Crimson 4-Stroke Flower Crest + R.drawable.zoe_emblem + "Hi, I'm Zoe" + v1.0.0 badge
+        // 1. Greeting Header: Zoe Official Painting Medallion + "Hi, I'm Zoe" + v1.0.0 badge
         LinearLayout greetRow = new LinearLayout(host);
         greetRow.setOrientation(HORIZONTAL);
         greetRow.setGravity(Gravity.CENTER_VERTICAL);
         greetRow.setPadding(Ui.dp(host, 20), Ui.dp(host, 8), Ui.dp(host, 20), Ui.dp(host, 10));
 
-        FrameLayout crestStack = new FrameLayout(host);
-        crestStack.setId(R.id.home_crest_view);
-        crestStack.setClickable(true);
-        crestStack.setFocusable(true);
-        crestStack.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-        crestStack.setContentDescription("Zoe crimson flower crest");
-        Ui.attachPressSpring(crestStack);
-        crestStack.setOnClickListener(Ui.withHaptic(v -> {
+        ZoeCrestView portraitMedallion = new ZoeCrestView(host);
+        portraitMedallion.setId(R.id.home_crest_view);
+        portraitMedallion.setClickable(true);
+        portraitMedallion.setFocusable(true);
+        portraitMedallion.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+        portraitMedallion.setContentDescription("Official painting of Zoe");
+        Ui.attachPressSpring(portraitMedallion);
+        portraitMedallion.setOnClickListener(Ui.withHaptic(v -> {
             if (onOpenChat != null) {
                 onOpenChat.run();
             }
         }));
 
-        CrimsonFlowerCrestView crestBg = new CrimsonFlowerCrestView(host);
-        crestStack.addView(crestBg, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        ImageView heroGem = Ui.zoeSparkIcon(host, 34);
-        FrameLayout.LayoutParams gemCenterLp = new FrameLayout.LayoutParams(
-                Ui.dp(host, 34), Ui.dp(host, 34), Gravity.CENTER);
-        crestStack.addView(heroGem, gemCenterLp);
-
-        LinearLayout.LayoutParams crestLp = new LinearLayout.LayoutParams(Ui.dp(host, 56), Ui.dp(host, 56));
+        LinearLayout.LayoutParams crestLp = new LinearLayout.LayoutParams(Ui.dp(host, 60), Ui.dp(host, 60));
         crestLp.setMargins(0, 0, Ui.dp(host, 12), 0);
-        greetRow.addView(crestStack, crestLp);
+        greetRow.addView(portraitMedallion, crestLp);
 
         LinearLayout greetCol = Ui.vertical(host);
         greetCol.setBackgroundColor(Color.TRANSPARENT);
@@ -210,8 +201,8 @@ final class HomeHeroView extends LinearLayout {
         if (bmp != null) {
             heroImg.setImageBitmap(bmp);
         } else {
-            heroImg.setImageResource(R.drawable.zoe_emblem);
-            heroImg.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            heroImg.setImageResource(R.drawable.zoe_official_portrait);
+            heroImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
         }
         int heroHeightDp = activity.getResources().getConfiguration().screenWidthDp >= 600 ? 240 : 196;
         mediaFrame.addView(heroImg, new FrameLayout.LayoutParams(
@@ -325,52 +316,6 @@ final class HomeHeroView extends LinearLayout {
             return BitmapFactory.decodeStream(in);
         } catch (Exception ignored) {
             return null;
-        }
-    }
-
-    /**
-     * Crimson 4-stroke flower crest drawn cleanly via quadratic petal arcs around R.drawable.zoe_emblem.
-     */
-    private static final class CrimsonFlowerCrestView extends View {
-        private final Paint outerStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint innerStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path petalPath = new Path();
-
-        CrimsonFlowerCrestView(Context context) {
-            super(context);
-            outerStroke.setStyle(Paint.Style.STROKE);
-            outerStroke.setStrokeWidth(Ui.strokePx(context, 1.8f));
-            outerStroke.setStrokeCap(Paint.Cap.ROUND);
-            outerStroke.setStrokeJoin(Paint.Join.ROUND);
-            outerStroke.setColor(CRIMSON_STROKE);
-
-            innerStroke.setStyle(Paint.Style.STROKE);
-            innerStroke.setStrokeWidth(Ui.strokePx(context, 1.1f));
-            innerStroke.setStrokeCap(Paint.Cap.ROUND);
-            innerStroke.setColor(Ui.withAlpha(CRIMSON_DEEP, 185));
-            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            float cx = getWidth() / 2f;
-            float cy = getHeight() / 2f;
-            float r = Math.min(cx, cy) * 0.90f;
-            if (r <= 2f) {
-                return;
-            }
-            for (int strokeIdx = 0; strokeIdx < 4; strokeIdx++) {
-                float angleDeg = strokeIdx * 90f;
-                canvas.save();
-                canvas.rotate(angleDeg, cx, cy);
-                petalPath.reset();
-                petalPath.moveTo(cx - r * 0.28f, cy - r * 0.28f);
-                petalPath.quadTo(cx, cy - r * 1.08f, cx + r * 0.28f, cy - r * 0.28f);
-                canvas.drawPath(petalPath, outerStroke);
-                canvas.drawCircle(cx, cy - r * 0.72f, r * 0.06f, innerStroke);
-                canvas.restore();
-            }
-            canvas.drawCircle(cx, cy, r * 0.68f, innerStroke);
         }
     }
 }

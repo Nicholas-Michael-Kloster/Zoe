@@ -471,7 +471,7 @@ final class LiveHudOverlayView extends FrameLayout {
 
         arToggleBtn = dockButton(context, "Focus", "Toggle Zoe observation box and spatial AR", Ui.RUBY, v -> actions.onHudAction(HudAction.DOCK_FOCUS));
         arToggleBtn.setId(R.id.live_ar_toggle);
-        Drawable gemIcon = ContextCompat.getDrawable(context, R.drawable.zoe_emblem);
+        Drawable gemIcon = ContextCompat.getDrawable(context, R.drawable.zoe_launcher_portrait_fg);
         if (gemIcon != null) {
             int iconPx = Ui.dp(context, 14);
             gemIcon.setBounds(0, 0, iconPx, iconPx);

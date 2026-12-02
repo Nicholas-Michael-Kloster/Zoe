@@ -163,7 +163,7 @@ final class ConversationHeaderView extends FrameLayout {
         modelPill.setOnClickListener(v -> actions.onOpenSisterPicker());
 
         ZoeCrestView miniCrest = new ZoeCrestView(activity);
-        modelPill.addView(miniCrest, new LinearLayout.LayoutParams(Ui.dp(activity, 20), Ui.dp(activity, 20)));
+        modelPill.addView(miniCrest, new LinearLayout.LayoutParams(Ui.dp(activity, 24), Ui.dp(activity, 24)));
 
         chatTitle = Ui.text(activity, "Zoe", 15.5f, inkPrimary);
         chatTitle.setTypeface(Ui.SANS_MEDIUM);
@@ -486,7 +486,7 @@ final class ConversationHeaderView extends FrameLayout {
 
         ZoeCrestView crest = new ZoeCrestView(activity);
         crest.setId(R.id.home_crest_view);
-        LinearLayout.LayoutParams crestLp = new LinearLayout.LayoutParams(Ui.dp(activity, 54), Ui.dp(activity, 54));
+        LinearLayout.LayoutParams crestLp = new LinearLayout.LayoutParams(Ui.dp(activity, 86), Ui.dp(activity, 86));
         crestLp.setMargins(0, 0, 0, Ui.dp(activity, 16));
         wrap.addView(crest, crestLp);
 

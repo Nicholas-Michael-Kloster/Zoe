@@ -176,16 +176,40 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
         });
     }
 
-    /** Rasterizes Zoe's crisp smiling crimson gem vector drawable once for zero-allocation 60/90fps drawing. */
+    /** Rasterizes Zoe's official portrait medallion once for zero-allocation 60/90fps drawing. */
     static Bitmap renderZoeGemBitmap(Context context, int sizePx) {
         int s = Math.max(64, sizePx);
         Bitmap bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
-        Drawable drawable = ContextCompat.getDrawable(context, R.drawable.zoe_emblem);
-        if (drawable != null) {
-            drawable.setBounds(0, 0, s, s);
-            drawable.draw(c);
+        float cx = s * 0.5f;
+        float cy = s * 0.5f;
+        float stroke = Math.max(2f, s * 0.045f);
+        float r = cx - stroke;
+
+        Bitmap portrait = ZoeCrestView.getOfficialPortraitBitmap(context);
+        if (portrait != null && !portrait.isRecycled()) {
+            Paint imgPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            android.graphics.BitmapShader shader = new android.graphics.BitmapShader(
+                    portrait, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            float scale = Math.max((r * 2f) / portrait.getWidth(), (r * 2f) / portrait.getHeight());
+            m.setScale(scale, scale);
+            m.postTranslate(cx - portrait.getWidth() * scale * 0.5f, cy - portrait.getHeight() * scale * 0.44f);
+            shader.setLocalMatrix(m);
+            imgPaint.setShader(shader);
+            c.drawCircle(cx, cy, r, imgPaint);
+        } else {
+            Drawable drawable = ContextCompat.getDrawable(context, R.drawable.zoe_official_portrait);
+            if (drawable != null) {
+                drawable.setBounds(0, 0, s, s);
+                drawable.draw(c);
+            }
         }
+        Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ring.setStyle(Paint.Style.STROKE);
+        ring.setStrokeWidth(stroke);
+        ring.setColor(Color.parseColor("#D8A848"));
+        c.drawCircle(cx, cy, r, ring);
         return bmp;
     }
 

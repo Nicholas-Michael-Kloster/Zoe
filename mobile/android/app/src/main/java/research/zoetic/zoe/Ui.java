@@ -214,11 +214,18 @@ final class Ui {
         view.setTextColor(textColor(view.getContext()));
     }
 
-    /** Pure borderless Zoe Harmonic Aperture emblem (clean vector scaling at every DPI). */
+    /** Circular portrait emblem rendering Zoe's official painting at every DPI. */
     static ImageView zoeSparkIcon(Context context, int sizeDp) {
         ImageView image = new ImageView(context);
-        image.setImageResource(R.drawable.zoe_emblem);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setImageResource(R.drawable.zoe_official_portrait);
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        image.setClipToOutline(true);
         image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         image.setLayoutParams(new LinearLayout.LayoutParams(dp(context, sizeDp), dp(context, sizeDp)));
         return image;
