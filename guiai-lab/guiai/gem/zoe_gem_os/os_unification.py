@@ -27,9 +27,26 @@ from ._os_unification_scene import (
 )
 
 CONTRACT = "zoe-gem-os-unification/v2"
-REPO_ROOT = Path(__file__).resolve().parents[4]
-DEFAULT_REPO_ROOT = REPO_ROOT
 MANIFEST_REL = Path("config/zoe-os-unification.json")
+
+
+def _default_repo_root() -> Path:
+    here = Path(__file__).resolve()
+    p4 = here.parents[4] if len(here.parents) > 4 else here.parents[-1]
+    if (p4 / MANIFEST_REL).is_file():
+        return p4
+    if len(here.parents) > 3:
+        p3 = here.parents[3]
+        if (p3 / MANIFEST_REL).is_file():
+            return p3
+    env_root = os.environ.get("ZOE_ROOT", "").strip()
+    if env_root:
+        return Path(env_root).expanduser()
+    return p4
+
+
+REPO_ROOT = _default_repo_root()
+DEFAULT_REPO_ROOT = REPO_ROOT
 
 UNIFIED_OS_LAYERS: dict[str, tuple[str, str]] = {
     "unified-os": ("zoe", "Zoe-GEM OS v2 · Unified 55-Unit One-OS Architecture (6 Suites · 4 Folded · 9 Sisters)"),
@@ -105,7 +122,7 @@ class OsUnit:
 
 def _resolve_repo_root(repo_root: Path | str | None) -> Path:
     if repo_root is None:
-        return REPO_ROOT.resolve()
+        return _default_repo_root().resolve()
     if not isinstance(repo_root, (str, os.PathLike)):
         raise ValueError("repo_root must be a valid path")
     raw_str = os.fspath(repo_root)
@@ -301,6 +318,12 @@ def list_os_units(
     return units
 
 
+def _map_manifest_relpath(root: Path, rel_path: str) -> str:
+    if rel_path.startswith("guiai-lab/") and not (root / "guiai-lab").is_dir() and (root / "guiai").is_dir():
+        return rel_path[len("guiai-lab/"):]
+    return rel_path
+
+
 def list_unified_components(
     repo_root: Path | str | None = None,
     *,
@@ -315,7 +338,8 @@ def list_unified_components(
     kind_q = (kind or "").strip().lower()
     out: list[dict[str, Any]] = []
     for item in data.get("components", []):
-        src = _resolve_repo_subpath(root, str(item["source_path"]), label="component source_path")
+        rel_src = _map_manifest_relpath(root, str(item["source_path"]))
+        src = _resolve_repo_subpath(root, rel_src, label="component source_path")
         if suite is not None and int(item["suite"]) != int(suite):
             continue
         if sister_q and str(item.get("sister", "")).lower() != sister_q:
@@ -685,7 +709,8 @@ def _verify_kernel_subsystems(root: Path, status: dict[str, Any]) -> bool:
     if len(subsystems) != 3:
         return False
     for sub in subsystems:
-        resolved = _resolve_repo_subpath(root, str(sub["module"]), label="kernel subsystem module")
+        rel_mod = _map_manifest_relpath(root, str(sub["module"]))
+        resolved = _resolve_repo_subpath(root, rel_mod, label="kernel subsystem module")
         if not resolved.is_file():
             return False
     return True

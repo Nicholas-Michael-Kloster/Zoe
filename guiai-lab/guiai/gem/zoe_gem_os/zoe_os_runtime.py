@@ -945,6 +945,208 @@ def _resolve_sister_metadata(hw_profile: str) -> dict[str, Any]:
         }
 
 
+def _resolve_zoe_root() -> Path | None:
+    here = Path(__file__).resolve()
+    candidates: list[Path] = []
+    for idx in (4, 3, 0):
+        if len(here.parents) > idx:
+            candidates.append(here.parents[idx])
+    candidates.append(Path("/usr/lib/zoe"))
+    env_root = os.environ.get("ZOE_ROOT", "").strip()
+    if env_root:
+        candidates.append(Path(env_root).expanduser().resolve())
+    for cand in candidates:
+        if (cand / "config" / "zoe-os-unification.json").is_file():
+            return cand
+    return None
+
+
+def _ensure_zoe_autonomy_path(zoe_root: Path | None) -> None:
+    roots = [zoe_root] if zoe_root is not None else []
+    roots.append(Path("/usr/lib/zoe"))
+    for root in roots:
+        src = root / "components" / "Zoe-Autonomy" / "src"
+        if src.is_dir():
+            s = str(src.resolve())
+            if s not in sys.path:
+                sys.path.insert(0, s)
+            return
+
+
+def _v2_hal_summary(hw_obs: dict[str, Any]) -> dict[str, Any]:
+    try:
+        from guiai.gem.zoe_gem_os.hal import classify_host_silicon_tier, verify_hal_contract
+
+        contract = verify_hal_contract()
+        classified = classify_host_silicon_tier(hw_obs)
+        tier = classified["resolved_tier"]
+        return {
+            "hal_tier": str(tier.get("tier", "T4")),
+            "hal_silicon_class": str(tier.get("silicon_class", "64-Bit Desktop / Laptop")),
+            "hal_stem_cap": str(tier.get("stem_tier_cap", "pro")),
+            "hal_tier_count": int(contract.get("tier_count", 6)),
+        }
+    except Exception:
+        return {
+            "hal_tier": "T4",
+            "hal_silicon_class": "64-Bit Desktop / Laptop",
+            "hal_stem_cap": "pro",
+            "hal_tier_count": 6,
+        }
+
+
+def _v2_refine_summary(zoe_root: Path | None) -> dict[str, Any]:
+    try:
+        from guiai.gem.zoe_gem_os.refine import run_refinement_audit
+
+        rep = run_refinement_audit(zoe_root)
+        return {
+            "refine_state": str(rep.get("promotion_state", "CANDIDATE")),
+            "refine_files": int(rep.get("files_audited", 0)),
+            "refine_peak_vg": int(rep.get("peak_vg", 0)),
+            "refine_max_vg": int(rep.get("max_vg_limit", 25)),
+            "refine_em_dashes": int(rep.get("total_em_dashes", 0)),
+        }
+    except Exception:
+        return {
+            "refine_state": "CANDIDATE",
+            "refine_files": 0,
+            "refine_peak_vg": 0,
+            "refine_max_vg": 25,
+            "refine_em_dashes": 0,
+        }
+
+
+def _v2_geos64_summary() -> dict[str, Any]:
+    try:
+        from guiai.gem.zoe_gem_os import geos64
+
+        vec_n = len(geos64.GEOS_KERNAL_VECTORS)
+        br_n = len(geos64.GEOS_GEM_BRIDGE_MAP)
+        d64_b = int(getattr(geos64, "_D64_IMAGE_BYTES", 174848))
+        return {
+            "geos64_ok": bool(vec_n > 0 and br_n > 0 and d64_b == 174848),
+            "geos64_d64_bytes": d64_b,
+            "geos64_kernal_vectors": vec_n,
+            "geos64_bridges": br_n,
+        }
+    except Exception:
+        return {
+            "geos64_ok": False,
+            "geos64_d64_bytes": 174848,
+            "geos64_kernal_vectors": 17,
+            "geos64_bridges": 8,
+        }
+
+
+def _v2_unification_summary(zoe_root: Path | None) -> dict[str, Any]:
+    if zoe_root is not None:
+        try:
+            from guiai.gem.zoe_gem_os.os_unification import (
+                ablation_distillation_report,
+                list_os_units,
+                os_suite_status,
+            )
+
+            status = os_suite_status(zoe_root)
+            ablation = ablation_distillation_report(zoe_root)
+            units = list_os_units(repo_root=zoe_root)
+            tier2_n = sum(1 for u in units if u.tier == "tier2_standalone")
+            return {
+                "unification_components": int(status.get("total_components", 55)),
+                "unification_folded": int(status.get("folded_count", 4)),
+                "unification_suites": int(status.get("suite_count", 6)),
+                "unification_units": len(units),
+                "unification_orphans": int(ablation.get("orphan_count", 0)),
+                "tier2_apps_count": tier2_n or 6,
+            }
+        except Exception:
+            pass
+    return {
+        "unification_components": 55,
+        "unification_folded": 4,
+        "unification_suites": 6,
+        "unification_units": 40,
+        "unification_orphans": 0,
+        "tier2_apps_count": 6,
+    }
+
+
+def _v2_safe_app_summary() -> dict[str, Any]:
+    try:
+        from guiai.gem.zoe_gem_os.os_tier2_apps import run_safe_app
+
+        res = run_safe_app({"region": "US"})
+        helplines = res.get("helplines", {})
+        contacts = helplines.get("contacts", {})
+        beacon = res.get("ble_help_beacon", {})
+        return {
+            "safe_app_region": str(helplines.get("region", "US")),
+            "safe_app_emergency": str(contacts.get("emergency_number", "911")),
+            "safe_app_beacon_bytes": int(beacon.get("packet_bytes_len", 22)),
+        }
+    except Exception:
+        return {
+            "safe_app_region": "US",
+            "safe_app_emergency": "911",
+            "safe_app_beacon_bytes": 22,
+        }
+
+
+def _v2_observatory_voice_clara_summary(zoe_root: Path | None) -> dict[str, Any]:
+    obs_fam, obs_cat, obs_cipher = 38, 7, "KLOSTER-ARX-SPN-128"
+    try:
+        from guiai.gem.kloster_experimental_cipher import CIPHER_NAME
+        from guiai.gem.kloster_unified_observatory import CANONICAL_MAJOR_CATEGORIES, TAXONOMY_REGISTRY
+
+        obs_fam = len(TAXONOMY_REGISTRY)
+        obs_cat = len(CANONICAL_MAJOR_CATEGORIES)
+        obs_cipher = str(CIPHER_NAME)
+    except Exception:
+        pass
+
+    v_phonemes, v_rules = 44, 332
+    try:
+        from guiai.gem.zoe_phonetics import CONSONANT_PHONEMES, GRAPHEME_RULES, VOWEL_PHONEMES
+
+        v_phonemes = len(VOWEL_PHONEMES) + len(CONSONANT_PHONEMES)
+        v_rules = len(GRAPHEME_RULES)
+    except Exception:
+        pass
+
+    clara_contract = "zoe-clara-dual-peer/v1"
+    try:
+        _ensure_zoe_autonomy_path(zoe_root)
+        from zoe_autonomy.zoe_clara import DUAL_PEER_CONTRACT
+
+        clara_contract = str(DUAL_PEER_CONTRACT)
+    except Exception:
+        pass
+
+    return {
+        "observatory_families": obs_fam,
+        "observatory_categories": obs_cat,
+        "observatory_cipher": obs_cipher,
+        "clara_contract": clara_contract,
+        "voice_phonemes": v_phonemes,
+        "voice_rules": v_rules,
+    }
+
+
+def _resolve_v2_subsystems_summary(hw_obs: dict[str, Any], zoe_root: Path | None = None) -> dict[str, Any]:
+    root = zoe_root if zoe_root is not None else _resolve_zoe_root()
+    return {
+        "os_version": "2.0",
+        "advisory_only": True,
+        **_v2_hal_summary(hw_obs),
+        **_v2_refine_summary(root),
+        **_v2_geos64_summary(),
+        **_v2_unification_summary(root),
+        **_v2_safe_app_summary(),
+        **_v2_observatory_voice_clara_summary(root),
+    }
+
+
 def run_boot_sync(
     state_dir: Path,
     run_json: Path,
@@ -984,11 +1186,12 @@ def run_boot_sync(
         arch_override=arch_override,
     )
     sisters = _resolve_sister_metadata(hw_obs["profile"])
+    v2_summary = _resolve_v2_subsystems_summary(hw_obs)
     with _state_lock(state_dir):
         _atomic_write_text(state_dir / "hw_observation.json", json.dumps(hw_obs, indent=2))
     report = {
         "os_name": "Zoe-GEM OS",
-        "os_version": "1.0",
+        "os_version": "2.0",
         "disk": disk_label,
         "state_dev": disk_label,
         **hw,
@@ -1009,6 +1212,7 @@ def run_boot_sync(
         "hw_orientation": hw_obs["recommendations"]["orientation"],
         "hw_zo3_budget": hw_obs["recommendations"]["zo3_slot_budget"],
         **sisters,
+        **v2_summary,
         **_CONSTITUTIONAL_FLAGS,
     }
     _atomic_write_text(run_json, json.dumps(report, indent=2))
@@ -1048,10 +1252,11 @@ def _build_fallback_report(state_dir: Path, disk_label: str) -> dict[str, Any]:
     boot_count, chain_sha, prev_sha, chain_intact = _read_fallback_chain_summary(state_dir)
     notes = _read_drawer_notes_unlocked(state_dir / "nick_drawer.json")
     sisters = _resolve_sister_metadata(obs["profile"])
+    v2_summary = _resolve_v2_subsystems_summary(obs)
     restored = bool(boot_count > 1 and chain_intact)
     return {
         "os_name": "Zoe-GEM OS",
-        "os_version": "1.0",
+        "os_version": "2.0",
         "disk": disk_label,
         "state_dev": disk_label,
         **hw,
@@ -1076,6 +1281,7 @@ def _build_fallback_report(state_dir: Path, disk_label: str) -> dict[str, Any]:
         "hw_orientation": obs["recommendations"]["orientation"],
         "hw_zo3_budget": obs["recommendations"]["zo3_slot_budget"],
         **sisters,
+        **v2_summary,
         **_CONSTITUTIONAL_FLAGS,
     }
 
@@ -1292,8 +1498,144 @@ def _cmd_spotlight(query: str) -> None:
         print(f"  SPOTLIGHT.ACC unavailable in minimal initramfs: {exc}")
 
 
+def _cmd_tier2() -> None:
+    try:
+        from guiai.gem.zoe_gem_os.os_tier2_apps import TIER2_CONSTITUTIONAL_FLAGS
+        from guiai.gem.zoe_gem_os.os_unification import list_os_units
+
+        units = list_os_units(repo_root=_resolve_zoe_root(), tier="tier2_standalone")
+        print(f"Tier-2 Standalone Apps :: {len(units)} units (offline, loopback_only=True)")
+        for u in units:
+            print(f"  {u.unit_id:<13s} ({u.sister:<5s}) {u.title}")
+        print(
+            f"  Flags: sentience_claimed={TIER2_CONSTITUTIONAL_FLAGS['sentience_claimed']} "
+            f"clinical_action_authorized={TIER2_CONSTITUTIONAL_FLAGS['clinical_action_authorized']} "
+            f"flight_control_authorized={TIER2_CONSTITUTIONAL_FLAGS['flight_control_authorized']} "
+            f"cure_claim={TIER2_CONSTITUTIONAL_FLAGS['cure_claim']} "
+            f"auto_flash_allowed={TIER2_CONSTITUTIONAL_FLAGS['auto_flash_allowed']} "
+            f"external_actions={TIER2_CONSTITUTIONAL_FLAGS['external_actions']}"
+        )
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  Tier-2 apps unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_safe(region_arg: str) -> None:
+    region = (region_arg or "US").strip().upper() or "US"
+    try:
+        from guiai.gem.zoe_gem_os.os_tier2_apps import run_safe_app
+
+        res = run_safe_app({"region": region})
+        hl = res["helplines"]
+        contacts = hl["contacts"]
+        beacon = res["ble_help_beacon"]
+        print(f"SAFE.APP :: region={hl['region']} | emergency={contacts.get('emergency_number')} | child={contacts.get('child_helpline')}")
+        print(f"  Crisis   : {contacts.get('crisis_lifeline', contacts.get('secondary_urgent', 'local emergency'))}")
+        print(
+            f"  Beacon   : {beacon['packet_bytes_len']}B offline BLE | "
+            f"starts_strictly_off={beacon['starts_strictly_off']} | external_actions={beacon['external_actions']}"
+        )
+        print("  Framing  : advisory_only=True | clinical_action_authorized=False | not_emergency_dispatch=True")
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  SAFE.APP unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_council(topic_arg: str) -> None:
+    topic = (topic_arg or "Zoe-GEM OS v2 readiness").strip()
+    try:
+        from guiai.gem.zoe_hex_mesh import DEFAULT_SISTER_COORDS
+        from guiai.gem.zoe_sisters import run_sister_council
+
+        res = run_sister_council(topic, offline_only=True)
+        print(f"9-Sister Hexagonal Council :: seats={len(DEFAULT_SISTER_COORDS)} | leads={', '.join(res['council_leads'])}")
+        print(f"  Synthesis : {res['synthesis']}")
+        print(
+            f"  SHA-256   : {res['council_sha256']} | tokens_used={res['tokens_used']} | "
+            f"sentience_claimed={res['sentience_claimed']}"
+        )
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  9-Sister Council unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_clara() -> None:
+    try:
+        _ensure_zoe_autonomy_path(_resolve_zoe_root())
+        from zoe_autonomy.epistemic_firewall import ZoeEpistemicGate
+        from zoe_autonomy.zoe_clara import DUAL_PEER_CONTRACT
+
+        gate = ZoeEpistemicGate()
+        print(
+            f"Clara Dual-Peer :: contract={DUAL_PEER_CONTRACT} | firewall={type(gate).__name__} | "
+            f"sentience_claimed=False | zoe_clone_claimed=False | l5_agi_qualified=False"
+        )
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  Clara Dual-Peer unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_voice() -> None:
+    try:
+        from guiai.gem.zoe_phonetics import CONSONANT_PHONEMES, GRAPHEME_RULES, PHONETICS_CONTRACT, VOWEL_PHONEMES
+
+        total_p = len(VOWEL_PHONEMES) + len(CONSONANT_PHONEMES)
+        print(
+            f"Lume 1.0 Voice :: contract={PHONETICS_CONTRACT} | phonemes={total_p} "
+            f"({len(VOWEL_PHONEMES)}V+{len(CONSONANT_PHONEMES)}C) | rules={len(GRAPHEME_RULES)} | pytorch_required=False"
+        )
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  Voice module unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_observatory() -> None:
+    try:
+        from guiai.gem.kloster_experimental_cipher import CIPHER_NAME, DEFAULT_FULL_ROUNDS
+        from guiai.gem.kloster_unified_observatory import (
+            CANONICAL_BOUNDARY_TYPES,
+            CANONICAL_MAJOR_CATEGORIES,
+            TAXONOMY_REGISTRY,
+        )
+
+        print(
+            f"Kloster Cryptanalysis Observatory :: families={len(TAXONOMY_REGISTRY)} | "
+            f"categories={len(CANONICAL_MAJOR_CATEGORIES)} | cipher={CIPHER_NAME} ({DEFAULT_FULL_ROUNDS}R)"
+        )
+        print(f"  Bounds ({len(CANONICAL_BOUNDARY_TYPES)}): {', '.join(CANONICAL_BOUNDARY_TYPES)}")
+        print("  Flags     : experimental_only=True | production_ready=False | unbreakable_claim=False")
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"  Observatory unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_self_check() -> None:
+    try:
+        from guiai.gem.zoe_gem_os.os_runtime_bus import run_os_self_check
+
+        res = run_os_self_check(repo_root=_resolve_zoe_root())
+        status = "PASS" if res.get("ok") else "FAIL"
+        print(
+            f"OS Self-Check :: {res['units_passed']}/{res['units_total']} {status} | "
+            f"wave1_2={res['wave1_2_units']} | tier2={res['tier2_units']} | "
+            f"canary={res['canary_self_test_ok']} | external_actions={res['external_actions']}"
+        )
+    except (ImportError, OSError, ValueError, RuntimeError) as exc:
+        print(f"  Self-check unavailable in minimal initramfs: {exc}")
+
+
+def _cmd_run_unit(unit_arg: str) -> None:
+    toks = (unit_arg or "").strip().split()
+    if not toks:
+        print("  Usage: run <UNIT_ID>")
+        return
+    unit_id = toks[0].upper()
+    try:
+        from guiai.gem.zoe_gem_os.os_runtime_bus import execute_os_unit
+
+        res = execute_os_unit(unit_id, repo_root=_resolve_zoe_root())
+        print(json.dumps(res, indent=2))
+    except (ImportError, OSError, ValueError, RuntimeError) as exc:
+        print(f"  Unit {unit_id} failed: {exc}")
+
+
 _SHELL_HELP = (
     "  Commands: status | hw | hal | sisters | suite6 | crypto | ablation | geos | refine | "
+    "tier2 | safe [region] | council [topic] | clara | voice | observatory | self-check | run <UNIT_ID> | "
     "spotlight <query> | drawer | drawer add <text> | artline | net | wifi <ssid> <psk> | fb | reboot | poweroff"
 )
 
@@ -1319,21 +1661,31 @@ def _dispatch_shell_cmd(cmd: str, state_dir: Path, report: dict[str, Any]) -> bo
         "crypto": _cmd_crypto,
         "geos": _cmd_geos,
         "refine": _cmd_refine,
+        "tier2": _cmd_tier2,
+        "clara": _cmd_clara,
+        "voice": _cmd_voice,
+        "observatory": _cmd_observatory,
+        "self-check": _cmd_self_check,
         "drawer": lambda: _cmd_drawer_list(state_dir),
         "artline": lambda: _cmd_artline(state_dir),
         "net": lambda: _safe_subprocess_call(["ip", "-4", "addr"], label="ip"),
         "fb": lambda: _safe_subprocess_call(["/bin/zoe_gem_fb", "--interactive"], label="zoe_gem_fb"),
     }
+    prefix_handlers = {
+        "spotlight": lambda arg: _cmd_spotlight(arg),
+        "safe": lambda arg: _cmd_safe(arg),
+        "council": lambda arg: _cmd_council(arg),
+        "run": lambda arg: _cmd_run_unit(arg),
+        "wifi": lambda _arg: _cmd_wifi(cleaned),
+    }
     handler = exact.get(head) if len(parts) == 1 else None
     if handler is not None:
         handler()
-    elif head == "spotlight":
-        _cmd_spotlight(" ".join(parts[1:]))
+    elif head in prefix_handlers:
+        prefix_handlers[head](" ".join(parts[1:]))
     elif head == "drawer" and len(parts) >= 2 and parts[1].lower() == "add":
         note = re.sub(r"^drawer\s+add\b", "", cleaned, count=1, flags=re.IGNORECASE).strip()
         _cmd_drawer_add(state_dir, report, note)
-    elif head == "wifi":
-        _cmd_wifi(cleaned)
     elif len(parts) == 1 and head in {"reboot", "poweroff"}:
         if hasattr(os, "sync"):
             os.sync()

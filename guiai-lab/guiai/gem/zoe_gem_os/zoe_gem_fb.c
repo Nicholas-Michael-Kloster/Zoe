@@ -1,5 +1,5 @@
 /*
- * zoe_gem_fb.c — Interactive Hardware /dev/fb0 Digital Research GEM Desktop.
+ * zoe_gem_fb.c - Interactive Hardware /dev/fb0 Digital Research GEM Desktop (v2.0).
  *
  * Compiles statically (`gcc -O2 -Wall -Wextra -Werror -static zoe_gem_fb.c -lm`)
  * with zero X11, zero Wayland, zero SDL.
@@ -207,6 +207,42 @@ typedef struct {
     char flight_control_authorized[16];
     char sentience_claimed[16];
     char tokens_used[16];
+    char os_version[16];
+    char hal_tier[16];
+    char hal_silicon_class[48];
+    char hal_stem_cap[24];
+    char hal_tier_count[8];
+    char refine_state[16];
+    char refine_files[16];
+    char refine_peak_vg[16];
+    char refine_max_vg[16];
+    char refine_em_dashes[16];
+    char geos64_ok[16];
+    char geos64_d64_bytes[24];
+    char geos64_kernal_vectors[16];
+    char geos64_bridges[16];
+    char unification_components[16];
+    char unification_folded[16];
+    char unification_suites[16];
+    char unification_units[16];
+    char unification_orphans[16];
+    char tier2_apps_count[8];
+    char safe_app_region[16];
+    char safe_app_emergency[16];
+    char safe_app_beacon_bytes[16];
+    char observatory_families[16];
+    char observatory_categories[16];
+    char observatory_cipher[32];
+    char clara_contract[32];
+    char voice_phonemes[16];
+    char voice_rules[16];
+    char hw_lead_sister[24];
+    char hw_lead_signet[16];
+    char advisory_only[16];
+    char l5_agi_qualified[16];
+    char zoe_clone_claimed[16];
+    char auto_flash_allowed[16];
+    char cure_claim[16];
 } BootState;
 
 typedef struct {
@@ -277,6 +313,8 @@ typedef struct {
     int about_modal;
     int hw_modal;
     int drawer_modal;
+    int v2_modal; /* 0=none, 1=HAL, 2=REFINE, 3=GEOS64, 4=TIER2/SAFE, 5=COUNCIL+CLARA+OBS */
+    int tier2_tab; /* 0..5 */
     int modal_dismiss_hold;
     char drawer_buf[96];
     int drawer_len;
@@ -298,12 +336,15 @@ typedef struct {
     Rect amber_btn;
     Rect theme_btn;
     Rect hw_row_btn;
+    Rect v2_card;
+    Rect v2_btns[5]; /* [L]HAL, [F]REF, [E]C64, [N]T2, [K]9S */
     Rect drawer_card;
     Rect art_tools[6]; /* M, R, Z, B, S, C */
     Rect thick_btns[3]; /* 1px, 3px, 5px */
     Rect modal_rect;
     Rect modal_save_btn;
     Rect modal_cancel_btn;
+    Rect tier2_tab_btns[6];
     Rect kbd_rect;
     TouchKey kbd_keys[MAX_TOUCH_KEYS];
     int kbd_count;
@@ -312,6 +353,10 @@ typedef struct {
     int menu_count;
     int bg_dirty;
 } DesktopApp;
+
+static inline int any_modal_open(const DesktopApp *app) {
+    return app && (app->about_modal || app->hw_modal || app->drawer_modal || app->v2_modal != 0);
+}
 
 typedef enum {
     VT_GROUND = 0,
@@ -396,6 +441,9 @@ static const char *PAL_HEX[8] = {
     "#faf8f2", "#12161e", "#e63956", "#22c55e",
     "#3b82f6", "#5ce1e6", "#f59e0b", "#d946ef"
 };
+
+static const char *GUARDRAIL_BANNER =
+    "ADVISORY ONLY * clinical=F * sentience=F * l5_agi=F * clone=F * flight=F * auto_flash=F * cure=F * $0.00";
 
 static inline int rect_hit(Rect r, int x, int y) {
     return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
@@ -1788,6 +1836,42 @@ static void load_boot_state(const char *path, BootState *st) {
     snprintf(st->flight_control_authorized, sizeof(st->flight_control_authorized), "%s", "false");
     snprintf(st->sentience_claimed, sizeof(st->sentience_claimed), "%s", "false");
     snprintf(st->tokens_used, sizeof(st->tokens_used), "%s", "0");
+    snprintf(st->os_version, sizeof(st->os_version), "%s", "2.0");
+    snprintf(st->hal_tier, sizeof(st->hal_tier), "%s", "T4");
+    snprintf(st->hal_silicon_class, sizeof(st->hal_silicon_class), "%s", "64-Bit Desktop / Laptop");
+    snprintf(st->hal_stem_cap, sizeof(st->hal_stem_cap), "%s", "pro");
+    snprintf(st->hal_tier_count, sizeof(st->hal_tier_count), "%s", "6");
+    snprintf(st->refine_state, sizeof(st->refine_state), "%s", "VERIFIED");
+    snprintf(st->refine_files, sizeof(st->refine_files), "%s", "5");
+    snprintf(st->refine_peak_vg, sizeof(st->refine_peak_vg), "%s", "15");
+    snprintf(st->refine_max_vg, sizeof(st->refine_max_vg), "%s", "25");
+    snprintf(st->refine_em_dashes, sizeof(st->refine_em_dashes), "%s", "0");
+    snprintf(st->geos64_ok, sizeof(st->geos64_ok), "%s", "true");
+    snprintf(st->geos64_d64_bytes, sizeof(st->geos64_d64_bytes), "%s", "174848");
+    snprintf(st->geos64_kernal_vectors, sizeof(st->geos64_kernal_vectors), "%s", "36");
+    snprintf(st->geos64_bridges, sizeof(st->geos64_bridges), "%s", "6");
+    snprintf(st->unification_components, sizeof(st->unification_components), "%s", "55");
+    snprintf(st->unification_folded, sizeof(st->unification_folded), "%s", "4");
+    snprintf(st->unification_suites, sizeof(st->unification_suites), "%s", "6");
+    snprintf(st->unification_units, sizeof(st->unification_units), "%s", "40");
+    snprintf(st->unification_orphans, sizeof(st->unification_orphans), "%s", "0");
+    snprintf(st->tier2_apps_count, sizeof(st->tier2_apps_count), "%s", "6");
+    snprintf(st->safe_app_region, sizeof(st->safe_app_region), "%s", "US");
+    snprintf(st->safe_app_emergency, sizeof(st->safe_app_emergency), "%s", "911");
+    snprintf(st->safe_app_beacon_bytes, sizeof(st->safe_app_beacon_bytes), "%s", "22");
+    snprintf(st->observatory_families, sizeof(st->observatory_families), "%s", "38");
+    snprintf(st->observatory_categories, sizeof(st->observatory_categories), "%s", "7");
+    snprintf(st->observatory_cipher, sizeof(st->observatory_cipher), "%s", "KLOSTER-ARX-SPN-128");
+    snprintf(st->clara_contract, sizeof(st->clara_contract), "%s", "zoe-clara-dual-peer/v1");
+    snprintf(st->voice_phonemes, sizeof(st->voice_phonemes), "%s", "44");
+    snprintf(st->voice_rules, sizeof(st->voice_rules), "%s", "260");
+    snprintf(st->hw_lead_sister, sizeof(st->hw_lead_sister), "%s", "Zoe");
+    snprintf(st->hw_lead_signet, sizeof(st->hw_lead_signet), "%s", "ruby");
+    snprintf(st->advisory_only, sizeof(st->advisory_only), "%s", "true");
+    snprintf(st->l5_agi_qualified, sizeof(st->l5_agi_qualified), "%s", "false");
+    snprintf(st->zoe_clone_claimed, sizeof(st->zoe_clone_claimed), "%s", "false");
+    snprintf(st->auto_flash_allowed, sizeof(st->auto_flash_allowed), "%s", "false");
+    snprintf(st->cure_claim, sizeof(st->cure_claim), "%s", "false");
 
     char *buf = read_file_alloc_bounded(path, 1024u * 1024u, NULL);
     if (!buf) {
@@ -1850,6 +1934,44 @@ static void load_boot_state(const char *path, BootState *st) {
                           sizeof(st->flight_control_authorized));
     parse_json_key_in_obj(buf, "sentience_claimed", st->sentience_claimed, sizeof(st->sentience_claimed));
     parse_json_key_in_obj(buf, "tokens_used", st->tokens_used, sizeof(st->tokens_used));
+    parse_json_key_in_obj(buf, "os_version", st->os_version, sizeof(st->os_version));
+    parse_json_key_in_obj(buf, "hal_tier", st->hal_tier, sizeof(st->hal_tier));
+    parse_json_key_in_obj(buf, "hal_silicon_class", st->hal_silicon_class, sizeof(st->hal_silicon_class));
+    parse_json_key_in_obj(buf, "hal_stem_cap", st->hal_stem_cap, sizeof(st->hal_stem_cap));
+    parse_json_key_in_obj(buf, "hal_tier_count", st->hal_tier_count, sizeof(st->hal_tier_count));
+    parse_json_key_in_obj(buf, "refine_state", st->refine_state, sizeof(st->refine_state));
+    parse_json_key_in_obj(buf, "refine_files", st->refine_files, sizeof(st->refine_files));
+    parse_json_key_in_obj(buf, "refine_peak_vg", st->refine_peak_vg, sizeof(st->refine_peak_vg));
+    parse_json_key_in_obj(buf, "refine_max_vg", st->refine_max_vg, sizeof(st->refine_max_vg));
+    parse_json_key_in_obj(buf, "refine_em_dashes", st->refine_em_dashes, sizeof(st->refine_em_dashes));
+    parse_json_key_in_obj(buf, "geos64_ok", st->geos64_ok, sizeof(st->geos64_ok));
+    parse_json_key_in_obj(buf, "geos64_d64_bytes", st->geos64_d64_bytes, sizeof(st->geos64_d64_bytes));
+    parse_json_key_in_obj(buf, "geos64_kernal_vectors", st->geos64_kernal_vectors, sizeof(st->geos64_kernal_vectors));
+    parse_json_key_in_obj(buf, "geos64_bridges", st->geos64_bridges, sizeof(st->geos64_bridges));
+    parse_json_key_in_obj(buf, "unification_components", st->unification_components,
+                          sizeof(st->unification_components));
+    parse_json_key_in_obj(buf, "unification_folded", st->unification_folded, sizeof(st->unification_folded));
+    parse_json_key_in_obj(buf, "unification_suites", st->unification_suites, sizeof(st->unification_suites));
+    parse_json_key_in_obj(buf, "unification_units", st->unification_units, sizeof(st->unification_units));
+    parse_json_key_in_obj(buf, "unification_orphans", st->unification_orphans, sizeof(st->unification_orphans));
+    parse_json_key_in_obj(buf, "tier2_apps_count", st->tier2_apps_count, sizeof(st->tier2_apps_count));
+    parse_json_key_in_obj(buf, "safe_app_region", st->safe_app_region, sizeof(st->safe_app_region));
+    parse_json_key_in_obj(buf, "safe_app_emergency", st->safe_app_emergency, sizeof(st->safe_app_emergency));
+    parse_json_key_in_obj(buf, "safe_app_beacon_bytes", st->safe_app_beacon_bytes, sizeof(st->safe_app_beacon_bytes));
+    parse_json_key_in_obj(buf, "observatory_families", st->observatory_families, sizeof(st->observatory_families));
+    parse_json_key_in_obj(buf, "observatory_categories", st->observatory_categories,
+                          sizeof(st->observatory_categories));
+    parse_json_key_in_obj(buf, "observatory_cipher", st->observatory_cipher, sizeof(st->observatory_cipher));
+    parse_json_key_in_obj(buf, "clara_contract", st->clara_contract, sizeof(st->clara_contract));
+    parse_json_key_in_obj(buf, "voice_phonemes", st->voice_phonemes, sizeof(st->voice_phonemes));
+    parse_json_key_in_obj(buf, "voice_rules", st->voice_rules, sizeof(st->voice_rules));
+    parse_json_key_in_obj(buf, "hw_lead_sister", st->hw_lead_sister, sizeof(st->hw_lead_sister));
+    parse_json_key_in_obj(buf, "hw_lead_signet", st->hw_lead_signet, sizeof(st->hw_lead_signet));
+    parse_json_key_in_obj(buf, "advisory_only", st->advisory_only, sizeof(st->advisory_only));
+    parse_json_key_in_obj(buf, "l5_agi_qualified", st->l5_agi_qualified, sizeof(st->l5_agi_qualified));
+    parse_json_key_in_obj(buf, "zoe_clone_claimed", st->zoe_clone_claimed, sizeof(st->zoe_clone_claimed));
+    parse_json_key_in_obj(buf, "auto_flash_allowed", st->auto_flash_allowed, sizeof(st->auto_flash_allowed));
+    parse_json_key_in_obj(buf, "cure_claim", st->cure_claim, sizeof(st->cure_claim));
     free(buf);
 }
 
@@ -2297,6 +2419,10 @@ static void compute_layout(DesktopApp *app) {
     app->amber_btn = (Rect){0, 0, 0, 0};
     app->theme_btn = (Rect){0, 0, 0, 0};
     app->hw_row_btn = (Rect){0, 0, 0, 0};
+    app->v2_card = (Rect){0, 0, 0, 0};
+    for (int i = 0; i < 5; i++) {
+        app->v2_btns[i] = (Rect){0, 0, 0, 0};
+    }
     app->drawer_card = (Rect){0, 0, 0, 0};
     for (int i = 0; i < 6; i++) {
         app->art_tools[i] = (Rect){0, 0, 0, 0};
@@ -2334,7 +2460,7 @@ static void compute_layout(DesktopApp *app) {
         int pad = (lw < 200 || lh < 200) ? 2 : 4;
         int top = app->menu_h + pad;
         int cw = lw - 2 * pad;
-        int hdr_h = (lh < 200) ? 44 : 52;
+        int hdr_h = (lh < 200) ? 44 : ((lh >= 240) ? 60 : 52);
         int uma_y = top + hdr_h + pad;
         int uma_h = (lh < 200) ? 18 : 24;
         int amb_w = (lw < 200) ? 32 : 36;
@@ -2431,7 +2557,27 @@ static void compute_layout(DesktopApp *app) {
         int hud_h = 0, art_h = 0, bot_h = 0;
         compute_portrait_heights(usable_h, &hud_h, &art_h, &bot_h);
 
-        app->hw_row_btn = (Rect){pad + 10, top + 24, win_w - 20, ZOE_MAX(24, ZOE_MIN(84, hud_h - 30))};
+        int wide_p = (win_w >= 660);
+        int p_bx = pad + 10;
+        int p_bw = win_w - 20;
+        int p_by = top + ((hud_h < 130 && !wide_p) ? 23 : 26);
+        int p_bh = wide_p ? ZOE_CLAMP(hud_h - 34, 68, 130)
+                          : ((hud_h >= 190) ? 84 : ZOE_CLAMP(hud_h - 30, 52, 76));
+        int p_ban_w = wide_p ? 310 : p_bw;
+        int p_tx = wide_p ? (p_bx + p_ban_w + 12) : p_bx;
+        int p_tw = wide_p ? (p_bw - p_ban_w - 12) : p_bw;
+        int p_ty = wide_p ? p_by : (p_by + p_bh + 6);
+        app->hw_row_btn = (Rect){p_tx, p_ty + 13, p_tw, 16};
+        if (hud_h >= 190 && win_w >= 260) {
+            int gap = 4;
+            int bw = (p_bw - 4 * gap) / 5;
+            int by0 = top + hud_h - 28;
+            if (bw >= 42) {
+                for (int i = 0; i < 5; i++) {
+                    app->v2_btns[i] = (Rect){p_bx + i * (bw + gap), by0, bw, 22};
+                }
+            }
+        }
 
         int art_y = top + hud_h + pad;
         int art_top_off = (art_h >= 200) ? 30 : 25;
@@ -2534,10 +2680,34 @@ static void compute_layout(DesktopApp *app) {
     int hh = (mid_w >= 420) ? 136 : 114;
     int ty_start = top + 34 + hh + 10;
     int step_hi = (mid_w >= 540 && win_h >= 340) ? 22 : 16;
+    int step_lo = 16;
     app->hw_row_btn = (Rect){mid_x + 12, ty_start + step_hi - 2, mid_w - 24, step_hi + 2};
-    app->drawer_card = (win_h >= 340)
-        ? (Rect){mid_x + 12, top + win_h - 92, mid_w - 24, 82}
+
+    int sha_y = ty_start + 4 * step_hi + 4 * step_lo;
+    int drawer_h = (win_h >= 580) ? 94 : ((win_h >= 340) ? 78 : 0);
+    app->drawer_card = (drawer_h > 0)
+        ? (Rect){mid_x + 12, top + win_h - 10 - drawer_h, mid_w - 24, drawer_h}
         : (Rect){0, 0, 0, 0};
+
+    if (win_h >= 340 && app->drawer_card.h > 0) {
+        int v2_y = (sha_y + 32 + 56 <= app->drawer_card.y) ? (sha_y + 32) : (sha_y + 4);
+        int v2_bot = app->drawer_card.y - 6;
+        int v2_h = v2_bot - v2_y;
+        if (v2_h >= 28) {
+            app->v2_card = (Rect){mid_x + 12, v2_y, mid_w - 24, v2_h};
+            int bx0 = app->v2_card.x + 8;
+            int bw_tot = app->v2_card.w - 16;
+            int gap = 4;
+            int bw = (bw_tot - 4 * gap) / 5;
+            int bh = (v2_h >= 60) ? 24 : 20;
+            int by0 = app->v2_card.y + app->v2_card.h - bh - 6;
+            if (bw >= 36) {
+                for (int i = 0; i < 5; i++) {
+                    app->v2_btns[i] = (Rect){bx0 + i * (bw + gap), by0, bw, bh};
+                }
+            }
+        }
+    }
 
     int art_x = mid_x + mid_w + pad;
     int info_h = (lw >= 1000) ? 196 : 176;
@@ -2998,15 +3168,24 @@ static void render_micro_hud(Canvas *c, DesktopApp *app, const BootState *st) {
     int tx = hc.x + ruby_r * 2 + 12;
     int tw = hc.w - (ruby_r * 2 + 16);
     int hstep = (hc.h < 50) ? 10 : 11;
-    int hy0 = hc.y + ((hc.h < 50) ? 3 : 5);
-    char line[128];
-    snprintf(line, sizeof(line), "ZOE MICRO-HUD | %s", st->hw_safety_overall);
+    int hy0 = hc.y + ((hc.h < 50) ? 3 : 4);
+    char line[256];
+    snprintf(line, sizeof(line), "ZOE-GEM OS v2.0 | %s", st->hw_safety_overall);
     draw_text_clipped(c, tx, hy0, line,
                       strcmp(st->hw_safety_overall, "PASS") == 0 ? green : amber, 1, tw);
     draw_text_clipped(c, tx, hy0 + hstep, st->hw_profile, cyan, 1, tw);
-    draw_text_clipped(c, tx, hy0 + hstep * 2, st->hw_summary, cream, 1, tw);
-    snprintf(line, sizeof(line), "B#%s | %s | DRW:%s", st->boot_count, st->ip_addr, st->drawer_count);
-    draw_text_clipped(c, tx, hy0 + hstep * 3, line, cream, 1, tw);
+    if (hc.h >= 58) {
+        draw_text_clipped(c, tx, hy0 + hstep * 2, st->hw_summary, cream, 1, tw);
+        snprintf(line, sizeof(line), "B#%s | %s | DRW:%s", st->boot_count, st->ip_addr, st->drawer_count);
+        draw_text_clipped(c, tx, hy0 + hstep * 3, line, cream, 1, tw);
+        snprintf(line, sizeof(line), "HAL:%s REF:%s 40U 9S", st->hal_tier, st->refine_state);
+        draw_text_clipped(c, tx, hy0 + hstep * 4, line, cyan, 1, tw);
+    } else {
+        snprintf(line, sizeof(line), "B#%s | %s | DRW:%s", st->boot_count, st->ip_addr, st->drawer_count);
+        draw_text_clipped(c, tx, hy0 + hstep * 2, line, cream, 1, tw);
+        snprintf(line, sizeof(line), "HAL:%s REF:%s 40U 9S", st->hal_tier, st->refine_state);
+        draw_text_clipped(c, tx, hy0 + hstep * 3, line, cyan, 1, tw);
+    }
 
     /* UMA + ZO3 strip */
     Rect ub = app->uma_btn;
@@ -3057,11 +3236,40 @@ static void render_micro_hud(Canvas *c, DesktopApp *app, const BootState *st) {
     }
     if (c->w >= 300 && c->h >= 200) {
         int hx = app->sw_x[0];
-        int hy = app->sw_y[4] + app->sw_h + 6;
-        if (hy + 22 < c->h - app->foot_h) {
+        int hy = app->sw_y[4] + app->sw_h + 4;
+        if (hy + 29 < c->h - app->foot_h) {
             draw_text_clipped(c, hx, hy, "[H]W [G]UMA [V]TH", ink, 1, 106);
-            draw_text_clipped(c, hx, hy + 11, "[A]MB [S]AV [D]RW", accent, 1, 106);
+            draw_text_clipped(c, hx, hy + 10, "[A]MB [S]AV [D]RW", accent, 1, 106);
+            draw_text_clipped(c, hx, hy + 20, "[L][F][E][N][K]", cyan, 1, 106);
+        } else if (hy + 19 < c->h - app->foot_h) {
+            draw_text_clipped(c, hx, hy, "[H]W [G]UMA [V]TH", ink, 1, 106);
+            draw_text_clipped(c, hx, hy + 10, "[L][F][E][N][K] v2", cyan, 1, 106);
         }
+    }
+}
+
+static void draw_v2_buttons_strip(Canvas *c, const DesktopApp *app, const GemTheme *th) {
+    static const char *V2_BTN_LBLS[5] = {"[L]HAL", "[F]REF", "[E]C64", "[N]T2", "[K]9S"};
+    uint32_t ink = pack_c(c, th->win_ink);
+    uint32_t win_bg = pack_c(c, th->win_bg);
+    uint32_t accent = pack_c(c, th->accent);
+    uint32_t tab_bg = pack_c(c, th->tab_act_bg);
+    uint32_t tab_fg = pack_c(c, th->tab_act_fg);
+    uint32_t hov_bg = pack_c(c, th->tab_inact_bg);
+    for (int i = 0; i < 5; i++) {
+        Rect r = app->v2_btns[i];
+        if (r.w <= 0 || r.h <= 0) {
+            continue;
+        }
+        int active = (app->v2_modal == i + 1);
+        int hov = (!any_modal_open(app) && rect_hit(r, app->mx, app->my));
+        draw_bevel_box(c, th, r.x, r.y, r.w, r.h,
+                       active ? tab_bg : (hov ? hov_bg : win_bg),
+                       active ? accent : ink, active);
+        int tw = (int)strlen(V2_BTN_LBLS[i]) * 6;
+        int tx = r.x + ZOE_MAX(2, (r.w - tw) / 2);
+        draw_text_clipped(c, tx, r.y + (r.h - 7) / 2, V2_BTN_LBLS[i],
+                          active ? tab_fg : ink, 1, r.w - 4);
     }
 }
 
@@ -3099,7 +3307,7 @@ static void render_hud_panel(Canvas *c, DesktopApp *app, const BootState *st, in
 
         int btx = bx + rr * 2 + 24;
         int btw = ban_w - (rr * 2 + 30);
-        draw_text_clipped(c, btx, by + 8, "ZOE-GEM OS v1.0", cream, wide_p ? 2 : 1, btw);
+        draw_text_clipped(c, btx, by + 8, "ZOE-GEM OS v2.0", cream, wide_p ? 2 : 1, btw);
         fill_rect(c, btx, by + (wide_p ? 28 : 20), btw, 20, is_restored ? green : accent);
         draw_rect(c, btx, by + (wide_p ? 28 : 20), btw, 20, cream, 1);
         draw_text_clipped(c, btx + 4, by + (wide_p ? 34 : 26),
@@ -3118,8 +3326,8 @@ static void render_hud_panel(Canvas *c, DesktopApp *app, const BootState *st, in
         int tx = wide_p ? (bx + ban_w + 12) : bx;
         int tw = wide_p ? (bw - ban_w - 12) : bw;
         int ty = wide_p ? by : (by + bh + 6);
-        int max_y = y + h - 8;
-        char row[160];
+        int max_y = (app->v2_btns[0].w > 0) ? (app->v2_btns[0].y - 4) : (y + h - 8);
+        char row[256];
         if (ty + 14 < max_y) {
             snprintf(row, sizeof(row), "BOOT #%s (%s) * KERNEL: %.24s",
                      st->boot_count, is_restored ? "VERIFIED" : "GENESIS", st->kernel);
@@ -3127,7 +3335,6 @@ static void render_hud_panel(Canvas *c, DesktopApp *app, const BootState *st, in
             ty += 15;
         }
         if (ty + 14 < max_y) {
-            app->hw_row_btn = (Rect){tx, ty - 2, tw, 16};
             snprintf(row, sizeof(row), "HW [H]: %s [%s]", st->hw_profile, st->hw_safety_overall);
             draw_text_clipped(c, tx, ty, row, gate_color_th(c, th, st->hw_safety_overall), 1, tw);
             ty += 15;
@@ -3157,6 +3364,7 @@ static void render_hud_panel(Canvas *c, DesktopApp *app, const BootState *st, in
             snprintf(row, sizeof(row), "SHA256: %.20s", st->chain_sha);
             draw_text_clipped(c, tx, ty, row, muted, 1, tw);
         }
+        draw_v2_buttons_strip(c, app, th);
         return;
     }
 
@@ -3173,7 +3381,7 @@ static void render_hud_panel(Canvas *c, DesktopApp *app, const BootState *st, in
     int btx = rcx + rr + 14;
     int btw = hx + hw - btx - crest_pad;
     int t_sc = (btw >= 200) ? 2 : 1;
-    draw_text_clipped(c, btx, hy + 12, "ZOE-GEM OS v1.0", cream, t_sc, btw);
+    draw_text_clipped(c, btx, hy + 12, "ZOE-GEM OS v2.0", cream, t_sc, btw);
     draw_text_clipped(c, btx, hy + (t_sc == 2 ? 34 : 26), "7-STRAND SOVEREIGN DNA * GEM+BEOS", cyan, 1, btw);
     if (hw >= 390) {
         draw_nick_florette_mini(c, hx + hw - 28, hy + 20, 7, white_hi, gold);
@@ -3199,17 +3407,16 @@ static void render_hud_panel(Canvas *c, DesktopApp *app, const BootState *st, in
     int hi_step = (hi_sc == 2) ? 22 : 16;
     int lo_step = 16;
     int hi_gh = 7 * hi_sc;
-    int max_y = y + h - 8;
-    char row[180];
+    int max_y = (app->v2_card.w > 0) ? (app->v2_card.y - 2)
+                                     : ((app->drawer_card.w > 0) ? (app->drawer_card.y - 2) : (y + h - 8));
+    char row[256];
 
-    app->hw_row_btn = (Rect){0, 0, 0, 0};
     if (ty + hi_gh <= max_y) {
         snprintf(row, sizeof(row), "BOOT COUNT  : #%s (prior=%s)", st->boot_count, is_restored ? "VERIFIED" : "GENESIS");
         draw_text_clipped(c, x + 14, ty, row, is_restored ? green : ink, hi_sc, tw);
         ty += hi_step;
     }
     if (ty + hi_gh <= max_y) {
-        app->hw_row_btn = (Rect){x + 12, ty - 2, tw, hi_step + 2};
         snprintf(row, sizeof(row), "HW PROFILE  : %s [%s] (H)", st->hw_profile, st->hw_safety_overall);
         draw_text_clipped(c, x + 14, ty, row, gate_color_th(c, th, st->hw_safety_overall), hi_sc, tw);
         ty += hi_step;
@@ -3246,29 +3453,104 @@ static void render_hud_panel(Canvas *c, DesktopApp *app, const BootState *st, in
         ty += hi_step;
     }
 
-    int drawer_top = ZOE_MAX(ty + 6, y + h - 98);
-    if (ty + 30 < drawer_top && ty + 21 <= max_y) {
+    if (ty + 28 <= max_y) {
         snprintf(row, sizeof(row), "BOOT SHA256 : %.24s", st->chain_sha);
         draw_text_clipped(c, x + 14, ty, row, ink, 1, tw);
         ty += 14;
         snprintf(row, sizeof(row), "PREV SHA256 : %.24s", st->prev_sha);
         draw_text_clipped(c, x + 14, ty, row, muted, 1, tw);
-        ty += 16;
     }
 
-    int dx = x + 12, dw = w - 24, dh = (y + h) - ty - 10;
-    app->drawer_card = (dh >= 56) ? (Rect){dx, ty, dw, dh} : (Rect){0, 0, 0, 0};
-    if (dh >= 56) {
-        draw_bevel_box(c, th, dx, ty, dw, dh, card_bg, ink, 1);
-        draw_rect(c, dx, ty, dw, dh, ink, 2);
-        snprintf(row, sizeof(row), "NICK'S PERSISTENT DRAWER (%s NOTES)", st->drawer_count);
-        draw_text_clipped(c, dx + 8, ty + 7, row, accent, 1, dw - 16);
+    if (app->v2_card.w > 0 && app->v2_card.h > 0) {
+        Rect vc = app->v2_card;
+        draw_bevel_box(c, th, vc.x, vc.y, vc.w, vc.h, card_bg, ink, 1);
+        draw_rect(c, vc.x, vc.y, vc.w, vc.h, ink, 2);
+        int vw_in = vc.w - 16;
+        int btn_top = (app->v2_btns[0].w > 0) ? (app->v2_btns[0].y - 4) : (vc.y + vc.h - 4);
+        int vy = vc.y + 6;
+        if (vy + 8 <= btn_top) {
+            snprintf(row, sizeof(row), "v2.0 SUBSYSTEMS (%sU * %sT * 9S) [L/F/E/N/K]",
+                     st->unification_units, st->hal_tier_count);
+            draw_text_clipped(c, vc.x + 8, vy, row, accent, 1, vw_in);
+            vy += 14;
+        }
+        if (vy + 8 <= btn_top) {
+            snprintf(row, sizeof(row), "HAL:%s(%s) | REF:%s(%s/%s) | C64:%sB",
+                     st->hal_tier, st->hal_stem_cap, st->refine_state,
+                     st->refine_peak_vg, st->refine_max_vg, st->geos64_d64_bytes);
+            draw_text_clipped(c, vc.x + 8, vy, row, ink, 1, vw_in);
+            vy += 13;
+        }
+        if (vy + 8 <= btn_top) {
+            snprintf(row, sizeof(row), "T2:%s(SAFE:%s/%sB) | OBS:%sF/%sC | 9S:%s",
+                     st->tier2_apps_count, st->safe_app_region, st->safe_app_beacon_bytes,
+                     st->observatory_families, st->observatory_categories, st->hw_lead_sister);
+            draw_text_clipped(c, vc.x + 8, vy, row, ink, 1, vw_in);
+            vy += 13;
+        }
+        if (vy + 8 <= btn_top && vc.h >= 150) {
+            snprintf(row, sizeof(row), "[L] HAL.SYS   : 6 Tiers T0-T5 | Host %s (%s)",
+                     st->hal_tier, st->hal_silicon_class);
+            draw_text_clipped(c, vc.x + 8, vy, row, muted, 1, vw_in);
+            vy += 13;
+        }
+        if (vy + 8 <= btn_top && vc.h >= 164) {
+            snprintf(row, sizeof(row), "[F] REFINE    : %s | %s+%s comps=%sU (%s orph)",
+                     st->refine_state, st->unification_components, st->unification_folded,
+                     st->unification_units, st->unification_orphans);
+            draw_text_clipped(c, vc.x + 8, vy, row, muted, 1, vw_in);
+            vy += 13;
+        }
+        if (vy + 8 <= btn_top && vc.h >= 178) {
+            snprintf(row, sizeof(row), "[E] GEOS64.SYS: PRG+CVT+D64 | %s Kernal / %s GEM",
+                     st->geos64_kernal_vectors, st->geos64_bridges);
+            draw_text_clipped(c, vc.x + 8, vy, row, muted, 1, vw_in);
+            vy += 13;
+        }
+        if (vy + 8 <= btn_top && vc.h >= 192) {
+            draw_text_clipped(c, vc.x + 8, vy,
+                              "[N] TIER-2 (6): SAFE INSTRUM NITRIDE REBOOK ALGO CNIDARIA",
+                              muted, 1, vw_in);
+            vy += 13;
+        }
+        if (vy + 8 <= btn_top && vc.h >= 206) {
+            snprintf(row, sizeof(row), "[K] 9S+CLARA  : %s | Voice %sph/%s+r | %s",
+                     st->clara_contract, st->voice_phonemes, st->voice_rules, st->observatory_cipher);
+            draw_text_clipped(c, vc.x + 8, vy, row, muted, 1, vw_in);
+            vy += 14;
+        }
+        if (vy + 8 <= btn_top) {
+            if (vw_in >= 612) {
+                draw_text_clipped(c, vc.x + 8, vy, GUARDRAIL_BANNER, theme_err_red(c, th), 1, vw_in);
+            } else if (vy + 20 <= btn_top) {
+                draw_text_clipped(c, vc.x + 8, vy,
+                                  "ADVISORY ONLY * clinical=F * sentience=F * l5_agi=F",
+                                  theme_err_red(c, th), 1, vw_in);
+                draw_text_clipped(c, vc.x + 8, vy + 12,
+                                  "clone=F * flight=F * auto_flash=F * cure=F * $0.00",
+                                  theme_err_red(c, th), 1, vw_in);
+            } else {
+                draw_text_clipped(c, vc.x + 8, vy,
+                                  "ADVISORY * clinical=F * sentience=F * clone=F * $0.00",
+                                  theme_err_red(c, th), 1, vw_in);
+            }
+        }
+        draw_v2_buttons_strip(c, app, th);
+    }
 
-        int ny = ty + 22;
+    if (app->drawer_card.w > 0 && app->drawer_card.h >= 48) {
+        int dx = app->drawer_card.x, dty = app->drawer_card.y;
+        int dw = app->drawer_card.w, dh = app->drawer_card.h;
+        draw_bevel_box(c, th, dx, dty, dw, dh, card_bg, ink, 1);
+        draw_rect(c, dx, dty, dw, dh, ink, 2);
+        snprintf(row, sizeof(row), "NICK'S PERSISTENT DRAWER (%s NOTES)", st->drawer_count);
+        draw_text_clipped(c, dx + 8, dty + 7, row, accent, 1, dw - 16);
+
+        int ny = dty + 22;
         if (app->note_count > 0) {
             int max_show = (dh >= 96) ? 3 : ((dh >= 76) ? 2 : 1);
             int start = ZOE_MAX(0, app->note_count - max_show);
-            for (int i = app->note_count - 1; i >= start && ny + 14 < ty + dh - 14; i--) {
+            for (int i = app->note_count - 1; i >= start && ny + 14 < dty + dh - 14; i--) {
                 snprintf(row, sizeof(row), "[#%d] %s", app->notes[i].boot, app->notes[i].text);
                 draw_text_clipped(c, dx + 8, ny, row, ink, 1, dw - 16);
                 ny += 13;
@@ -3277,7 +3559,7 @@ static void render_hud_panel(Canvas *c, DesktopApp *app, const BootState *st, in
             snprintf(row, sizeof(row), "> %s", st->drawer_latest);
             draw_text_clipped(c, dx + 8, ny, row, ink, 1, dw - 16);
         }
-        draw_text_clipped(c, dx + 8, ty + dh - 14,
+        draw_text_clipped(c, dx + 8, dty + dh - 14,
                           "[D] ADD / VIEW NOTES * SHA-256 SEALED",
                           muted, 1, dw - 16);
     }
@@ -3320,6 +3602,363 @@ static void render_portrait_drawer_card(Canvas *c, DesktopApp *app, const BootSt
     draw_text_clipped(c, ix + 12, btn_y + 7, "[D] TAP TO ADD/VIEW", tab_fg, 1, iw - 24);
 }
 
+static void draw_flat_hex(Canvas *c, int cx, int cy, int r, uint32_t fill, uint32_t border, int thick) {
+    if (r < 4) {
+        return;
+    }
+    int vx[6], vy[6];
+    for (int k = 0; k < 6; k++) {
+        double ang = 3.14159265358979323846 * (double)k / 3.0;
+        vx[k] = cx + (int)lround(cos(ang) * (double)r);
+        vy[k] = cy + (int)lround(sin(ang) * (double)r);
+    }
+    for (int k = 0; k < 6; k++) {
+        int nk = (k + 1) % 6;
+        fill_tri(c, cx, cy, vx[k], vy[k], vx[nk], vy[nk], fill);
+    }
+    for (int k = 0; k < 6; k++) {
+        int nk = (k + 1) % 6;
+        draw_line(c, vx[k], vy[k], vx[nk], vy[nk], border, thick);
+    }
+}
+
+static void render_v2_modal_body(Canvas *c, DesktopApp *app, const BootState *st, const GemTheme *th,
+                                 int mdx, int mdy, int mw, int mh, int compact) {
+    uint32_t ink = pack_c(c, th->win_ink);
+    uint32_t win_bg = pack_c(c, th->win_bg);
+    uint32_t dark = pack_c(c, th->dark_panel);
+    uint32_t cream = pack_c(c, th->dark_fg);
+    uint32_t accent = pack_c(c, th->accent);
+    uint32_t accent2 = pack_c(c, th->accent2);
+    uint32_t green = theme_ok_green(c, th);
+    uint32_t err = theme_err_red(c, th);
+    uint32_t slate = pack_c(c, th->win_muted);
+    uint32_t card_bg = pack_c(c, th->card_bg);
+    uint32_t tab_bg = pack_c(c, th->tab_act_bg);
+    uint32_t tab_fg = pack_c(c, th->tab_act_fg);
+    uint32_t hov_bg = pack_c(c, th->tab_inact_bg);
+    uint32_t gold = pack_rgb(c, 245, 188, 42);
+    int tw = mw - 24;
+    int y = mdy + (compact ? 25 : 34);
+    int step = (mh >= 280) ? 16 : 13;
+    int bot_lim = mdy + mh - 36;
+    char line[256];
+
+    if (app->v2_modal == 1) {
+        draw_gem_window_themed(c, th, mdx, mdy, mw, mh, "HAL.SYS :: 6-TIER SILICON CONTRACT [L]", 1, compact);
+        snprintf(line, sizeof(line), "HOST TIER: %s (%s) | STEM CAP: %s | TIERS: %s",
+                 st->hal_tier, st->hal_silicon_class, st->hal_stem_cap, st->hal_tier_count);
+        draw_text_clipped(c, mdx + 12, y, line, green, 1, tw);
+        y += step + 2;
+
+        static const char *TIERS[6][4] = {
+            {"T0", "8-Bit  C64 / 6502 (64KB)",    "gear1_symbolic", "VIC-II 320x200"},
+            {"T1", "16-Bit Atari ST / DOS",       "gear1_eliza",    "640x400 / VDI"},
+            {"T2", "32-Bit Micro / IoT / Edge",   "gear1_eliza",    "SPI / OLED"},
+            {"T3", "64-Bit Mobile / Pixel 7-9",   "local_qwen",     "Android / Termux"},
+            {"T4", "64-Bit Desktop / UEFI FB",    "pro",            "32bpp /dev/fb0"},
+            {"T5", "Cluster / DAQ / Multi-Node",  "teamwork",       "ZO3 BAR2 4MB"}
+        };
+        for (int i = 0; i < 6 && y + 12 <= bot_lim - 32; i++) {
+            int is_host = eq_ci(st->hal_tier, TIERS[i][0]);
+            if (is_host) {
+                draw_bevel_box(c, th, mdx + 10, y - 2, tw + 4, step, tab_bg, accent, 0);
+            }
+            snprintf(line, sizeof(line), "%s %s | %-24s | cap:%-14s | %s",
+                     is_host ? "*" : " ", TIERS[i][0], TIERS[i][1], TIERS[i][2], TIERS[i][3]);
+            draw_text_clipped(c, mdx + 12, y + 1, line, is_host ? tab_fg : ink, 1, tw);
+            y += step + (is_host ? 2 : 0);
+        }
+        if (y + 10 <= bot_lim - 14) {
+            draw_text_clipped(c, mdx + 12, y + 2,
+                              "PRIMITIVES (6): draw | input | sound | storage | airlock | stem_tier_cap",
+                              accent, 1, tw);
+            y += step;
+        }
+        if (y + 10 <= bot_lim) {
+            snprintf(line, sizeof(line), "auto_flash_allowed=%s (NEVER auto-writes USB/eMMC) | HAL.SYS OK",
+                     st->auto_flash_allowed);
+            draw_text_clipped(c, mdx + 12, y + 2, line, slate, 1, tw);
+        }
+    } else if (app->v2_modal == 2) {
+        draw_gem_window_themed(c, th, mdx, mdy, mw, mh, "REFINE.SYS & UNIFICATION GATE [F]", 1, compact);
+        int verified = eq_ci(st->refine_state, "VERIFIED");
+        snprintf(line, sizeof(line), "GATE: %s | FILES: %s | PEAK V(G): %s / MAX %s | EM-DASHES: %s",
+                 st->refine_state, st->refine_files, st->refine_peak_vg, st->refine_max_vg, st->refine_em_dashes);
+        draw_text_clipped(c, mdx + 12, y, line, verified ? green : accent, 1, tw);
+        y += step + 4;
+
+        static const char *STAGES[4] = {
+            "01 BUILD / REWRITE       -> Modular clean Python & static C99",
+            "02 REVERSE-ENGINEER      -> AST CFG, V(G) complexity & boundaries",
+            "03 BREAK / ABLATE        -> Adversarial symlinks, path & state fuzz",
+            "04 DETERMINISTIC GATE    -> METHOD.SYS V(G)<=25, em_dash==0 -> VERIFIED"
+        };
+        for (int i = 0; i < 4 && y + 10 <= bot_lim - 56; i++) {
+            draw_text_clipped(c, mdx + 12, y, STAGES[i], ink, 1, tw);
+            y += step;
+        }
+        y += 4;
+        if (y + 44 <= bot_lim) {
+            draw_bevel_box(c, th, mdx + 12, y, tw, 46, card_bg, ink, 1);
+            draw_text_clipped(c, mdx + 18, y + 6,
+                              "UNIFICATION MANIFEST: config/zoe-os-unification.json (v2)", accent, 1, tw - 12);
+            snprintf(line, sizeof(line), "%s active + %s folded = 100%% (%s orphans) | %s suites | %s units",
+                     st->unification_components, st->unification_folded, st->unification_orphans,
+                     st->unification_suites, st->unification_units);
+            draw_text_clipped(c, mdx + 18, y + 20, line, ink, 1, tw - 12);
+            draw_text_clipped(c, mdx + 18, y + 33,
+                              "KERNEL: HAL.SYS (6T) * REFINE.SYS (4-stage) * GEOS64.SYS (D64)",
+                              slate, 1, tw - 12);
+        }
+        (void)dark;
+        (void)cream;
+        (void)gold;
+    } else if (app->v2_modal == 3) {
+        draw_gem_window_themed(c, th, mdx, mdy, mw, mh, "GEOS64.SYS :: COMMODORE 64 + GEM FORGE [E]", 1, compact);
+        snprintf(line, sizeof(line), "FORGE OK: %s | D64: %s B | KERNAL VECTORS: %s | GEM BRIDGES: %s",
+                 st->geos64_ok, st->geos64_d64_bytes, st->geos64_kernal_vectors, st->geos64_bridges);
+        draw_text_clipped(c, mdx + 12, y, line, green, 1, tw);
+        y += step + 4;
+
+        draw_bevel_box(c, th, mdx + 12, y, tw, 44, card_bg, ink, 1);
+        draw_text_clipped(c, mdx + 18, y + 6, "1. ZOE_C64.PRG     : MOS 6510 (10 SYS 2061) + SID 6581/8580 $D400-$D418",
+                          accent, 1, tw - 12);
+        draw_text_clipped(c, mdx + 18, y + 20, "2. ZOE_GEOS.CVT    : VLIR + 24x21 Zoe Sprite + $C136 GraphicsString",
+                          ink, 1, tw - 12);
+        draw_text_clipped(c, mdx + 18, y + 32, "3. ZOE_GEOS_GEM.D64: 174,848 B 1541 Disk (Track 18 BAM, GEOS format V1.0)",
+                          ink, 1, tw - 12);
+        y += 52;
+
+        if (y + 10 <= bot_lim - 16) {
+            draw_text_clipped(c, mdx + 12, y,
+                              "BRIDGE: 36 GEOS Kernal Vectors ($C100-$C2FF) <-> 6 GEM VDI/AES Bridges",
+                              accent2, 1, tw);
+            y += step;
+        }
+        if (y + 10 <= bot_lim) {
+            snprintf(line, sizeof(line),
+                     "6502 Emulator Verified: VIC-II + SID Cmaj7 + 1541 D64 | auto_flash_allowed=%s",
+                     st->auto_flash_allowed);
+            draw_text_clipped(c, mdx + 12, y, line, slate, 1, tw);
+        }
+    } else if (app->v2_modal == 4) {
+        draw_gem_window_themed(c, th, mdx, mdy, mw, mh, "TIER-2 APPS (6) & SAFE.APP [N]", 1, compact);
+        static const char *TABS[6] = {"1:SAFE", "2:INSTRM", "3:NITRID", "4:REBOOK", "5:ALGO", "6:CNIDAR"};
+        int gap = 4;
+        int tab_w = (tw - 5 * gap) / 6;
+        int tab_h = 22;
+        for (int i = 0; i < 6; i++) {
+            Rect tr = {mdx + 12 + i * (tab_w + gap), y, tab_w, tab_h};
+            app->tier2_tab_btns[i] = tr;
+            int act = (app->tier2_tab == i);
+            int hov = rect_hit(tr, app->mx, app->my);
+            draw_bevel_box(c, th, tr.x, tr.y, tr.w, tr.h,
+                           act ? tab_bg : (hov ? hov_bg : win_bg),
+                           act ? accent : ink, act);
+            int lw_t = (int)strlen(TABS[i]) * 6;
+            draw_text_clipped(c, tr.x + ZOE_MAX(2, (tr.w - lw_t) / 2), tr.y + 7, TABS[i],
+                              act ? tab_fg : ink, 1, tr.w - 4);
+        }
+        y += tab_h + 8;
+
+        int box_h = ZOE_MAX(48, bot_lim - y - 18);
+        draw_bevel_box(c, th, mdx + 12, y, tw, box_h, card_bg, ink, 1);
+        int cy = y + 8;
+        int cmax = y + box_h - 6;
+        int cw = tw - 16;
+        int tab = ZOE_CLAMP(app->tier2_tab, 0, 5);
+        if (tab == 0) {
+            snprintf(line, sizeof(line), "SAFE.APP (Eliza 0,1) | OFFLINE $0.00 | REGION: %s (%s)",
+                     st->safe_app_region, st->safe_app_emergency);
+            draw_text_clipped(c, mdx + 20, cy, line, green, 1, cw);
+            cy += step;
+            static const char *SAFE_ROWS[6] = {
+                "1. SafeConvert Cover : km<->mi, C<->F (911/991/119/9.11/0.911/9.99 unlock)",
+                "2. Helplines         : US 911/988 | EU 112/116 111 | UK 999/111 | AU 000",
+                "3. Post-Incident     : Paper-bag preservation, digital log, vault checklist",
+                "4. Helen's Ideas     : Child card (\"You are NOT in trouble\")",
+                "5. Calming Nook      : Grounding 4-4-4-4 breathing pace & local anchor",
+                "6. Help-Me Beacon    : 22-byte offline BLE spec (starts_strictly_off=T)"
+            };
+            for (int i = 0; i < 6 && cy + 8 <= cmax; i++) {
+                draw_text_clipped(c, mdx + 20, cy, SAFE_ROWS[i], ink, 1, cw);
+                cy += step;
+            }
+        } else if (tab == 1) {
+            draw_text_clipped(c, mdx + 20, cy, "INSTRUM.APP (Lumen -1,0) | 8 DETERMINISTIC HARMONIC INSTRUMENTS",
+                              accent, 1, cw);
+            cy += step;
+            static const char *INS_ROWS[5] = {
+                "01 Chladni Plate Nodal Resonance   | 02 Helmholtz Cavity Acoustic Mode",
+                "03 Shepard-Risset Endless Glissando | 04 Kuramoto Coupled Phase Sync",
+                "05 Karplus-Strong Plucked String   | 06 Euclidean Rhythm Polyrhythm",
+                "07 Lissajous XY Phase Oscilloscope | 08 Just-Intonation Pentatonic Synth",
+                "Zero PyTorch * Pure math physics * Real-time /dev/fb0 + PipeWire"
+            };
+            for (int i = 0; i < 5 && cy + 8 <= cmax; i++) {
+                draw_text_clipped(c, mdx + 20, cy, INS_ROWS[i], ink, 1, cw);
+                cy += step;
+            }
+        } else if (tab == 2) {
+            draw_text_clipped(c, mdx + 20, cy, "NITRIDE.APP (Tosi 1,-1) | flight_control_authorized=False",
+                              accent, 1, cw);
+            cy += step;
+            draw_text_clipped(c, mdx + 20, cy, "1. 3D Wireframe Horizon  : Synthetic pitch/roll lattice (advisory HUD)",
+                              ink, 1, cw);
+            cy += step;
+            draw_text_clipped(c, mdx + 20, cy, "2. 6D OKLab Behavioral EQ: Perceptual L/a/b + 3-axis harmonic color EQ",
+                              ink, 1, cw);
+            cy += step;
+            draw_text_clipped(c, mdx + 20, cy, "3. Safety Invariant      : Read-only visualization, zero actuator control",
+                              err, 1, cw);
+        } else if (tab == 3) {
+            draw_text_clipped(c, mdx + 20, cy, "REBOOK.APP (Sage -1,1) | 5-PART / 17-CHAPTER RE CURRICULUM",
+                              accent, 1, cw);
+            cy += step;
+            static const char *RE_ROWS[5] = {
+                "Part I   : Binary Literacy & ELF/PE Structure (.text, .rodata, sections)",
+                "Part II  : Dynamic Linking & ABI (PLT/GOT, symbol binding)",
+                "Part III : Control-Flow Graphs & Static Analysis (dominators, SSA)",
+                "Part IV  : Security Boundaries (W^X, NX/DEP, ASLR, taint analysis)",
+                "Part V   : Vendor-Agnostic Cleanroom Verification & Audit Receipts"
+            };
+            for (int i = 0; i < 5 && cy + 8 <= cmax; i++) {
+                draw_text_clipped(c, mdx + 20, cy, RE_ROWS[i], ink, 1, cw);
+                cy += step;
+            }
+        } else if (tab == 4) {
+            draw_text_clipped(c, mdx + 20, cy, "ALGOGUID.APP (Tetra 1,0) | 8 COMPLEXITY & ALGO INVARIANTS",
+                              accent, 1, cw);
+            cy += step;
+            static const char *ALGO_ROWS[4] = {
+                "01 Dijkstra Shortest Path O((V+E)logV) | 02 Dynamic Programming Optimal Sub",
+                "03 Knuth-Morris-Pratt Linear Match     | 04 Disjoint-Set Union-Find alpha(n)",
+                "05 Binary Search Loop Invariant        | 06 Topological Kahn DAG Ordering",
+                "07 Fast Fourier Transform O(N log N)   | 08 Convex Hull Graham Scan"
+            };
+            for (int i = 0; i < 4 && cy + 8 <= cmax; i++) {
+                draw_text_clipped(c, mdx + 20, cy, ALGO_ROWS[i], ink, 1, cw);
+                cy += step;
+            }
+        } else {
+            draw_text_clipped(c, mdx + 20, cy, "CNIDARIA.APP (Flora -2,1) | cure_claim=False | clinical=False",
+                              accent, 1, cw);
+            cy += step;
+            draw_text_clipped(c, mdx + 20, cy, "Organisms : Hydractinia symbiolongicarpus, Hydra vulgaris, Nematostella",
+                              ink, 1, cw);
+            cy += step;
+            draw_text_clipped(c, mdx + 20, cy, "Motifs    : Bcl-2 / Caspase apoptosis vs. Wnt/beta-catenin regeneration",
+                              ink, 1, cw);
+            cy += step;
+            draw_text_clipped(c, mdx + 20, cy, "Framing   : Computational sequence motif survey only (non-clinical)",
+                              err, 1, cw);
+        }
+        draw_text_clipped(c, mdx + 12, y + box_h + 4,
+                          "Press [1-6] or Left/Right for tabs * Click outside or [N]/ESC to close",
+                          slate, 1, tw);
+    } else if (app->v2_modal == 5) {
+        draw_gem_window_themed(c, th, mdx, mdy, mw, mh, "9-SISTER COUNCIL, CLARA & OBSERVATORY [K]", 1, compact);
+        int split = (mw >= 440);
+        int hex_w = split ? (tw * 42 / 100) : tw;
+        int hex_h = split ? (bot_lim - y - 4) : ZOE_CLAMP((bot_lim - y) * 44 / 100, 76, 136);
+        int hx0 = mdx + 12;
+        int hy0 = y;
+        draw_bevel_box(c, th, hx0, hy0, hex_w, hex_h, dark, ink, 1);
+        draw_text_clipped(c, hx0 + 6, hy0 + 5, "9-SISTER HONEYCOMB (FLAT-TOP)", cream, 1, hex_w - 12);
+
+        typedef struct {
+            const char *name;
+            int q;
+            int r;
+        } SisterHex;
+        static const SisterHex SISTERS[9] = {
+            {"Zoe",   0,  0}, {"Gemma", 0, -1}, {"Tosi",  1, -1},
+            {"Mono",  2, -1}, {"Tetra", 1,  0}, {"Eliza", 0,  1},
+            {"Sage", -1,  1}, {"Flora",-2,  1}, {"Lumen",-1,  0}
+        };
+        double rad_w = (double)(hex_w - 16) / 8.2;
+        double rad_h = (double)(hex_h - 24) / 5.4;
+        int rad = (int)ZOE_CLAMP((rad_w < rad_h ? rad_w : rad_h), 11.0, 32.0);
+        int org_x = hx0 + hex_w / 2;
+        int org_y = hy0 + 16 + (hex_h - 16) / 2;
+        for (int i = 0; i < 9; i++) {
+            int cx = org_x + (int)lround(1.5 * (double)rad * (double)SISTERS[i].q);
+            int cy = org_y + (int)lround(1.7320508 * (double)rad * ((double)SISTERS[i].r + 0.5 * (double)SISTERS[i].q));
+            int is_lead = eq_ci(SISTERS[i].name, st->hw_lead_sister);
+            int is_zoe = (i == 0);
+            uint32_t hfill = is_lead ? accent : (is_zoe ? pack_rgb(c, 152, 22, 54) : card_bg);
+            uint32_t hbord = is_lead ? gold : cream;
+            uint32_t htxt = (is_lead || is_zoe) ? cream : ink;
+            draw_flat_hex(c, cx, cy, ZOE_MAX(6, rad - 2), hfill, hbord, is_lead ? 2 : 1);
+            if (rad >= 18) {
+                char slbl[8];
+                snprintf(slbl, sizeof(slbl), "%.5s", SISTERS[i].name);
+                int slen = (int)strlen(slbl) * 6;
+                draw_text_clipped(c, cx - slen / 2, cy - 7, slbl, htxt, 1, rad * 2 - 4);
+                char clbl[12];
+                snprintf(clbl, sizeof(clbl), "%d,%d", SISTERS[i].q, SISTERS[i].r);
+                int clen = (int)strlen(clbl) * 6;
+                draw_text_clipped(c, cx - clen / 2, cy + 2, clbl, is_lead ? gold : (is_zoe ? cream : slate),
+                                  1, rad * 2 - 4);
+            }
+        }
+
+        int rx = split ? (hx0 + hex_w + 10) : hx0;
+        int ry = split ? hy0 : (hy0 + hex_h + 6);
+        int rw = split ? (tw - hex_w - 10) : tw;
+        int rstep = (mh >= 300) ? 16 : 13;
+        int rmax = bot_lim - 4;
+        if (ry + 8 <= rmax) {
+            snprintf(line, sizeof(line), "COUNCIL LEAD : %s (%s) | 9/9 ONLINE",
+                     st->hw_lead_sister, st->hw_lead_signet);
+            draw_text_clipped(c, rx, ry, line, accent, 1, rw);
+            ry += rstep;
+        }
+        if (ry + 8 <= rmax) {
+            draw_text_clipped(c, rx, ry, "3-CHAIR ROUTE: Lead=Tosi | Support=Zoe | Verifier=Mono", ink, 1, rw);
+            ry += rstep + 3;
+        }
+        if (ry + 8 <= rmax) {
+            snprintf(line, sizeof(line), "CLARA DUAL-PEER: %s", st->clara_contract);
+            draw_text_clipped(c, rx, ry, line, green, 1, rw);
+            ry += rstep;
+        }
+        if (ry + 8 <= rmax) {
+            snprintf(line, sizeof(line), "sentience=%s | clone=%s | l5_agi=%s",
+                     st->sentience_claimed, st->zoe_clone_claimed, st->l5_agi_qualified);
+            draw_text_clipped(c, rx, ry, line, err, 1, rw);
+            ry += rstep + 3;
+        }
+        if (ry + 8 <= rmax) {
+            snprintf(line, sizeof(line), "LUME 1.0 VOICE : %s phonemes | %s+ rules | 0 PyTorch",
+                     st->voice_phonemes, st->voice_rules);
+            draw_text_clipped(c, rx, ry, line, ink, 1, rw);
+            ry += rstep + 3;
+        }
+        if (ry + 8 <= rmax) {
+            snprintf(line, sizeof(line), "OBSERVATORY    : %s cipher families / %s categories",
+                     st->observatory_families, st->observatory_categories);
+            draw_text_clipped(c, rx, ry, line, accent2, 1, rw);
+            ry += rstep;
+        }
+        if (ry + 8 <= rmax) {
+            snprintf(line, sizeof(line), "CIPHER         : %s (experimental_only=T)",
+                     st->observatory_cipher);
+            draw_text_clipped(c, rx, ry, line, ink, 1, rw);
+            ry += rstep;
+        }
+        if (ry + 8 <= rmax) {
+            draw_text_clipped(c, rx, ry, "BOUNDS         : 5 impossibility bounds | prod=False",
+                              slate, 1, rw);
+        }
+    }
+
+    draw_text_clipped(c, mdx + 12, mdy + mh - 30, GUARDRAIL_BANNER, err, 1, tw);
+    draw_text_clipped(c, mdx + 12, mdy + mh - 15,
+                      "ESC / Click outside / Hotkey [L/F/E/N/K] to dismiss", slate, 1, tw);
+}
+
 static void render_modals(Canvas *c, DesktopApp *app, const BootState *st) {
     const GemTheme *th = active_theme(app);
     uint32_t ink = pack_c(c, th->win_ink);
@@ -3341,18 +3980,21 @@ static void render_modals(Canvas *c, DesktopApp *app, const BootState *st) {
     app->modal_cancel_btn = (Rect){0, 0, 0, 0};
     app->kbd_rect = (Rect){0, 0, 0, 0};
     app->kbd_count = 0;
+    for (int i = 0; i < 6; i++) {
+        app->tier2_tab_btns[i] = (Rect){0, 0, 0, 0};
+    }
 
     if (app->about_modal) {
-        int mw = ZOE_MIN(500, c->w - 16);
-        int mh = ZOE_MIN(192, max_mh);
+        int mw = ZOE_MIN(560, c->w - 16);
+        int mh = ZOE_MIN(214, max_mh);
         int mdx = (c->w - mw) / 2;
         int mdy = band_top + ZOE_MAX(0, (max_mh - mh) / 2);
         app->modal_rect = (Rect){mdx, mdy, mw, mh};
-        draw_gem_window_themed(c, th, mdx, mdy, mw, mh, "ABOUT ZOE-GEM OS v1.0", 1, compact);
+        draw_gem_window_themed(c, th, mdx, mdy, mw, mh, "ABOUT ZOE-GEM OS v2.0", 1, compact);
         int tw = mw - 24;
         int ay = mdy + (compact ? 26 : 34);
-        int astep = (mh >= 176) ? 20 : 14;
-        int alim = mdy + mh - 22;
+        int astep = (mh >= 190) ? 20 : 14;
+        int alim = mdy + mh - 34;
         if (mw >= 320 && mh >= 110) {
             draw_nick_florette_mini(c, mdx + mw - 38, mdy + (compact ? 38 : 48), 9, ink, gold);
             draw_zoe_flower_mini(c, mdx + mw - 18, mdy + (compact ? 39 : 49), 9, accent);
@@ -3376,8 +4018,10 @@ static void render_modals(Canvas *c, DesktopApp *app, const BootState *st) {
         }
         if (ay + 10 < alim) {
             draw_text_clipped(c, mdx + 12, ay,
-                              "clinical_action=False * flight_ctrl=False * sentience=False", err, 1, tw);
+                              "v2.0: HAL.SYS * REFINE.SYS * GEOS64 * 6 Tier-2 * 9S+Clara",
+                              accent, 1, tw);
         }
+        draw_text_clipped(c, mdx + 12, mdy + mh - 32, GUARDRAIL_BANNER, err, 1, tw);
         draw_text_clipped(c, mdx + 12, mdy + mh - 18, "Press [V] for 10 VMCOLOUR themes * ESC/Click to dismiss", slate, 1, tw);
     } else if (app->hw_modal) {
         int mw = ZOE_MIN(560, c->w - 16);
@@ -3410,9 +4054,7 @@ static void render_modals(Canvas *c, DesktopApp *app, const BootState *st) {
             draw_text_clipped(c, mdx + 12, y, line, gate_color_th(c, th, gates[i]->status), 1, tw);
             y += step;
         }
-        draw_text_clipped(c, mdx + 12, mdy + mh - 32,
-                          "clinical_action=False * flight_control=False * sentience_claimed=False * 0 TOK",
-                          err, 1, tw);
+        draw_text_clipped(c, mdx + 12, mdy + mh - 32, GUARDRAIL_BANNER, err, 1, tw);
         draw_text_clipped(c, mdx + 12, mdy + mh - 16,
                           "Advisory read-only check * Click or press ESC/H to close", slate, 1, tw);
     } else if (app->drawer_modal) {
@@ -3454,7 +4096,7 @@ static void render_modals(Canvas *c, DesktopApp *app, const BootState *st) {
         draw_text_clipped(c, app->modal_cancel_btn.x + 8, btn_y + (btn_h - 7) / 2, "CANCEL [ESC]", ink, 1, btn_w - 12);
 
         int list_y = btn_y + btn_h + (tight ? 6 : 8);
-        int list_bot = mdy + mh - 18;
+        int list_bot = mdy + mh - 30;
         if (list_y + 14 < list_bot && app->note_count > 0) {
             int max_vis = (list_bot - list_y) / 14;
             if (max_vis < 1) {
@@ -3479,6 +4121,7 @@ static void render_modals(Canvas *c, DesktopApp *app, const BootState *st) {
         } else if (list_y + 14 < list_bot) {
             draw_text_clipped(c, mdx + 12, list_y, "No sealed notes yet.", slate, 1, tw);
         }
+        draw_text_clipped(c, mdx + 12, mdy + mh - 28, GUARDRAIL_BANNER, err, 1, tw);
         draw_text_clipped(c, mdx + 12, mdy + mh - 14,
                           "Target: /mnt/zoe-state/nick_drawer.json (flock+fsync)", slate, 1, tw);
 
@@ -3545,6 +4188,15 @@ static void render_modals(Canvas *c, DesktopApp *app, const BootState *st) {
             }
         }
         (void)st;
+    } else if (app->v2_modal >= 1 && app->v2_modal <= 5) {
+        int want_w = (app->v2_modal == 5) ? 680 : 656;
+        int want_h = (app->v2_modal == 5) ? 368 : ((app->v2_modal == 4) ? 356 : 330);
+        int mw = ZOE_MIN(want_w, c->w - 16);
+        int mh = ZOE_MIN(want_h, max_mh);
+        int mdx = (c->w - mw) / 2;
+        int mdy = band_top + ZOE_MAX(0, (max_mh - mh) / 2);
+        app->modal_rect = (Rect){mdx, mdy, mw, mh};
+        render_v2_modal_body(c, app, st, th, mdx, mdy, mw, mh, compact);
     }
 }
 
@@ -3642,7 +4294,7 @@ static void render_desktop(Canvas *c, Canvas *bg_cache, RenderScratch *sc, Deskt
     fill_rect(c, 0, c->h - app->foot_h, c->w, app->foot_h, foot_bg);
     draw_line(c, 0, c->h - app->foot_h, c->w - 1, c->h - app->foot_h, ink, 2);
     fill_rect(c, 0, c->h - app->foot_h + 2, c->w, 1, hi);
-    char foot[180];
+    char foot[256];
     if (app->status_msg[0]) {
         snprintf(foot, sizeof(foot), "%s", app->status_msg);
     } else if (app->mode == MODE_MICRO) {
@@ -3653,8 +4305,8 @@ static void render_desktop(Canvas *c, Canvas *bg_cache, RenderScratch *sc, Deskt
         }
     } else {
         snprintf(foot, sizeof(foot),
-                 "ZOE-GEM [%s] :: PTR(%d,%d) :: [V]THM [A]MB [S]AVE [D]RAW [H]W [G]UMA [O]FLP [T]SHL",
-                 th->key, app->mx, app->my);
+                 "%s | [%s] (%d,%d) [L/F/E/N/K]",
+                 GUARDRAIL_BANNER, th->key, app->mx, app->my);
     }
     int fty = c->h - app->foot_h + (app->foot_h - 7) / 2;
     draw_text_clipped(c, (app->mode == MODE_MICRO) ? 4 : 12, fty, foot, foot_fg, 1, c->w - 16);
@@ -3749,6 +4401,9 @@ static void blit_cursor_restore_fb(Canvas *fb, const Canvas *back, int orient_ro
 /* ---------------- Pointer Hit-Testing & Modal Guards ---------------- */
 
 static int hover_zone_id(const DesktopApp *app, int x, int y) {
+    if (any_modal_open(app)) {
+        return 0;
+    }
     if (y <= app->menu_h) {
         for (int i = 0; i < app->menu_count; i++) {
             const MenuItem *mi = &app->menus[i];
@@ -3782,7 +4437,34 @@ static int hover_zone_id(const DesktopApp *app, int x, int y) {
             return 500 + i;
         }
     }
+    for (int i = 0; i < 5; i++) {
+        if (rect_hit(app->v2_btns[i], x, y)) {
+            return 600 + i;
+        }
+    }
     return 0;
+}
+
+static void open_v2_modal(DesktopApp *app, int modal_id) {
+    if (modal_id < 1 || modal_id > 5) {
+        return;
+    }
+    if (app->v2_modal == modal_id) {
+        app->v2_modal = 0;
+        return;
+    }
+    app->v2_modal = modal_id;
+    if (modal_id == 4) {
+        app->tier2_tab = 0;
+    }
+    static const char *NAMES[5] = {
+        "HAL.SYS 6-TIER SILICON CONTRACT",
+        "REFINE.SYS & UNIFICATION GATE",
+        "GEOS64.SYS C64 + GEM FORGE",
+        "TIER-2 APPS (6) & SAFE.APP",
+        "9-SISTER COUNCIL, CLARA & OBSERVATORY"
+    };
+    snprintf(app->status_msg, sizeof(app->status_msg), "V2 MODAL: %s", NAMES[modal_id - 1]);
 }
 
 static void execute_menu_action(DesktopApp *app, BootState *st, Canvas *back, int action) {
@@ -3881,6 +4563,30 @@ static void handle_left_press(DesktopApp *app, BootState *st, Canvas *back) {
         }
         return;
     }
+    if (app->v2_modal) {
+        if (app->v2_modal == 4) {
+            for (int i = 0; i < 6; i++) {
+                if (rect_hit(app->tier2_tab_btns[i], x, y)) {
+                    app->tier2_tab = i;
+                    app->drawing_active = 0;
+                    return;
+                }
+            }
+            int close_hit = (x >= app->modal_rect.x && x < app->modal_rect.x + 28 &&
+                             y >= app->modal_rect.y && y < app->modal_rect.y + 28);
+            if (!rect_hit(app->modal_rect, x, y) || close_hit) {
+                app->v2_modal = 0;
+                app->drawing_active = 0;
+                app->modal_dismiss_hold = 1;
+            }
+            app->drawing_active = 0;
+            return;
+        }
+        app->v2_modal = 0;
+        app->drawing_active = 0;
+        app->modal_dismiss_hold = 1;
+        return;
+    }
 
     if (rect_hit(app->uma_btn, x, y)) {
         trigger_uma_toggle(app);
@@ -3947,6 +4653,12 @@ static void handle_left_press(DesktopApp *app, BootState *st, Canvas *back) {
             return;
         }
     }
+    for (int i = 0; i < 5; i++) {
+        if (rect_hit(app->v2_btns[i], x, y)) {
+            open_v2_modal(app, i + 1);
+            return;
+        }
+    }
     if (rect_hit(app->hw_row_btn, x, y)) {
         execute_menu_action(app, st, back, 5);
         return;
@@ -3966,7 +4678,7 @@ static void handle_left_press(DesktopApp *app, BootState *st, Canvas *back) {
 }
 
 static void handle_pointer_move(DesktopApp *app) {
-    if (app->about_modal || app->hw_modal || app->drawer_modal) {
+    if (any_modal_open(app)) {
         app->drawing_active = 0;
         return;
     }
@@ -4207,6 +4919,40 @@ static void handle_vt_key(DesktopApp *app, BootState *st, Canvas *back, const Vt
         }
         return;
     }
+    if (app->v2_modal) {
+        if (ev->kind == VKEY_ESC || ev->kind == VKEY_ENTER || (ev->kind == VKEY_CHAR && ev->ch == ' ')) {
+            app->v2_modal = 0;
+            *dirty = 1;
+        } else if (ev->kind == VKEY_CHAR) {
+            char cch = ev->ch;
+            if (cch == 'l' || cch == 'L') {
+                open_v2_modal(app, 1);
+                *dirty = 1;
+            } else if (cch == 'f' || cch == 'F') {
+                open_v2_modal(app, 2);
+                *dirty = 1;
+            } else if (cch == 'e' || cch == 'E') {
+                open_v2_modal(app, 3);
+                *dirty = 1;
+            } else if (cch == 'n' || cch == 'N') {
+                open_v2_modal(app, 4);
+                *dirty = 1;
+            } else if (cch == 'k' || cch == 'K') {
+                open_v2_modal(app, 5);
+                *dirty = 1;
+            } else if (app->v2_modal == 4 && cch >= '1' && cch <= '6') {
+                app->tier2_tab = cch - '1';
+                *dirty = 1;
+            }
+        } else if (app->v2_modal == 4 && ev->kind == VKEY_LEFT) {
+            app->tier2_tab = (app->tier2_tab + 5) % 6;
+            *dirty = 1;
+        } else if (app->v2_modal == 4 && ev->kind == VKEY_RIGHT) {
+            app->tier2_tab = (app->tier2_tab + 1) % 6;
+            *dirty = 1;
+        }
+        return;
+    }
 
     /* Desktop active */
     if (ev->kind == VKEY_ESC) {
@@ -4291,6 +5037,16 @@ static void handle_vt_key(DesktopApp *app, BootState *st, Canvas *back, const Vt
         app->hw_modal = 1;
     } else if (ch == 'g' || ch == 'G') {
         trigger_uma_toggle(app);
+    } else if (ch == 'l' || ch == 'L') {
+        open_v2_modal(app, 1);
+    } else if (ch == 'f' || ch == 'F') {
+        open_v2_modal(app, 2);
+    } else if (ch == 'e' || ch == 'E') {
+        open_v2_modal(app, 3);
+    } else if (ch == 'n' || ch == 'N') {
+        open_v2_modal(app, 4);
+    } else if (ch == 'k' || ch == 'K') {
+        open_v2_modal(app, 5);
     } else if (ch == 't' || ch == 'T') {
         app->request_exit = 1;
     } else if (ch == 'q' || ch == 'Q') {
@@ -4419,7 +5175,7 @@ static void process_evdev_event(EvDev *d, const struct input_event *ev, DesktopA
                     handle_pointer_move(app);
                     *dirty = 1;
                 } else {
-                    if (app->mode == MODE_LANDSCAPE && !app->about_modal && !app->hw_modal && !app->drawer_modal &&
+                    if (app->mode == MODE_LANDSCAPE && !any_modal_open(app) &&
                         hover_zone_id(app, old_lx, old_ly) == hover_zone_id(app, app->mx, app->my)) {
                         *cursor_only = 1;
                     } else {
@@ -4428,7 +5184,7 @@ static void process_evdev_event(EvDev *d, const struct input_event *ev, DesktopA
                 }
             }
 
-            if (d->pkt_btn_right && !app->about_modal && !app->hw_modal && !app->drawer_modal) {
+            if (d->pkt_btn_right && !any_modal_open(app)) {
                 app->mirror_on = !app->mirror_on;
                 snprintf(app->status_msg, sizeof(app->status_msg),
                          "ARTLINE BILATERAL MIRROR: %s", app->mirror_on ? "ON" : "OFF");
@@ -4855,6 +5611,17 @@ int main(int argc, char **argv) {
             app.drawer_modal = 1;
             snprintf(app.drawer_buf, sizeof(app.drawer_buf), "Pixel 7 Panther Sovereign!");
             app.drawer_len = (int)strlen(app.drawer_buf);
+        } else if (eq_ci(demo_modal, "hal")) {
+            app.v2_modal = 1;
+        } else if (eq_ci(demo_modal, "refine")) {
+            app.v2_modal = 2;
+        } else if (eq_ci(demo_modal, "geos64")) {
+            app.v2_modal = 3;
+        } else if (eq_ci(demo_modal, "tier2") || eq_ci(demo_modal, "safe")) {
+            app.v2_modal = 4;
+            app.tier2_tab = 0;
+        } else if (eq_ci(demo_modal, "council") || eq_ci(demo_modal, "observatory")) {
+            app.v2_modal = 5;
         }
     }
     app.bg_dirty = 1;

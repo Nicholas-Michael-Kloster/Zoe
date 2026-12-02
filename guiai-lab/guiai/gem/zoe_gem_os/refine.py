@@ -19,8 +19,29 @@ from pathlib import Path
 from typing import Any
 
 CONTRACT = "zoe-refine-sys/v1"
-REPO_ROOT = Path(__file__).resolve().parents[4]
 EM_DASH = "\u2014"
+
+
+def _default_repo_root() -> Path:
+    here = Path(__file__).resolve()
+    p4 = here.parents[4] if len(here.parents) > 4 else here.parents[-1]
+    if (p4 / "guiai-lab" / "guiai" / "gem" / "zoe_gem_os" / "refine.py").is_file() or (
+        p4 / "config" / "zoe-os-unification.json"
+    ).is_file():
+        return p4
+    if len(here.parents) > 3:
+        p3 = here.parents[3]
+        if (p3 / "guiai" / "gem" / "zoe_gem_os" / "refine.py").is_file() or (
+            p3 / "config" / "zoe-os-unification.json"
+        ).is_file():
+            return p3
+    env_root = os.environ.get("ZOE_ROOT", "").strip()
+    if env_root:
+        return Path(env_root).expanduser()
+    return p4
+
+
+REPO_ROOT = _default_repo_root()
 
 ROTATION_STAGES: tuple[dict[str, str], ...] = (
     {
@@ -176,6 +197,15 @@ def audit_python_file(path: Path, *, max_vg: int = 25) -> dict[str, Any]:
     }
 
 
+def _default_target_paths(root: Path) -> list[Path]:
+    strip_prefix = not (root / "guiai-lab").is_dir() and (root / "guiai").is_dir()
+    out: list[Path] = []
+    for rel in DEFAULT_TARGET_REL_PATHS:
+        mapped = rel[len("guiai-lab/"):] if strip_prefix and rel.startswith("guiai-lab/") else rel
+        out.append(_validate_safe_path(root / mapped, label="target_path").resolve())
+    return out
+
+
 def run_refinement_audit(
     repo_root: Path | None = None,
     *,
@@ -188,7 +218,7 @@ def run_refinement_audit(
     root = (
         _validate_safe_path(repo_root, label="repo_root").resolve()
         if repo_root is not None
-        else REPO_ROOT.resolve()
+        else _default_repo_root().resolve()
     )
     validated_ledger = (
         _validate_safe_path(ledger_path, label="ledger_path").resolve()
@@ -198,7 +228,7 @@ def run_refinement_audit(
     paths = (
         [_validate_safe_path(p, label="target_path").resolve() for p in target_paths]
         if target_paths is not None
-        else [_validate_safe_path(root / rel, label="target_path").resolve() for rel in DEFAULT_TARGET_REL_PATHS]
+        else _default_target_paths(root)
     )
 
     file_reports: list[dict[str, Any]] = []

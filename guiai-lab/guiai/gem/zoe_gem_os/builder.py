@@ -14,6 +14,7 @@ Builds a real bootable UEFI x86_64 ISO (`zoe-gem-os.iso` or `zoe-gem-os-lts.iso`
 
 from __future__ import annotations
 
+import ast
 import fcntl
 import hashlib
 import json
@@ -58,6 +59,112 @@ _ZOE_PY_CLOSURE: tuple[str, ...] = (
     "volume.py",
     "zoe_atari_gem_rsc.py",
     "zoe_sisters.py",
+    "gemos_view.py",
+    "operating_environment.py",
+    "qualia.py",
+    "chiasm.py",
+    "visual_language.py",
+    "atlas.py",
+    "unified.py",
+    "operational_autonomy.py",
+    "cog.py",
+    "helen_onset.py",
+    "zoe_freegem_archive.py",
+    "seasip_gem.py",
+    "zoe_gem_aes_vdi_core.py",
+    "zoe_artline_fonts.py",
+    "zoe_hex_mesh.py",
+    "zoe_teamwork_roundtable.py",
+    "zoe_braille_studio.py",
+    "zoe_gem_themes.py",
+    "zoe_universe.py",
+    "zoe_voice.py",
+    "zoe_phonetics.py",
+    "zoe_cymatics.py",
+    "kloster_unified_observatory.py",
+    "kloster_experimental_cipher.py",
+    "kloster_impossibility_bounds.py",
+    "kloster_stopping_law.py",
+    "kloster_cryptanalysis_classical.py",
+    "kloster_cryptanalysis_modern.py",
+    "kloster_cryptanalysis_boss_rush.py",
+    "kloster_bio_crypto_circle.py",
+    "kloster_botanical_atlas_36.py",
+    "kloster_botanical_neuro_oncology.py",
+    "kloster_cnsa2_mldsa_gcm_hash.py",
+    "kloster_nsa_cnsa2_and_advanced.py",
+    "kloster_nsa_puzzles.py",
+    "kloster_nsa_ring3_lattice_klepto.py",
+    "kloster_nsa_ring3_skipjack_venona.py",
+    "kloster_nsa_ring4_arx_des.py",
+    "kloster_nsa_ring4_sha1_clipper.py",
+    "kloster_pharmacophore_spatial_c28.py",
+    "kloster_scrna_encrypted_pains.py",
+    "kloster_solvers_block_pk_pq.py",
+    "kloster_solvers_classical_stream.py",
+    "kloster_thermodynamics.py",
+    "kloster_info_geometry.py",
+    "kloster_coding_mdl.py",
+    "kloster_harmonic_optics.py",
+    "kloster_majorization_mixing.py",
+    "kloster_master_unification.py",
+    "kloster_optimal_transport.py",
+    "kloster_quantum_duality.py",
+    "kloster_riemannian_manifold.py",
+    "kloster_spatial_optical_law.py",
+    "kloster_multi_agent_consensus.py",
+    "kloster_proof_packet.py",
+    "kloster_quadrature_and_ablation.py",
+    "spectral_filtration.py",
+    "code_elegance_analyzer.py",
+    "chat_view.py",
+    "clara_view.py",
+    "voice_view.py",
+    "autonomy_view.py",
+    "zoe_os.py",
+)
+_ROOTFS_MAX_BYTES = 300 * 1024 * 1024
+_SITE_DIST_PACKAGES: tuple[str, ...] = (
+    "numpy",
+    "PIL",
+    "sympy",
+    "mpmath",
+    "jsonschema",
+    "attrs",
+    "attr",
+    "referencing",
+    "rpds",
+    "jsonschema_specifications",
+    "scipy",
+    "cryptography",
+)
+_COMPONENT_RUNTIME_SUBTREES: tuple[str, ...] = (
+    "ablation/ablation",
+    "kevlar",
+    "dBA",
+    "gemseal",
+    "metrix",
+    "mcp-security/security-layer",
+    "cortex-framework",
+    "nuclide-asset-schema",
+    "nuclide-atlas/backend",
+    "prompt-architect",
+    "wardrobe",
+    "AvailGate",
+    "bio-bert",
+    "domain-research/references",
+    "warrant",
+    "nina",
+    "RXVM",
+    "fieldwork/fieldwork",
+    "github-tos-audit",
+    "injection-gate",
+    "capo",
+    "glance",
+    "winnow",
+    "farg-analogy-cognition/farg_loop.py",
+    "nuclide-color-framework-v2/src/nuclide_color.py",
+    "pcse/src",
 )
 _CONSTITUTIONAL_FLAGS: dict[str, Any] = {
     "tokens_used": 0,
@@ -79,18 +186,12 @@ _SKIP_STDLIB_DIRS: frozenset[str] = frozenset({
     "ensurepip",
     "pydoc_data",
     "__pycache__",
-    "asyncio",
     "multiprocessing",
     "unittest",
     "_pyrepl",
-    "sqlite3",
     "zoneinfo",
     "venv",
     "curses",
-    "http",
-    "urllib",
-    "email",
-    "html",
     "xmlrpc",
 })
 
@@ -160,7 +261,7 @@ mount -t devpts devpts /dev/pts
 mount -t tmpfs tmpfs /run
 mount -t tmpfs tmpfs /tmp
 
-echo "=== ZOE-GEM OS v1.0 :: PID 1 HARDWARE BRINGUP ==="
+echo "=== ZOE-GEM OS v2.0 :: PID 1 HARDWARE BRINGUP ==="
 
 # Load essential HAL kernel modules (framebuffer, crc32c+ext4, 9p UMA, disk, input/mouse, net, Wi-Fi, Tiger Lake)
 for mod in bochs simpledrm crc32c_generic crc32c-intel libcrc32c vmd nvme ahci virtio_pci virtio_blk \
@@ -212,6 +313,7 @@ else
 fi
 export ZOE_STATE_DIR="/mnt/zoe-state"
 export ZOE_BOOT_JSON="/run/zoe-boot-state.json"
+export PYTHONPATH="/usr/lib/zoe:/usr/lib/zoe/components/Zoe-Autonomy/src"
 
 # In automated verification mode, wait briefly for background DHCP before boot report
 if grep -q "zoe.autotest=1" /proc/cmdline && [ -n "$NIC" ]; then
@@ -318,27 +420,48 @@ def _parse_ldd_lib_path(line: str) -> Path | None:
     return None
 
 
+def _mirror_lib_target(lib_path: Path, rootfs: Path) -> Path | None:
+    raw = str(lib_path)
+    usr_prefix = "/usr/lib/x86_64-linux-gnu/"
+    lib_prefix = "/lib/x86_64-linux-gnu/"
+    if raw.startswith(usr_prefix):
+        return rootfs / "lib" / "x86_64-linux-gnu" / lib_path.relative_to(usr_prefix)
+    if raw.startswith(lib_prefix):
+        return rootfs / "usr" / "lib" / "x86_64-linux-gnu" / lib_path.relative_to(lib_prefix)
+    return None
+
+
 def _copy_single_ldd_lib(lib_path: Path, rootfs: Path) -> None:
     if not lib_path.exists():
         return
     dst = rootfs / lib_path.relative_to("/")
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(lib_path.resolve(), dst)
-    if str(lib_path).startswith("/usr/lib/x86_64-linux-gnu/"):
-        alt = rootfs / "lib" / "x86_64-linux-gnu" / lib_path.name
+    if not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(lib_path.resolve(), dst)
+    alt = _mirror_lib_target(lib_path, rootfs)
+    if alt is not None and not alt.exists():
         alt.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(lib_path.resolve(), alt)
+        try:
+            os.link(dst, alt)
+        except OSError:
+            shutil.copy2(dst, alt)
 
 
 def _copy_ldd_deps(binaries: list[Path], rootfs: Path) -> None:
-    existing = [str(b) for b in binaries if b.exists()]
+    existing = list(dict.fromkeys(str(b) for b in binaries if b.exists()))
     if not existing:
         return
-    ldd_out = subprocess.check_output(["ldd", *existing], text=True, stderr=subprocess.DEVNULL)
-    for line in ldd_out.splitlines():
-        lib_path = _parse_ldd_lib_path(line)
-        if lib_path is not None:
-            _copy_single_ldd_lib(lib_path, rootfs)
+    copied: set[Path] = set()
+    for start in range(0, len(existing), 80):
+        batch = existing[start : start + 80]
+        ldd_out = subprocess.check_output(["ldd", *batch], text=True, stderr=subprocess.DEVNULL)
+        for line in ldd_out.splitlines():
+            if "not found" in line:
+                raise RuntimeError(f"Missing shared library dependency in ldd output: {line.strip()}")
+            lib_path = _parse_ldd_lib_path(line)
+            if lib_path is not None and lib_path not in copied:
+                copied.add(lib_path)
+                _copy_single_ldd_lib(lib_path, rootfs)
 
 
 def _kmod_cache_key(modloop: Path, flavor: str) -> str:
@@ -523,23 +646,194 @@ def _copy_python_stdlib(stdlib: Path, dst_std: Path) -> None:
             shutil.copy2(item, dst_std / item.name)
 
 
+def _extract_gem_import_names(py_path: Path) -> list[str]:
+    tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=str(py_path))
+    names: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name.startswith("guiai.gem."):
+                    names.append(alias.name[len("guiai.gem."):].split(".")[0])
+        elif isinstance(node, ast.ImportFrom):
+            mod = node.module or ""
+            if node.level == 1 and py_path.parent.name == "gem":
+                names.extend([mod.split(".")[0]] if mod else [a.name.split(".")[0] for a in node.names])
+            elif node.level == 2 and py_path.parent.name in {"zoe_gem_os", "presentation"}:
+                names.extend([mod.split(".")[0]] if mod else [a.name.split(".")[0] for a in node.names])
+            elif node.level == 0 and mod.startswith("guiai.gem."):
+                names.append(mod[len("guiai.gem."):].split(".")[0])
+            elif node.level == 0 and mod == "guiai.gem":
+                names.extend(a.name.split(".")[0] for a in node.names)
+    return names
+
+
+def _collect_transitive_gem_modules(gem_src: Path, seed_paths: list[Path]) -> set[str]:
+    resolved_names: set[str] = set()
+    queue: list[Path] = list(seed_paths)
+    visited_paths: set[Path] = set()
+    while queue:
+        src_file = queue.pop(0)
+        if src_file in visited_paths or not src_file.is_file():
+            continue
+        visited_paths.add(src_file)
+        if src_file.parent == gem_src:
+            resolved_names.add(src_file.name)
+        for mod_stem in _extract_gem_import_names(src_file):
+            cand = gem_src / f"{mod_stem}.py"
+            if cand.is_file() and cand not in visited_paths:
+                resolved_names.add(cand.name)
+                queue.append(cand)
+    return resolved_names
+
+
+def _copy_filtered_tree(src_root: Path, dst_root: Path) -> None:
+    skip_dirs = {".git", "__pycache__", "books", "tests", "test", "node_modules"}
+    keep_exts = {".py", ".json", ".md"}
+    if src_root.is_file():
+        dst_root.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src_root, dst_root)
+        return
+    if not src_root.is_dir():
+        return
+    for item in src_root.rglob("*"):
+        if any(part in skip_dirs for part in item.parts) or not item.is_file():
+            continue
+        if item.suffix in keep_exts:
+            dst = dst_root / item.relative_to(src_root)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(item, dst)
+
+
+def _create_manifest_component_stubs(zoe_root: Path, lib_zoe: Path) -> None:
+    manifest_path = zoe_root / "config" / "zoe-os-unification.json"
+    if not manifest_path.is_file():
+        return
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for bucket in ("components", "folded_components"):
+        for item in data.get(bucket, []):
+            parts = Path(str(item.get("source_path", ""))).parts
+            if len(parts) == 2 and parts[0] == "components" and parts[1] not in {"", ".", ".."}:
+                (lib_zoe / "components" / parts[1]).mkdir(parents=True, exist_ok=True)
+
+
+def _copy_component_runtime_tree(zoe_root: Path, lib_zoe: Path) -> None:
+    cfg_src = zoe_root / "config"
+    if cfg_src.is_dir():
+        cfg_dst = lib_zoe / "config"
+        cfg_dst.mkdir(parents=True, exist_ok=True)
+        for jfile in cfg_src.glob("*.json"):
+            shutil.copy2(jfile, cfg_dst / jfile.name)
+    tos_allow = zoe_root / ".github-tos-audit.json"
+    if tos_allow.is_file():
+        shutil.copy2(tos_allow, lib_zoe / ".github-tos-audit.json")
+    const_doc = zoe_root / "docs" / "CONSTITUTION.md"
+    if const_doc.is_file():
+        (lib_zoe / "docs").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(const_doc, lib_zoe / "docs" / "CONSTITUTION.md")
+
+    autonomy_src = zoe_root / "components" / "Zoe-Autonomy" / "src" / "zoe_autonomy"
+    if autonomy_src.is_dir():
+        shutil.copytree(
+            autonomy_src,
+            lib_zoe / "components" / "Zoe-Autonomy" / "src" / "zoe_autonomy",
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+            dirs_exist_ok=True,
+        )
+    for rel in _COMPONENT_RUNTIME_SUBTREES:
+        _copy_filtered_tree(zoe_root / "components" / rel, lib_zoe / "components" / rel)
+    _create_manifest_component_stubs(zoe_root, lib_zoe)
+
+
 def _copy_zoe_closure(rootfs: Path, zoe_root: Path) -> None:
-    zoe_pkg = rootfs / "usr" / "lib" / "zoe" / "guiai" / "gem"
+    lib_zoe = rootfs / "usr" / "lib" / "zoe"
+    zoe_pkg = lib_zoe / "guiai" / "gem"
     zoe_pkg.mkdir(parents=True, exist_ok=True)
-    (rootfs / "usr" / "lib" / "zoe" / "guiai" / "__init__.py").write_text("", encoding="utf-8")
+    (lib_zoe / "guiai" / "__init__.py").write_text("", encoding="utf-8")
     gem_src = zoe_root / "guiai-lab" / "guiai" / "gem"
-    for fname in _ZOE_PY_CLOSURE:
-        shutil.copy2(gem_src / fname, zoe_pkg / fname)
+
     os_pkg = zoe_pkg / "zoe_gem_os"
     os_pkg.mkdir(parents=True, exist_ok=True)
-    (os_pkg / "__init__.py").write_text("", encoding="utf-8")
     here = Path(__file__).resolve().parent
+    for pyf in (gem_src / "zoe_gem_os").glob("*.py"):
+        shutil.copy2(pyf, os_pkg / pyf.name)
+    for pyf in here.glob("*.py"):
+        shutil.copy2(pyf, os_pkg / pyf.name)
+
+    pres_src = gem_src / "presentation"
+    pres_dst = zoe_pkg / "presentation"
+    if pres_src.is_dir():
+        pres_dst.mkdir(parents=True, exist_ok=True)
+        for pyf in pres_src.glob("*.py"):
+            shutil.copy2(pyf, pres_dst / pyf.name)
+
+    seeds = [gem_src / fname for fname in _ZOE_PY_CLOSURE]
+    seeds.extend((gem_src / "zoe_gem_os").glob("*.py"))
+    if pres_src.is_dir():
+        seeds.extend(pres_src.glob("*.py"))
+    all_gem_modules = set(_ZOE_PY_CLOSURE) | _collect_transitive_gem_modules(gem_src, seeds)
+    for fname in sorted(all_gem_modules):
+        shutil.copy2(gem_src / fname, zoe_pkg / fname)
+
     shutil.copy2(here / "zoe_uma.py", os_pkg / "zoe_uma.py")
-    shutil.copy2(here / "zoe_os_runtime.py", rootfs / "usr" / "lib" / "zoe" / "zoe_os_runtime.py")
+    shutil.copy2(here / "zoe_os_runtime.py", lib_zoe / "zoe_os_runtime.py")
+    _copy_component_runtime_tree(zoe_root, lib_zoe)
+
+
+def _resolve_crypto_pkg(py_ver: str) -> Path | None:
+    rel = Path("lib") / f"python{py_ver}" / "site-packages" / "Crypto"
+    candidates: list[Path] = []
+    env_dir = os.environ.get("ZOE_CRYPTO_DIR", "").strip()
+    if env_dir:
+        candidates.append(Path(env_dir).expanduser())
+    candidates.append(Path(sys.executable).resolve().parents[1] / rel)
+    candidates.append(Path.home() / "security-tools" / rel)
+    try:
+        import pwd
+
+        candidates.append(Path(pwd.getpwuid(os.getuid()).pw_dir) / "security-tools" / rel)
+    except Exception:
+        pass
+    candidates.append(Path(f"/usr/lib/python{py_ver}/site-packages/Crypto"))
+    candidates.append(Path("/usr/lib/python3/dist-packages/Crypto"))
+    for cand in candidates:
+        if cand.is_dir():
+            return cand
+    return None
+
+
+def _copy_site_packages(rootfs: Path, py_ver: str) -> list[Path]:
+    dst_site = rootfs / "usr" / "lib" / f"python{py_ver}" / "site-packages"
+    dst_site.mkdir(parents=True, exist_ok=True)
+    ignore_fn = shutil.ignore_patterns("__pycache__", "*.pyc", "test", "tests")
+    dist_root = Path("/usr/lib/python3/dist-packages")
+    for pkg in _SITE_DIST_PACKAGES:
+        src_pkg = dist_root / pkg
+        if not src_pkg.is_dir():
+            raise FileNotFoundError(f"Required system dist-package missing: {src_pkg}")
+        shutil.copytree(src_pkg, dst_site / pkg, ignore=ignore_fn, dirs_exist_ok=True)
+    for cffi_so in dist_root.glob("_cffi_backend*.so"):
+        shutil.copy2(cffi_so, dst_site / cffi_so.name)
+
+    sec_crypto = _resolve_crypto_pkg(py_ver)
+    if sec_crypto is None:
+        raise FileNotFoundError(f"Required Crypto package missing for Python {py_ver}")
+    shutil.copytree(sec_crypto, dst_site / "Crypto", ignore=ignore_fn, dirs_exist_ok=True)
+
+    (dst_site / "zoe_paths.pth").write_text(
+        "/usr/lib/zoe\n/usr/lib/zoe/components/Zoe-Autonomy/src\n",
+        encoding="utf-8",
+    )
+    dst_dist = rootfs / "usr" / "lib" / f"python{py_ver}" / "dist-packages"
+    dst_dist.mkdir(parents=True, exist_ok=True)
+    (dst_dist / "zoe_paths.pth").write_text(
+        f"/usr/lib/python{py_ver}/site-packages\n/usr/lib/zoe\n/usr/lib/zoe/components/Zoe-Autonomy/src\n",
+        encoding="utf-8",
+    )
+    return [p for p in dst_site.rglob("*.so*") if p.is_file()]
 
 
 def _bundle_python_and_zoe(rootfs: Path, zoe_root: Path, include_wifi_tools: bool = False) -> None:
-    """Copy minimal system Python 3 + required shared libs + minimal 14-file Zoe Python closure."""
+    """Copy system Python 3, stdlib, site-packages, shared libs, and full v2 Zoe Python closure."""
     py_bin = Path("/usr/bin/python3").resolve()
     py_ver = subprocess.check_output(
         [str(py_bin), "-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
@@ -555,8 +849,10 @@ def _bundle_python_and_zoe(rootfs: Path, zoe_root: Path, include_wifi_tools: boo
         "_hashlib*.so", "_ssl*.so", "_ctypes*.so", "zlib*.so", "math*.so",
         "_json*.so", "binascii*.so", "_struct*.so", "unicodedata*.so",
         "select*.so", "fcntl*.so", "termios*.so", "_posixsubprocess*.so", "pyexpat*.so",
+        "_sqlite3*.so", "_bz2*.so", "_lzma*.so", "_uuid*.so", "_asyncio*.so",
     )
-    ldd_targets = [py_bin] + [p for pat in dyn_pats for p in dynload.glob(pat)]
+    site_sos = _copy_site_packages(rootfs, py_ver)
+    ldd_targets = [py_bin] + [p for pat in dyn_pats for p in dynload.glob(pat)] + site_sos
     if include_wifi_tools:
         _copy_wifi_binaries(rootfs, ldd_targets)
     _copy_ldd_deps(ldd_targets, rootfs)
@@ -645,6 +941,20 @@ def _create_initrd(rootfs: Path, initrd_path: Path) -> None:
             raise
 
 
+def _measure_rootfs_bytes(rootfs: Path) -> int:
+    total = 0
+    seen_inodes: set[tuple[int, int]] = set()
+    for p in rootfs.rglob("*"):
+        if p.is_symlink() or not p.is_file():
+            continue
+        st = p.stat()
+        key = (st.st_dev, st.st_ino)
+        if key not in seen_inodes:
+            seen_inodes.add(key)
+            total += st.st_size
+    return total
+
+
 def _write_grub_cfg(iso_root: Path, flavor: str, autotest_default: bool) -> None:
     default_idx = "1" if autotest_default else "0"
     grub_cfg = f"""set timeout=1
@@ -653,12 +963,12 @@ insmod all_video
 set gfxmode=auto
 set gfxpayload=keep
 
-menuentry "Zoe-GEM OS v1.0 ({flavor.upper()} · Interactive GEM Desktop + Mouse + Keyboard)" {{
+menuentry "Zoe-GEM OS v2.0 ({flavor.upper()} · Interactive GEM Desktop + Mouse + Keyboard)" {{
     linux /boot/vmlinuz console=tty0 console=ttyS0,115200 quiet loglevel=3
     initrd /boot/initrd.img
 }}
 
-menuentry "Zoe-GEM OS v1.0 ({flavor.upper()} · Automated Hardware + Retention Self-Test)" {{
+menuentry "Zoe-GEM OS v2.0 ({flavor.upper()} · Automated Hardware + Retention Self-Test)" {{
     linux /boot/vmlinuz console=tty0 console=ttyS0,115200 zoe.autotest=1 quiet loglevel=3
     initrd /boot/initrd.img
 }}
@@ -691,6 +1001,11 @@ def build_zoe_gem_os_iso(
         _compile_zoe_gem_fb(rootfs)
         kver = _extract_kmod_closure(modloop, rootfs, work, flavor=flavor, cache_dir=cache_dir)
         _bundle_python_and_zoe(rootfs, zoe_p, include_wifi_tools=(flavor == "lts"))
+        rootfs_bytes = _measure_rootfs_bytes(rootfs)
+        if rootfs_bytes >= _ROOTFS_MAX_BYTES:
+            raise RuntimeError(
+                f"Uncompressed rootfs size {rootfs_bytes / (1024 * 1024):.2f} MB exceeds 300 MB budget"
+            )
 
         iso_root = work / "iso_root"
         (iso_root / "boot" / "grub").mkdir(parents=True, exist_ok=True)
@@ -715,6 +1030,8 @@ def build_zoe_gem_os_iso(
         "iso_path": str(iso_path),
         "iso_bytes": iso_path.stat().st_size,
         "iso_sha256": sha256,
+        "rootfs_bytes": rootfs_bytes,
+        "rootfs_mb": round(rootfs_bytes / (1024 * 1024), 2),
         "kernel_version": kver,
         "kernel_flavor": flavor,
         "wifi_bundled": flavor == "lts",
@@ -930,7 +1247,7 @@ def _build_verify_qemu_cmd(
         "-enable-kvm",
         "-machine", "q35",
         "-cpu", "host",
-        "-m", "768M",
+        "-m", "1280M",
         "-smp", "2",
         "-bios", str(ovmf_code),
         "-drive", f"file={iso_path},media=cdrom,readonly=on,if=ide",
@@ -1380,7 +1697,7 @@ def launch_zoe_gem_os_kvm(
         "-enable-kvm",
         "-machine", "q35",
         "-cpu", "host",
-        "-m", "2048M" if resolved_mode == "split" else "1024M",
+        "-m", "2048M" if resolved_mode == "split" else "1280M",
         "-smp", "2",
         "-bios", str(ovmf),
         "-drive", f"file={iso_p},media=cdrom,readonly=on,if=ide",
@@ -1481,7 +1798,7 @@ def launch_zo3_cluster(
                 "qemu-system-x86_64",
                 "-name", f"{roles[nid]} [HARDWARE UMA SLOT {nid}]",
                 "-enable-kvm", "-machine", "q35", "-cpu", "host",
-                "-m", "1024M", "-smp", "2",
+                "-m", "1280M", "-smp", "2",
                 "-bios", str(ovmf),
                 "-drive", f"file={iso_p},media=cdrom,readonly=on,if=ide", "-boot", "d",
                 "-drive", f"file={disk},format=raw,if=virtio",
@@ -1579,6 +1896,8 @@ def _verify_static_closure(zoe_p: Path, work_p: Path) -> dict[str, Any]:
         here / "zoe_uma.py",
         here / "zoe_os_runtime.py",
         here / "zoe_gem_fb.c",
+        zoe_p / "config" / "zoe-os-unification.json",
+        zoe_p / "docs" / "CONSTITUTION.md",
     ]
     missing = [str(p) for p in required if not p.is_file()]
     if missing:
@@ -1587,20 +1906,79 @@ def _verify_static_closure(zoe_p: Path, work_p: Path) -> dict[str, Any]:
     if stage_rootfs.exists():
         shutil.rmtree(stage_rootfs)
     _copy_zoe_closure(stage_rootfs, zoe_p)
+
+    host_py = Path("/usr/bin/python3")
+    py_exe = str(host_py) if host_py.is_file() else sys.executable
+    py_ver = subprocess.check_output(
+        [py_exe, "-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
+        text=True,
+    ).strip()
+    staged_site = stage_rootfs / "usr" / "lib" / f"python{py_ver}" / "site-packages"
+    staged_site.mkdir(parents=True, exist_ok=True)
+    sec_crypto = _resolve_crypto_pkg(py_ver)
+    if sec_crypto is not None:
+        shutil.copytree(
+            sec_crypto,
+            staged_site / "Crypto",
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "test", "tests"),
+            dirs_exist_ok=True,
+        )
+    (staged_site / "zoe_paths.pth").write_text(
+        "/usr/lib/zoe\n/usr/lib/zoe/components/Zoe-Autonomy/src\n",
+        encoding="utf-8",
+    )
+
     lib_zoe = stage_rootfs / "usr" / "lib" / "zoe"
+    autonomy_src = lib_zoe / "components" / "Zoe-Autonomy" / "src"
     probe_code = (
-        "import json, sys\n"
-        "sys.path.insert(0, sys.argv[1])\n"
-        "from guiai.gem import zoe_sisters\n"
-        "from guiai.gem.zoe_gem_os import zoe_uma\n"
+        "import importlib, json, sys\n"
+        "from pathlib import Path\n"
+        "lib_zoe, aut_src, st_site, mods_json, geos_dir = sys.argv[1:6]\n"
+        "sys.path[:0] = [lib_zoe, aut_src, st_site]\n"
+        "mods = json.loads(mods_json)\n"
+        "for fn in mods:\n"
+        "    mname = 'guiai.gem' if fn == '__init__.py' else f'guiai.gem.{fn[:-3]}'\n"
+        "    importlib.import_module(mname)\n"
+        "from guiai.gem import kloster_unified_observatory, zoe_sisters, zoe_voice\n"
+        "from guiai.gem.zoe_gem_os import geos64, hal, os_runtime_bus, os_unification, refine, zoe_uma\n"
+        "from zoe_autonomy import zoe_clara\n"
         "import zoe_os_runtime\n"
+        "assert zoe_sisters.__file__.startswith(lib_zoe)\n"
+        "assert os_unification.__file__.startswith(lib_zoe)\n"
         "assert len(zoe_sisters.ZOE_SISTERS) == 9\n"
         "assert zoe_sisters.SAFETY_INVARIANTS['sentience_claimed'] is False\n"
         "assert zoe_uma.UMA_SHM_SIZE == 4 * 1024 * 1024\n"
-        "print(json.dumps({'sisters_count': len(zoe_sisters.ZOE_SISTERS), 'sisters_file': zoe_sisters.__file__}))\n"
+        "u_rep = os_unification.verify_unified_os(lib_zoe, include_airlock=False)\n"
+        "assert u_rep['ok'] is True, u_rep\n"
+        "ab_rep = os_unification.ablation_distillation_report(lib_zoe)\n"
+        "assert ab_rep['ok'] is True and ab_rep['orphan_count'] == 0, ab_rep\n"
+        "sc_rep = os_runtime_bus.run_os_self_check(lib_zoe)\n"
+        "assert sc_rep['ok'] is True and sc_rep['units_passed'] == 40, sc_rep\n"
+        "hal_rep = hal.verify_hal_contract()\n"
+        "assert hal_rep['ok'] is True and hal_rep['tier_count'] == 6, hal_rep\n"
+        "ref_rep = refine.run_refinement_audit(Path(lib_zoe))\n"
+        "assert ref_rep['ok'] is True and ref_rep['promotion_state'] == 'VERIFIED', ref_rep\n"
+        "geo_rep = geos64.verify_geos64_static(Path(geos_dir))\n"
+        "assert geo_rep['ok'] is True and geo_rep['d64_bytes'] == 174848, geo_rep\n"
+        "assert len(kloster_unified_observatory.TAXONOMY_REGISTRY) == 38\n"
+        "phon_n = len(zoe_voice.VOWEL_PHONEMES) + len(zoe_voice.CONSONANT_PHONEMES)\n"
+        "assert phon_n == 44\n"
+        "assert zoe_clara.DUAL_PEER_CONTRACT == 'zoe-clara-dual-peer/v1'\n"
+        "print(json.dumps({\n"
+        "    'sisters_count': len(zoe_sisters.ZOE_SISTERS),\n"
+        "    'v2_modules_imported': len(mods),\n"
+        "    'self_check_units': sc_rep['units_passed'],\n"
+        "    'observatory_families': len(kloster_unified_observatory.TAXONOMY_REGISTRY),\n"
+        "    'voice_phonemes': phon_n,\n"
+        "    'clara_contract': zoe_clara.DUAL_PEER_CONTRACT,\n"
+        "}))\n"
     )
     proc = subprocess.run(
-        [sys.executable, "-I", "-c", probe_code, str(lib_zoe)],
+        [
+            py_exe, "-I", "-c", probe_code,
+            str(lib_zoe), str(autonomy_src), str(staged_site),
+            json.dumps(list(_ZOE_PY_CLOSURE)), str(work_p / "geos_static"),
+        ],
         capture_output=True,
         text=True,
         check=False,
@@ -1610,10 +1988,15 @@ def _verify_static_closure(zoe_p: Path, work_p: Path) -> dict[str, Any]:
     meta = json.loads(proc.stdout.strip())
     return {
         "ok": True,
-        "closure_files": len(_ZOE_PY_CLOSURE) + 2,
+        "closure_files": len(list((lib_zoe / "guiai" / "gem").glob("*.py"))) + 2,
         "sisters_included": "zoe_sisters.py" in _ZOE_PY_CLOSURE,
         "sisters_count": meta["sisters_count"],
         "sisters_isolated_import": True,
+        "v2_modules_imported": meta["v2_modules_imported"],
+        "self_check_units": meta["self_check_units"],
+        "observatory_families": meta["observatory_families"],
+        "voice_phonemes": meta["voice_phonemes"],
+        "clara_contract": meta["clara_contract"],
     }
 
 
@@ -1806,9 +2189,9 @@ def format_usb_stage2_guide(iso_path: str | Path) -> list[str]:
     except Exception:
         blk_lines.append("  (run `lsblk` to list attached USB sticks)")
     return [
-        "Zoe-GEM OS Stage 2 — Safe Bare-Metal Live USB Guide (Tiger Lake i5-1145G7 · UEFI Boot)",
+        "Zoe-GEM OS Stage 2 - Safe Bare-Metal Live USB Guide (Tiger Lake i5-1145G7 · UEFI Boot)",
         f"  ISO Ready : {iso_p} ({'FOUND' if iso_p.is_file() else 'RUN `/os build lts` FIRST'})",
-        "  Attached block devices (read-only scan — NEVER target nvme0n1 or your research drive!):",
+        "  Attached block devices (read-only scan - NEVER target nvme0n1 or your research drive!):",
         *blk_lines[:14],
         "  Manual write command (replace /dev/sdX ONLY with your spare empty USB stick):",
         f"    sudo dd if={iso_p} of=/dev/sdX bs=4M status=progress conv=fsync && sync",
