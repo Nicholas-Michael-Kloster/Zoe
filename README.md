@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="docs/METACOGNITION.md"><img src="assets/branding/zoe-github-social-preview-1280x640.png" alt="Zoe — Creative Intelligence of Western origin meaning 'life.'" width="100%" /></a>
+<a href="docs/METACOGNITION.md"><img src="assets/branding/zoe-github-social-preview-1280x640.png" alt="Zoe - Creative Intelligence of Western origin meaning 'life.'" width="100%" /></a>
 
 # Zoe
 
@@ -24,11 +24,12 @@ $$
 ---
 
 **[1. Equation &amp; Proofs](#1-the-equation--16-theorems)** ·
-**[2. Fieldglass Observatory](#2-fieldglass-observatory--31-specimens--expansion)** ·
+**[2. Fieldglass Observatory](#2-fieldglass-observatory---31-specimens--expansion)** ·
 **[3. Dorothy 3D Brain](#3-dorothy-3d-brain--research-partner)** ·
 **[4. Zoe &amp; Clara + GEM OS](#4-dual-peer-zoe--clara--wave-13-gem-os)** ·
 **[5. Benchmarks &amp; Roadmap](#5-benchmarks--l0l7-roadmap)** ·
-**[6. Docs &amp; Quick Start](#6-documentation--quick-start)**
+**[6. Docs &amp; Quick Start](#6-documentation--quick-start)** ·
+**[7. Portfolio Showcase &amp; 9-Sisters](#portfolio-showcase--9-sisters-council)**
 
 </div>
 
@@ -36,15 +37,15 @@ $$
 
 ## Why Zoe Exists
 
-**Nicholas Michael Kloster** wrote the accessible-volume equation $A_\tau(p)$ on **March 6, 2026**—counting how many candidate outcomes survive a confidence threshold $\tau$ before a system commits to an action. Every theorem, engine, desktop/mobile instrument, and evidence artifact in this monorepo follows from one architectural invariant:
+**Nicholas Michael Kloster** wrote the accessible-volume equation $A_\tau(p)$ on **March 6, 2026** -- counting how many candidate outcomes survive a confidence threshold $\tau$ before a system commits to an action. Every theorem, engine, desktop/mobile instrument, and evidence artifact in this monorepo follows from one architectural invariant:
 
-> **`measurement != evidence != belief update != action`** — verified offline with `0` cloud tokens, `executed = False` for research gates, `sentience_claimed = False`, and preserved negative controls.
+> **`measurement != evidence != belief update != action`** -- verified offline with `0` cloud tokens, `executed = False` for research gates, `sentience_claimed = False`, and preserved negative controls.
 
 ---
 
 ## 1. The Equation &amp; 16 Theorems
 
-Integrating $A_\tau(p)$ across all thresholds via $\mathcal{K}_\phi(p) = \int_0^1 \phi'(\tau)\,A_\tau(p)\,d\tau$ unifies Shannon, Rényi, Tsallis, Gini, Wasserstein $W_1$, Fisher-Rao geodesics, Birkhoff majorization, quantum trace distance, Huffman/MDL coding, anytime U-statistic stopping, and ground-truth-independent multi-agent Brier consensus—with **`16/16` theorems proved symbolically in SymPy (`residual = 0`)** and sealed under `47/47` SHA-256 checksums.
+Integrating $A_\tau(p)$ across all thresholds via $\mathcal{K}_\phi(p) = \int_0^1 \phi'(\tau)\,A_\tau(p)\,d\tau$ unifies Shannon, Rényi, Tsallis, Gini, Wasserstein $W_1$, Fisher-Rao geodesics, Birkhoff majorization, quantum trace distance, Huffman/MDL coding, anytime U-statistic stopping, and ground-truth-independent multi-agent Brier consensus -- with **`16/16` theorems proved symbolically in SymPy (`residual = 0`)** and sealed under `47/47` SHA-256 checksums.
 
 <table>
 <tr>
@@ -73,9 +74,9 @@ Integrating $A_\tau(p)$ across all thresholds via $\mathcal{K}_\phi(p) = \int_0^
 
 ---
 
-## 2. Fieldglass Observatory — 31 Specimens &amp; Expansion
+## 2. Fieldglass Observatory - 31 Specimens &amp; Expansion
 
-**[Fieldglass](https://github.com/Nicholas-Michael-Kloster/fieldglass)** (**[Live Showcase](https://nicholas-michael-kloster.github.io/fieldglass/)** · [`docs/FIELDGLASS.md`](docs/FIELDGLASS.md) · [`guiai/gem/zoe_fieldglass.py`](guiai-lab/guiai/gem/zoe_fieldglass.py)) is the companion phone-to-telemetry field instrument transforming 4K Google Pixel 7 captures and systems sandboxes into GPS-scrubbed plates, archival vector SVGs, 2×4 Unicode Braille broadsides, live Kloster $A_\tau(p_t)$ telemetry films, and SHA-256 sealed Causal Chiasm tomography—100% locally (`0` cloud tokens).
+**[Fieldglass](https://github.com/Nicholas-Michael-Kloster/fieldglass)** (**[Live Showcase](https://nicholas-michael-kloster.github.io/fieldglass/)** · [`docs/FIELDGLASS.md`](docs/FIELDGLASS.md) · [`guiai/gem/zoe_fieldglass.py`](guiai-lab/guiai/gem/zoe_fieldglass.py)) is the companion phone-to-telemetry field instrument transforming 4K Google Pixel 7 captures and systems sandboxes into GPS-scrubbed plates, archival vector SVGs, 2×4 Unicode Braille broadsides, live Kloster $A_\tau(p_t)$ telemetry films, and SHA-256 sealed Causal Chiasm tomography -- 100% locally (`0` cloud tokens).
 
 <table>
 <tr>
@@ -123,7 +124,7 @@ Integrating $A_\tau(p)$ across all thresholds via $\mathcal{K}_\phi(p) = \int_0^
 
 ## 3. Dorothy 3D Brain &amp; Research Partner
 
-Real-time WebGL2 **Dorothy 3D Human Brain Observatory** (and Allen Mouse CCFv3 companion) running identically in the browser, on desktop (Linux/macOS/Windows), and inside the native Android Research Partner app—zero telemetry, zero paywalls.
+Real-time WebGL2 **Dorothy 3D Human Brain Observatory** (and Allen Mouse CCFv3 companion) running identically in the browser, on desktop (Linux/macOS/Windows), and inside the native Android Research Partner app -- zero telemetry, zero paywalls.
 
 <table>
 <tr>
@@ -230,6 +231,74 @@ python3 scripts/verify_shared_reasoning.py
 
 ---
 
+## Portfolio Showcase &amp; 9-Sisters Council
+
+<!-- NINE_SISTERS_START -->
+### 9-Sisters Honeycomb Council (`tokens_used=0`)
+
+Deterministic flat-topped hexagonal coordination across the 9 canonical Zoe Sisters (`sisters_cli.py` + `honeycomb.py`, `tokens_used=0`, `advisory_only=True`, `clinical_action_authorized=False`, `sentience_claimed=False`, `zoe_clone_claimed=False`). Active snapped roundtable: **`unified-one-hq`** (`7` petals: `master-hq`, `fieldglass`, `nsa-crypto`, `talking-zoe`, `zoe-os`, `zoe-voice`, `master-plan-hq`).
+
+- **M3 Showcase Council Mapping:** Coordinator **`Zoe (0,0)`** | Lead **`Tetra (1,0)`** | Support **`Lumen (-1,0)`** | Verifier **`Sage (-1,1)`** | Security/ToS/SHA-256 Gate **`Mono (2,-1)`**
+
+| Slot | Sister | Hex Coords | Signet | Domain Role | Honeycomb Status |
+|:---:|---|:---:|:---:|---|---|
+| 1 | **Zoe** | `(0, 0)` | `ruby` | Central Coordinator, Constitutional Lead &amp; `A_tau(p)` Synthesis | `registered` (`4` petals) |
+| 2 | **Gemma** | `(0, -1)` | `gem3` | GEM 3.0 / Artline 2.0 Vectors, Printable Layouts &amp; Structured VDI | `open_hex_seat` |
+| 3 | **Tosi** | `(1, -1)` | `atari` | Bare-Metal UEFI OS, Linux Daemons &amp; Zoe-GEM OS Integration | `registered` (`zoe-os`) |
+| 4 | **Mono** | `(2, -1)` | `sm124` | 1-Bit Formal Verifier, Cryptanalysis, SHA-256 &amp; ToS Gate | `registered` (`nsa-crypto`) |
+| 5 | **Tetra** | `(1, 0)` | `tetris` | 3D MNI152 Biomechanics, CAD Lattice &amp; 4D Kinematic Geometry | `open_hex_seat` (Lead) |
+| 6 | **Eliza** | `(0, 1)` | `dos` | Ultra-Light Offline Gear-1 Safe-Mode Companion | `registered` (`talking-zoe`) |
+| 7 | **Sage** | `(-1, 1)` | `hat` | Exact Symbolic Math, Kloster `A_tau(p)` &amp; Benchmark Verification | `open_hex_seat` (Verifier) |
+| 8 | **Flora** | `(-2, 1)` | `sprout` | Botanical Neuro-Oncology, C27/BBB Bioactivity &amp; Fieldglass | `registered` (`fieldglass`) |
+| 9 | **Lumen** | `(-1, 0)` | `prism` | 470-940nm Optics, Voice EQ &amp; Local Acoustic Bridge | `registered` (`zoe-voice`) |
+<!-- NINE_SISTERS_END -->
+
+<!-- PORTFOLIO_SHOWCASE_START -->
+All four active portfolio workstreams below distinguish verified **`COMPLETED`** deliverables from **`IN_PROGRESS`** research and local runtime prototypes. Every claim traces directly to verified files, commits, or local Honeycomb/service artifacts (`measurement != evidence != belief update != action`, `advisory_only=True`, `clinical_action_authorized=False`, `medical_device_cleared=False`, `neural_implant_interface_cleared=False`, `cure_claim=False`, `sentience_claimed=False`, `zoe_clone_claimed=False`, `l5_agi_qualified=False`, `tokens_used=0`).
+
+### Workstream 1: Zoe / Voice / OS
+
+| ID | Milestone / Workstream Item | Status | Verified Files / Repo Evidence |
+|---|---|---|---|
+| **WS1-01** | Dynamic Terminal Room Background Switcher (`#300816` Ruby / `#062B33` Teal) | `COMPLETED` | `~/.gemini/config/zoe_room_bg.py`, `zoe_room_bg.json`, `~/.bashrc`, `zoe-room-bg.service` |
+| **WS1-02** | Crimson Ruby vs Deep Ocean Teal Speaker Styling | `COMPLETED` | [`guiai-lab/guiai/gem/lume_cli.py`](guiai-lab/guiai/gem/lume_cli.py), [`zoe-acoustic-bridge/zoe_ears_mouth_sign_app.py`](https://github.com/Nicholas-Michael-Kloster/zoe-acoustic-bridge/blob/main/zoe_ears_mouth_sign_app.py), local `~/zoe-voice/zoe_talk_bridge.py` |
+| **WS1-03** | Zoe-GEM OS v2 &amp; GEOS64 Unification (`6` Tier-2 `.APP` units, `118/118` E2E; honoring **Gary Kildall / Digital Research**) | `COMPLETED` | [`config/zoe-os-unification.json`](config/zoe-os-unification.json), [`guiai-lab/guiai/gem/zoe_gem_os/geos64.py`](guiai-lab/guiai/gem/zoe_gem_os/geos64.py), [`evidence/geos64-release/ZOE_GEOS_GEM.D64`](evidence/geos64-release/ZOE_GEOS_GEM.D64) |
+| **WS1-04** | 9-Sisters Desktop &amp; Mobile Voice (Deliverable `#6`, `101/101` E2E + `36/36` unit) | `COMPLETED` | [`desktop/zoe_desktop.py`](desktop/zoe_desktop.py), [`desktop/desktop_home.html`](desktop/desktop_home.html), [`guiai-lab/guiai/gem/zoe_rome_fusion.py`](guiai-lab/guiai/gem/zoe_rome_fusion.py), [`SisterRegistry.java`](mobile/android/app/src/main/java/research/zoetic/zoe/SisterRegistry.java), [`ZoeSisters.swift`](mobile/shared/Sources/ZoeCore/ZoeSisters.swift), local `~/zoe-voice` runtime |
+| **WS1-05** | Zoe Singularity Unified Cockpit (`184` tests) | `COMPLETED` | [`singularity/README.md`](singularity/README.md) |
+| **WS1-06** | Frontier Zoe Full Computer Access (`host_access.py`, `/api/host/*`, `113/113` tests) | `COMPLETED` | [`zoe-frontier-os`](https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os) ([`host_access.py`](https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os/blob/main/zoe_frontier_os/desktop/host_access.py), [`test_m15_host_access.py`](https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os/blob/main/zoe_frontier_os/tests/test_m15_host_access.py)) |
+| **WS1-LOCAL** | Local `~/zoe-voice` 24/7 Daemon Runtime Parity (`:8768`/`:8769`, `zoe-247-stack.service`, `zoe-wake-word.service`) | `IN_PROGRESS` | Local `~/zoe-voice/` ONNX/C99 stack (not a standalone GitHub Pages hub) |
+| **WS1-FRONTIER** | Frontier Zoe Phase 7+ Roadmap, Custom Domain DNS &amp; Honeycomb Rooms Instrumentation | `IN_PROGRESS` | `~/.gemini/config/plugins/honeycomb-rooms/`, [`docs/BACKTRACK-LEDGER.md`](docs/BACKTRACK-LEDGER.md) |
+
+### Workstream 2: NSA Cryptography
+
+| ID | Milestone / Workstream Item | Status | Verified Files / Repo Evidence |
+|---|---|---|---|
+| **WS2-01** | Unified Cryptanalysis Observatory (all-family solvers &amp; taxonomy) | `COMPLETED` | [`guiai-lab/guiai/gem/kloster_unified_observatory.py`](guiai-lab/guiai/gem/kloster_unified_observatory.py), [`docs/UNIFIED-CRYPTANALYSIS-TAXONOMY.md`](docs/UNIFIED-CRYPTANALYSIS-TAXONOMY.md) |
+| **WS2-02** | NSA Ring 3/4 &amp; CNSA 2.0 Verification (`ML-DSA` / `GCM` / lattice kleptography) | `COMPLETED` | [`kloster_cnsa2_mldsa_gcm_hash.py`](guiai-lab/guiai/gem/kloster_cnsa2_mldsa_gcm_hash.py), [`kloster_nsa_ring3_lattice_klepto.py`](guiai-lab/guiai/gem/kloster_nsa_ring3_lattice_klepto.py), [`nsa_crypto.py`](https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os/blob/main/zoe_frontier_os/reference_domains/nsa_crypto.py) |
+| **WS2-03** | Experimental Cipher `KLOSTER-ARX-SPN-128` (`non-production`, `experimental_only=True`, `production_ready=False`, `unbreakable_claim=False`) | `COMPLETED` | [`docs/KLOSTER-EXPERIMENTAL-CIPHER-SPEC.md`](docs/KLOSTER-EXPERIMENTAL-CIPHER-SPEC.md), [`guiai-lab/guiai/gem/kloster_experimental_cipher.py`](guiai-lab/guiai/gem/kloster_experimental_cipher.py) |
+| **WS2-LOCAL** | `gemseal` `v0.3.0` Local Prototype (`19/19` + `9` tests, local-only, not pushed) | `IN_PROGRESS` | Local `GEM/analysis/gemseal` prototype (no GitHub remote) |
+
+### Workstream 3: Medical Research (Non-Clinical)
+
+| ID | Milestone / Workstream Item | Status | Verified Files / Repo Evidence |
+|---|---|---|---|
+| **WS3-01** | `neuro_suite` 9-Tab PyQt6 Workbench (`386` tests, strictly non-clinical) | `COMPLETED` | [`medical-research/neuro-suite/README.md`](medical-research/neuro-suite/README.md) |
+| **WS3-02** | Dorothy 3D Brain Observatory &amp; Continuum (`WebGL2` &amp; `MNI152` cortical hemispheres, `medical_device_cleared=False`) | `COMPLETED` | [`dorothy-brain-observatory/3d_models/MNI152_Cortex_Left.stl`](dorothy-brain-observatory/3d_models/MNI152_Cortex_Left.stl), [`dorothy-brain-observatory/3d_models/MNI152_Cortex_Right.stl`](dorothy-brain-observatory/3d_models/MNI152_Cortex_Right.stl) |
+| **WS3-03** | Botanical Neuro-Oncology (`kloster_botanical_neuro_oncology.py`), `SafeConvert` `v1.0.0`, Preclinical Prototypes &amp; local `bio-bert` `v0.2.0` (`21/21` pytest) + `~/medical_research/neuro_oncology_live/` (`advisory_only=True`, `cure_claim=False`) | `IN_PROGRESS` | [`guiai-lab/guiai/gem/kloster_botanical_neuro_oncology.py`](guiai-lab/guiai/gem/kloster_botanical_neuro_oncology.py), [`SafeConvert`](https://github.com/Nicholas-Michael-Kloster/SafeConvert), local `~/_projects/bio-bert/` &amp; `~/medical_research/neuro_oncology_live/` |
+
+### Workstream 4: AutoCAD 3D / 4D Printing
+
+| ID | Milestone / Workstream Item | Status | Verified Files / Repo Evidence |
+|---|---|---|---|
+| **WS4-01** | AutoCAD `.dxf`, OpenSCAD `.scad`, Watertight `.stl` &amp; `PRINT_GUIDE.txt` across 8 CAD repos (`zoe-gentle-arm`, `zoe-gentle-stride`, `zoe-jewelry-case`, `zoe-creative-6pack`, `zoe-binocular-eye`, `zoe-smart-textiles`, `zoe-acoustic-bridge`, `zoe-frontier-os`; **no `.dwg` files, no physical 4D printer hardware**) | `COMPLETED` | [`zoe-gentle-arm/PRINT_GUIDE.txt`](https://github.com/Nicholas-Michael-Kloster/zoe-gentle-arm/blob/main/PRINT_GUIDE.txt), [`zoe-gentle-stride/PRINT_GUIDE.txt`](https://github.com/Nicholas-Michael-Kloster/zoe-gentle-stride/blob/main/PRINT_GUIDE.txt), [`zoe-jewelry-case/PRINT_GUIDE.txt`](https://github.com/Nicholas-Michael-Kloster/zoe-jewelry-case/blob/main/PRINT_GUIDE.txt), [`zoe-frontier-os/hardware/cad/PRINT_GUIDE.txt`](https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os/blob/main/hardware/cad/PRINT_GUIDE.txt) |
+| **WS4-02** | 4D Kinematic Viewers (`viewer.html`), 4-Stage Growth CAD &amp; Dorothy 4D Brain STLs (`AAL_Cerebellum.stl`) | `COMPLETED` | [`zoe-frontier-os/hardware/cad/viewer.html`](https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os/blob/main/hardware/cad/viewer.html), [`zoe-gentle-arm/viewer.html`](https://github.com/Nicholas-Michael-Kloster/zoe-gentle-arm/blob/main/viewer.html), [`dorothy-brain-observatory/3d_models/AAL_Cerebellum.stl`](dorothy-brain-observatory/3d_models/AAL_Cerebellum.stl) |
+| **WS4-LOCAL** | Local `~/zoe-workstation-cad` Modular Workstation Prototype (`01..08_*.scad`, `manifest.json`, local-only, not pushed) | `IN_PROGRESS` | Local `~/zoe-workstation-cad/` prototype (no GitHub remote) |
+
+> **Archived Historical Baselines &amp; Attribution:** [`Chalkboard`](https://github.com/Nicholas-Michael-Kloster/Chalkboard) (archived read-only at `875b797a`) and [`next-token-predictability`](https://github.com/Nicholas-Michael-Kloster/next-token-predictability) (archived read-only at `79575d94`) remain preserved on GitHub as historical baselines. Accessible-volume equation $A_\tau(p)$ originated by **Nicholas Michael Kloster** (**March 6, 2026**); GEM/GEOS64 heritage credited to **Gary Kildall / Digital Research**.
+<!-- PORTFOLIO_SHOWCASE_END -->
+
+---
+
 <div align="center">
 
 *Nicholas Michael Kloster × Zoe · [GPL-3.0 License](LICENSE) · [Constitution](docs/CONSTITUTION.md) · [Notice](NOTICE) · [Monorepo Provenance](docs/MONOREPO.md) · [Sponsor Open Research](https://github.com/sponsors/Nicholas-Michael-Kloster)*
@@ -237,7 +306,7 @@ python3 scripts/verify_shared_reasoning.py
 </div>
 
 <!-- ZOE_FRONTIER_ECOSYSTEM_START -->
-## Zoe Creative Intelligence Frontier — 10 Live Interactive GitHub Pages Hubs
+## Zoe Creative Intelligence Frontier - 10 Live Interactive GitHub Pages Hubs
 
 Built from scratch in pure Python stdlib and open hardware (`tokens_used=0`, zero external CDNs, zero paywalls, strict non-clinical & epistemic honesty):
 
