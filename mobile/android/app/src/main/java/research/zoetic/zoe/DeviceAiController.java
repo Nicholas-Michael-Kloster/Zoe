@@ -146,6 +146,30 @@ final class DeviceAiController {
         return ready && !closed;
     }
 
+    boolean isAiCorePresent() {
+        return aiCorePresent && !closed;
+    }
+
+    /**
+     * Resolves the active tier in Zoe's 3-tier native Guided Vision pipeline:
+     * ON_DEVICE_OCR -> AICORE_GEMINI_NANO -> WORKSTATION_OR_BYOK_GEMINI_ERGO.
+     */
+    static HardwareCapabilityProfile.VisionTier resolveGuidedVisionTier(
+            boolean aiCoreReady,
+            boolean workstationOrByokReady) {
+        if (workstationOrByokReady) {
+            return HardwareCapabilityProfile.VisionTier.WORKSTATION_OR_BYOK_GEMINI_ERGO;
+        }
+        if (aiCoreReady) {
+            return HardwareCapabilityProfile.VisionTier.AICORE_GEMINI_NANO;
+        }
+        return HardwareCapabilityProfile.VisionTier.ON_DEVICE_OCR;
+    }
+
+    HardwareCapabilityProfile.VisionTier activeVisionTier(boolean workstationOrByokReady) {
+        return resolveGuidedVisionTier(isReady(), workstationOrByokReady);
+    }
+
     private void postStatus(String message) {
         if (closed) {
             return;

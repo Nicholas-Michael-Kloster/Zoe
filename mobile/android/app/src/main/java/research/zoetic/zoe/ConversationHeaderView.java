@@ -1108,12 +1108,15 @@ final class ConversationHeaderView extends FrameLayout {
             ReplySink sink) {
         SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(sisterKey);
         long t0 = System.currentTimeMillis();
+        String safeOfflineReport = AblationDefensiveShield.sanitizeUntrustedVisionText(att.offlineReport)
+                .formatForPromptContext();
+        String safePromptForByok = AblationDefensiveShield.redactSecretsForEgress(prompt).redactedText;
         String geminiKey = MultiAiClient.savedKey(act, MultiAiClient.Provider.GEMINI);
         java.io.File localModel = OnDeviceLlmEngine.findInstalledModelFile(act, OnDeviceLlmEngine.selectedModel(act));
         if (!geminiKey.isEmpty() && att.jpegBytes != null && att.jpegBytes.length > 0) {
             try {
                 String r = CloudVisionClient.askVision(geminiKey, MultiAiClient.savedModel(act, MultiAiClient.Provider.GEMINI),
-                        ZoeBrainEngine.buildSisterSystemPrompt(sisterKey) + "\nUser asked: " + prompt + "\nOffline:\n" + att.offlineReport, att.jpegBytes);
+                        ZoeBrainEngine.buildSisterSystemPrompt(sisterKey) + "\nUser asked: " + safePromptForByok + "\nOffline:\n" + safeOfflineReport, att.jpegBytes);
                 long dt = System.currentTimeMillis() - t0;
                 act.runOnUiThread(() -> {
                     if (!act.isFinishing() && !act.isDestroyed()) {
@@ -1129,7 +1132,7 @@ final class ConversationHeaderView extends FrameLayout {
                     .setTalkBridgeReachable(true).setRomeReachable(romeReachable).build();
             ConversationTurnRouter.TurnResult vRes = turnRouter.executeWorkstationVisionTurn(
                     new ConversationTurnRouter.TurnRequest.Builder()
-                            .setPrompt(prompt).setImageBytes(att.jpegBytes).setSceneContext(att.offlineReport)
+                            .setPrompt(prompt).setImageBytes(att.jpegBytes).setSceneContext(safeOfflineReport)
                             .setSisterKey(sisterKey).setIncludeClaraCheck(clara).setStreamVision(false)
                             .setHistory(hist).setRouteInput(rIn).build(), null);
             if (!vRes.offlineFallback && !vRes.reply.trim().isEmpty()) {
@@ -1145,7 +1148,7 @@ final class ConversationHeaderView extends FrameLayout {
         if (localModel != null) {
             try {
                 String lbl = OnDeviceLlmEngine.modelLabelForFile(localModel);
-                String mlPrompt = OnDeviceLlmEngine.buildChatMlPrompt(prompt + "\n\nVisual:\n" + att.offlineReport,
+                String mlPrompt = OnDeviceLlmEngine.buildChatMlPrompt(prompt + "\n\nVisual:\n" + safeOfflineReport,
                         hist, memorySummary, "", ZoeBrainEngine.buildSisterSystemPrompt(sisterKey));
                 String r = localLlm.generateStreaming(localModel, mlPrompt, null);
                 long dt = System.currentTimeMillis() - t0;
@@ -1160,7 +1163,7 @@ final class ConversationHeaderView extends FrameLayout {
         long dt = System.currentTimeMillis() - t0;
         act.runOnUiThread(() -> {
             if (!act.isFinishing() && !act.isDestroyed()) {
-                sink.deliver("Offline visual inspection:\n\n" + att.offlineReport, spec.name + " · Offline Vision", "Bundled ML Kit", dt, "", voiceTurn, null, sisterKey, "");
+                sink.deliver("Offline visual inspection:\n\n" + safeOfflineReport, spec.name + " · Offline Vision", "Bundled ML Kit", dt, "", voiceTurn, null, sisterKey, "");
             }
         });
     }
@@ -1187,7 +1190,9 @@ final class ConversationHeaderView extends FrameLayout {
         if (provider != null) {
             String model = MultiAiClient.savedModel(act, provider);
             try {
-                String r = MultiAiClient.askStreaming(act, provider, prompt, hist, memorySummary, webCtx, useWeb, ZoeBrainEngine.buildSisterSystemPrompt(sisterKey), null);
+                String safePrompt = AblationDefensiveShield.redactSecretsForEgress(prompt).redactedText;
+                String safeMem = AblationDefensiveShield.redactSecretsForEgress(memorySummary).redactedText;
+                String r = MultiAiClient.askStreaming(act, provider, safePrompt, hist, safeMem, webCtx, useWeb, ZoeBrainEngine.buildSisterSystemPrompt(sisterKey), null);
                 long dt = System.currentTimeMillis() - t0;
                 act.runOnUiThread(() -> {
                     if (!act.isFinishing() && !act.isDestroyed()) {

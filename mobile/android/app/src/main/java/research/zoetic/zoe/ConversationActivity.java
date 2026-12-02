@@ -255,7 +255,12 @@ public final class ConversationActivity extends ComponentActivity implements Con
 
     @Override
     public void onOpenBrowserUrl(String url) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+        AblationDefensiveShield.UrlVerdict verdict = AblationDefensiveShield.inspectUrl(url);
+        if (!verdict.allowed) {
+            ui.setStatusBanner("Blocked unsafe link (" + verdict.reason + ")");
+            return;
+        }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(verdict.normalizedUrl))); }
         catch (ActivityNotFoundException ignored) { ui.setStatusBanner("No browser available"); }
     }
 

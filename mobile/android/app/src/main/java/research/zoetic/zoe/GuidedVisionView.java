@@ -150,8 +150,10 @@ final class GuidedVisionView extends ScrollView implements GuidedVisionControlsV
         lastStructuralNote = "";
         lastCloud = "";
         lastDeviceAi = "";
-        lastJudgeReport = att.offlineReport == null ? "" : att.offlineReport;
-        lastOcr = ArExploreBrain.extractOcrSnippet(lastJudgeReport);
+        lastJudgeReport = AblationDefensiveShield.sanitizeUntrustedVisionText(
+                att.offlineReport == null ? "" : att.offlineReport).sanitizedText;
+        lastOcr = AblationDefensiveShield.sanitizeUntrustedVisionText(
+                ArExploreBrain.extractOcrSnippet(lastJudgeReport)).sanitizedText;
         lastLabels = GuidedVisionControlsView.extractFormattedLabels(lastJudgeReport);
         lastPaletteSummary = palette != null ? palette.summary().toLowerCase(Locale.US) : "";
 
@@ -163,6 +165,18 @@ final class GuidedVisionView extends ScrollView implements GuidedVisionControlsV
                 ui.mediaPreview.setImageBitmap(previewBmp);
                 ui.mediaPreview.setVisibility(VISIBLE);
                 ui.emptyCameraPrompt.setVisibility(GONE);
+                // Tier 2 native AICore Gemini Nano quiet enrichment when available on-device
+                if (deviceAi != null && deviceAi.isReady()) {
+                    deviceAi.describe(previewBmp, desc -> {
+                        if (isHostAlive() && desc != null && !desc.trim().isEmpty()) {
+                            lastDeviceAi = AblationDefensiveShield.sanitizeUntrustedVisionText(desc).sanitizedText;
+                            if (lastCloud.isEmpty()) {
+                                lastCloud = lastDeviceAi;
+                                renderStructuredObservationCards();
+                            }
+                        }
+                    });
+                }
             }
         } else if (att.thumbnail != null) {
             ui.mediaPreview.setImageBitmap(att.thumbnail);
@@ -291,7 +305,8 @@ final class GuidedVisionView extends ScrollView implements GuidedVisionControlsV
             setStatus("take or pick a photo first");
             return;
         }
-        GuidedVisionControlsView.sharePhoto(activity, lastFrameJpeg, shared, this::setStatus);
+        String safeShared = AblationDefensiveShield.redactSecretsForEgress(shared).redactedText;
+        GuidedVisionControlsView.sharePhoto(activity, lastFrameJpeg, safeShared, this::setStatus);
     }
 
     private void cycleAutoLearn() {
@@ -422,7 +437,9 @@ final class GuidedVisionView extends ScrollView implements GuidedVisionControlsV
     private void askCloudVision() {
         if (lastFrameJpeg == null || lastFrameJpeg.length == 0) { setStatus("take or pick a photo first"); return; }
         final byte[] snapshot = lastFrameJpeg;
-        final String sceneCtx = (lastJudgeReport + (lastPaletteSummary.isEmpty() ? "" : " Light & color: " + lastPaletteSummary)).trim();
+        final String safeJudge = AblationDefensiveShield.sanitizeUntrustedVisionText(lastJudgeReport)
+                .formatForPromptContext();
+        final String sceneCtx = (safeJudge + (lastPaletteSummary.isEmpty() ? "" : " Light & color: " + lastPaletteSummary)).trim();
         final String key = CloudVisionClient.savedApiKey(activity);
         ui.cloudAskButton.setEnabled(false);
         if (key.isEmpty()) {
@@ -441,8 +458,10 @@ final class GuidedVisionView extends ScrollView implements GuidedVisionControlsV
         }
         String model = CloudVisionClient.savedModel(activity);
         setStatus("inspecting with " + model.toLowerCase(Locale.US) + "…");
-        String prompt = "Describe clearly and honestly what is in this image without em dashes. "
-                + (lastOcr.isEmpty() ? "" : "On-device OCR read: " + lastOcr + ". ");
+        String safeOcr = AblationDefensiveShield.sanitizeUntrustedVisionText(lastOcr).formatForPromptContext();
+        String prompt = AblationDefensiveShield.redactSecretsForEgress(
+                "Describe clearly and honestly what is in this image without em dashes. "
+                        + (safeOcr.isEmpty() ? "" : "On-device OCR read: " + safeOcr + ". ")).redactedText;
         analysisExecutor.execute(() -> {
             try {
                 String answer = OnDeviceLlmEngine.enforceZoeSovereignty(CloudVisionClient.askVision(key, model, prompt, snapshot));

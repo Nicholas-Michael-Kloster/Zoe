@@ -110,6 +110,7 @@ final class LiveVisionStreamEngine {
     private long lastAnalyzedAtMs;
     private byte[] lastStreamedThumb;
     private long lastStreamedAtMs;
+    private volatile long adaptiveAnalyzeIntervalMs = MIN_ANALYZE_INTERVAL_MS;
     private volatile boolean paused;
 
     synchronized void reset() {
@@ -120,6 +121,14 @@ final class LiveVisionStreamEngine {
         lastStreamedThumb = null;
         lastStreamedAtMs = 0L;
         paused = false;
+    }
+
+    void configureAdaptiveInterval(long minAnalyzeIntervalMs) {
+        this.adaptiveAnalyzeIntervalMs = Math.max(350L, Math.min(2_500L, minAnalyzeIntervalMs));
+    }
+
+    long getAdaptiveAnalyzeIntervalMs() {
+        return adaptiveAnalyzeIntervalMs;
     }
 
     void setPaused(boolean paused) {
@@ -200,7 +209,7 @@ final class LiveVisionStreamEngine {
             return new GateDecision(true, 1.0, "first_frame");
         }
         long elapsed = nowMs - lastAnalyzedAtMs;
-        if (elapsed < MIN_ANALYZE_INTERVAL_MS) {
+        if (elapsed < adaptiveAnalyzeIntervalMs) {
             return new GateDecision(false, 0.0, "throttled");
         }
         double delta = frameDelta(lastAnalyzedThumb, thumb);

@@ -40,6 +40,8 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from .ablation_self_audit import run_commit_self_audit
+from .ergo_byo_provider import build_ergo_gated_payload, resolve_ergo_byo_profile
 from .unified import _stage_executable_if_noexec
 from .zoe_ablation_bridge import AblationBridge
 
@@ -1110,6 +1112,84 @@ class UnifiedDefenseService:
             reason=reason,
         )
 
+    def ergo_provider_profile(
+        self,
+        *,
+        env: dict[str, str] | None = None,
+        preferred_backend: str | None = None,
+        allow_byo_network: bool = False,
+    ) -> dict[str, Any]:
+        """Return Amazon FMR Ergo BYO profile (strict $0.00 offline default, zero network I/O)."""
+        prof = resolve_ergo_byo_profile(
+            env=env,
+            preferred_backend=preferred_backend,
+            allow_byo_network=allow_byo_network,
+        )
+        return _defensive_envelope(ergo=prof)
+
+    def prepare_ergo_payload(
+        self,
+        prompt: str,
+        *,
+        backend: str = "openrouter",
+        context_text: str = "",
+        model_id: str | None = None,
+        base_url: str | None = None,
+        kevlar_mode: str = "strict",
+    ) -> dict[str, Any]:
+        """Gate an Amazon FMR Ergo BYO prompt through Kevlar CDR + zero-bluff rules."""
+        gated = build_ergo_gated_payload(
+            prompt,
+            backend=backend,
+            context_text=context_text,
+            model_id=model_id,
+            base_url=base_url,
+            kevlar_mode=kevlar_mode,
+            repo_root=self.repo_root,
+        )
+        self.stream.emit(
+            "layer_complete",
+            layer=5,
+            message=f"ergo_gate:{gated['kevlar_gate']['disposition']}",
+            data={"decision": gated["kevlar_gate"]["disposition"], "execution_time_ms": 1},
+        )
+        return _defensive_envelope(ergo_payload=gated)
+
+    def self_audit(
+        self,
+        *,
+        baseline: str,
+        watch_repo: str | Path | None = None,
+        propose_branch: bool = False,
+        ledger_path: str | Path | None = None,
+        sarif_path: str | Path | None = None,
+        taint_alerts: list[dict[str, Any]] | None = None,
+        test_regressions: list[dict[str, Any]] | None = None,
+        seal_passphrase: str | None = None,
+    ) -> dict[str, Any]:
+        """Run commit-diff recursive Ablation self-audit with SARIF 2.1.0 + SHA-384 receipt."""
+        confined_ledger = self._confine(ledger_path, require_exists=False) if ledger_path else None
+        confined_sarif = self._confine(sarif_path, require_exists=False) if sarif_path else None
+        self.stream.emit("input_received", layer=0, message=f"self_audit:{baseline}")
+        res = run_commit_self_audit(
+            self,
+            baseline=baseline,
+            watch_repo=watch_repo,
+            propose_branch=propose_branch,
+            ledger_path=confined_ledger,
+            sarif_path=confined_sarif,
+            taint_alerts=taint_alerts,
+            test_regressions=test_regressions,
+            seal_passphrase=seal_passphrase,
+        )
+        self.stream.emit(
+            "layer_complete",
+            layer=6,
+            message=f"self_audit:new={res['counts']['new']}:resolved={res['counts']['resolved']}",
+            data={"decision": "advisory_self_audit", "execution_time_ms": 1},
+        )
+        return _defensive_envelope(self_audit=res, counts=res["counts"], receipt=res["receipt"], proposal=res["proposal"])
+
 
 def _make_handler(service: UnifiedDefenseService) -> type[BaseHTTPRequestHandler]:
     class DefenseHandler(BaseHTTPRequestHandler):
@@ -1152,6 +1232,9 @@ def _make_handler(service: UnifiedDefenseService) -> type[BaseHTTPRequestHandler
                 return
             if parsed.path == "/api/components":
                 self._send_json(200, service.status())
+                return
+            if parsed.path == "/api/providers/ergo":
+                self._send_json(200, service.ergo_provider_profile())
                 return
             if parsed.path == "/api/events/stream":
                 self._serve_sse(parsed.query)
@@ -1250,6 +1333,12 @@ def _make_handler(service: UnifiedDefenseService) -> type[BaseHTTPRequestHandler
                         raise ValueError("missing or invalid required string field 'file_path'")
                     self._send_json(200, service.verify_gemseal_header(raw_path))
                     return
+                if parsed.path == "/api/providers/ergo/gate":
+                    self._handle_ergo_gate_post(body)
+                    return
+                if parsed.path == "/api/ablation/self-audit":
+                    self._handle_self_audit_post(body)
+                    return
                 self._send_json(404, _defensive_envelope(error="not_found", path=parsed.path))
             except PermissionError as exc:
                 self._send_json(403, _defensive_envelope(error="forbidden", detail=str(exc)))
@@ -1257,6 +1346,45 @@ def _make_handler(service: UnifiedDefenseService) -> type[BaseHTTPRequestHandler
                 self._send_json(404, _defensive_envelope(error="not_found", detail=str(exc)))
             except (ValueError, TypeError, UnicodeDecodeError, json.JSONDecodeError) as exc:
                 self._send_json(400, _defensive_envelope(error="bad_request", detail=str(exc)))
+
+        def _handle_ergo_gate_post(self, body: dict[str, Any]) -> None:
+            prompt = body.get("prompt")
+            if not isinstance(prompt, str) or not prompt.strip():
+                raise ValueError("missing or invalid required string field 'prompt'")
+            backend = body.get("backend", "openrouter")
+            if not isinstance(backend, str):
+                raise ValueError("'backend' must be a string")
+            context_text = body.get("context_text", "")
+            if not isinstance(context_text, str):
+                raise ValueError("'context_text' must be a string")
+            self._send_json(
+                200,
+                service.prepare_ergo_payload(
+                    prompt,
+                    backend=backend,
+                    context_text=context_text,
+                    model_id=body.get("model_id"),
+                    base_url=body.get("base_url"),
+                ),
+            )
+
+        def _handle_self_audit_post(self, body: dict[str, Any]) -> None:
+            baseline = body.get("baseline")
+            if not isinstance(baseline, str) or not baseline.strip():
+                raise ValueError("missing or invalid required string field 'baseline'")
+            watch_repo = body.get("watch_repo")
+            if watch_repo is not None and not isinstance(watch_repo, str):
+                raise ValueError("'watch_repo' must be a string")
+            self._send_json(
+                200,
+                service.self_audit(
+                    baseline=baseline,
+                    watch_repo=watch_repo,
+                    propose_branch=bool(body.get("propose_branch", False)),
+                    ledger_path=body.get("ledger_path"),
+                    sarif_path=body.get("sarif_path"),
+                ),
+            )
 
     return DefenseHandler
 
@@ -1306,6 +1434,19 @@ def register_defense_subparser(commands: Any) -> None:
     sv.add_argument("--allow-lan", action="store_true", help="explicit opt-in to bind non-loopback host")
     sv.add_argument("--allow-root", action="append", default=None, help="restrict HTTP scan/verify to root")
 
+    sa = sub.add_parser("self-audit", help="run commit-diff Ablation recursive self-audit with SARIF 2.1.0 + SHA-384 receipt")
+    sa.add_argument("--baseline", required=True, help="baseline git commit SHA or ref for regression comparison")
+    sa.add_argument("--watch-repo", default=None, help="optional git repository path to audit")
+    sa.add_argument("--propose-branch", action="store_true", help="emit advisory-only test-gated branch proposal manifest")
+    sa.add_argument("--ledger", default=None, help="optional JSONL finding ledger path to append")
+    sa.add_argument("--sarif", default=None, help="optional SARIF 2.1.0 output file path")
+    sa.add_argument("--allow-root", action="append", default=None, help="explicit allowed root path")
+    sa.add_argument("--json", action="store_true", help="emit JSON output")
+
+    eg = sub.add_parser("ergo-status", help="inspect Amazon FMR Ergo 1M-context BYO profile (strict $0.00 offline default)")
+    eg.add_argument("--backend", choices=("openrouter", "bedrock", "self_hosted"), default=None)
+    eg.add_argument("--json", action="store_true", help="emit JSON output")
+
 
 def _emit_output(payload: dict[str, Any], as_json: bool) -> int:
     if as_json:
@@ -1322,6 +1463,11 @@ def _emit_output(payload: dict[str, Any], as_json: bool) -> int:
             summary += f" | verdict={payload['verdict']} ({payload.get('rule')})"
         if "total_findings" in payload:
             summary += f" | findings={payload['total_findings']}"
+        if "counts" in payload:
+            c = payload["counts"]
+            summary += f" | new={c.get('new', 0)} persistent={c.get('persistent', 0)} resolved={c.get('resolved', 0)}"
+        if "ergo" in payload:
+            summary += f" | ergo_tier={payload['ergo'].get('active_tier')}"
         print(summary)
     return 0
 
@@ -1344,6 +1490,18 @@ def handle_defense_cli(arguments: argparse.Namespace) -> int:
             taint_sources=taints,
             read_roots=allow_roots,
         )
+        return _emit_output(res, bool(arguments.json))
+    if action == "self-audit":
+        res = service.self_audit(
+            baseline=str(arguments.baseline),
+            watch_repo=arguments.watch_repo,
+            propose_branch=bool(arguments.propose_branch),
+            ledger_path=arguments.ledger,
+            sarif_path=arguments.sarif,
+        )
+        return _emit_output(res, bool(arguments.json))
+    if action == "ergo-status":
+        res = service.ergo_provider_profile(preferred_backend=arguments.backend)
         return _emit_output(res, bool(arguments.json))
     if action == "serve":
         srv = create_defense_server(

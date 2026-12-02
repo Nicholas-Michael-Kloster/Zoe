@@ -22,6 +22,12 @@ import stat
 import sys
 from typing import Any
 
+from .ergo_byo_provider import (
+    ERGO_PROVIDER_CONTRACT,
+    ERGO_PROVIDER_ID,
+    build_ergo_gated_payload,
+    resolve_ergo_byo_profile,
+)
 from .zoe_eddms import (
     EngineeringDesignDatabase,
     EngineeringDesignRecord,
@@ -799,6 +805,40 @@ class AblationBridge:
         )
 
 
+    def ergo_byo_profile(
+        self,
+        *,
+        env: Mapping[str, str] | None = None,
+        preferred_backend: str | None = None,
+        allow_byo_network: bool = False,
+    ) -> dict[str, Any]:
+        """Inspect Amazon FMR Ergo BYO profile (strict $0.00 offline default, zero network calls)."""
+        return resolve_ergo_byo_profile(
+            env=env,
+            preferred_backend=preferred_backend,
+            allow_byo_network=allow_byo_network,
+        )
+
+    def build_ergo_advisory_payload(
+        self,
+        prompt: str,
+        *,
+        backend: str = "openrouter",
+        context_text: str = "",
+        model_id: str | None = None,
+        base_url: str | None = None,
+    ) -> dict[str, Any]:
+        """Build a Kevlar-gated, zero-bluff Amazon FMR Ergo payload without making network calls."""
+        return build_ergo_gated_payload(
+            prompt,
+            backend=backend,
+            context_text=context_text,
+            model_id=model_id,
+            base_url=base_url,
+            repo_root=self.repo_root,
+        )
+
+
 def _validate_nonneg_int(value: Any, label: str) -> int:
     """Validate that a report count field is a non-negative non-bool integer."""
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
@@ -989,10 +1029,14 @@ __all__ = [
     "ABLATION_BRIDGE_CONTRACT",
     "ALLOWED_INSPECTION_MODES",
     "ATTRIBUTION_TEXT",
+    "ERGO_PROVIDER_CONTRACT",
+    "ERGO_PROVIDER_ID",
     "FORBIDDEN_INSPECTION_MODES",
     "SAFETY_INVARIANTS",
     "AblationAdvisoryReport",
     "AblationBridge",
     "attach_ablation_to_eddms",
+    "build_ergo_gated_payload",
     "constitutional_metadata",
+    "resolve_ergo_byo_profile",
 ]

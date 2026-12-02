@@ -1563,7 +1563,10 @@ final class LiveHudOverlayView extends FrameLayout {
                         try {
                             String key = MultiAiClient.savedKey(ctx, MultiAiClient.Provider.GEMINI);
                             String model = MultiAiClient.savedModel(ctx, MultiAiClient.Provider.GEMINI);
-                            String vp = sisterPrompt + "\n" + LiveSessionLogic.buildLiveVoicePrompt(spoken, camReport) + styleGuide;
+                            String safeReport = AblationDefensiveShield.sanitizeUntrustedVisionText(camReport)
+                                    .formatForPromptContext();
+                            String rawVp = sisterPrompt + "\n" + LiveSessionLogic.buildLiveVoicePrompt(spoken, safeReport) + styleGuide;
+                            String vp = AblationDefensiveShield.redactSecretsForEgress(rawVp).redactedText;
                             final int[] off = {0};
                             String reply = CloudVisionClient.askVisionStreaming(key, model, vp, camJpeg,
                                     partial -> streamOut(myTurn, partial, off, sisterKey, cb));
@@ -2007,9 +2010,14 @@ final class LiveHudOverlayView extends FrameLayout {
             try {
                 String base = MediaChatHelper.inspectFrameOffline(frameCopy);
                 String learned = VisionPriorStore.buildSilentExploreContext(ctx, frameCopy);
-                out.onVisualData(learned.isEmpty() ? base : (base + " " + learned), pool.encodeLatestJpeg(76));
+                String combined = learned.isEmpty() ? base : (base + " " + learned);
+                String safeCombined = AblationDefensiveShield.sanitizeUntrustedVisionText(combined)
+                        .formatForPromptContext();
+                String safeOcr = AblationDefensiveShield.sanitizeUntrustedVisionText(
+                        ArExploreBrain.extractOcrSnippet(base)).sanitizedText;
+                out.onVisualData(safeCombined, pool.encodeLatestJpeg(76));
                 visionStream.recordObservation(sampleMs, ArExploreBrain.extractPrimaryLabel(base),
-                        ArExploreBrain.extractOcrSnippet(base), "", learned, delta);
+                        safeOcr, "", learned, delta);
                 uiHudUpdate.run();
             } catch (Throwable ignored) {
             } finally {

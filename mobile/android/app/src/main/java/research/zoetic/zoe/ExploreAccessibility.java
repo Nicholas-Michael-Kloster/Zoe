@@ -185,6 +185,7 @@ final class ExploreAccessibility {
             return;
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean("userCustomized", true)
                 .putString("profile", s.profile.name())
                 .putBoolean("kid", s.kidFriendly)
                 .putBoolean("largeCaptions", s.largeCaptions)
@@ -195,6 +196,44 @@ final class ExploreAccessibility {
                 .putBoolean("muteSpokenTts", s.muteSpokenTts)
                 .putBoolean("showTypeBar", s.showTypeBar)
                 .apply();
+    }
+
+    /**
+     * Merges persisted preferences with live OS accessibility signals from
+     * {@link HardwareCapabilityProfile}. Explicit user overrides are preserved while
+     * system-wide TalkBack, system captions, large font scale, and hearing-aid audio routes
+     * are respected automatically on first launch or whenever larger captions are requested.
+     */
+    static Settings mergeWithOsProfile(
+            Settings saved,
+            HardwareCapabilityProfile hw,
+            boolean userExplicitlyCustomized) {
+        Settings base = saved == null ? Settings.standard() : saved;
+        if (hw == null) {
+            return base;
+        }
+        if (!userExplicitlyCustomized) {
+            Profile autoProfile = hw.recommendedAccessibilityProfile();
+            Settings osDefault = Settings.forProfile(autoProfile, base.kidFriendly);
+            if (hw.recommendLargeCaptions && !osDefault.largeCaptions) {
+                osDefault = osDefault.withLargeCaptions(true);
+            }
+            return osDefault;
+        }
+        if (hw.recommendLargeCaptions && !base.largeCaptions) {
+            return base.withLargeCaptions(true);
+        }
+        return base;
+    }
+
+    static Settings loadWithOsDefaults(Context context, HardwareCapabilityProfile hw) {
+        Settings saved = load(context);
+        boolean customized = false;
+        if (context != null) {
+            SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            customized = sp.getBoolean("userCustomized", false);
+        }
+        return mergeWithOsProfile(saved, hw, customized);
     }
 
     /**
