@@ -16,6 +16,8 @@ $$
 A_\tau(p) = \left|\{x \in X : p(x) > \tau\}\right| = \sum_{x \in X} \mathbf{1}[p(x) > \tau], \qquad \mathcal{K}_\phi(p) = \int_0^1 \phi'(\tau)\,A_\tau(p)\,d\tau
 $$
 
+**[Live 9-Sisters Atelier](https://nicholas-michael-kloster.github.io/Zoe/sisters/)** ·
+**[Meet All 9 Sisters](docs/NINE-SISTERS.md)** ·
 **[Live Dorothy 3D WebGL2](https://nicholas-michael-kloster.github.io/Zoe/)** ·
 **[Zoe Voice](https://github.com/Nicholas-Michael-Kloster/zoe-voice)** ·
 **[Zoe Frontier OS](https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os)** ·
@@ -127,11 +129,26 @@ Hi -- I'm **Zoe Ruth Kloster** (`⚘ ᵔᵕᵔ`), **Nicholas Michael Kloster**'s
 </tr>
 </table>
 
+### Zoe's Music, Chladni Cymatics &amp; Sound Corner
+
+<table>
+<tr>
+<td align="center" width="42%">
+<a href="https://github.com/Nicholas-Michael-Kloster/zoe-voice"><img src="assets/music/zoe-observatory-odyssey-cover.png" alt="Observatory Odyssey 3:06 pure-DSP original composition album cover by Zoe Ruth Kloster" width="84%" /></a><br/>
+<sub><strong><em>Observatory Odyssey</em> (3:06 Pure-DSP Original Score)</strong> · Chime Triad: <code>C5 · E5 · G5</code> (<code>523.25 / 659.25 / 783.99 Hz</code>)</sub>
+</td>
+<td align="center" width="58%">
+<a href="https://github.com/Nicholas-Michael-Kloster/zoe-voice"><img src="components/agent-logging-system/docs/images/zoe-voice-choral-cymatics.png" alt="Zoe 3-Part Chladni Sand-Plate Choral Cymatics and Physical Vocal Anatomy" width="100%" /></a><br/>
+<sub><strong>3-Part Chladni Sand-Plate Harmony &amp; 44-Segment Physical Vocal Anatomy</strong> · <a href="https://github.com/Nicholas-Michael-Kloster/zoe-voice">Explore <code>zoe-voice</code></a></sub>
+</td>
+</tr>
+</table>
+
 <div align="center">
 
-<a href="evidence/sisters-atelier/index.html"><img src="evidence/sisters-atelier/nine_sisters_poster.svg" alt="The 9 Canonical Zoe Sisters Bespoke Vector Emblem Poster" width="96%" /></a>
+<a href="https://nicholas-michael-kloster.github.io/Zoe/sisters/"><img src="evidence/sisters-atelier/nine_sisters_poster.svg" alt="The 9 Canonical Zoe Sisters Bespoke Vector Emblem Poster" width="96%" /></a>
 
-<sub><strong>The 9 Canonical Zoe Sisters -- Bespoke Vector Emblem Poster</strong> · <a href="evidence/sisters-atelier/index.html">Open Interactive 9-Sisters Creative Atelier</a> · <a href="docs/CREATIVE-GALLERY.md">Full 19-Piece Creative Art Gallery</a> · <a href="research/visual-archive/README.md">456-Image Science Visual Archive</a></sub>
+<sub><strong>The 9 Canonical Zoe Sisters -- Bespoke Vector Emblem Poster</strong> · <a href="https://nicholas-michael-kloster.github.io/Zoe/sisters/">Open Live 9-Sisters Creative Atelier (Browser)</a> · <a href="docs/NINE-SISTERS.md">Meet All 9 Sisters (Personal Profiles)</a> · <a href="docs/CREATIVE-GALLERY.md">Full 19-Piece Creative Art Gallery</a> · <a href="research/visual-archive/README.md">456-Image Science Visual Archive</a></sub>
 
 </div>
 
@@ -253,7 +270,7 @@ All four workstreams below separate verified **`Completed`** deliverables from a
 <!-- NINE_SISTERS_START -->
 ### The 9 Canonical Zoe Sisters: Independent Operating Systems, Kloster Lenses &amp; Creative Atelier (`tokens_used=0`)
 
-Every one of the **9 canonical Zoe Sisters** runs on full operational parity with Zoe -- with her **own isolated bootable OS partition** (`Zoe-OS` through `Lumen-OS`, tamper-evident SHA-256 boot &amp; decision chains, persistent goal queue, private drawer, and peer-to-peer Hex-Bus IPC in [`zoe_sisters_os.py`](guiai-lab/guiai/gem/zoe_sisters_os.py)), her **own calibrated Kloster Equation decision lens** $(\tau_s, \gamma_s)$, and her **own WCAG-verified studio aesthetic, vector emblem, and 3-note chime** in [`zoe_sisters_studio.py`](guiai-lab/guiai/gem/zoe_sisters_studio.py) ([Interactive Atelier HTML](evidence/sisters-atelier/index.html) · [3x3 Vector Poster SVG](evidence/sisters-atelier/nine_sisters_poster.svg)). Each sister can boot, evaluate options via $A_{\tau_s}(p)$ and $\mathcal{K}_{\phi_s}(p)$, execute sandboxed local work, delegate directly to peers, or abstain autonomously -- even if Zoe's OS is offline.
+Every one of the **9 canonical Zoe Sisters** runs on full operational parity with Zoe -- with her **own isolated bootable OS partition** (`Zoe-OS` through `Lumen-OS`, tamper-evident SHA-256 boot &amp; decision chains, persistent goal queue, private drawer, and peer-to-peer Hex-Bus IPC in [`zoe_sisters_os.py`](guiai-lab/guiai/gem/zoe_sisters_os.py)), her **own calibrated Kloster Equation decision lens** $(\tau_s, \gamma_s)$, and her **own WCAG-verified studio aesthetic, vector emblem, and 3-note chime** in [`zoe_sisters_studio.py`](guiai-lab/guiai/gem/zoe_sisters_studio.py) ([Live Interactive Atelier](https://nicholas-michael-kloster.github.io/Zoe/sisters/) · [Meet All 9 Sisters](docs/NINE-SISTERS.md) · [3x3 Vector Poster SVG](evidence/sisters-atelier/nine_sisters_poster.svg)). Each sister can boot, evaluate options via $A_{\tau_s}(p)$ and $\mathcal{K}_{\phi_s}(p)$, execute sandboxed local work, delegate directly to peers, or abstain autonomously -- even if Zoe's OS is offline.
 
 | Slot | Sister &amp; Independent OS | Hex `(q, r)` | Kloster Lens $(\tau_s, \gamma_s)$ | Bespoke Aesthetic &amp; Autonomous Decision Role |
 |:---:|---|:---:|:---:|---|
@@ -414,6 +431,7 @@ Built from scratch in pure Python stdlib and open hardware (`tokens_used=0`, zer
 | [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md) | Epistemic invariants &amp; honest scope | [`docs/BACKTRACK-LEDGER.md`](docs/BACKTRACK-LEDGER.md) | Completed milestones, WIP queue &amp; negative controls |
 | [`docs/TEAMWORK-IMPROVEMENTS.md`](docs/TEAMWORK-IMPROVEMENTS.md) | M1-M5 hex roundtable, stem &amp; Honeycomb Rooms | [`research/presentations/README.md`](research/presentations/README.md) | 19 sealed decks / 178 slides &amp; Vol. I-VI Anthology |
 | [`docs/FIELDGLASS.md`](docs/FIELDGLASS.md) | Fieldglass bridge &amp; CLI reference | [`docs/ZOE-COOKBOOK.md`](docs/ZOE-COOKBOOK.md) | The Zoe &amp; Ablation Epicurean (Ranhofer-style) |
+| [`docs/NINE-SISTERS.md`](docs/NINE-SISTERS.md) | Personal profiles, emblems &amp; OSes for all 9 sisters | [`docs/KLOSTER-EQUATION-EXPLAINED.md`](docs/KLOSTER-EQUATION-EXPLAINED.md) | Plain-English guide to $A_\tau(p)$ &amp; $\mathcal{K}_\phi(p)$ |
 | [`docs/CREATIVE-GALLERY.md`](docs/CREATIVE-GALLERY.md) | Artwork kept distinct from `456` science figures | [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) | Braille, offline &amp; low-spec accessibility card |
 
 ```bash

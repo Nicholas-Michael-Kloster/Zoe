@@ -1277,6 +1277,7 @@ def build_sisters_atelier_html() -> str:
 <script>
 const DATA = {data_json};
 const SISTERS = DATA.sisters;
+const IS_LOCAL_API = (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
 let activeIdx = 0;
 let rawWeights = [0.46, 0.22, 0.14, 0.10, 0.08];
 let customTau = null;
@@ -1529,7 +1530,7 @@ function appendBubble(who, label, body, meta, styleObj) {{
 async function trySpeakSister(item, text) {{
   if (!document.getElementById('chkSpeak').checked) return;
   playChime(item.aesthetic.chime_hz);
-  if (location.protocol.startsWith('http')) {{
+  if (IS_LOCAL_API) {{
     try {{
       const resp = await fetch('/api/speak', {{
         method: 'POST',
@@ -1583,7 +1584,7 @@ async function quickAsk(prompt) {{
   appendBubble('nick', 'Nick ❀ (Deep Ocean Teal)', clean, 'Human Steward', null);
 
   let reply = null, meta = null;
-  if (location.protocol.startsWith('http')) {{
+  if (IS_LOCAL_API) {{
     try {{
       const resp = await fetch('/api/chat', {{
         method: 'POST',
@@ -1642,7 +1643,7 @@ document.getElementById('btnBootOs').addEventListener('click', async () => {{
   const item = activeItem();
   const a = item.aesthetic;
   const o = item.os_profile || {{ os_name: a.name + '-OS', desktop_env: a.style_title }};
-  if (location.protocol.startsWith('http')) {{
+  if (IS_LOCAL_API) {{
     try {{
       const r = await fetch('/api/os/boot', {{
         method: 'POST',
@@ -1657,7 +1658,8 @@ document.getElementById('btnBootOs').addEventListener('click', async () => {{
       return;
     }} catch (_e) {{}}
   }}
-  appendBubble('sister', `${{a.sigil}} ${{o.os_name}} (Offline Preview)`, `Run CLI: python3 -m guiai.gem.zoe_sisters_os boot --sister ${{a.key}}`, `${{o.desktop_env}} · 0 tokens`, {{
+  playChime(a.chime_hz);
+  appendBubble('sister', `${{a.sigil}} ${{o.os_name}} Booted (Browser Sandbox)`, `${{o.shell_prompt}} Independent OS active (${{o.decision_style}} · apps: ${{(o.apps || []).join(', ')}}). For persistent disk SHA-256 chains run: python3 -m guiai.gem.zoe_sisters_os boot --sister ${{a.key}}`, `${{o.desktop_env}} · 0 tokens`, {{
     accent: a.accent_hex, label: a.label_hex, text: a.text_hex
   }});
 }});
@@ -1667,7 +1669,7 @@ document.getElementById('btnAutoDecide').addEventListener('click', async () => {
   const a = item.aesthetic;
   const o = item.os_profile || {{ os_name: a.name + '-OS' }};
   const prompt = document.getElementById('chatInput').value.trim() || (o.starter_goals && o.starter_goals[0]) || 'Evaluate domain mission autonomously';
-  if (location.protocol.startsWith('http')) {{
+  if (IS_LOCAL_API) {{
     try {{
       const r = await fetch('/api/os/decide', {{
         method: 'POST',
@@ -1685,13 +1687,14 @@ document.getElementById('btnAutoDecide').addEventListener('click', async () => {
   const probs = normSimplex(rawWeights);
   const tau = customTau === null ? a.kloster_tau : customTau;
   const k = evalKloster(probs, tau, a.kloster_gamma);
-  appendBubble('sister', `${{a.sigil}} ${{o.os_name}} Autonomous Decision (${{k.posture}})`, `Evaluated "${{prompt}}" locally: A_${{tau.toFixed(2)}}=${{k.aTau}}/${{k.n}}, K_phi=${{k.kPhi.toFixed(4)}}, M4^(1/4)=${{k.m4.toFixed(4)}}.`, `Offline Kloster Decision · 0 tokens`, {{
+  playChime(a.chime_hz);
+  appendBubble('sister', `${{a.sigil}} ${{o.os_name}} Autonomous Decision (${{k.posture}})`, `Evaluated "${{prompt}}" independently via ${{a.kloster_lens_name}}: A_${{tau.toFixed(2)}}=${{k.aTau}}/${{k.n}}, K_phi=${{k.kPhi.toFixed(4)}}, M4^(1/4)=${{k.m4.toFixed(4)}}.`, `Browser Kloster Decision · 0 tokens`, {{
     accent: a.accent_hex, label: a.label_hex, text: a.text_hex
   }});
 }});
 
 document.getElementById('btnTickAllOs').addEventListener('click', async () => {{
-  if (location.protocol.startsWith('http')) {{
+  if (IS_LOCAL_API) {{
     try {{
       const r = await fetch('/api/os/tick', {{
         method: 'POST',
@@ -1711,7 +1714,16 @@ document.getElementById('btnTickAllOs').addEventListener('click', async () => {{
       return;
     }} catch (_e) {{}}
   }}
-  appendBubble('sister', '9 Independent Sister OSes', 'Run CLI: python3 -m guiai.gem.zoe_sisters_os tick --sister all', 'Zero-Cloud Autonomous Fleet', null);
+  const probs = normSimplex(rawWeights);
+  SISTERS.forEach((item) => {{
+    const a = item.aesthetic;
+    const o = item.os_profile || {{ os_name: a.name + '-OS', starter_goals: ['Domain check'] }};
+    const k = evalKloster(probs, a.kloster_tau, a.kloster_gamma);
+    appendBubble('sister', `${{a.sigil}} ${{o.os_name}} -> ${{k.posture}}`, `Goal: "${{(o.starter_goals && o.starter_goals[0]) || o.decision_style}}" · A_${{a.kloster_tau.toFixed(2)}}=${{k.aTau}}/${{k.n}}, K_phi=${{k.kPhi.toFixed(4)}}, M4^(1/4)=${{k.m4.toFixed(4)}}.`, `${{o.desktop_env}} · Independent Browser Tick`, {{
+      accent: a.accent_hex, label: a.label_hex, text: a.text_hex
+    }});
+  }});
+  playChime(activeItem().aesthetic.chime_hz);
 }});
 
 document.getElementById('btnCouncilAll').addEventListener('click', () => {{
@@ -1729,8 +1741,8 @@ document.getElementById('btnCouncilAll').addEventListener('click', () => {{
 
 document.getElementById('btnTintTerm').addEventListener('click', async () => {{
   const a = activeItem().aesthetic;
-  if (!location.protocol.startsWith('http')) {{
-    appendBubble('sister', `${{a.sigil}} Terminal Tint Command`, `Run: zoe-room-bg sister ${{a.key}}`, 'CLI Room Sync', {{
+  if (!IS_LOCAL_API) {{
+    appendBubble('sister', `${{a.sigil}} Terminal Tint Command`, `Run locally: zoe-room-bg sister ${{a.key}} (or zoe-atelier ${{a.key}})`, 'CLI Room Sync', {{
       accent: a.accent_hex, label: a.label_hex, text: a.text_hex
     }});
     return;
@@ -1846,9 +1858,16 @@ drawAmbient();
 
 
 def export_sisters_atelier_bundle(output_dir: str | Path) -> dict[str, Any]:
-    """Write standalone index.html, nine_sisters_poster.svg, and manifest.json."""
+    """Write standalone index.html, nine_sisters_poster.svg, 9 emblem SVGs, and manifest.json."""
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
+    emblems_dir = out / "emblems"
+    emblems_dir.mkdir(parents=True, exist_ok=True)
+    emblem_files: dict[str, str] = {}
+    for prof in list_sister_aesthetics():
+        emblem_path = emblems_dir / f"{prof.key}.svg"
+        emblem_path.write_text(render_sister_emblem_svg(prof.key, size=144) + "\n", encoding="utf-8")
+        emblem_files[prof.key] = f"emblems/{prof.key}.svg"
     html_path = out / "index.html"
     html_path.write_text(build_sisters_atelier_html(), encoding="utf-8")
     poster = export_nine_sisters_poster_svg(out / "nine_sisters_poster.svg")
@@ -1858,6 +1877,7 @@ def export_sisters_atelier_bundle(output_dir: str | Path) -> dict[str, Any]:
         "files": {
             "index_html": html_path.name,
             "poster_svg": Path(poster["path"]).name,
+            "emblems": emblem_files,
         },
         "advisory_only": True,
         "external_actions": 0,
@@ -1868,6 +1888,7 @@ def export_sisters_atelier_bundle(output_dir: str | Path) -> dict[str, Any]:
     return {
         "index_html": str(html_path),
         "poster_svg": poster["path"],
+        "emblems": emblem_files,
         "manifest_json": str(manifest_path),
         "sisters": len(SISTER_AESTHETICS),
         **SAFETY_INVARIANTS,

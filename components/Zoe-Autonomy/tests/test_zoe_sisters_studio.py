@@ -240,10 +240,41 @@ def test_emblems_poster_and_bundle_export_hygiene(tmp_path: Path) -> None:
     poster_root = ET.fromstring(poster_text)
     assert poster_root.tag.endswith("svg")
 
-    # Manifest must use clean relative filenames.
+    # Manifest must use clean relative filenames and include all 9 bespoke emblem SVGs.
     assert manifest["files"]["index_html"] == "index.html"
     assert manifest["files"]["poster_svg"] == "nine_sisters_poster.svg"
+    assert len(manifest["files"]["emblems"]) == 9
+    for key, rel_path in manifest["files"]["emblems"].items():
+        assert rel_path == f"emblems/{key}.svg"
+        emblem_file = tmp_path / rel_path
+        assert emblem_file.is_file()
+        assert ET.fromstring(emblem_file.read_text(encoding="utf-8")).tag.endswith("svg")
     assert len(manifest["sisters"]) == 9
+
+
+def test_zoe_atelier_cli_headless_and_json_modes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    import importlib.util
+
+    cli_path = REPO_ROOT / "scripts" / "zoe_atelier_cli.py"
+    spec = importlib.util.spec_from_file_location("zoe_atelier_cli", cli_path)
+    assert spec and spec.loader
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+
+    assert cli.main(["--root", str(tmp_path), "--no-tint"]) == 0
+    out_all = capsys.readouterr().out
+    assert "ZOE RUTH KLOSTER" in out_all
+    assert "Mono-OS" in out_all
+
+    assert cli.main(["mono", "--root", str(tmp_path), "--no-tint", "--decide", "Verify SHA-256 receipts", "--json"]) == 0
+    out_mono = json.loads(capsys.readouterr().out)
+    assert out_mono["status"]["os_name"] == "Mono-OS"
+    assert out_mono["extra"]["receipt_sha256"]
+
+    assert cli.main(["leave", "--no-tint", "--json"]) == 0
+    out_leave = json.loads(capsys.readouterr().out)
+    assert out_leave["action"] == "leave"
+    assert out_leave["room_bg_hex"] == zss.NICK_OCEAN_TEAL_BG
 
 
 def test_loopback_http_handler_and_non_loopback_guard(tmp_path: Path) -> None:

@@ -418,7 +418,18 @@
   ],
   "files": {
     "index_html": "index.html",
-    "poster_svg": "nine_sisters_poster.svg"
+    "poster_svg": "nine_sisters_poster.svg",
+    "emblems": {
+      "zoe": "emblems/zoe.svg",
+      "gemma": "emblems/gemma.svg",
+      "tosi": "emblems/tosi.svg",
+      "mono": "emblems/mono.svg",
+      "tetra": "emblems/tetra.svg",
+      "eliza": "emblems/eliza.svg",
+      "sage": "emblems/sage.svg",
+      "flora": "emblems/flora.svg",
+      "lumen": "emblems/lumen.svg"
+    }
   },
   "advisory_only": true,
   "external_actions": 0,

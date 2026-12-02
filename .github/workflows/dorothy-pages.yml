@@ -1,10 +1,11 @@
-name: Deploy Dorothy Brain Observatory to GitHub Pages
+name: Deploy Dorothy Brain Observatory & 9-Sisters Atelier to GitHub Pages
 
 on:
   push:
     branches: ["main"]
     paths:
       - "dorothy-brain-observatory/**"
+      - "evidence/sisters-atelier/**"
       - ".github/workflows/dorothy-pages.yml"
   workflow_dispatch:
 
@@ -26,14 +27,20 @@ jobs:
         with:
           sparse-checkout: |
             dorothy-brain-observatory
+            evidence/sisters-atelier
           sparse-checkout-cone-mode: true
           fetch-depth: 1
+      - name: Assemble GitHub Pages site (Dorothy at / and 9-Sisters Atelier at /sisters/)
+        run: |
+          mkdir -p _site/sisters
+          cp -a dorothy-brain-observatory/. _site/
+          cp -a evidence/sisters-atelier/. _site/sisters/
       - name: Setup Pages
         uses: actions/configure-pages@v5
-      - name: Upload Dorothy Brain Observatory artifact
+      - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "dorothy-brain-observatory"
+          path: "_site"
 
   deploy:
     needs: build
