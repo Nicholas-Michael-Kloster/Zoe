@@ -37,6 +37,8 @@ public final class MainActivity extends ComponentActivity {
                     .putExtra(ZoeLiveActivity.EXTRA_GUIDED_VISION_MODE, true);
         } else if ("brain".equals(requested)) {
             target = new Intent(this, BrainObservatoryActivity.class);
+        } else if ("shell".equals(requested)) {
+            target = new Intent(this, ZoeHomeShellActivity.class);
         } else {
             target = new Intent(this, ConversationActivity.class);
             if (intent != null && intent.hasExtra(ConversationActivity.EXTRA_INITIAL_PROMPT)) {

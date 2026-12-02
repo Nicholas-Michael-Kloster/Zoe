@@ -91,6 +91,7 @@ public final class ZoeLiveActivity extends ComponentActivity
     private SpatialTelemetryCollector spatialTelemetry;
     private ZoeGyroscopeEngine gyroEngine;
     private HardwareCapabilityProfile hardwareProfile;
+    private ZoeUnifiedSettings.Config unifiedSettings;
     private DeviceAiController deviceAi;
     private ExploreAccessibility.Settings a11y;
     private LiveHudOverlayView hud;
@@ -197,12 +198,18 @@ public final class ZoeLiveActivity extends ComponentActivity
         String extraSister = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_SISTER_ID);
         if (extraSister != null && !extraSister.trim().isEmpty()) {
             activeSisterKey = brain.setSelectedSisterKey(extraSister).key;
+        } else {
+            activeSisterKey = brain.getSelectedSisterKey();
         }
         hardwareProfile = HardwareCapabilityProfile.detect(this);
-        if (hardwareProfile.recommendReduceMotion) {
-            Ui.setComfortMotionReduced(true);
-        }
-        visionStream.configureAdaptiveInterval(hardwareProfile.targetVisionFrameIntervalMs);
+        unifiedSettings = ZoeUnifiedSettings.load(this);
+        webOn = unifiedSettings.webGroundingEnabled;
+        useNativeVoice = unifiedSettings.useNativeVoice;
+        claraCheckEnabled = unifiedSettings.claraSafetyEnabled;
+        ttsPipeline.setKokoroEnabled(!useNativeVoice);
+        Ui.setComfortMotionReduced(unifiedSettings.reduceMotion || hardwareProfile.recommendReduceMotion);
+        visionStream.configureAdaptiveInterval(
+                unifiedSettings.resolveVisionIntervalMs(hardwareProfile.targetVisionFrameIntervalMs));
         a11y = ExploreAccessibility.loadWithOsDefaults(this, hardwareProfile);
         if (hardwareProfile.snapshot.aiCoreAvailable) {
             deviceAi = new DeviceAiController(this, status -> {});
@@ -331,9 +338,19 @@ public final class ZoeLiveActivity extends ComponentActivity
             case LOOK_NOW -> { if (!cameraOn && !arModeOn) toggleCamera(); else processSpokenPrompt("What do you see right now?"); }
             case TRIGGER_QUEST -> finishSimpleReply(activeTurnId.incrementAndGet(), ZoeLearnQueue.curiosityQuest(curiosityQuestIndex++));
             case TOGGLE_HI_ZOE -> toggleHiZoeMode();
-            case TOGGLE_WEB -> { webOn = !webOn; refreshVisualAndDrawerState(); showCaption(webOn ? "Web grounding ON." : "Web grounding OFF (100% offline).", false); }
+            case TOGGLE_WEB -> {
+                webOn = !webOn;
+                unifiedSettings = unifiedSettings.withWebGroundingEnabled(webOn);
+                ZoeUnifiedSettings.save(this, unifiedSettings);
+                refreshVisualAndDrawerState();
+                showCaption(webOn ? "Web grounding ON (synced everywhere)." : "Web grounding OFF ($0 offline).", false);
+            }
             case TOGGLE_VOICE_ENGINE -> {
-                useNativeVoice = !useNativeVoice; ttsPipeline.setKokoroEnabled(!useNativeVoice); refreshVisualAndDrawerState();
+                useNativeVoice = !useNativeVoice;
+                unifiedSettings = unifiedSettings.withUseNativeVoice(useNativeVoice);
+                ZoeUnifiedSettings.save(this, unifiedSettings);
+                ttsPipeline.setKokoroEnabled(!useNativeVoice);
+                refreshVisualAndDrawerState();
                 showCaption(useNativeVoice ? "Using offline Zoe 44.1k voice." : "Using Kokoro / OS spoken voice.", false);
             }
             case TOGGLE_AR_ENGINE -> {
@@ -351,8 +368,15 @@ public final class ZoeLiveActivity extends ComponentActivity
             case GOOGLE_EARTH -> showCaption("Turn on Field with Location first.", false);
             case SING_ZOE -> singZoeOffline();
             case TOGGLE_CLARA -> {
-                claraCheckEnabled = !claraCheckEnabled; refreshVisualAndDrawerState();
+                claraCheckEnabled = !claraCheckEnabled;
+                unifiedSettings = unifiedSettings.withClaraSafetyEnabled(claraCheckEnabled);
+                ZoeUnifiedSettings.save(this, unifiedSettings);
+                refreshVisualAndDrawerState();
                 showCaption(claraCheckEnabled ? "Clara adversarial safety check ON." : "Clara safety check OFF.", false);
+            }
+            case OPEN_CONTROL_DECK -> {
+                hud.setToolsSheetOpen(false);
+                startActivity(new Intent(this, ZoeHomeShellActivity.class));
             }
         }
     }
@@ -1145,14 +1169,16 @@ public final class ZoeLiveActivity extends ComponentActivity
 
     private void onGyroSnapshot(ZoeGyroscopeEngine.Snapshot snap) {
         if (snap == null || !isAlive()) return;
-        visionStream.setGyroMotionFast(!snap.frameSharpEnough);
+        boolean gateBlur = unifiedSettings == null || unifiedSettings.gyroAntiBlurEnabled;
+        visionStream.setGyroMotionFast(gateBlur && !snap.frameSharpEnough);
         runOnUiThread(() -> {
             if (!isAlive() || hud == null) return;
             hud.gyroHorizonView.updateSnapshot(snap);
             if (arModeOn && !useHeavyArCore6Dof) {
                 hud.spatialOverlayView.setExternalGyroStability(snap.stabilityScore);
             }
-            if (snap.justLeveled && a11y != null && a11y.hapticCues && (cameraOn || arModeOn) && !screenShareOn) {
+            boolean allowLevelHaptic = unifiedSettings == null || unifiedSettings.gyroLevelHapticsEnabled;
+            if (allowLevelHaptic && snap.justLeveled && a11y != null && a11y.hapticCues && (cameraOn || arModeOn) && !screenShareOn) {
                 long now = System.currentTimeMillis();
                 if (now - lastGyroLevelHapticMs >= 2_200L) {
                     lastGyroLevelHapticMs = now;
@@ -1289,6 +1315,18 @@ public final class ZoeLiveActivity extends ComponentActivity
 
     @Override protected void onResume() {
         super.onResume();
+        unifiedSettings = ZoeUnifiedSettings.load(this);
+        a11y = ExploreAccessibility.load(this);
+        webOn = unifiedSettings.webGroundingEnabled;
+        useNativeVoice = unifiedSettings.useNativeVoice;
+        claraCheckEnabled = unifiedSettings.claraSafetyEnabled;
+        activeSisterKey = brain.getSelectedSisterKey();
+        ttsPipeline.setKokoroEnabled(!useNativeVoice);
+        Ui.setComfortMotionReduced(unifiedSettings.reduceMotion);
+        if (hardwareProfile != null) {
+            visionStream.configureAdaptiveInterval(
+                    unifiedSettings.resolveVisionIntervalMs(hardwareProfile.targetVisionFrameIntervalMs));
+        }
         if (arSurfaceView != null && arModeOn && useHeavyArCore6Dof) {
             arSurfaceView.onResume();
         }

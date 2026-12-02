@@ -95,7 +95,8 @@ final class LiveHudOverlayView extends FrameLayout {
         LOOK_NOW, TRIGGER_QUEST, TOGGLE_HI_ZOE, TOGGLE_WEB,
         TOGGLE_TYPE_BAR, TOGGLE_VOICE_ENGINE, TOGGLE_BIG_CAPTIONS, TOGGLE_HAPTICS,
         TOGGLE_SOUND_RADAR, TOGGLE_AUDIO_SONAR, TOGGLE_AR_ENGINE,
-        DUAL_CAM_SWEEP, ECHO_PING, MAPS_WALK, GOOGLE_EARTH, SING_ZOE, TOGGLE_CLARA
+        DUAL_CAM_SWEEP, ECHO_PING, MAPS_WALK, GOOGLE_EARTH, SING_ZOE, TOGGLE_CLARA,
+        OPEN_CONTROL_DECK
     }
 
     interface Actions {
@@ -535,6 +536,11 @@ final class LiveHudOverlayView extends FrameLayout {
         sheetTitle.setTextColor(Color.WHITE);
         sheetTitle.setTypeface(Ui.SANS_MEDIUM);
         sheetHdr.addView(sheetTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button deckBtn = compactGlassButton(context, "OS Deck", v -> actions.onHudAction(HudAction.OPEN_CONTROL_DECK));
+        deckBtn.setPadding(Ui.dp(context, 12), 0, Ui.dp(context, 12), 0);
+        LinearLayout.LayoutParams deckBtnLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(context, 36));
+        deckBtnLp.setMargins(0, 0, Ui.dp(context, 6), 0);
+        sheetHdr.addView(deckBtn, deckBtnLp);
         Button doneBtn = compactGlassButton(context, "Done", v -> actions.onHudAction(HudAction.TOGGLE_TOOLS));
         doneBtn.setPadding(Ui.dp(context, 16), 0, Ui.dp(context, 16), 0);
         sheetHdr.addView(doneBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(context, 36)));
@@ -1058,7 +1064,8 @@ final class LiveHudOverlayView extends FrameLayout {
         }
 
         boolean frozenBoxActive = arModeOn && !useHeavyArCore6Dof && isFocusFrameFrozen();
-        boolean showGyroReticle = (cameraOn || arModeOn) && !screenShareOn && !frozenBoxActive;
+        boolean showGyroReticle = (cameraOn || arModeOn) && !screenShareOn && !frozenBoxActive
+                && ZoeUnifiedSettings.load(getContext()).gyroHorizonVisible;
         gyroHorizonView.setVisibility(showGyroReticle ? View.VISIBLE : View.GONE);
         recenterBtn.setText(arModeOn && !useHeavyArCore6Dof ? "↻" : "◎");
         recenterBtn.setVisibility(arModeOn && !useHeavyArCore6Dof ? View.VISIBLE : View.GONE);

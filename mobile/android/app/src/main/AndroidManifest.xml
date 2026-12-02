@@ -124,6 +124,20 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ZoeHomeShellActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="research.zoetic.zoe.homeshell"
+            android:stateNotNeeded="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:label="Zoe OS Home">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <service
             android:name=".ZoeScreenCaptureService"
             android:exported="false"

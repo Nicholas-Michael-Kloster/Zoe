@@ -109,7 +109,14 @@ public final class ConversationActivity extends ComponentActivity implements Con
         String extraSister = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_SISTER_ID);
         if (extraSister != null && !extraSister.trim().isEmpty()) {
             activeSisterKey = brain.setSelectedSisterKey(extraSister).key;
+        } else {
+            activeSisterKey = brain.getSelectedSisterKey();
         }
+        ZoeUnifiedSettings.Config unified = ZoeUnifiedSettings.load(this);
+        webSearchEnabled = unified.webGroundingEnabled;
+        useNativeVoice = unified.useNativeVoice;
+        claraCheckEnabled = unified.claraSafetyEnabled;
+        Ui.setComfortMotionReduced(unified.reduceMotion);
         executor.execute(() -> {
             MediaChatHelper.warmUp();
             File localModel = OnDeviceLlmEngine.findInstalledModelFile(this, OnDeviceLlmEngine.selectedModel(this));
@@ -172,6 +179,19 @@ public final class ConversationActivity extends ComponentActivity implements Con
     @Override
     protected void onResume() {
         super.onResume();
+        ZoeUnifiedSettings.Config unified = ZoeUnifiedSettings.load(this);
+        webSearchEnabled = unified.webGroundingEnabled;
+        useNativeVoice = unified.useNativeVoice;
+        claraCheckEnabled = unified.claraSafetyEnabled;
+        Ui.setComfortMotionReduced(unified.reduceMotion);
+        String savedSister = brain.getSelectedSisterKey();
+        if (!savedSister.equalsIgnoreCase(activeSisterKey)) {
+            activeSisterKey = savedSister;
+            applyActiveSisterUi(false);
+        }
+        if (ui != null) {
+            ui.styleBrainModeStrip(brainMode.ordinal(), webSearchEnabled, workstationReachable, workstationFrontierReady);
+        }
         // Refresh saved threads in case a Live Voice/Vision call appended turns
         List<ChatHistoryStore.ChatThread> disk = ChatHistoryStore.load(this);
         if (!disk.isEmpty() && currentThread != null) {
@@ -194,6 +214,7 @@ public final class ConversationActivity extends ComponentActivity implements Con
     @Override public void onShowSettings() { openSettingsSheet(); }
     @Override public void onSelectSister(String key) { selectSister(key, true); }
     @Override public void onOpenBrainObservatory() { startActivity(new Intent(this, BrainObservatoryActivity.class)); }
+    @Override public void onOpenHomeShell() { startActivity(new Intent(this, ZoeHomeShellActivity.class)); }
     @Override public void onAttachCamera() { launchSystemChatCapture(false); }
     @Override public void onAttachGallery() { pickPhotoLauncher.launch(new String[]{"image/*"}); }
     @Override public void onTeachAttachment() { promptTeachAttachment(); }
@@ -206,7 +227,11 @@ public final class ConversationActivity extends ComponentActivity implements Con
     @Override public void onSpeakReply(String t, String k) { speakReply(t, "zoe-repeat", k); }
     @Override public void onOpenBrainFocus(String q) { startActivity(new Intent(this, BrainObservatoryActivity.class).putExtra(BrainObservatoryActivity.EXTRA_FOCUS_QUERY, q)); }
     @Override public void onRunKlosterLab() { processUserPrompt("Explain Kloster operational metacognition A_tau(p) with default tau=0.08 and show how it prevents guessing under ambiguity.", false); }
-    @Override public void onToggleClara() { claraCheckEnabled = !claraCheckEnabled; ui.setStatusBanner(claraCheckEnabled ? "Clara epistemic check ON" : "Clara epistemic check OFF"); }
+    @Override public void onToggleClara() {
+        claraCheckEnabled = !claraCheckEnabled;
+        ZoeUnifiedSettings.save(this, ZoeUnifiedSettings.load(this).withClaraSafetyEnabled(claraCheckEnabled));
+        ui.setStatusBanner(claraCheckEnabled ? "Clara epistemic check ON (synced everywhere)" : "Clara epistemic check OFF");
+    }
     @Override public void onOpenLiveVision() { startActivity(new Intent(this, ZoeLiveActivity.class).putExtra(ZoeLiveActivity.EXTRA_AUTO_START_LIVE, true).putExtra(ZoeLiveActivity.EXTRA_GUIDED_VISION_MODE, true)); }
     @Override public void onOpenLiveVoice() { startActivity(new Intent(this, ZoeLiveActivity.class).putExtra(ZoeLiveActivity.EXTRA_AUTO_START_LIVE, true)); }
 
@@ -635,8 +660,10 @@ public final class ConversationActivity extends ComponentActivity implements Con
                     }
                     @Override public void onToggleWeb() {
                         webSearchEnabled = !webSearchEnabled;
+                        ZoeUnifiedSettings.save(ConversationActivity.this,
+                                ZoeUnifiedSettings.load(ConversationActivity.this).withWebGroundingEnabled(webSearchEnabled));
                         ui.styleBrainModeStrip(brainMode.ordinal(), webSearchEnabled, workstationReachable, workstationFrontierReady);
-                        ui.setStatusBanner(webSearchEnabled ? "Live web ON" : "Offline mode");
+                        ui.setStatusBanner(webSearchEnabled ? "Live web ON (synced everywhere)" : "$0 Offline mode");
                     }
                     @Override public void onToggleCaptions() {
                         captionMode = !captionMode;
@@ -654,7 +681,13 @@ public final class ConversationActivity extends ComponentActivity implements Con
                         ui.styleBrainModeStrip(brainMode.ordinal(), webSearchEnabled, workstationReachable, workstationFrontierReady);
                         ui.setStatusBanner("Saved " + p.displayName);
                     }
-                    @Override public boolean onToggleNativeVoice() { useNativeVoice = !useNativeVoice; ui.setStatusBanner(useNativeVoice ? "Zoe Synth voice active" : "OS voice active"); return useNativeVoice; }
+                    @Override public boolean onToggleNativeVoice() {
+                        useNativeVoice = !useNativeVoice;
+                        ZoeUnifiedSettings.save(ConversationActivity.this,
+                                ZoeUnifiedSettings.load(ConversationActivity.this).withUseNativeVoice(useNativeVoice));
+                        ui.setStatusBanner(useNativeVoice ? "Zoe Synth voice active (synced)" : "OS voice active");
+                        return useNativeVoice;
+                    }
                     @Override public void onSingZoe() { ui.setStatusBanner("Singing Zoe's native soprano theme..."); nativeVoice.singZoe(null); }
                 });
     }

@@ -34,6 +34,7 @@ final class ZoeNavDrawerView extends FrameLayout {
         void onOpenBrainObservatory();
         void onRunKlosterLab();
         void onOpenTeachZoe();
+        default void onOpenHomeShell() {}
         void onSelectThread(ChatHistoryStore.ChatThread thread);
         void onDeleteThread(ChatHistoryStore.ChatThread thread);
         void onClearAllChats();
@@ -163,6 +164,10 @@ final class ZoeNavDrawerView extends FrameLayout {
         body.addView(capabilityRow(context, "✦", Color.parseColor("#34D399"), "Teach Zoe Object", "Save custom visual prior", dark, () -> {
             close();
             listener.onOpenTeachZoe();
+        }));
+        body.addView(capabilityRow(context, "⌂", Color.parseColor("#D4A74A"), "Zoe OS Home & Storage", "Zero-wipe shell & bit-packed optimizer", dark, () -> {
+            close();
+            listener.onOpenHomeShell();
         }));
 
         LinearLayout recentsHead = new LinearLayout(context);

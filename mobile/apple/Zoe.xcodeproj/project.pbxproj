@@ -84,6 +84,7 @@
 				A10000000000000000000076,
 				A1000000000000000000007C,
 				A1000000000000000000007E,
+				A10000000000000000000080,
 			);
 			path = Zoe;
 			sourceTree = "<group>";
@@ -159,6 +160,7 @@
 				A1000000000000000000007B,
 				A1000000000000000000007D,
 				A1000000000000000000007F,
+				A10000000000000000000081,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -353,6 +355,8 @@
 		A1000000000000000000007D = {isa = PBXBuildFile; fileRef = A1000000000000000000007C; };
 		A1000000000000000000007E = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoeGyroscopeEngine.swift; sourceTree = "<group>"; };
 		A1000000000000000000007F = {isa = PBXBuildFile; fileRef = A1000000000000000000007E; };
+		A10000000000000000000080 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoeStorageOptimizer.swift; sourceTree = "<group>"; };
+		A10000000000000000000081 = {isa = PBXBuildFile; fileRef = A10000000000000000000080; };
 	};
 	rootObject = A10000000000000000000001;
 }

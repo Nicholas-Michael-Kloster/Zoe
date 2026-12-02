@@ -54,6 +54,7 @@ final class ConversationHeaderView extends FrameLayout {
         void onOpenLiveVoice();
         void onOpenBrainObservatory();
         void onRunKlosterLab();
+        default void onOpenHomeShell() {}
         void onSelectThread(ChatHistoryStore.ChatThread thread);
         void onDeleteThread(ChatHistoryStore.ChatThread thread);
         void onShowAttachMenu();
@@ -388,6 +389,7 @@ final class ConversationHeaderView extends FrameLayout {
             @Override public void onOpenBrainObservatory() { actions.onOpenBrainObservatory(); }
             @Override public void onRunKlosterLab() { actions.onRunKlosterLab(); }
             @Override public void onOpenTeachZoe() { actions.onTeachAttachment(); }
+            @Override public void onOpenHomeShell() { actions.onOpenHomeShell(); }
             @Override public void onSelectThread(ChatHistoryStore.ChatThread thread) { actions.onSelectThread(thread); }
             @Override public void onDeleteThread(ChatHistoryStore.ChatThread thread) { actions.onDeleteThread(thread); }
             @Override public void onClearAllChats() { actions.onClearChats(); }
