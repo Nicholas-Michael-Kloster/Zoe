@@ -111,6 +111,22 @@ _L5_PHASE_SPECS: Dict[int, _L5PhaseSpec] = {
             "real_llm_dorothy_science_and_redteam",
         ),
     ),
+    7: _L5PhaseSpec(
+        7,
+        "evidence/l5-phase7/l5-phase7-report.json",
+        "guiai.gem.l5_phase7",
+        "l5_phase7_scene",
+        "zoe_autonomy.l5_phase7_neurology_transfer",
+        "ALL_PHASE7_PILLARS",
+        "run_l5_phase7_suite",
+        (
+            "neurology_m1_h3k27m_gbm_preclinical_synthesis",
+            "dorothy_mni152_mass_effect_risk_calibration",
+            "cross_episode_continual_learning_no_forgetting",
+            "cross_domain_transfer_two_generation_evolution",
+            "external_blind_auditor_packet_and_governance",
+        ),
+    ),
 }
 
 _STANDARD_FALLBACK: Dict[str, Any] = {"available": False}

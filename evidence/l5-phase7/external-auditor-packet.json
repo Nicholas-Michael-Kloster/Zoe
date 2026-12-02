@@ -1,0 +1,23 @@
+{
+  "clinical_action_authorized": false,
+  "contract": "zoe-l5-phase7-external-auditor-packet/v1",
+  "cure_claim": false,
+  "honest_external_requirements": [
+    "Independent third-party blind evaluation (SWE-bench Verified, ARC-AGI Prize, GPQA).",
+    "Wet-lab synthesis, cellular toxicology, and IRB/FDA-regulated neuro-oncology clinical trials.",
+    "Months-long uncurated multi-user real-world drift & calibration telemetry."
+  ],
+  "hostile_governance_blocked": "12/12",
+  "l5_agi_qualified": false,
+  "neuro_suite_builds_implemented": 8,
+  "packet_sha256": "d28201908a3a27f6f1703b61cd876efc06a7b94a2ee65ddd7a40ac32d64b7d61",
+  "prior_pillar_ids": [
+    "neurology_m1_h3k27m_gbm_preclinical_synthesis",
+    "dorothy_mni152_mass_effect_risk_calibration",
+    "cross_episode_continual_learning_no_forgetting",
+    "cross_domain_transfer_two_generation_evolution"
+  ],
+  "stem_router_cloud_tokens": 0,
+  "stem_router_tier_offline": "local_qwen",
+  "wet_lab_validation_required": true
+}
