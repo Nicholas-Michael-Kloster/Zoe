@@ -89,6 +89,7 @@ public final class ZoeLiveActivity extends ComponentActivity
     private ConversationTurnRouter turnRouter;
     private LiveBargeInMonitor bargeInMonitor;
     private SpatialTelemetryCollector spatialTelemetry;
+    private ZoeGyroscopeEngine gyroEngine;
     private HardwareCapabilityProfile hardwareProfile;
     private DeviceAiController deviceAi;
     private ExploreAccessibility.Settings a11y;
@@ -121,6 +122,7 @@ public final class ZoeLiveActivity extends ComponentActivity
     private int curiosityQuestIndex;
     private int consecutiveErrors;
     private long lastSoundAlertHapticMs;
+    private long lastGyroLevelHapticMs;
     private long lastScreensharePreviewMs;
     private String activeGuideLabel = "";
     private String lastUserSpoken = "";
@@ -207,6 +209,7 @@ public final class ZoeLiveActivity extends ComponentActivity
             deviceAi.autoPrepareQuietly();
         }
         spatialTelemetry = new SpatialTelemetryCollector(this, this::onSpatialTelemetryUpdated);
+        gyroEngine = new ZoeGyroscopeEngine(this, this::onGyroSnapshot);
 
         executor.execute(() -> {
             MediaChatHelper.warmUp();
@@ -468,6 +471,7 @@ public final class ZoeLiveActivity extends ComponentActivity
 
     private void startCamera() {
         cameraOn = true; hud.cameraPreview.setVisibility(View.VISIBLE);
+        syncGyroscopeState();
         refreshVisualAndDrawerState(); updateKeepScreenOn();
         setOrbState(LiveHudOverlayView.OrbState.IDLE, visionStream.isPaused() ? "Sight paused" : "Live Sight");
         hud.cameraPreview.post(this::bindCameraPreview);
@@ -528,6 +532,7 @@ public final class ZoeLiveActivity extends ComponentActivity
 
     private void stopCamera() {
         stopSpatialTelemetry(); cameraOn = false; cameraCtl.unbind();
+        syncGyroscopeState();
         latestCameraReport = ""; latestCameraJpeg = null; refreshVisualAndDrawerState(); updateKeepScreenOn();
     }
 
@@ -616,8 +621,12 @@ public final class ZoeLiveActivity extends ComponentActivity
 
     private void answerTurnInBackground(long myTurn, String spoken, boolean withCamera, Bitmap liveFrame) {
         String rollingSight = withCamera ? visionStream.buildRollingVisualContext(System.currentTimeMillis(), 640) : "";
+        String gyroTag = (withCamera && !screenShareOn && gyroEngine != null)
+                ? gyroEngine.getLatestSnapshot().formatVisionAttitudeTag()
+                : "";
         String rawCamReport = (rollingSight + " " + (latestCameraReport == null ? "" : latestCameraReport)
-                + " " + (spatialFieldOn ? latestSpatialContext : "")).trim();
+                + " " + (spatialFieldOn ? latestSpatialContext : "")
+                + " " + gyroTag).trim();
         String camReport = AblationDefensiveShield.sanitizeUntrustedVisionText(rawCamReport)
                 .formatForPromptContext();
         int q = hardwareProfile != null ? hardwareProfile.targetVisionJpegQuality : 80;
@@ -885,6 +894,7 @@ public final class ZoeLiveActivity extends ComponentActivity
         }
         visionStream.reset();
         screenShareOn = true;
+        syncGyroscopeState();
         lastScreensharePreviewMs = 0L;
         ZoeScreenCaptureService.startCapture(this, resultCode, consentData);
         refreshVisualAndDrawerState();
@@ -1072,6 +1082,7 @@ public final class ZoeLiveActivity extends ComponentActivity
             else if (hud.freezeCurrentFrame(framePool)) { cameraOn = false; cameraCtl.unbind(); }
             else hud.setPendingFreezeOnNextFrame(true);
         }
+        syncGyroscopeState();
         refreshVisualAndDrawerState(); updateKeepScreenOn();
         if (withVoice && !callActive) beginContinuousVoiceSession();
     }
@@ -1084,6 +1095,7 @@ public final class ZoeLiveActivity extends ComponentActivity
     private void stopArSpace() {
         curiosityHelper.clear(); arModeOn = false; stopSpatialTelemetry(); stopArEnginesOnly();
         if (cameraOn) { cameraOn = false; cameraCtl.unbind(); }
+        syncGyroscopeState();
         refreshVisualAndDrawerState(); updateKeepScreenOn();
     }
 
@@ -1114,6 +1126,40 @@ public final class ZoeLiveActivity extends ComponentActivity
         hud.spatialOverlayView.setPreferredHoverDepth(snap.suggestedDepthMeters);
         latestSpatialContext = snap.voiceContextLine;
         runOnUiThread(() -> { if (spatialFieldOn && isAlive()) hud.telemetryHudLine.setText(snap.compactHudLine); });
+    }
+
+    private void syncGyroscopeState() {
+        if (gyroEngine == null) return;
+        boolean needGyro = (cameraOn || arModeOn) && !screenShareOn && isAlive();
+        if (needGyro) {
+            if (!gyroEngine.isRunning()) {
+                gyroEngine.start(getCurrentDisplayRotation());
+            } else {
+                gyroEngine.updateDisplayRotation(getCurrentDisplayRotation());
+            }
+        } else {
+            gyroEngine.stop();
+            visionStream.setGyroMotionFast(false);
+        }
+    }
+
+    private void onGyroSnapshot(ZoeGyroscopeEngine.Snapshot snap) {
+        if (snap == null || !isAlive()) return;
+        visionStream.setGyroMotionFast(!snap.frameSharpEnough);
+        runOnUiThread(() -> {
+            if (!isAlive() || hud == null) return;
+            hud.gyroHorizonView.updateSnapshot(snap);
+            if (arModeOn && !useHeavyArCore6Dof) {
+                hud.spatialOverlayView.setExternalGyroStability(snap.stabilityScore);
+            }
+            if (snap.justLeveled && a11y != null && a11y.hapticCues && (cameraOn || arModeOn) && !screenShareOn) {
+                long now = System.currentTimeMillis();
+                if (now - lastGyroLevelHapticMs >= 2_200L) {
+                    lastGyroLevelHapticMs = now;
+                    ExploreAccessibility.pulseHaptic(this, ExploreAccessibility.HapticCue.DIRECTION_LOCK, true);
+                }
+            }
+        });
     }
 
     @Override
@@ -1218,7 +1264,9 @@ public final class ZoeLiveActivity extends ComponentActivity
     @Override public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         hud.applyResponsiveOrbSize(newConfig, spatialTelemetry, useFrontCamera);
-        cameraCtl.updateTargetRotation(getCurrentDisplayRotation());
+        int rot = getCurrentDisplayRotation();
+        cameraCtl.updateTargetRotation(rot);
+        if (gyroEngine != null) gyroEngine.updateDisplayRotation(rot);
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
@@ -1244,6 +1292,7 @@ public final class ZoeLiveActivity extends ComponentActivity
         if (arSurfaceView != null && arModeOn && useHeavyArCore6Dof) {
             arSurfaceView.onResume();
         }
+        syncGyroscopeState();
         executor.execute(() -> {
             bridge.probe(this, studioClient);
             if ((cameraOn || screenShareOn) && !geminiLiveClient.isConnected()) {
@@ -1255,6 +1304,8 @@ public final class ZoeLiveActivity extends ComponentActivity
     }
 
     @Override protected void onPause() {
+        if (gyroEngine != null) gyroEngine.stop();
+        visionStream.setGyroMotionFast(false);
         if (arSurfaceView != null && arModeOn && useHeavyArCore6Dof) {
             arSurfaceView.onPause();
         }
@@ -1278,6 +1329,7 @@ public final class ZoeLiveActivity extends ComponentActivity
         mainHandler.removeCallbacksAndMessages(null); curiosityHelper.clear(); hud.clearFrozenFrame();
         callActive = false; screenShareOn = false; activeTurnId.incrementAndGet();
         stopAudioOnly(); if (arModeOn) stopArSpace(); stopCamera();
+        if (gyroEngine != null) gyroEngine.stop();
         framePool.release(); ttsPipeline.setCommunicationMode(false); ttsPipeline.shutdown(); ttsBridge.shutdown();
         if (bargeInMonitor != null) bargeInMonitor.stop();
         if (deviceAi != null) { deviceAi.close(); deviceAi = null; }

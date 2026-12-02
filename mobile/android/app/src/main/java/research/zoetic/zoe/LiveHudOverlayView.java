@@ -119,6 +119,7 @@ final class LiveHudOverlayView extends FrameLayout {
     final ImageView frozenFrameView;
     final ZoeObservationBoxView observationBoxView;
     final ZoeSpatialOverlayView spatialOverlayView;
+    final ZoeGyroscopeHorizonView gyroHorizonView;
     final FrameLayout arSurfaceHost;
 
     final LinearLayout foregroundRoot;
@@ -249,6 +250,11 @@ final class LiveHudOverlayView extends FrameLayout {
         observationBoxView.setVisibility(View.GONE);
         observationBoxView.setContentDescription("Zoe quiet observation box");
         fullScreenMediaLayer.addView(observationBoxView, new LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        gyroHorizonView = new ZoeGyroscopeHorizonView(context);
+        gyroHorizonView.setVisibility(View.GONE);
+        fullScreenMediaLayer.addView(gyroHorizonView, new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         View topScrim = new View(context);
@@ -1052,6 +1058,8 @@ final class LiveHudOverlayView extends FrameLayout {
         }
 
         boolean frozenBoxActive = arModeOn && !useHeavyArCore6Dof && isFocusFrameFrozen();
+        boolean showGyroReticle = (cameraOn || arModeOn) && !screenShareOn && !frozenBoxActive;
+        gyroHorizonView.setVisibility(showGyroReticle ? View.VISIBLE : View.GONE);
         recenterBtn.setText(arModeOn && !useHeavyArCore6Dof ? "↻" : "◎");
         recenterBtn.setVisibility(arModeOn && !useHeavyArCore6Dof ? View.VISIBLE : View.GONE);
 

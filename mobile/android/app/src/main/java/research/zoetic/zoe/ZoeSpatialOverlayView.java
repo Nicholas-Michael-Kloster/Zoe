@@ -331,6 +331,13 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
         return imuStability;
     }
 
+    void setExternalGyroStability(float stability) {
+        if (Float.isFinite(stability)) {
+            float clamped = Math.max(0f, Math.min(1f, stability));
+            this.imuStability += (clamped - this.imuStability) * 0.25f;
+        }
+    }
+
     void setVisualMood(ZoeArSurfaceView.VisualMood nextMood) {
         this.mood = nextMood == null ? ZoeArSurfaceView.VisualMood.EXPLORING : nextMood;
     }

@@ -111,6 +111,7 @@ final class LiveVisionStreamEngine {
     private byte[] lastStreamedThumb;
     private long lastStreamedAtMs;
     private volatile long adaptiveAnalyzeIntervalMs = MIN_ANALYZE_INTERVAL_MS;
+    private volatile boolean gyroMotionFast;
     private volatile boolean paused;
 
     synchronized void reset() {
@@ -120,7 +121,16 @@ final class LiveVisionStreamEngine {
         lastAnalyzedAtMs = 0L;
         lastStreamedThumb = null;
         lastStreamedAtMs = 0L;
+        gyroMotionFast = false;
         paused = false;
+    }
+
+    void setGyroMotionFast(boolean fast) {
+        this.gyroMotionFast = fast;
+    }
+
+    boolean isGyroMotionFast() {
+        return gyroMotionFast;
     }
 
     void configureAdaptiveInterval(long minAnalyzeIntervalMs) {
@@ -212,6 +222,9 @@ final class LiveVisionStreamEngine {
         if (elapsed < adaptiveAnalyzeIntervalMs) {
             return new GateDecision(false, 0.0, "throttled");
         }
+        if (gyroMotionFast && elapsed < ANALYZE_HEARTBEAT_MS) {
+            return new GateDecision(false, 0.0, "gyro_blur_hold");
+        }
         double delta = frameDelta(lastAnalyzedThumb, thumb);
         if (delta >= ANALYZE_DELTA_THRESHOLD) {
             lastAnalyzedThumb = Arrays.copyOf(thumb, thumb.length);
@@ -246,6 +259,9 @@ final class LiveVisionStreamEngine {
         long elapsed = nowMs - lastStreamedAtMs;
         if (elapsed < MIN_STREAM_INTERVAL_MS) {
             return new GateDecision(false, 0.0, "throttled");
+        }
+        if (gyroMotionFast && elapsed < STREAM_HEARTBEAT_MS) {
+            return new GateDecision(false, 0.0, "gyro_blur_hold");
         }
         double delta = frameDelta(lastStreamedThumb, thumb);
         if (delta >= STREAM_DELTA_THRESHOLD) {
