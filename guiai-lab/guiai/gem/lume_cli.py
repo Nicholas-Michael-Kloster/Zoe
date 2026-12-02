@@ -130,7 +130,10 @@ from .zoe_zero_token import format_zero_token_report, try_symbolic_math
 
 
 _RUBY = "\x1b[1;38;2;243;86;112m"
+_RUBY_LABEL = "\x1b[1;38;2;255;59;92m"
+_RUBY_TEXT = "\x1b[38;2;255;92;119m"
 _ROSE = "\x1b[38;2;250;178;192m"
+_OCEAN_TEAL = "\x1b[38;2;34;196;204m"
 _AQUA = "\x1b[38;2;92;225;230m"
 _DIM = "\x1b[38;2;148;156;196m"
 _WHITE = "\x1b[38;2;232;234;246m"
@@ -2037,29 +2040,38 @@ class LumeCli:
 
     def _read_next_line(self, in_stream: TextIO, out_stream: TextIO, prompt: str, interactive: bool) -> str | None:
         """Read one line from stdin or a custom stream, handling Ctrl+C and EOF cleanly."""
+        has_input_tint = interactive and (_OCEAN_TEAL in prompt)
         try:
             if interactive and in_stream is sys.stdin and out_stream is sys.stdout:
                 return input(prompt)
             if interactive:
-                out_stream.write(prompt)
+                out_stream.write(prompt.replace("\x01", "").replace("\x02", ""))
                 out_stream.flush()
             raw = in_stream.readline()
             return raw if raw else None
         except KeyboardInterrupt:
             self.voice.stop_audio()
-            out_stream.write("\n")
+            out_stream.write(f"{_RESET}\n" if has_input_tint else "\n")
             out_stream.flush()
             return ""
         except EOFError:
+            if has_input_tint:
+                out_stream.write(_RESET)
+                out_stream.flush()
             return None
+        finally:
+            if has_input_tint:
+                out_stream.write(_RESET)
+                out_stream.flush()
 
     def _emit_reply(self, out_stream: TextIO, response: str, use_color: bool) -> None:
         spec = sister_for_emblem(self.active_sister)
         speaker = "Zoe" if spec.signet == "ruby" else f"Zoe·{spec.name}"
         if use_color:
             r, g, b = spec.accent_rgb
-            tint = _ROSE if spec.signet == "ruby" else f"\x1b[1;38;2;{r};{g};{b}m"
-            out_stream.write(f"{tint}{speaker}{_RESET}{_DIM}:{_RESET} {response}\n")
+            tint = _RUBY_LABEL if spec.signet == "ruby" else f"\x1b[1;38;2;{r};{g};{b}m"
+            body_tint = _RUBY_TEXT if spec.signet == "ruby" else f"\x1b[38;2;{r};{g};{b}m"
+            out_stream.write(f"{tint}{speaker}{_RESET}{_DIM}:{_RESET} {body_tint}{response}{_RESET}\n")
         else:
             out_stream.write(f"{speaker}: {response}\n")
         out_stream.flush()
@@ -2110,7 +2122,12 @@ class LumeCli:
             return f"{label} {face} ❯ "
         r, g, b = spec.accent_rgb
         accent = f"\x1b[1;38;2;{r};{g};{b}m"
-        return f"\x01{accent}\x02{label}\x01{_RESET}\x02 \x01{_ROSE}\x02{face}\x01{_RESET}\x02 \x01{accent}\x02❯\x01{_RESET}\x02 "
+        return (
+            f"\x01{accent}\x02{label}\x01{_RESET}\x02 "
+            f"\x01{_ROSE}\x02{face}\x01{_RESET}\x02 "
+            f"\x01{accent}\x02❯\x01{_RESET}\x02 "
+            f"\x01{_OCEAN_TEAL}\x02"
+        )
 
     def run(self, input_stream: TextIO | None = None, output_stream: TextIO | None = None) -> int:
         """Run the interactive Lume 1.0 CLI loop (in-memory history only, zero disk transcript)."""

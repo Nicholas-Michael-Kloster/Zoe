@@ -1877,6 +1877,30 @@ class M1BrainFirewallAndBridgeTests(unittest.TestCase):
             ids = [item["id"] for item in gw.discover()]
             self.assertEqual(ids[:2], ["agy", "gemini"])
 
+    def test_ruby_zoe_reply_and_ocean_teal_user_prompt_colors(self) -> None:
+        from guiai.gem.lume_cli import LumeCli, _OCEAN_TEAL, _RESET, _RUBY_LABEL, _RUBY_TEXT
+        from zoe_autonomy.chat import ZoeChat
+
+        with tempfile.TemporaryDirectory(prefix="zoe-lume-colors-") as td:
+            p = Path(td)
+            cli = LumeCli(ZoeChat(REPO_ROOT, p / "chat"), REPO_ROOT, color=True, brain_state=p / "brain")
+            prompt = cli._build_prompt(interactive=True, use_color=True)
+            self.assertTrue(prompt.endswith(f"\x01{_OCEAN_TEAL}\x02"))
+
+            out = io.StringIO()
+            cli._emit_reply(out, "Hello Nick!", use_color=True)
+            rendered = out.getvalue()
+            self.assertIn(_RUBY_LABEL, rendered)
+            self.assertIn(_RUBY_TEXT, rendered)
+            self.assertIn("Hello Nick!", rendered)
+            self.assertTrue(rendered.endswith(f"{_RESET}\n"))
+
+            plain_prompt = cli._build_prompt(interactive=True, use_color=False)
+            self.assertNotIn("\x1b[", plain_prompt)
+            out_plain = io.StringIO()
+            cli._emit_reply(out_plain, "Hello Nick!", use_color=False)
+            self.assertEqual(out_plain.getvalue(), "Zoe: Hello Nick!\n")
+
 
 if __name__ == "__main__":
     unittest.main()
