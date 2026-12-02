@@ -71,6 +71,8 @@ EXTENDED_LAYERS = {
     "autonomous-frontier": ("autonomy", "Zoe · L5 Phase 6 Multi-Horizon A_tau^(h), Object ARC & Blind Scratch Evolution"),
     "l5-phase7": ("autonomy", "Zoe · L5 Phase 7 Neurology M1 (H3K27M/GBM), Persistent Transfer & External Auditor Packet"),
     "neurology-transfer": ("autonomy", "Zoe · L5 Phase 7 Neurology M1 (H3K27M/GBM), Persistent Transfer & External Auditor Packet"),
+    "l5-phase8": ("autonomy", "Zoe · L5 Phase 8 Live Embodied & External Benchmark Harness"),
+    "embodied-auditor": ("autonomy", "Zoe · L5 Phase 8 Live Embodied & External Benchmark Harness"),
     "eliza": ("autonomy", "Zoe-ELIZA x GEM · Two-Gear Zero-Token Glass-Box Conversational Atelier"),
     "zoe-eliza": ("autonomy", "Zoe-ELIZA x GEM · Two-Gear Zero-Token Glass-Box Conversational Atelier"),
     "kloster-info": ("research", "Kloster Information Geometry, Multi-Horizon Phase Transitions & Causal Identifiability"),

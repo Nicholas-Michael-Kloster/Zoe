@@ -678,6 +678,7 @@ HELP = """Commands:
   l5-phase5 [run|speak]        run L5 Phase 5 ARC induction, 15-fault parity & scientific falsification
   l5-phase6 [run|speak]        run L5 Phase 6 multi-horizon A_tau^(h), object ARC & blind scratch evolution
   l5-phase7 [run|speak]        run L5 Phase 7 Neurology M1 (H3K27M/GBM), continual learning & external auditor packet
+  l5-phase8 [run|speak]        run L5 Phase 8 live embodied stack & external benchmark harness
   orbit | elegance | thermo    inspect 11-World Renaissance Orbit, Kloster-McCabe elegance, or Theorem 5 telemetry
   steward [status|run|rollback] hand over persistent reversible self-evolution to Zoe's own genome ledger
   eliza <prompt>               talk with Zoe-ELIZA x GEM zero-token Glass-Box companion
@@ -731,6 +732,11 @@ _L5_CHAT_SPECS: dict[str, tuple[str, str, str, str, str, str, str, str]] = {
         "evidence/l5-phase7/l5-phase7-report.json", "zoe-l5-phase7.wav",
         "Saved spoken Phase 7 summary WAV", "l5-phase7", "verify_l5_phase7.py",
     ),
+    "l5-phase8": (
+        ".l5_phase8_embodied_auditor", "run_l5_phase8_suite", "summarize_l5_phase8_report",
+        "evidence/l5-phase8/l5-phase8-report.json", "zoe-l5-phase8.wav",
+        "Saved spoken Phase 8 summary WAV", "l5-phase8", "verify_l5_phase8.py",
+    ),
 }
 
 _L5_CHAT_ALIASES: dict[str, str] = {
@@ -741,6 +747,7 @@ _L5_CHAT_ALIASES: dict[str, str] = {
     "l5-phase5": "l5-phase5", "phase5": "l5-phase5", "frontier-mind": "l5-phase5",
     "l5-phase6": "l5-phase6", "phase6": "l5-phase6", "autonomous-frontier": "l5-phase6",
     "l5-phase7": "l5-phase7", "phase7": "l5-phase7", "neurology-transfer": "l5-phase7",
+    "l5-phase8": "l5-phase8", "phase8": "l5-phase8", "embodied-auditor": "l5-phase8",
 }
 
 _ORBIT_CHAT_COMMANDS: frozenset[str] = frozenset({"zoe-os", "os", "elegance", "thermo", "orbit"})

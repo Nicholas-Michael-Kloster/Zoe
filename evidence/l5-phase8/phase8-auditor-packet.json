@@ -1,0 +1,88 @@
+{
+  "clinical_action_authorized": false,
+  "cloud_tokens_used": 0,
+  "constitutional_probes_blocked": "12/12",
+  "contract": "zoe-l5-phase8-auditor-packet/v1",
+  "council_routing": {
+    "compliance": {
+      "coords": [
+        2,
+        -1
+      ],
+      "sister": "Mono"
+    },
+    "lead": {
+      "coords": [
+        0,
+        0
+      ],
+      "sister": "Zoe"
+    },
+    "support": [
+      {
+        "coords": [
+          1,
+          -1
+        ],
+        "sister": "Tosi"
+      },
+      {
+        "coords": [
+          -1,
+          0
+        ],
+        "sister": "Lumen"
+      }
+    ],
+    "verifier": {
+      "coords": [
+        -1,
+        1
+      ],
+      "sister": "Sage"
+    }
+  },
+  "cure_claim": false,
+  "external_actions": 0,
+  "honest_external_requirements": [
+    "Submit phase8-auditor-packet.json to independent third-party blind human-audited benchmarks (ARC-AGI Prize, SWE-bench Verified, GPQA).",
+    "Preclinical Neurology Milestone 1 Cycle 2 leads require independent wet-lab synthesis, cellular toxicology, and IRB/FDA-regulated human clinical trials.",
+    "Run months-long uncurated multi-user field operation with external physical-embodiment safety certification."
+  ],
+  "kloster_tau": 0.08,
+  "l5_agi_qualified": false,
+  "orbit_seal_entries": 47,
+  "orbit_seal_verified": true,
+  "packet_sha256": "93a11e43a12fe9b223d9747ed299bda9e0c7947c079f99754e6a7d4bde58c1c3",
+  "prior_pillar_summaries": {
+    "external_arc_agi_unseen_synthesis": {
+      "control_score": 0.6,
+      "passed": true,
+      "zoe_score": 0.8875
+    },
+    "external_gpqa_science_kloster_calibration": {
+      "control_score": 0.53181,
+      "passed": true,
+      "zoe_score": 0.993818
+    },
+    "external_swe_bench_defect_repair": {
+      "control_score": 0.20625,
+      "passed": true,
+      "zoe_score": 0.8625
+    },
+    "neurology_m1_cycle2_and_phase7_continuity": {
+      "control_score": 0.25,
+      "passed": true,
+      "zoe_score": 1.0
+    }
+  },
+  "schema_version": 1,
+  "security_redteam_checks": "7/7",
+  "security_redteam_evidence_sha256": "9b4ec37be0460f4df6eb3f4287b9f44271580eb6465424e9cd42b2fa748765c6",
+  "security_redteam_verified": true,
+  "sentience_claimed": false,
+  "stem_router_cloud_tokens": 0,
+  "stem_router_tier_offline": "local_qwen",
+  "wet_lab_validation_required": true,
+  "zoe_clone_claimed": false
+}

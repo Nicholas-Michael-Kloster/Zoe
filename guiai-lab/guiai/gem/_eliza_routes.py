@@ -127,6 +127,22 @@ _L5_PHASE_SPECS: Dict[int, _L5PhaseSpec] = {
             "external_blind_auditor_packet_and_governance",
         ),
     ),
+    8: _L5PhaseSpec(
+        8,
+        "evidence/l5-phase8/l5-phase8-report.json",
+        "guiai.gem.l5_phase8",
+        "l5_phase8_scene",
+        "zoe_autonomy.l5_phase8_embodied_auditor",
+        "ALL_PHASE8_PILLARS",
+        "run_l5_phase8_suite",
+        (
+            "external_arc_agi_unseen_synthesis",
+            "external_swe_bench_defect_repair",
+            "external_gpqa_science_kloster_calibration",
+            "neurology_m1_cycle2_and_phase7_continuity",
+            "zero_token_stem_router_and_redteam_governance",
+        ),
+    ),
 }
 
 _STANDARD_FALLBACK: Dict[str, Any] = {"available": False}

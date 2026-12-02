@@ -570,6 +570,9 @@ def default_document(module, research_root=None, cern_root=None, felix_build=Non
     if module in {"l5-phase7", "neurology-transfer"}:
         from .l5_phase7 import l5_phase7_scene
         return l5_phase7_scene()
+    if module in {"l5-phase8", "embodied-auditor"}:
+        from .l5_phase8 import l5_phase8_scene
+        return l5_phase8_scene()
     if module in {"eliza", "zoe-eliza"}:
         from .zoe_eliza_gem import eliza_scene
         return eliza_scene()

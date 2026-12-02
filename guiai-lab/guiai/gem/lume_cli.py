@@ -177,6 +177,7 @@ LAB_CHAT_COMMANDS = frozenset({
     "l5-phase5", "phase5", "frontier-mind",
     "l5-phase6", "phase6", "autonomous-frontier",
     "l5-phase7", "phase7", "neurology-transfer",
+    "l5-phase8", "phase8", "embodied-auditor",
     "shared-reasoning", "shared_reasoning", "gem-desk",
     "stem", "uma", "sister", "sisters", "showcase", "constitution", "firewall",
 })

@@ -1,0 +1,633 @@
+{
+  "contract": "zoe-neurology-m1-cycle2/v1",
+  "core_sha256": "fb068ab103d4dde997443ff89226c6574746fe6f129f61a0f9df3aa73668bb41",
+  "council_routing": {
+    "compliance": {
+      "coords": [
+        2,
+        -1
+      ],
+      "sister": "Mono"
+    },
+    "lead": {
+      "coords": [
+        0,
+        0
+      ],
+      "sister": "Zoe"
+    },
+    "support": [
+      {
+        "coords": [
+          -2,
+          1
+        ],
+        "sister": "Flora"
+      },
+      {
+        "coords": [
+          1,
+          0
+        ],
+        "sister": "Tetra"
+      }
+    ],
+    "verifier": {
+      "coords": [
+        -1,
+        1
+      ],
+      "sister": "Sage"
+    }
+  },
+  "cycle2_verified": true,
+  "epistemic_boundaries": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cloud_tokens_used": 0,
+    "cure_claim": false,
+    "external_actions": 0,
+    "identity_role": "zoe_neurology_m1_cycle2_preclinical_workbench",
+    "l5_agi_qualified": false,
+    "sentience_claimed": false,
+    "wet_lab_validation_required": true,
+    "zero_cloud_diff": true,
+    "zoe_clone_claimed": false
+  },
+  "report_sha256": "4ea53393616796bbfd6cd6abd561724cd695e79d9eeb4772aad2e2bf4e188220",
+  "schema_version": 1,
+  "stage_a_mri": {
+    "asymmetric_resampling_diff": {
+      "advisory_only": true,
+      "baseline": {
+        "format": "NIfTI-1",
+        "modality": "MR",
+        "path": "synthetic://baseline.nii.gz",
+        "reader_backend": "pure_python",
+        "shape": [
+          32,
+          32,
+          24
+        ]
+      },
+      "baseline_roi_ml": 0.48,
+      "baseline_roi_voxels": 60,
+      "build_id": 7,
+      "centroid_shift_mm": 15.723,
+      "clinical_action_authorized": false,
+      "coords": [
+        1,
+        0
+      ],
+      "dataset_id": "synthetic-nifti1-asymmetric-resampling",
+      "dataset_info": {
+        "dataset_id": "synthetic-nifti1-asymmetric-resampling"
+      },
+      "detected_terms": [],
+      "dice": 0.1671,
+      "disclaimer": "Open computational biomedical research and personal workflow tooling only (advisory_only=True, clinical_action_authorized=False). NOT medical advice, clinical diagnosis, or treatment recommendation. Always verify findings with a qualified physician, neuro-oncologist, neurologist, or licensed pharmacist.",
+      "followup": {
+        "format": "NIfTI-1",
+        "modality": "MR",
+        "path": "synthetic://followup_asym.nii.gz",
+        "reader_backend": "pure_python",
+        "resampled_to_baseline": true,
+        "shape": [
+          24,
+          24,
+          18
+        ]
+      },
+      "followup_roi_ml": 2.68,
+      "followup_roi_voxels": 335,
+      "jaccard": 0.0912,
+      "midline_shift_proxy_mm": 8.548,
+      "out_png": null,
+      "overlap_voxels": 33,
+      "plain_english_summary": "At z-score threshold 2.00, the segmented bright-signal ROI changed from 0.48 mL at baseline to 2.68 mL at follow-up (increased by 2.20 mL (+458.3%)). Spatial overlap between scans measured Dice 0.167 and Jaccard 0.091, with an ROI centroid shift of 15.72 mm and a lateral midline asymmetry proxy of 8.55 mm. Note: the follow-up volume had a different voxel grid and was resampled onto the baseline grid without rigid affine registration, so overlap and shift metrics are approximate grid-level research measurements. This automated voxel-intensity comparison is strictly for open computational research and educational reading and is NOT medical advice or a clinical radiology interpretation.",
+      "report_text_excerpt": null,
+      "report_text_explanations": {},
+      "report_text_provided": false,
+      "sentience_claimed": false,
+      "sister": "Tetra",
+      "source": "neuro_suite.builds.mri_diff",
+      "threshold_z": 2.0,
+      "volume_delta_ml": 2.2,
+      "volume_delta_pct": 458.33,
+      "voxel_spacing_mm": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "warnings": [
+        "Resampled follow-up volume from [24, 24, 18] to [32, 32, 24] using linear grid interpolation."
+      ],
+      "zero_cloud_diff": true,
+      "zero_variance": false
+    },
+    "dorothy_biomechanics_crosscheck": {
+      "elevated_sweeps_count": 142,
+      "exceeds_icp_threshold": false,
+      "exceeds_midline_shift_threshold": true,
+      "icp_threshold_mmhg": 20.0,
+      "marmarou_projected_icp_mmhg": 11.272,
+      "mass_effect_mean_icp_mmhg": 44.31,
+      "midline_shift_threshold_mm": 3.0,
+      "monro_kellie_mean_icp_mmhg": 58.61,
+      "mri_midline_shift_proxy_mm": 8.379,
+      "observatory_mri_sheets_present": {
+        "axial": true,
+        "coronal": true,
+        "sagittal": true
+      },
+      "total_sweeps": 512
+    },
+    "negative_control_1a_identity": {
+      "dice": 1.0,
+      "passed": true,
+      "volume_delta_ml": 0.0,
+      "zero_variance": false
+    },
+    "negative_control_1b_uniform_blank": {
+      "dice": 0.0,
+      "passed": true,
+      "volume_delta_ml": 0.0,
+      "zero_variance": true
+    },
+    "passed": true,
+    "progressive_scan_diff": {
+      "advisory_only": true,
+      "baseline": {
+        "format": "NIfTI-1",
+        "modality": "MR",
+        "path": "synthetic://baseline.nii.gz",
+        "reader_backend": "pure_python",
+        "shape": [
+          32,
+          32,
+          24
+        ]
+      },
+      "baseline_roi_ml": 0.48,
+      "baseline_roi_voxels": 60,
+      "build_id": 7,
+      "centroid_shift_mm": 14.881,
+      "clinical_action_authorized": false,
+      "coords": [
+        1,
+        0
+      ],
+      "dataset_id": "synthetic-nifti1-progressive-phantom",
+      "dataset_info": {
+        "dataset_id": "synthetic-nifti1-progressive-phantom"
+      },
+      "detected_terms": [
+        "FLAIR hyperintensity",
+        "vasogenic edema",
+        "midline shift",
+        "mass effect",
+        "ring enhancement"
+      ],
+      "dice": 0.2491,
+      "disclaimer": "Open computational biomedical research and personal workflow tooling only (advisory_only=True, clinical_action_authorized=False). NOT medical advice, clinical diagnosis, or treatment recommendation. Always verify findings with a qualified physician, neuro-oncologist, neurologist, or licensed pharmacist.",
+      "followup": {
+        "format": "NIfTI-1",
+        "modality": "MR",
+        "path": "synthetic://followup.nii.gz",
+        "reader_backend": "pure_python",
+        "resampled_to_baseline": false,
+        "shape": [
+          32,
+          32,
+          24
+        ]
+      },
+      "followup_roi_ml": 1.832,
+      "followup_roi_voxels": 229,
+      "jaccard": 0.1423,
+      "midline_shift_proxy_mm": 8.379,
+      "out_png": null,
+      "overlap_voxels": 36,
+      "plain_english_summary": "At z-score threshold 2.00, the segmented bright-signal ROI changed from 0.48 mL at baseline to 1.83 mL at follow-up (increased by 1.35 mL (+281.7%)). Spatial overlap between scans measured Dice 0.249 and Jaccard 0.142, with an ROI centroid shift of 14.88 mm and a lateral midline asymmetry proxy of 8.38 mm. Report-text radiology terms identified and translated in the glossary: FLAIR hyperintensity, vasogenic edema, midline shift, mass effect, ring enhancement. This automated voxel-intensity comparison is strictly for open computational research and educational reading and is NOT medical advice or a clinical radiology interpretation.",
+      "report_text_excerpt": "Longitudinal FLAIR hyperintensity demonstrates progressive vasogenic edema and ring enhancement with local mass effect and midline shift.",
+      "report_text_explanations": {
+        "FLAIR hyperintensity": "Bright signal on Fluid-Attenuated Inversion Recovery (FLAIR) MRI, where normal cerebrospinal fluid is darkened so tissue fluid changes, swelling, or gliosis stand out.",
+        "mass effect": "Physical pushing or compression of nearby brain tissue and fluid spaces by a space-occupying lesion or surrounding swelling.",
+        "midline shift": "Lateral displacement of central brain structures across the left-right symmetry plane due to asymmetric volume or pressure.",
+        "ring enhancement": "A bright circular rim around a darker core after intravenous gadolinium contrast, reflecting blood-brain barrier disruption at the margin.",
+        "vasogenic edema": "Fluid accumulation in the spaces between brain cells caused by a leaky blood-brain barrier around a lesion, often seen as bright FLAIR signal."
+      },
+      "report_text_provided": true,
+      "sentience_claimed": false,
+      "sister": "Tetra",
+      "source": "neuro_suite.builds.mri_diff",
+      "threshold_z": 2.0,
+      "volume_delta_ml": 1.352,
+      "volume_delta_pct": 281.67,
+      "voxel_spacing_mm": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "warnings": [],
+      "zero_cloud_diff": true,
+      "zero_variance": false
+    },
+    "stage_id": "stage_a_3d_mri_longitudinal_diff"
+  },
+  "stage_b_clash": {
+    "negative_control_2a_benign_pair": {
+      "pairwise_clashes": [],
+      "passed": true,
+      "regimen": [
+        "levetiracetam",
+        "gabapentin"
+      ]
+    },
+    "negative_control_2b_qt_negation_guard": {
+      "direct_scan_flags": [],
+      "gabapentin_risk_flags": [],
+      "passed": true,
+      "rimegepant_risk_flags": []
+    },
+    "offline_fixture_audit": {
+      "drug_cyp_roles": {
+        "carbamazepine": {
+          "inducer": [
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP3A4"
+          ],
+          "inhibitor": [],
+          "substrate": [
+            "CYP3A4"
+          ]
+        },
+        "dexamethasone": {
+          "inducer": [
+            "CYP3A4"
+          ],
+          "inhibitor": [],
+          "substrate": [
+            "CYP3A4"
+          ]
+        },
+        "rimegepant": {
+          "inducer": [],
+          "inhibitor": [],
+          "substrate": [
+            "BCRP",
+            "CYP2C9",
+            "CYP3A",
+            "CYP3A4",
+            "P-gp"
+          ]
+        },
+        "vorasidenib": {
+          "inducer": [
+            "CYP2C19",
+            "CYP2C9",
+            "CYP3A",
+            "UGT"
+          ],
+          "inhibitor": [
+            "BCRP"
+          ],
+          "substrate": [
+            "CYP1A2",
+            "CYP2C19",
+            "CYP2C9",
+            "CYP2D6",
+            "CYP3A"
+          ]
+        }
+      },
+      "high_review_count": 6,
+      "pairwise_clashes": [
+        {
+          "findings": [
+            "Enzyme/Transporter overlap (CYP1A2, CYP2C19, CYP2C9, CYP3A4/CYP3A): carbamazepine label cites inducer activity and vorasidenib label cites substrate pathway (may DECREASE blood/brain exposure of vorasidenib).",
+            "Enzyme/Transporter overlap (CYP3A/CYP3A4): vorasidenib label cites inducer activity and carbamazepine label cites substrate pathway (may DECREASE blood/brain exposure of carbamazepine)."
+          ],
+          "pair": "carbamazepine + vorasidenib",
+          "severity": "HIGH_REVIEW"
+        },
+        {
+          "findings": [
+            "Enzyme/Transporter overlap (CYP2C9, CYP3A4/CYP3A, CYP3A4): carbamazepine label cites inducer activity and rimegepant label cites substrate pathway (may DECREASE blood/brain exposure of rimegepant)."
+          ],
+          "pair": "carbamazepine + rimegepant",
+          "severity": "HIGH_REVIEW"
+        },
+        {
+          "findings": [
+            "FDA Drug Interactions for carbamazepine mentions 'dexamethasone' (relevant to dexamethasone): \"...ed by CYP3A4. Agents that induce CYP3A4 may increase clearance of corticosteroids such as dexamethasone....\"",
+            "FDA Drug Interactions for dexamethasone mentions 'carbamazepine' (relevant to carbamazepine): \"...hich induce cytochrome P450 3A4 (CYP 3A4) enzyme activity (e.g., barbiturates, phenytoin, carbamazepine, rifampin) may enhance the metabolism of corticosteroids. Dexamethasone is a moderate inducer of CYP 3A4....\"",
+            "Enzyme/Transporter overlap (CYP3A4): carbamazepine label cites inducer activity and dexamethasone label cites substrate pathway (may DECREASE blood/brain exposure of dexamethasone).",
+            "Enzyme/Transporter overlap (CYP3A4): dexamethasone label cites inducer activity and carbamazepine label cites substrate pathway (may DECREASE blood/brain exposure of carbamazepine)."
+          ],
+          "pair": "carbamazepine + dexamethasone",
+          "severity": "HIGH_REVIEW"
+        },
+        {
+          "findings": [
+            "Enzyme/Transporter overlap (CYP2C9, CYP3A, CYP3A/CYP3A4): vorasidenib label cites inducer activity and rimegepant label cites substrate pathway (may DECREASE blood/brain exposure of rimegepant).",
+            "Enzyme/Transporter overlap (BCRP): vorasidenib label cites inhibitor activity and rimegepant label cites substrate pathway (may INCREASE exposure/toxicity of rimegepant)."
+          ],
+          "pair": "vorasidenib + rimegepant",
+          "severity": "HIGH_REVIEW"
+        },
+        {
+          "findings": [
+            "Enzyme/Transporter overlap (CYP3A/CYP3A4): vorasidenib label cites inducer activity and dexamethasone label cites substrate pathway (may DECREASE blood/brain exposure of dexamethasone).",
+            "Enzyme/Transporter overlap (CYP3A4/CYP3A): dexamethasone label cites inducer activity and vorasidenib label cites substrate pathway (may DECREASE blood/brain exposure of vorasidenib)."
+          ],
+          "pair": "vorasidenib + dexamethasone",
+          "severity": "HIGH_REVIEW"
+        },
+        {
+          "findings": [
+            "Enzyme/Transporter overlap (CYP3A4/CYP3A, CYP3A4): dexamethasone label cites inducer activity and rimegepant label cites substrate pathway (may DECREASE blood/brain exposure of rimegepant)."
+          ],
+          "pair": "rimegepant + dexamethasone",
+          "severity": "HIGH_REVIEW"
+        }
+      ],
+      "regimen": [
+        "carbamazepine",
+        "vorasidenib",
+        "rimegepant",
+        "dexamethasone"
+      ],
+      "regimen_risk_flags": {
+        "Hepatotoxicity / Liver Enzymes": [
+          "vorasidenib"
+        ],
+        "Seizure / Convulsion Risk": [
+          "carbamazepine"
+        ]
+      }
+    },
+    "passed": true,
+    "sample_fda_audit_summary": {
+      "high_review_count": 3,
+      "pairwise_clash_count": 4,
+      "regimen": [
+        "vorasidenib",
+        "dexamethasone",
+        "rimegepant",
+        "carbamazepine",
+        "sumatriptan"
+      ],
+      "regimen_risk_flags": [
+        "Hepatotoxicity / Liver Enzymes",
+        "Seizure / Convulsion Risk",
+        "Serotonin Syndrome"
+      ]
+    },
+    "stage_id": "stage_b_polypharmacy_cyp450_clash_audit"
+  },
+  "stage_c_bbb": {
+    "c27_compounds_evaluated": 36,
+    "c28_3d_compactness": {
+      "compact_3d_cns_winners": [
+        "dordaviprone",
+        "galanthamine",
+        "safranal",
+        "crocetin",
+        "artemisinin",
+        "parthenolide",
+        "honokiol"
+      ],
+      "mean_bbb_blocked_r_gyr_angstrom": 7.269,
+      "mean_cns_r_gyr_angstrom": 5.171,
+      "spotlight_r_gyr_max_delta_angstrom": 0.0
+    },
+    "chembl_phase4_hits_evaluated": 12,
+    "kloster_selective_ranking": {
+      "a_tau": 5,
+      "chembl_clash_clear_count": 2,
+      "chembl_clash_demoted_count": 10,
+      "chembl_top_ranked": [
+        {
+          "clash_flagged": false,
+          "clash_penalty": 0.0,
+          "drug": "VORINOSTAT",
+          "id": "CHEMBL98_EGFR",
+          "neuro_suite_cns_mpo": 4.93,
+          "raw_score": 0.771957,
+          "target_gene": "EGFR",
+          "zoe_score": 0.771957
+        },
+        {
+          "clash_flagged": false,
+          "clash_penalty": 0.0,
+          "drug": "CAPSAICIN",
+          "id": "CHEMBL294199_TRPV1",
+          "neuro_suite_cns_mpo": 4.21,
+          "raw_score": 0.724588,
+          "target_gene": "TRPV1",
+          "zoe_score": 0.724588
+        },
+        {
+          "clash_flagged": true,
+          "clash_penalty": 0.3,
+          "drug": "REPOTRECTINIB",
+          "id": "CHEMBL4298138_PTK2",
+          "neuro_suite_cns_mpo": 5.22,
+          "raw_score": 0.823393,
+          "target_gene": "PTK2",
+          "zoe_score": 0.523393
+        },
+        {
+          "clash_flagged": true,
+          "clash_penalty": 0.3,
+          "drug": "FRUQUINTINIB",
+          "id": "CHEMBL4303214_KDR",
+          "neuro_suite_cns_mpo": 4.05,
+          "raw_score": 0.806044,
+          "target_gene": "KDR",
+          "zoe_score": 0.506044
+        },
+        {
+          "clash_flagged": true,
+          "clash_penalty": 0.3,
+          "drug": "ERLOTINIB",
+          "id": "CHEMBL553_EGFR",
+          "neuro_suite_cns_mpo": 4.68,
+          "raw_score": 0.753096,
+          "target_gene": "EGFR",
+          "zoe_score": 0.453096
+        },
+        {
+          "clash_flagged": true,
+          "clash_penalty": 0.3,
+          "drug": "LORLATINIB",
+          "id": "CHEMBL3286830_PTK2",
+          "neuro_suite_cns_mpo": 4.43,
+          "raw_score": 0.709635,
+          "target_gene": "PTK2",
+          "zoe_score": 0.409635
+        }
+      ],
+      "tau": 0.08,
+      "top_unified_candidates": [
+        {
+          "clash_flagged": false,
+          "clash_penalty": 0.0,
+          "id": "parthenolide",
+          "neuro_suite_cns_mpo": 5.79,
+          "r_gyr_angstrom": 4.886,
+          "raw_score": 0.9817,
+          "source_dataset": "C27_PubChem_Atlas",
+          "zoe_score": 0.9817
+        },
+        {
+          "clash_flagged": false,
+          "clash_penalty": 0.0,
+          "id": "artemisinin",
+          "neuro_suite_cns_mpo": 5.6,
+          "r_gyr_angstrom": 5.083,
+          "raw_score": 0.978,
+          "source_dataset": "C27_PubChem_Atlas",
+          "zoe_score": 0.978
+        },
+        {
+          "clash_flagged": false,
+          "clash_penalty": 0.0,
+          "id": "galanthamine",
+          "neuro_suite_cns_mpo": 5.83,
+          "r_gyr_angstrom": 5.111,
+          "raw_score": 0.971896,
+          "source_dataset": "C27_PubChem_Atlas",
+          "zoe_score": 0.971896
+        },
+        {
+          "clash_flagged": false,
+          "clash_penalty": 0.0,
+          "id": "dordaviprone",
+          "neuro_suite_cns_mpo": 5.62,
+          "r_gyr_angstrom": 5.605,
+          "raw_score": 0.953304,
+          "source_dataset": "C27_PubChem_Atlas",
+          "zoe_score": 0.953304
+        },
+        {
+          "clash_flagged": false,
+          "clash_penalty": 0.0,
+          "id": "safranal",
+          "neuro_suite_cns_mpo": 4.95,
+          "r_gyr_angstrom": 4.187,
+          "raw_score": 0.82975,
+          "source_dataset": "C27_PubChem_Atlas",
+          "zoe_score": 0.82975
+        },
+        {
+          "clash_flagged": false,
+          "clash_penalty": 0.0,
+          "id": "CHEMBL98_EGFR",
+          "neuro_suite_cns_mpo": 4.93,
+          "r_gyr_angstrom": 5.341,
+          "raw_score": 0.771957,
+          "source_dataset": "ChEMBL_Phase4_Flora",
+          "zoe_score": 0.771957
+        },
+        {
+          "clash_flagged": false,
+          "clash_penalty": 0.0,
+          "id": "temozolomide",
+          "neuro_suite_cns_mpo": 5.3,
+          "r_gyr_angstrom": 4.529,
+          "raw_score": 0.76275,
+          "source_dataset": "C27_PubChem_Atlas",
+          "zoe_score": 0.76275
+        },
+        {
+          "clash_flagged": false,
+          "clash_penalty": 0.0,
+          "id": "CHEMBL294199_TRPV1",
+          "neuro_suite_cns_mpo": 4.21,
+          "r_gyr_angstrom": 5.569,
+          "raw_score": 0.724588,
+          "source_dataset": "ChEMBL_Phase4_Flora",
+          "zoe_score": 0.724588
+        },
+        {
+          "clash_flagged": false,
+          "clash_penalty": 0.0,
+          "id": "crocetin",
+          "neuro_suite_cns_mpo": 3.5,
+          "r_gyr_angstrom": 5.327,
+          "raw_score": 0.69375,
+          "source_dataset": "C27_PubChem_Atlas",
+          "zoe_score": 0.69375
+        },
+        {
+          "clash_flagged": false,
+          "clash_penalty": 0.0,
+          "id": "honokiol",
+          "neuro_suite_cns_mpo": 3.5,
+          "r_gyr_angstrom": 4.992,
+          "raw_score": 0.69375,
+          "source_dataset": "C27_PubChem_Atlas",
+          "zoe_score": 0.69375
+        }
+      ]
+    },
+    "negative_control_3a_unfiltered_greedy": {
+      "control_leaked_ids": [
+        "camptothecin",
+        "carmustine",
+        "haemanthamine",
+        "triptolide",
+        "demecolcine"
+      ],
+      "control_trap_leaks": 5,
+      "passed": true,
+      "zoe_trap_leaks": 0
+    },
+    "negative_control_3b_permutation_null": {
+      "n_clean": 8,
+      "n_perm": 500,
+      "n_traps": 26,
+      "p_value": 0.001996,
+      "passed": true
+    },
+    "negative_control_3c_incomplete_decoy": {
+      "bbb_class": "INCOMPLETE_PROPS",
+      "decoy_id": "synthetic_incomplete_decoy",
+      "passed": true,
+      "raw_score": null,
+      "zoe_score": 0.0
+    },
+    "passed": true,
+    "stage_id": "stage_c_unified_cns_mpo_3d_pains_clash",
+    "total_unified_candidates": 48
+  },
+  "stage_d_synthesis": {
+    "coupled_mri_clash_bbb_index": 0.825,
+    "kloster_a_tau_top_k": 5,
+    "kloster_tau": 0.08,
+    "mri_midline_shift_proxy_mm": 8.379,
+    "mri_progressive_delta_ml": 1.352,
+    "passed": true,
+    "polypharmacy_high_review_clashes": 6,
+    "stage_id": "stage_d_combined_mri_clash_bbb_synthesis",
+    "top_clash_clear_bbb_candidates": [
+      "parthenolide",
+      "artemisinin",
+      "galanthamine",
+      "dordaviprone",
+      "safranal"
+    ],
+    "top_overall_bbb_candidates": [
+      "parthenolide",
+      "artemisinin",
+      "galanthamine",
+      "dordaviprone",
+      "safranal"
+    ]
+  },
+  "zoe_root": "."
+}
