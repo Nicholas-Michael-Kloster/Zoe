@@ -1707,8 +1707,8 @@
       "grade": "B",
       "h2": 3.1574,
       "max_cc": 19,
-      "mi": 58.097,
-      "sloc": 1650
+      "mi": 58.095,
+      "sloc": 1651
     },
     {
       "avg_cc": 3.27,
@@ -3321,7 +3321,7 @@
   },
   "contract": "zoe-kloster-mccabe-elegance/v1",
   "equation_credit": "Thomas J. McCabe (1976) V(G) + SEI Maintainability Index + Nicholas Michael Kloster (2026) A_tau(p)",
-  "evidence_sha256": "4b9fd9ed89ab6e439624bda8a5a434af679cc9f1ae7d01df98e1feedd6538641",
+  "evidence_sha256": "fd0946db3be013d911e79189d4aff83671e1815c946ab47820b456cd4a16385f",
   "monorepo_summary": {
     "corr_avg_cc_vs_mi": -0.4448,
     "files_scanned": 367,
@@ -3340,7 +3340,7 @@
     "orbit_modules_count": 15,
     "parse_errors": 0,
     "total_functions": 5637,
-    "total_sloc": 153178
+    "total_sloc": 153179
   },
   "negative_control_spaghetti": {
     "avg_cc": 113.0,
