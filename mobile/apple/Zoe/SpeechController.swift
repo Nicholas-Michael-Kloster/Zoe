@@ -15,6 +15,11 @@ final class SpeechController: NSObject, ObservableObject {
     private var task: SFSpeechRecognitionTask?
     private var listening = false
 
+    func startIfNeeded() {
+        guard !listening else { return }
+        start()
+    }
+
     func start() {
         if listening {
             finish("Listening cancelled. No command was executed.")
@@ -128,14 +133,33 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        onFinish?()
+        DispatchQueue.main.async {
+            self.onFinish?()
+        }
     }
 
-    func speak(_ text: String) {
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        let utterance = AVSpeechUtterance(string: String(text.prefix(1200)))
-        utterance.voice = voices.first(where: { $0.identifier == selectedVoiceIdentifier })
-            ?? AVSpeechSynthesisVoice(language: "en-US")
+    func speak(_ text: String, profile: SisterVoiceProfile? = nil) {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else {
+            DispatchQueue.main.async {
+                self.onFinish?()
+            }
+            return
+        }
+        synthesizer.stopSpeaking(at: .immediate)
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        let utterance = AVSpeechUtterance(string: String(clean.prefix(1200)))
+        if let profile {
+            utterance.pitchMultiplier = profile.avSpeechPitchMultiplier
+            utterance.rate = profile.avSpeechRate
+            utterance.voice = AVSpeechSynthesisVoice(language: profile.avSpeechLanguage)
+                ?? voices.first(where: { $0.identifier == selectedVoiceIdentifier })
+                ?? AVSpeechSynthesisVoice(language: "en-US")
+        } else {
+            utterance.voice = voices.first(where: { $0.identifier == selectedVoiceIdentifier })
+                ?? AVSpeechSynthesisVoice(language: "en-US")
+        }
         synthesizer.speak(utterance)
     }
 

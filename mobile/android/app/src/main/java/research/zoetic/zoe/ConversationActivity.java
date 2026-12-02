@@ -53,6 +53,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Zoe Next-Gen Chat Interface (v0.4.0-beta):
@@ -66,6 +67,7 @@ import java.util.concurrent.Executors;
  */
 public final class ConversationActivity extends ComponentActivity {
     static final String EXTRA_INITIAL_PROMPT = "zoe_initial_prompt";
+    static final String EXTRA_SISTER_ID = "zoe_sister_id";
     static final String ZOE_CREST = "Zoe";
     private static final int MICROPHONE_PERMISSION = 73;
 
@@ -82,6 +84,8 @@ public final class ConversationActivity extends ComponentActivity {
     private volatile boolean workstationReachable;
     private volatile boolean workstationFrontierReady;
     private volatile String workstationModelLabel = "";
+    private volatile boolean kokoroReachable;
+    private volatile boolean romeReachable;
     private ZoeBrainEngine brain;
     private ZoeNativeVoice nativeVoice;
     private OnDeviceLlmEngine localLlm;
@@ -91,7 +95,12 @@ public final class ConversationActivity extends ComponentActivity {
 
     private BrainMode brainMode = BrainMode.AUTO;
     private boolean webSearchEnabled;
+    private String activeSisterKey = "zoe";
+    private boolean claraCheckEnabled;
+    private TextView chatTitle;
     private TextView status;
+    private final List<Button> sisterChips = new ArrayList<>();
+    private Button claraToggleChip;
     private ScrollView chatScroll;
     private LinearLayout chatFeed;
     private EditText typedInput;
@@ -152,7 +161,8 @@ public final class ConversationActivity extends ComponentActivity {
 
     private boolean ttsReady;
     private boolean startWhenReady;
-    private boolean active;
+    private volatile boolean active;
+    private final AtomicLong speechTurnEpoch = new AtomicLong(0);
     private boolean captionMode;
     private boolean useNativeVoice;
     private boolean talkTorchOn;
@@ -165,6 +175,10 @@ public final class ConversationActivity extends ComponentActivity {
         brain = new ZoeBrainEngine(this);
         nativeVoice = new ZoeNativeVoice();
         localLlm = new OnDeviceLlmEngine(this);
+        String extraSister = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_SISTER_ID);
+        if (extraSister != null && !extraSister.trim().isEmpty()) {
+            activeSisterKey = brain.setSelectedSisterKey(extraSister).key;
+        }
         executor.execute(() -> {
             MediaChatHelper.warmUp();
             File localModel = OnDeviceLlmEngine.findInstalledModelFile(this, OnDeviceLlmEngine.selectedModel(this));
@@ -197,7 +211,7 @@ public final class ConversationActivity extends ComponentActivity {
         Button backBtn = Ui.tonalIconButton(this, "←", "Back to Zoe home", view -> finish());
         topRow.addView(backBtn, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
 
-        TextView chatTitle = Ui.text(this, "Zoe", 20f, Ui.TEXT);
+        chatTitle = Ui.text(this, SisterRegistry.resolveOrDefault(activeSisterKey).name, 20f, Ui.TEXT);
         chatTitle.setTypeface(Ui.SANS_MEDIUM);
         chatTitle.setLetterSpacing(-0.015f);
         chatTitle.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 4), 0);
@@ -229,6 +243,40 @@ public final class ConversationActivity extends ComponentActivity {
         status.setId(R.id.conversation_status);
         status.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), Ui.dp(this, 2));
         headerWrap.addView(status);
+
+        // Compact 9-Sister + Clara horizontal selector strip
+        HorizontalScrollView sisterScroll = new HorizontalScrollView(this);
+        sisterScroll.setHorizontalScrollBarEnabled(false);
+        sisterScroll.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 2));
+        LinearLayout sisterRow = new LinearLayout(this);
+        sisterRow.setOrientation(LinearLayout.HORIZONTAL);
+        sisterRow.setGravity(Gravity.CENTER_VERTICAL);
+        for (SisterRegistry.SisterSpec spec : SisterRegistry.allPersonas()) {
+            Button chip = modeChip(spec.displayLabel(), v -> selectSister(spec.key, true));
+            chip.setId(View.generateViewId());
+            chip.setTag(spec.key);
+            chip.setTextSize(11.5f);
+            chip.setMinHeight(Ui.dp(this, 30));
+            chip.setMinimumHeight(Ui.dp(this, 30));
+            chip.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 30));
+            slp.setMargins(0, 0, Ui.dp(this, 6), 0);
+            sisterRow.addView(chip, slp);
+            sisterChips.add(chip);
+        }
+        claraToggleChip = modeChip("Clara Check: Off", v -> toggleClaraCheck());
+        claraToggleChip.setId(View.generateViewId());
+        claraToggleChip.setTextSize(11.5f);
+        claraToggleChip.setMinHeight(Ui.dp(this, 30));
+        claraToggleChip.setMinimumHeight(Ui.dp(this, 30));
+        claraToggleChip.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 30));
+        sisterRow.addView(claraToggleChip, clp);
+        sisterScroll.addView(sisterRow);
+        headerWrap.addView(sisterScroll);
+
         root.addView(headerWrap);
 
         // 2. Center Living Chat-Bubble Feed (responsive side rails for Pixel Fold / Tablet / Desktop)
@@ -356,6 +404,8 @@ public final class ConversationActivity extends ComponentActivity {
         Ui.configureEdgeToEdge(this, root);
 
         styleBrainModeStrip();
+        styleSisterStrip();
+        applyActiveSisterUi(false);
         renderChatFeed();
         probeWorkstationBridgeAsync();
 
@@ -401,6 +451,12 @@ public final class ConversationActivity extends ComponentActivity {
                     startWhenReady = false;
                     speakThenListen(lastResponse);
                 }
+            } else {
+                useNativeVoice = true;
+                if (startWhenReady) {
+                    startWhenReady = false;
+                    speakThenListen(lastResponse);
+                }
             }
         }));
     }
@@ -430,9 +486,73 @@ public final class ConversationActivity extends ComponentActivity {
                 : "live web off (offline mode)");
     }
 
+    private void selectSister(String sisterQuery, boolean announce) {
+        SisterRegistry.SisterSpec spec = brain.setSelectedSisterKey(sisterQuery);
+        activeSisterKey = spec.key;
+        applyActiveSisterUi(announce);
+        if (currentThread.messages.isEmpty()) {
+            renderChatFeed();
+        }
+    }
+
+    private void toggleClaraCheck() {
+        claraCheckEnabled = !claraCheckEnabled;
+        styleSisterStrip();
+        status.setText(claraCheckEnabled
+                ? "Clara epistemic check ON (L1-L5 peer balance)"
+                : "Clara epistemic check OFF");
+    }
+
+    private void applyActiveSisterUi(boolean announce) {
+        SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(activeSisterKey);
+        if (chatTitle != null) {
+            chatTitle.setText(spec.name);
+        }
+        if (typedInput != null) {
+            typedInput.setHint("Ask " + spec.name + "...");
+        }
+        lastResponse = "zoe".equals(spec.key)
+                ? "hi, i'm zoe. what would you like to explore?"
+                : spec.greeting;
+        styleSisterStrip();
+        if (announce && status != null) {
+            status.setText(spec.name + " (" + spec.coord + ") · " + spec.role);
+        }
+    }
+
+    private void styleSisterStrip() {
+        for (Button chip : sisterChips) {
+            String key = String.valueOf(chip.getTag());
+            SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(key);
+            boolean selected = spec.key.equals(activeSisterKey);
+            if (selected) {
+                int fill = spec.accentColorInt;
+                int ink = Color.luminance(fill) > 0.62f ? Color.rgb(15, 23, 42) : Color.WHITE;
+                chip.setTextColor(ink);
+                chip.setBackground(Ui.tonalPillDrawable(this, fill, fill, 15));
+            } else {
+                chip.setTextColor(Ui.mutedColor(this));
+                chip.setBackground(Ui.tonalPillDrawable(this, Ui.panelColor(this), spec.accentColorInt, 15));
+            }
+        }
+        if (claraToggleChip != null) {
+            claraToggleChip.setText(claraCheckEnabled ? "Clara Check: On" : "Clara Check: Off");
+            int claraColor = SisterRegistry.resolveOrDefault("clara").accentColorInt;
+            if (claraCheckEnabled) {
+                claraToggleChip.setTextColor(Color.WHITE);
+                claraToggleChip.setBackground(Ui.tonalPillDrawable(this, claraColor, claraColor, 15));
+            } else {
+                claraToggleChip.setTextColor(Ui.mutedColor(this));
+                claraToggleChip.setBackground(Ui.tonalPillDrawable(this, Ui.panelColor(this), claraColor, 15));
+            }
+        }
+    }
+
     private void probeWorkstationBridgeAsync() {
         String endpoint = ElizaGemClient.savedEndpoint(this);
         executor.execute(() -> {
+            kokoroReachable = studioClient.isLoopbackReachable(ElizaGemClient.DEFAULT_KOKORO_ENDPOINT, "/api/status");
+            romeReachable = studioClient.isLoopbackReachable(ElizaGemClient.DEFAULT_ROME_ENDPOINT, "/api/rome/zoeverse");
             try {
                 ElizaGemClient.Status st = studioClient.fetchStatusQuick(endpoint);
                 workstationReachable = true;
@@ -572,13 +692,23 @@ public final class ConversationActivity extends ComponentActivity {
         gem.setId(R.id.zoe_gem_home);
         card.addView(gem, new LinearLayout.LayoutParams(Ui.dp(this, 62), Ui.dp(this, 62)));
 
-        TextView hi = Ui.text(this, "Hi, I'm Zoe", 28f, Ui.TEXT);
+        SisterRegistry.SisterSpec activeSpec = SisterRegistry.resolveOrDefault(activeSisterKey);
+        boolean isZoe = "zoe".equals(activeSpec.key);
+        String greetingHeading = isZoe ? "Hi, I'm Zoe" : ("Hi, I'm " + activeSpec.name);
+        TextView hi = Ui.text(this, greetingHeading, 28f, Ui.TEXT);
         hi.setTypeface(Ui.SANS_MEDIUM);
         hi.setGravity(Gravity.CENTER);
-        hi.setContentDescription("Hi, I'm Zoe");
-        hi.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 18));
+        hi.setContentDescription(greetingHeading);
+        hi.setPadding(0, Ui.dp(this, 10), 0, isZoe ? Ui.dp(this, 18) : Ui.dp(this, 6));
         Ui.applyGeminiGreetingShader(hi);
         card.addView(hi);
+
+        if (!isZoe) {
+            TextView sub = Ui.text(this, activeSpec.coord + " · " + activeSpec.role, 12.5f, Ui.MUTED);
+            sub.setGravity(Gravity.CENTER);
+            sub.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), Ui.dp(this, 14));
+            card.addView(sub);
+        }
 
         boolean dark = Ui.isDark(this);
         int chipFill = dark ? Color.argb(210, 30, 34, 44) : Color.rgb(240, 244, 249);
@@ -646,12 +776,15 @@ public final class ConversationActivity extends ComponentActivity {
         lp.setMargins(0, Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 8));
         card.setLayoutParams(lp);
 
+        SisterRegistry.SisterSpec msgSpec = SisterRegistry.resolveOrDefault(msg.sisterId);
         LinearLayout hdr = new LinearLayout(this);
         hdr.setOrientation(LinearLayout.HORIZONTAL);
         hdr.setGravity(Gravity.CENTER_VERTICAL);
         hdr.addView(Ui.zoeSparkIcon(this, 22), new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24)));
 
-        TextView crestTxt = Ui.text(this, ZOE_CREST, 12f, Ui.COBALT);
+        String crestLabel = "zoe".equals(msgSpec.key) ? ZOE_CREST : msgSpec.displayLabel();
+        TextView crestTxt = Ui.text(this, crestLabel, 12f, Ui.COBALT);
+        crestTxt.setTextColor(msgSpec.accentColorInt);
         crestTxt.setTypeface(Ui.SANS_MEDIUM);
         crestTxt.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 6), 0);
         hdr.addView(crestTxt);
@@ -676,6 +809,17 @@ public final class ConversationActivity extends ComponentActivity {
         body.setTextIsSelectable(true);
         body.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 10));
         card.addView(body);
+
+        if (msg.claraNote != null && !msg.claraNote.isEmpty()) {
+            int claraColor = SisterRegistry.resolveOrDefault("clara").accentColorInt;
+            TextView claraCallout = Ui.text(this, msg.claraNote, 12f, Ui.TEXT);
+            claraCallout.setPadding(Ui.dp(this, 10), Ui.dp(this, 7), Ui.dp(this, 10), Ui.dp(this, 7));
+            claraCallout.setBackground(Ui.tonalPillDrawable(this, Ui.tonalWellColor(this), claraColor, 14));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.setMargins(0, 0, 0, Ui.dp(this, 8));
+            card.addView(claraCallout, clp);
+        }
 
         // Clickable Verified Web Source Chips (when Live Web Grounding was used)
         if (!msg.sources.isEmpty()) {
@@ -751,7 +895,7 @@ public final class ConversationActivity extends ComponentActivity {
             brainChip.setTextColor(Ui.resolveColor(this, Ui.GOLD));
             tools.addView(brainChip);
         }
-        tools.addView(microChip("Speak", v -> speakReply(msg.text, "zoe-repeat")));
+        tools.addView(microChip("Speak", v -> speakReply(msg.text, "zoe-repeat", msgSpec.key)));
         tools.addView(microChip("Copy", v -> copyToClipboard(msg.text)));
         card.addView(tools);
         return card;
@@ -956,6 +1100,25 @@ public final class ConversationActivity extends ComponentActivity {
             handleAttachedMediaPrompt(attached, text, voiceTurn);
             return;
         }
+
+        SisterRegistry.SisterSpec switchTarget = SisterRegistry.parseSpokenSwitchRequest(text);
+        if (switchTarget != null) {
+            selectSister(switchTarget.key, true);
+            String claraNote = (claraCheckEnabled || switchTarget.isPeer)
+                    ? ZoeBrainEngine.buildClaraEpistemicNote(switchTarget, text, null)
+                    : "";
+            deliverAssistantReply(switchTarget.greeting,
+                    switchTarget.name + " · " + switchTarget.signet,
+                    "Sister Switch · " + switchTarget.displayLabel() + " · 0 tok",
+                    1L,
+                    switchTarget.name + " (" + switchTarget.coord + ") active.",
+                    voiceTurn,
+                    null,
+                    switchTarget.key,
+                    claraNote);
+            return;
+        }
+
         updatePendingActionPlan(text);
 
         // Explicit memory commands, sovereign identity questions & stop always answer directly via Zoe's Glass-Box Stem
@@ -984,12 +1147,12 @@ public final class ConversationActivity extends ComponentActivity {
                         && MultiAiClient.savedKey(this, MultiAiClient.activeProvider(this)).isEmpty()));
         if (isMemoryCmd || isIdentityQuery || isActionCmd || isOfflineNeuroQuery) {
             deliverLocalStem(text,
-                    isOfflineNeuroQuery ? "Dorothy Neuro-Atlas" : "Zoe",
+                    isOfflineNeuroQuery ? "Dorothy Neuro-Atlas" : SisterRegistry.resolveOrDefault(activeSisterKey).name,
                     voiceTurn);
             return;
         }
 
-        // Smart Hybrid Auto-Router: Cloud Frontier (if key) -> Workstation Frontier-Pro Studio (if linked) -> Local LLM -> Stem
+        // Smart Hybrid Auto-Router: Cloud Frontier (if key) -> Workstation / Rome Studio (if linked) -> Local LLM -> Stem
         BrainMode effectiveMode = brainMode;
         boolean autoRouted = false;
         if (brainMode == BrainMode.AUTO) {
@@ -999,7 +1162,7 @@ public final class ConversationActivity extends ComponentActivity {
             File localModel = OnDeviceLlmEngine.findInstalledModelFile(this, OnDeviceLlmEngine.selectedModel(this));
             if (hasCloudKey) {
                 effectiveMode = BrainMode.CLOUD_AI;
-            } else if (workstationReachable) {
+            } else if (workstationReachable || romeReachable) {
                 effectiveMode = BrainMode.LAB_QWEN;
             } else if (localModel != null) {
                 effectiveMode = BrainMode.LOCAL_LLM;
@@ -1012,7 +1175,8 @@ public final class ConversationActivity extends ComponentActivity {
             if (webSearchEnabled) {
                 runWebOnlyStem(text, autoRouted, voiceTurn);
             } else {
-                deliverLocalStem(text, "Zoe replied offline (0 cloud tokens · local stem).", voiceTurn);
+                SisterRegistry.SisterSpec activeSpec = SisterRegistry.resolveOrDefault(activeSisterKey);
+                deliverLocalStem(text, activeSpec.name + " replied offline (0 cloud tokens · local stem).", voiceTurn);
             }
             return;
         }
@@ -1023,7 +1187,7 @@ public final class ConversationActivity extends ComponentActivity {
                 if (webSearchEnabled) {
                     runWebOnlyStem(text, autoRouted, voiceTurn);
                 } else {
-                    deliverLocalStem(text, "no local model installed yet. replied offline via zoe stem", voiceTurn);
+                    deliverLocalStem(text, "no local model installed yet. replied offline via local stem", voiceTurn);
                 }
                 return;
             }
@@ -1033,17 +1197,53 @@ public final class ConversationActivity extends ComponentActivity {
 
         if (effectiveMode == BrainMode.LAB_QWEN) {
             final boolean wasAutoRouted = autoRouted;
+            final String turnSisterKey = activeSisterKey;
+            final boolean turnClara = claraCheckEnabled;
+            final SisterRegistry.SisterSpec turnSpec = SisterRegistry.resolveOrDefault(turnSisterKey);
             String endpoint = ElizaGemClient.savedEndpoint(this);
             String requestedGear = workstationFrontierReady ? "gear3" : "auto";
-            String badgeTitle = workstationFrontierReady ? "Frontier Pro" : "Workstation Studio";
-            status.setText(workstationFrontierReady
+            String badgeTitle = romeReachable ? (turnSpec.name + " · Rome") : (workstationFrontierReady ? "Frontier Pro" : "Workstation Studio");
+            status.setText(romeReachable
+                    ? "Asking " + turnSpec.name + " via Rome (:8774)…"
+                    : (workstationFrontierReady
                     ? "Asking Frontier-Pro Zoe (" + workstationModelLabel + ")…"
-                    : "Asking Workstation Studio (" + endpoint + ")…");
-            addThinkingCard(badgeTitle, workstationFrontierReady ? "Thinking with Frontier Pro…" : "Asking Zoe Studio…");
+                    : "Asking Workstation Studio (" + endpoint + ")…"));
+            addThinkingCard(badgeTitle, "Thinking with " + turnSpec.name + "…");
             long t0 = System.currentTimeMillis();
             executor.execute(() -> {
+                if (romeReachable) {
+                    try {
+                        ElizaGemClient.SisterChatReply romeRes = studioClient.romeSisterChat(
+                                ElizaGemClient.DEFAULT_ROME_ENDPOINT, turnSisterKey, text, turnClara);
+                        long dt = System.currentTimeMillis() - t0;
+                        String safeRome = OnDeviceLlmEngine.enforceZoeSovereignty(romeRes.reply);
+                        if (!safeRome.trim().isEmpty()) {
+                            runOnUiThread(() -> {
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
+                                String glass = "Rome :8774 · sister=" + romeRes.sisterKey
+                                        + " · routed=" + romeRes.routedSisterKey
+                                        + " · mode=" + romeRes.mode
+                                        + " · external_actions=" + romeRes.externalActions;
+                                deliverAssistantReply(safeRome,
+                                        romeRes.sisterName + " · Rome",
+                                        glass, dt,
+                                        romeRes.sisterName + " replied via Rome (:8774).",
+                                        voiceTurn, null, romeRes.sisterKey, romeRes.claraNote);
+                            });
+                            return;
+                        }
+                    } catch (Exception ignored) {
+                        romeReachable = false;
+                    }
+                }
                 try {
-                    ElizaGemClient.ChatReply res = studioClient.chat(endpoint, text, requestedGear);
+                    String labPrompt = "zoe".equals(turnSisterKey)
+                            ? text
+                            : ("[Respond as " + turnSpec.name + " (" + turnSpec.signet + ", " + turnSpec.coord
+                            + ") - " + turnSpec.role + "] " + text);
+                    ElizaGemClient.ChatReply res = studioClient.chat(endpoint, labPrompt, requestedGear);
                     long dt = System.currentTimeMillis() - t0;
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) {
@@ -1053,10 +1253,14 @@ public final class ConversationActivity extends ComponentActivity {
                         String gearLabel = "gear3".equalsIgnoreCase(res.gearUsed)
                                 ? "Frontier Pro"
                                 : ("Studio · " + res.gearUsed);
-                        String glass = "Eliza-GEM Studio · gear=" + res.gearUsed + " · mode=" + res.mode
-                                + " · A_tau=" + res.aTau + "/" + res.candidateCount;
+                        String glass = "Eliza-GEM Studio · sister=" + turnSpec.key + " · gear=" + res.gearUsed
+                                + " · mode=" + res.mode + " · A_tau=" + res.aTau + "/" + res.candidateCount;
+                        String claraNote = (turnClara || turnSpec.isPeer)
+                                ? ZoeBrainEngine.buildClaraEpistemicNote(turnSpec, text, null)
+                                : "";
                         deliverAssistantReply(safeLabReply, gearLabel, glass, dt,
-                                "Zoe replied via " + gearLabel + ".", voiceTurn, null);
+                                turnSpec.name + " replied via " + gearLabel + ".",
+                                voiceTurn, null, turnSpec.key, claraNote);
                     });
                 } catch (Exception fallback) {
                     workstationReachable = false;
@@ -1068,7 +1272,7 @@ public final class ConversationActivity extends ComponentActivity {
                             if (wasAutoRouted && localFallback != null) {
                                 runOnDeviceLlm(localFallback, text, true, webSearchEnabled, voiceTurn);
                             } else {
-                                deliverLocalStem(text, "workstation offline. replied locally via zoe stem", voiceTurn);
+                                deliverLocalStem(text, "workstation offline. replied locally via " + turnSpec.name, voiceTurn);
                             }
                         }
                     });
@@ -1221,6 +1425,11 @@ public final class ConversationActivity extends ComponentActivity {
         chatFeed.addView(streamCard, lp);
         scrollChatToBottom();
 
+        final String turnSisterKey = activeSisterKey;
+        final boolean turnClara = claraCheckEnabled;
+        final SisterRegistry.SisterSpec turnSpec = SisterRegistry.resolveOrDefault(turnSisterKey);
+        final String systemPrompt = ZoeBrainEngine.buildSisterSystemPrompt(turnSisterKey);
+
         List<ChatHistoryStore.ChatMessage> historySnapshot = new ArrayList<>(currentThread.messages);
         String memCtx = buildMemorySummary();
         long t0 = System.currentTimeMillis();
@@ -1230,7 +1439,7 @@ public final class ConversationActivity extends ComponentActivity {
             List<String> badges = (webRes != null && webRes.hasSources()) ? webRes.toSourceBadges() : null;
             try {
                 String reply = MultiAiClient.askStreaming(
-                        this, provider, prompt, historySnapshot, memCtx, webCtx, useWeb,
+                        this, provider, prompt, historySnapshot, memCtx, webCtx, useWeb, systemPrompt,
                         partial -> runOnUiThread(() -> {
                             if (!isFinishing() && !isDestroyed() && !partial.isEmpty()) {
                                 streamBody.setText(partial);
@@ -1241,12 +1450,16 @@ public final class ConversationActivity extends ComponentActivity {
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed()) {
                         String glass = (autoRouted ? "Auto-Router → " : "")
-                                + "Provider: " + provider.displayName + " · Model: " + model
+                                + "Sister: " + turnSpec.displayLabel()
+                                + " · Provider: " + provider.displayName + " · Model: " + model
                                 + " · Multi-turn SSE"
                                 + (webRes != null && webRes.hasSources() ? " · Live Web (" + webRes.sources.size() + " sources)" : "");
+                        String claraNote = (turnClara || turnSpec.isPeer)
+                                ? ZoeBrainEngine.buildClaraEpistemicNote(turnSpec, prompt, null)
+                                : "";
                         deliverAssistantReply(reply, providerBadge + (useWeb ? " · WEB" : ""), glass, dt,
                                 provider.displayName + " finished streaming" + (useWeb ? " (web-grounded)." : "."),
-                                voiceTurn, badges);
+                                voiceTurn, badges, turnSisterKey, claraNote);
                     }
                 });
             } catch (Exception error) {
@@ -1288,6 +1501,11 @@ public final class ConversationActivity extends ComponentActivity {
         chatFeed.addView(streamCard, lp);
         scrollChatToBottom();
 
+        final String turnSisterKey = activeSisterKey;
+        final boolean turnClara = claraCheckEnabled;
+        final SisterRegistry.SisterSpec turnSpec = SisterRegistry.resolveOrDefault(turnSisterKey);
+        final String systemPrompt = ZoeBrainEngine.buildSisterSystemPrompt(turnSisterKey);
+
         List<ChatHistoryStore.ChatMessage> historySnapshot = new ArrayList<>(currentThread.messages);
         String memCtx = buildMemorySummary();
         final byte[] attachedPhotoBytes = (pendingAttachment != null && pendingAttachment.jpegBytes != null && pendingAttachment.jpegBytes.length > 0)
@@ -1297,7 +1515,7 @@ public final class ConversationActivity extends ComponentActivity {
             WebSearchClient.SearchResult webRes = useWeb ? WebSearchClient.search(prompt) : null;
             String webCtx = (webRes != null && webRes.hasSources()) ? webRes.formatContextForPrompt(700) : "";
             List<String> badges = (webRes != null && webRes.hasSources()) ? webRes.toSourceBadges() : null;
-            String formatted = OnDeviceLlmEngine.buildChatMlPrompt(prompt, historySnapshot, memCtx, webCtx);
+            String formatted = OnDeviceLlmEngine.buildChatMlPrompt(prompt, historySnapshot, memCtx, webCtx, systemPrompt);
             android.graphics.Bitmap optBmp = null;
             if (attachedPhotoBytes != null && OnDeviceLlmEngine.supportsNativeVision(modelFile)) {
                 optBmp = android.graphics.BitmapFactory.decodeByteArray(attachedPhotoBytes, 0, attachedPhotoBytes.length);
@@ -1317,14 +1535,18 @@ public final class ConversationActivity extends ComponentActivity {
                         String clean = finalReply.isEmpty() ? "(No output generated.)" : finalReply;
                         boolean grounded = webRes != null && webRes.hasSources();
                         String cardTitle = grounded ? (label + " · WEB") : label;
-                        String glass = (autoRouted ? "Auto-Router → " : "") + label
+                        String glass = (autoRouted ? "Auto-Router → " : "") + turnSpec.displayLabel()
+                                + " · " + label
                                 + " (" + rtLabel + ") · On-Device MediaPipe GenAI · 0 cloud AI tokens"
                                 + (grounded ? " · Live Web (" + webRes.sources.size() + " sources)" : "")
                                 + " · " + dt + " ms";
+                        String claraNote = (turnClara || turnSpec.isPeer)
+                                ? ZoeBrainEngine.buildClaraEpistemicNote(turnSpec, prompt, null)
+                                : "";
                         deliverAssistantReply(clean, cardTitle, glass, dt,
                                 grounded ? (label + " finished with " + webRes.sources.size() + " live web sources.")
                                         : (label + " finished offline (" + rtLabel + " · 0 cloud tokens)."),
-                                voiceTurn, badges);
+                                voiceTurn, badges, turnSisterKey, claraNote);
                     }
                 });
             } catch (Exception error) {
@@ -1343,13 +1565,13 @@ public final class ConversationActivity extends ComponentActivity {
 
     private void deliverLocalStem(String input, String statusNote, boolean voiceTurn) {
         long t0 = System.currentTimeMillis();
-        ZoeBrainEngine.BrainReply res = brain.respond(input);
+        ZoeBrainEngine.BrainReply res = brain.respondAsSister(activeSisterKey, input, claraCheckEnabled);
         long dt = Math.max(1L, System.currentTimeMillis() - t0);
         String badge = (res.brainFocusQuery != null && !res.brainFocusQuery.isEmpty())
                 ? "Dorothy Neuro-Atlas"
-                : "Zoe";
+                : res.sisterName;
         deliverAssistantReply(res.reply, badge, res.telemetryBadge() + " · " + res.citation, dt,
-                statusNote == null ? "" : statusNote, voiceTurn, null);
+                statusNote == null ? "" : statusNote, voiceTurn, null, res.sisterKey, res.claraNote);
     }
 
     private void deliverAssistantReply(
@@ -1359,7 +1581,7 @@ public final class ConversationActivity extends ComponentActivity {
             long latencyMs,
             String statusNote,
             boolean voiceTurn) {
-        deliverAssistantReply(reply, providerBadge, glassBox, latencyMs, statusNote, voiceTurn, null);
+        deliverAssistantReply(reply, providerBadge, glassBox, latencyMs, statusNote, voiceTurn, null, activeSisterKey, "");
     }
 
     private void deliverAssistantReply(
@@ -1370,14 +1592,35 @@ public final class ConversationActivity extends ComponentActivity {
             String statusNote,
             boolean voiceTurn,
             List<String> sources) {
+        deliverAssistantReply(reply, providerBadge, glassBox, latencyMs, statusNote, voiceTurn, sources, activeSisterKey, "");
+    }
+
+    private void deliverAssistantReply(
+            String reply,
+            String providerBadge,
+            String glassBox,
+            long latencyMs,
+            String statusNote,
+            boolean voiceTurn,
+            List<String> sources,
+            String sisterKey,
+            String claraNote) {
+        String resolvedKey = SisterRegistry.resolveOrDefault(sisterKey).key;
+        String finalClaraNote = claraNote;
+        if ((finalClaraNote == null || finalClaraNote.isEmpty())
+                && (claraCheckEnabled || "clara".equals(resolvedKey))) {
+            finalClaraNote = ZoeBrainEngine.buildClaraEpistemicNote(
+                    SisterRegistry.resolveOrDefault(resolvedKey), reply, null);
+        }
         lastResponse = reply;
-        appendMessage(new ChatHistoryStore.ChatMessage("zoe", reply, providerBadge, glassBox, latencyMs, sources));
+        appendMessage(new ChatHistoryStore.ChatMessage("zoe", reply, providerBadge, glassBox,
+                latencyMs, sources, resolvedKey, finalClaraNote));
         status.setText(statusNote == null ? "" : statusNote);
         if (!captionMode) {
             if (voiceTurn && active) {
-                speakThenListen(reply);
+                speakThenListen(reply, resolvedKey);
             } else {
-                speakReply(reply, "zoe-typed");
+                speakReply(reply, "zoe-typed", resolvedKey);
             }
         }
     }
@@ -1837,15 +2080,61 @@ public final class ConversationActivity extends ComponentActivity {
     }
 
     private void speakReply(String text, String utteranceId) {
+        speakReply(text, utteranceId, activeSisterKey);
+    }
+
+    private void speakReply(String text, String utteranceId, String sisterKey) {
         if (text == null || text.isBlank()) {
             return;
         }
-        if (useNativeVoice) {
-            nativeVoice.speak(text, () -> onNativeSpeechFinished(utteranceId));
+        String speakable = LiveSessionLogic.sanitizeForSpeech(text);
+        if (speakable.isEmpty()) {
+            onNativeSpeechFinished(utteranceId);
             return;
         }
-        if (ttsReady && textToSpeech != null) {
-            textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId);
+        SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(sisterKey);
+        final long turnEpoch = speechTurnEpoch.incrementAndGet();
+        if (kokoroReachable) {
+            executor.execute(() -> {
+                try {
+                    String clipped = speakable.length() > 360 ? speakable.substring(0, 360) : speakable;
+                    byte[] wav = studioClient.fetchKokoroPerformWav(
+                            ElizaGemClient.DEFAULT_KOKORO_ENDPOINT, clipped, spec.voice.kokoroVoice);
+                    if (turnEpoch != speechTurnEpoch.get()
+                            || ("zoe-turn".equals(utteranceId) && !active)
+                            || isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    if (wav != null && wav.length >= 44) {
+                        nativeVoice.playWavBytes(wav, () -> onNativeSpeechFinished(utteranceId));
+                        return;
+                    }
+                } catch (Exception ignored) {
+                    kokoroReachable = false;
+                }
+                runOnUiThread(() -> {
+                    if (turnEpoch == speechTurnEpoch.get()
+                            && (!"zoe-turn".equals(utteranceId) || active)
+                            && !isFinishing() && !isDestroyed()) {
+                        speakOfflineTier(speakable, utteranceId, spec);
+                    }
+                });
+            });
+            return;
+        }
+        speakOfflineTier(speakable, utteranceId, spec);
+    }
+
+    private void speakOfflineTier(String speakable, String utteranceId, SisterRegistry.SisterSpec spec) {
+        if (useNativeVoice || !ttsReady || textToSpeech == null) {
+            nativeVoice.speak(speakable, spec.key, () -> onNativeSpeechFinished(utteranceId));
+            return;
+        }
+        textToSpeech.setPitch(ZoeNativeVoice.androidTtsPitch(spec));
+        textToSpeech.setSpeechRate(ZoeNativeVoice.androidTtsRate(spec));
+        int rc = textToSpeech.speak(speakable, TextToSpeech.QUEUE_FLUSH, null, utteranceId);
+        if (rc != TextToSpeech.SUCCESS) {
+            nativeVoice.speak(speakable, spec.key, () -> onNativeSpeechFinished(utteranceId));
         }
     }
 
@@ -1921,21 +2210,26 @@ public final class ConversationActivity extends ComponentActivity {
             startListening();
             return;
         }
-        if (!ttsReady) {
+        if (!ttsReady && !useNativeVoice) {
             startWhenReady = true;
-            status.setText("Preparing Zoe's voice…");
+            status.setText("Preparing " + SisterRegistry.resolveOrDefault(activeSisterKey).name + "'s voice…");
             return;
         }
-        speakThenListen(lastResponse);
+        speakThenListen(lastResponse, activeSisterKey);
     }
 
     private void speakThenListen(String response) {
+        speakThenListen(response, activeSisterKey);
+    }
+
+    private void speakThenListen(String response, String sisterKey) {
         if (!active) {
             return;
         }
         lastResponse = response;
-        status.setText("Zoe is speaking…");
-        speakReply(response, "zoe-turn");
+        SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(sisterKey);
+        status.setText(spec.name + " is speaking…");
+        speakReply(response, "zoe-turn", spec.key);
     }
 
     private void startListening() {
@@ -2022,6 +2316,7 @@ public final class ConversationActivity extends ComponentActivity {
 
     private void stopConversation() {
         active = false;
+        speechTurnEpoch.incrementAndGet();
         startWhenReady = false;
         destroyRecognizer();
         if (textToSpeech != null) {
@@ -2070,6 +2365,9 @@ public final class ConversationActivity extends ComponentActivity {
         if (textToSpeech != null) {
             textToSpeech.shutdown();
             textToSpeech = null;
+        }
+        if (nativeVoice != null) {
+            nativeVoice.close();
         }
         if (localLlm != null) {
             localLlm.cancelDownload();

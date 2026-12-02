@@ -44,6 +44,7 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -75,7 +76,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Zoe Explore — Calm, Full-Screen Sight, 60fps Spatial AR & Inclusive Accessibility Companion (v0.9.7-beta).
+ * Zoe Explore - Calm, Full-Screen Sight, 60fps Spatial AR & Inclusive Accessibility Companion (v0.9.7-beta).
  *
  * Design principles:
  *   - Focus on what is happening on screen: 90% unobstructed edge-to-edge live camera + floating Zoe GEM,
@@ -89,6 +90,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class ZoeLiveActivity extends ComponentActivity {
     static final String EXTRA_AUTO_START_LIVE = "zoe_auto_start_live";
+    static final String EXTRA_SISTER_ID = "zoe_sister_id";
     private static final int PERM_REQ = 84;
     private static final long ECHO_GUARD_MS = 480L;
     private static final long CAPTION_IDLE_FADE_MS = 6_500L;
@@ -133,6 +135,10 @@ public final class ZoeLiveActivity extends ComponentActivity {
     private volatile boolean workstationReachable;
     private volatile boolean workstationFrontierReady;
     private volatile String workstationModelLabel = "";
+    private volatile boolean kokoroReachable;
+    private volatile boolean romeReachable;
+    private String activeSisterKey = "zoe";
+    private boolean claraCheckEnabled;
     private int curiosityQuestIndex;
     private final List<ChatHistoryStore.ChatMessage> sessionHistory = new ArrayList<>();
 
@@ -195,6 +201,10 @@ public final class ZoeLiveActivity extends ComponentActivity {
     private Button hiZoeToggleBtn;
     private Button webToggleBtn;
     private Button voiceModeBtn;
+    private TextView activeSisterPill;
+    private final List<Button> idleSisterChips = new ArrayList<>();
+    private final List<Button> sheetSisterChips = new ArrayList<>();
+    private Button sheetClaraToggleBtn;
 
     private ProcessCameraProvider cameraProvider;
     private Preview activeCameraPreviewUseCase;
@@ -292,11 +302,15 @@ public final class ZoeLiveActivity extends ComponentActivity {
         brain = new ZoeBrainEngine(this);
         nativeVoice = new ZoeNativeVoice();
         localLlm = new OnDeviceLlmEngine(this);
+        String extraSister = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_SISTER_ID);
+        if (extraSister != null && !extraSister.trim().isEmpty()) {
+            activeSisterKey = brain.setSelectedSisterKey(extraSister).key;
+        }
         a11y = ExploreAccessibility.load(this);
         spatialTelemetry = new SpatialTelemetryCollector(this, this::onSpatialTelemetryUpdated);
 
         // Pre-warm ONLY ultra-light offline ML Kit & learned visual memory (<20 MB RAM).
-        // Do NOT eagerly load the 1.5 GB LiteRT GPU LLM on launch — avoids Pixel lmkd memory pressure & GPU thermal throttling during live AR!
+        // Do NOT eagerly load the 1.5 GB LiteRT GPU LLM on launch - avoids Pixel lmkd memory pressure & GPU thermal throttling during live AR!
         executor.execute(() -> {
             MediaChatHelper.warmUp();
             VisionPriorStore.loadAll(this);
@@ -570,6 +584,40 @@ public final class ZoeLiveActivity extends ComponentActivity {
         stateBadge.setPadding(0, Ui.dp(this, 14), 0, 0);
         center.addView(stateBadge);
 
+        activeSisterPill = Ui.text(this, "Active: Zoe · (0,0)", 11.5f, Ui.TEXT);
+        activeSisterPill.setTypeface(Ui.SANS_MEDIUM);
+        activeSisterPill.setGravity(Gravity.CENTER);
+        activeSisterPill.setPadding(Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4));
+        activeSisterPill.setBackground(Ui.tonalPillDrawable(this, Ui.panelColor(this),
+                SisterRegistry.resolveOrDefault(activeSisterKey).accentColorInt, 14));
+        LinearLayout.LayoutParams aspLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        aspLp.setMargins(0, Ui.dp(this, 10), 0, Ui.dp(this, 6));
+        center.addView(activeSisterPill, aspLp);
+
+        HorizontalScrollView idleSisterScroll = new HorizontalScrollView(this);
+        idleSisterScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout idleSisterRow = new LinearLayout(this);
+        idleSisterRow.setOrientation(LinearLayout.HORIZONTAL);
+        idleSisterRow.setGravity(Gravity.CENTER_VERTICAL);
+        for (SisterRegistry.SisterSpec spec : SisterRegistry.allPersonas()) {
+            Button chip = sheetPill(spec.displayLabel(), v -> selectLiveSister(spec.key, true));
+            chip.setId(View.generateViewId());
+            chip.setTag(spec.key);
+            chip.setTextSize(11f);
+            chip.setPadding(Ui.dp(this, 10), Ui.dp(this, 5), Ui.dp(this, 10), Ui.dp(this, 5));
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 32));
+            slp.setMargins(0, 0, Ui.dp(this, 6), 0);
+            idleSisterRow.addView(chip, slp);
+            idleSisterChips.add(chip);
+        }
+        idleSisterScroll.addView(idleSisterRow);
+        LinearLayout.LayoutParams issLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        issLp.setMargins(0, Ui.dp(this, 4), 0, 0);
+        center.addView(idleSisterScroll, issLp);
+
         idleCenterHost.addView(center);
         root.addView(idleCenterHost, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -661,13 +709,14 @@ public final class ZoeLiveActivity extends ComponentActivity {
         stageRoot.addView(root, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Layer 3: Slide-Up Tools & Accessibility Drawer (1 tap on ⚙ — zero clutter on live view!)
+        // Layer 3: Slide-Up Tools & Accessibility Drawer (1 tap on ⚙ - zero clutter on live view!)
         buildToolsAndAccessibilitySheet(stageRoot);
 
         setContentView(stageRoot);
         Ui.configureEdgeToEdge(this, root);
         applyResponsiveGeometry(getResources().getConfiguration());
         applyAccessibilitySettings(false);
+        selectLiveSister(activeSisterKey, false);
         updateFullScreenVisualMode();
         styleDrawerButtons();
         initTts();
@@ -803,6 +852,36 @@ public final class ZoeLiveActivity extends ComponentActivity {
         voiceModeBtn.setId(R.id.live_voice_toggle);
         addEvenRow(voiceRow2, optTypeBarBtn, voiceModeBtn);
         inner.addView(voiceRow2);
+
+        // --- SECTION 4: 9 Sisters + Clara Selector ---
+        inner.addView(sheetSectionLabel("Sisters & Clara"));
+        HorizontalScrollView sheetSisterScroll = new HorizontalScrollView(this);
+        sheetSisterScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout sheetSisterRow = new LinearLayout(this);
+        sheetSisterRow.setOrientation(LinearLayout.HORIZONTAL);
+        sheetSisterRow.setGravity(Gravity.CENTER_VERTICAL);
+        for (SisterRegistry.SisterSpec spec : SisterRegistry.allPersonas()) {
+            Button chip = sheetPill(spec.displayLabel(), v -> selectLiveSister(spec.key, true));
+            chip.setId(View.generateViewId());
+            chip.setTag(spec.key);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 36));
+            slp.setMargins(0, 0, Ui.dp(this, 6), 0);
+            sheetSisterRow.addView(chip, slp);
+            sheetSisterChips.add(chip);
+        }
+        sheetSisterScroll.addView(sheetSisterRow);
+        LinearLayout.LayoutParams sssLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sssLp.setMargins(0, 0, 0, Ui.dp(this, 6));
+        inner.addView(sheetSisterScroll, sssLp);
+
+        sheetClaraToggleBtn = sheetPill("Clara Check: Off", v -> toggleLiveClaraCheck());
+        sheetClaraToggleBtn.setId(View.generateViewId());
+        LinearLayout.LayoutParams claraBtnLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 38));
+        claraBtnLp.setMargins(0, 0, 0, Ui.dp(this, 4));
+        inner.addView(sheetClaraToggleBtn, claraBtnLp);
 
         // --- Collapsible More Tools & Sensors (collapsed by default so main sheet stays ultra-calm!) ---
         moreToolsToggleBtn = sheetPill("More Tools & Sensors ▾", v -> {
@@ -1139,10 +1218,14 @@ public final class ZoeLiveActivity extends ComponentActivity {
             recenterBtn.setVisibility(arModeOn && !useHeavyArCore6Dof ? View.VISIBLE : View.GONE);
         }
         if (liveHudPill != null) {
+            SisterRegistry.SisterSpec activeSpec = SisterRegistry.resolveOrDefault(activeSisterKey);
             if (!fullScreen) {
-                String badge = a11y.profile == ExploreAccessibility.Profile.STANDARD && !a11y.kidFriendly
-                        ? "zoe explore"
-                        : "Zoe · " + a11y.shortBadge();
+                String badge;
+                if (a11y.profile == ExploreAccessibility.Profile.STANDARD && !a11y.kidFriendly) {
+                    badge = "zoe".equals(activeSpec.key) ? "zoe explore" : (activeSpec.name + " · " + activeSpec.coord);
+                } else {
+                    badge = activeSpec.name + " · " + a11y.shortBadge();
+                }
                 liveHudPill.setText(badge);
             } else if (arModeOn) {
                 liveHudPill.setText(frozenBoxActive ? "● box · frozen" : "● box");
@@ -1231,6 +1314,79 @@ public final class ZoeLiveActivity extends ComponentActivity {
                     custom ? Color.argb(200, 24, 78, 118) : Color.argb(165, 14, 18, 28),
                     custom ? Ui.CYAN : Ui.primaryAccent(this), 21));
         }
+        styleSisterControls();
+    }
+
+    private void selectLiveSister(String sisterQuery, boolean announce) {
+        SisterRegistry.SisterSpec spec = brain.setSelectedSisterKey(sisterQuery);
+        activeSisterKey = spec.key;
+        if (orbView != null) {
+            orbView.setAccentColorOverride("zoe".equals(spec.key) ? 0 : spec.accentColorInt);
+        }
+        if (typeInput != null) {
+            typeInput.setHint("Type to " + spec.name + "...");
+        }
+        if (activeSisterPill != null) {
+            activeSisterPill.setText("Active: " + spec.displayLabel());
+            activeSisterPill.setBackground(Ui.tonalPillDrawable(this, Ui.panelColor(this), spec.accentColorInt, 14));
+        }
+        applyTtsVoiceParams(spec);
+        updateFullScreenVisualMode();
+        styleSisterControls();
+        if (announce) {
+            showCaption(spec.greeting, true);
+        }
+    }
+
+    private void toggleLiveClaraCheck() {
+        claraCheckEnabled = !claraCheckEnabled;
+        styleSisterControls();
+        showCaption(claraCheckEnabled
+                ? "Clara epistemic balance check ON (L1-L5 peer)."
+                : "Clara epistemic balance check OFF.", false);
+    }
+
+    private void styleSisterControls() {
+        for (Button chip : idleSisterChips) {
+            styleSisterChipButton(chip);
+        }
+        for (Button chip : sheetSisterChips) {
+            styleSisterChipButton(chip);
+        }
+        if (sheetClaraToggleBtn != null) {
+            sheetClaraToggleBtn.setText(claraCheckEnabled ? "Clara Check: On" : "Clara Check: Off");
+            styleSheetToggle(sheetClaraToggleBtn, claraCheckEnabled, Ui.CYAN);
+        }
+    }
+
+    private void styleSisterChipButton(Button chip) {
+        if (chip == null) {
+            return;
+        }
+        String key = String.valueOf(chip.getTag());
+        SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(key);
+        boolean selected = spec.key.equals(activeSisterKey);
+        if (selected) {
+            int fill = spec.accentColorInt;
+            int ink = Color.luminance(fill) > 0.62f ? Color.rgb(12, 16, 22) : Color.WHITE;
+            chip.setTextColor(ink);
+            chip.setBackground(Ui.tonalPillDrawable(this, fill, fill, 16));
+        } else {
+            chip.setTextColor(Color.rgb(214, 226, 242));
+            chip.setBackground(Ui.tonalPillDrawable(this, Color.argb(190, 26, 32, 46), spec.accentColorInt, 16));
+        }
+    }
+
+    private void applyTtsVoiceParams(SisterRegistry.SisterSpec spec) {
+        if (!ttsReady || tts == null || spec == null) {
+            return;
+        }
+        try {
+            float rateMult = a11y != null && a11y.kidFriendly ? 0.94f : 1.0f;
+            tts.setPitch(ZoeNativeVoice.androidTtsPitch(spec));
+            tts.setSpeechRate(ZoeNativeVoice.androidTtsRate(spec) * rateMult);
+        } catch (Exception ignored) {
+        }
     }
 
     private void styleSheetToggle(Button btn, boolean active, int accentRes) {
@@ -1287,8 +1443,7 @@ public final class ZoeLiveActivity extends ComponentActivity {
             ttsReady = st == TextToSpeech.SUCCESS;
             if (ttsReady && tts != null) {
                 tts.setLanguage(Locale.US);
-                tts.setSpeechRate(a11y.kidFriendly ? 0.96f : 1.03f);
-                tts.setPitch(1.02f);
+                applyTtsVoiceParams(SisterRegistry.resolveOrDefault(activeSisterKey));
                 tts.setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ASSISTANT)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
@@ -3228,7 +3383,7 @@ public final class ZoeLiveActivity extends ComponentActivity {
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                // Pixel AiAi & GoogleTTS expect Integer (int), NOT Long — passing Long throws ClassCastException -> 0ms timeout!
+                // Pixel AiAi & GoogleTTS expect Integer (int), NOT Long - passing Long throws ClassCastException -> 0ms timeout!
                 .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800)
                 .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1400);
         try {
@@ -3298,6 +3453,16 @@ public final class ZoeLiveActivity extends ComponentActivity {
             handleExploreVoiceAction(parsed, spoken);
             return;
         }
+        SisterRegistry.SisterSpec switchTarget = SisterRegistry.parseSpokenSwitchRequest(spoken);
+        if (switchTarget != null) {
+            final long switchTurn = activeTurnId.incrementAndGet();
+            stopAudioOnly();
+            lastUserSpoken = spoken;
+            sessionHistory.add(new ChatHistoryStore.ChatMessage("user", spoken, "YOU", "", 0));
+            selectLiveSister(switchTarget.key, false);
+            finishSimpleReply(switchTurn, switchTarget.greeting);
+            return;
+        }
         final long myTurn = activeTurnId.incrementAndGet();
         stopAudioOnly();
         lastUserSpoken = spoken;
@@ -3309,10 +3474,12 @@ public final class ZoeLiveActivity extends ComponentActivity {
         String lower = spoken.toLowerCase(Locale.US);
         if (lower.contains("who are you") || lower.contains("who built you")
                 || lower.contains("alibaba") || lower.contains("are you zoe")) {
-            finishSimpleReply(myTurn, brain.respond(spoken).reply);
+            ZoeBrainEngine.BrainReply idRes = brain.respondAsSister(activeSisterKey, spoken, claraCheckEnabled);
+            String idText = idRes.claraNote.isEmpty() ? idRes.reply : (idRes.reply + " [" + idRes.claraNote + "]");
+            finishSimpleReply(myTurn, idText);
             return;
         }
-        ZoeBrainEngine.BrainReply fastExact = brain.respond(spoken);
+        ZoeBrainEngine.BrainReply fastExact = brain.respondAsSister(activeSisterKey, spoken, claraCheckEnabled);
         if ("exact_math".equals(fastExact.mode)
                 || "unit_conversion".equals(fastExact.mode)
                 || "local_clock".equals(fastExact.mode)) {
@@ -3400,6 +3567,11 @@ public final class ZoeLiveActivity extends ComponentActivity {
         String camReport = camCtx.toString().trim();
         byte[] camJpeg = withCamera ? latestCameraJpeg : null;
 
+        final String turnSisterKey = activeSisterKey;
+        final boolean turnClara = claraCheckEnabled;
+        final SisterRegistry.SisterSpec turnSpec = SisterRegistry.resolveOrDefault(turnSisterKey);
+        final String sisterSystemPrompt = ZoeBrainEngine.buildSisterSystemPrompt(turnSisterKey);
+
         String styleGuide = a11y.kidFriendly
                 ? " Reply in one warm, super-clear kid-friendly sentence."
                 : "";
@@ -3408,7 +3580,7 @@ public final class ZoeLiveActivity extends ComponentActivity {
             String geminiKey = MultiAiClient.savedKey(this, MultiAiClient.Provider.GEMINI);
             if (!geminiKey.isEmpty()) {
                 try {
-                    String visionPrompt = MultiAiClient.ZOE_SYSTEM_PROMPT
+                    String visionPrompt = sisterSystemPrompt
                             + "\n" + LiveSessionLogic.buildLiveVoicePrompt(spoken, camReport) + styleGuide;
                     String reply = CloudVisionClient.askVision(
                             geminiKey, MultiAiClient.savedModel(this, MultiAiClient.Provider.GEMINI),
@@ -3429,6 +3601,7 @@ public final class ZoeLiveActivity extends ComponentActivity {
         if (streamTtsNow) {
             pendingTtsChunks.set(0);
             streamCompletedForCurrentTurn = false;
+            applyTtsVoiceParams(turnSpec);
         }
 
         String fusedPrompt = LiveSessionLogic.buildLiveVoicePrompt(spoken, camReport) + styleGuide;
@@ -3438,11 +3611,26 @@ public final class ZoeLiveActivity extends ComponentActivity {
         if (!cloudKey.isEmpty()) {
             try {
                 String reply = MultiAiClient.askStreaming(
-                        this, activeCloud, fusedPrompt, sessionHistory, "", webCtx, webOn,
+                        this, activeCloud, fusedPrompt, sessionHistory, "", webCtx, webOn, sisterSystemPrompt,
                         partial -> handleStreamChunk(myTurn, partial, streamTtsNow, spokenOffset, startedSpeaking));
                 finalizeStreamedTurn(myTurn, reply, streamTtsNow, spokenOffset[0], startedSpeaking[0]);
                 return;
             } catch (Exception ignored) {
+            }
+        }
+
+        // Optional Rome (:8774) Sister-Chat Bridge (USB adb reverse)
+        if (romeReachable) {
+            try {
+                ElizaGemClient.SisterChatReply romeRes = studioClient.romeSisterChat(
+                        ElizaGemClient.DEFAULT_ROME_ENDPOINT, turnSisterKey, fusedPrompt, turnClara);
+                if (myTurn == activeTurnId.get() && romeRes != null && !romeRes.reply.trim().isEmpty()) {
+                    String clean = OnDeviceLlmEngine.enforceZoeSovereignty(romeRes.reply);
+                    runOnUiThread(() -> finishSimpleReply(myTurn, clean));
+                    return;
+                }
+            } catch (Exception ignored) {
+                romeReachable = false;
             }
         }
 
@@ -3451,7 +3639,10 @@ public final class ZoeLiveActivity extends ComponentActivity {
             try {
                 String endpoint = ElizaGemClient.savedEndpoint(this);
                 String gear = workstationFrontierReady ? "gear3" : "auto";
-                ElizaGemClient.ChatReply labRes = studioClient.chat(endpoint, fusedPrompt, gear);
+                String labPrompt = "zoe".equals(turnSisterKey)
+                        ? fusedPrompt
+                        : ("[Respond as " + turnSpec.name + " (" + turnSpec.signet + ", " + turnSpec.coord + ")] " + fusedPrompt);
+                ElizaGemClient.ChatReply labRes = studioClient.chat(endpoint, labPrompt, gear);
                 if (myTurn == activeTurnId.get() && labRes != null && labRes.reply != null && !labRes.reply.trim().isEmpty()) {
                     String clean = OnDeviceLlmEngine.enforceZoeSovereignty(labRes.reply);
                     runOnUiThread(() -> finishSimpleReply(myTurn, clean));
@@ -3479,7 +3670,7 @@ public final class ZoeLiveActivity extends ComponentActivity {
         File localModel = OnDeviceLlmEngine.findInstalledModelFile(this, OnDeviceLlmEngine.selectedModel(this));
         if (localModel != null) {
             try {
-                String chatMl = OnDeviceLlmEngine.buildChatMlPrompt(fusedPrompt, sessionHistory, "", webCtx);
+                String chatMl = OnDeviceLlmEngine.buildChatMlPrompt(fusedPrompt, sessionHistory, "", webCtx, sisterSystemPrompt);
                 String reply = localLlm.generateStreamingWithOptionalImage(localModel, chatMl, liveFrame, (partial, done) ->
                         handleStreamChunk(myTurn, partial, streamTtsNow, spokenOffset, startedSpeaking));
                 finalizeStreamedTurn(myTurn, reply, streamTtsNow, spokenOffset[0], startedSpeaking[0]);
@@ -3496,7 +3687,8 @@ public final class ZoeLiveActivity extends ComponentActivity {
         } else if (withCamera && !camReport.isEmpty()) {
             fallback = "Here is what I see right now: " + camReport;
         } else {
-            fallback = brain.respond(spoken).reply;
+            ZoeBrainEngine.BrainReply sysReply = brain.respondAsSister(turnSisterKey, spoken, turnClara);
+            fallback = sysReply.claraNote.isEmpty() ? sysReply.reply : (sysReply.reply + " [" + sysReply.claraNote + "]");
         }
         if (myTurn == activeTurnId.get()) {
             runOnUiThread(() -> finishSimpleReply(myTurn, fallback));
@@ -3636,6 +3828,8 @@ public final class ZoeLiveActivity extends ComponentActivity {
     }
 
     private void probeWorkstationBridge() {
+        kokoroReachable = studioClient.isLoopbackReachable(ElizaGemClient.DEFAULT_KOKORO_ENDPOINT, "/api/status");
+        romeReachable = studioClient.isLoopbackReachable(ElizaGemClient.DEFAULT_ROME_ENDPOINT, "/api/rome/zoeverse");
         try {
             ElizaGemClient.Status st = studioClient.fetchStatusQuick(ElizaGemClient.savedEndpoint(this));
             workstationReachable = true;
@@ -3643,7 +3837,8 @@ public final class ZoeLiveActivity extends ComponentActivity {
             workstationModelLabel = st.frontierReady && !st.frontierModel.isEmpty()
                     ? st.frontierModel : st.defaultGear;
             runOnUiThread(() -> {
-                if (!isFinishing() && !isDestroyed() && !cameraOn && !arModeOn && liveHudPill != null) {
+                if (!isFinishing() && !isDestroyed() && !cameraOn && !arModeOn && liveHudPill != null
+                        && "zoe".equals(activeSisterKey)) {
                     liveHudPill.setText(workstationFrontierReady ? "pro · explore" : "lab · explore");
                 }
             });
@@ -3845,7 +4040,8 @@ public final class ZoeLiveActivity extends ComponentActivity {
     private void finishSimpleReply(long myTurn, String reply) {
         if (myTurn != activeTurnId.get() || isFinishing() || isDestroyed()) return;
         String clean = reply == null || reply.trim().isEmpty() ? "I'm right here." : reply.trim();
-        sessionHistory.add(new ChatHistoryStore.ChatMessage("zoe", clean, "ZOE EXPLORE", "", 0));
+        SisterRegistry.SisterSpec activeSpec = SisterRegistry.resolveOrDefault(activeSisterKey);
+        sessionHistory.add(new ChatHistoryStore.ChatMessage("zoe", clean, "ZOE EXPLORE", "", 0, null, activeSpec.key, ""));
         ExploreAccessibility.pulseHaptic(this, ExploreAccessibility.HapticCue.ZOE_REPLYING, a11y.hapticCues);
         showCaption(LiveSessionLogic.formatLiveCaption(lastUserSpoken, clean), a11y.largeCaptions || arModeOn);
         if (a11y.muteSpokenTts) {
@@ -3869,25 +4065,59 @@ public final class ZoeLiveActivity extends ComponentActivity {
             else setOrbState(OrbState.IDLE, "READY");
             return;
         }
-        setOrbState(OrbState.SPEAKING, "ZOE IS SPEAKING");
+        final SisterRegistry.SisterSpec activeSpec = SisterRegistry.resolveOrDefault(activeSisterKey);
+        setOrbState(OrbState.SPEAKING, activeSpec.name.toUpperCase(Locale.US) + " IS SPEAKING");
         mainHandler.removeCallbacks(speakingWatchdog);
         mainHandler.postDelayed(speakingWatchdog, 11_000L);
-        if (useNativeVoice) {
+        if (kokoroReachable) {
             orbView.setSpeakingPulse(true);
-            nativeVoice.speak(speakable, () -> runOnUiThread(() -> {
-                orbView.setSpeakingPulse(false);
-                if (myTurn == activeTurnId.get() && !isFinishing() && !isDestroyed()) {
-                    if (callActive) scheduleListeningRearm(ECHO_GUARD_MS);
-                    else setOrbState(OrbState.IDLE, "READY");
+            executor.execute(() -> {
+                try {
+                    String clipped = speakable.length() > 360 ? speakable.substring(0, 360) : speakable;
+                    byte[] wav = studioClient.fetchKokoroPerformWav(
+                            ElizaGemClient.DEFAULT_KOKORO_ENDPOINT, clipped, activeSpec.voice.kokoroVoice);
+                    if (myTurn != activeTurnId.get()) {
+                        return;
+                    }
+                    if (wav != null && wav.length >= 44) {
+                        nativeVoice.playWavBytes(wav, () -> onLiveNativeSpeechFinished(myTurn));
+                        return;
+                    }
+                } catch (Exception ignored) {
+                    kokoroReachable = false;
                 }
-            }));
-        } else if (ttsReady && tts != null) {
-            pendingTtsChunks.set(0);
-            streamCompletedForCurrentTurn = true;
-            enqueueTtsChunk(myTurn, speakable, true);
-        } else {
-            pendingSpeechOnReady = speakable;
+                runOnUiThread(() -> {
+                    if (myTurn == activeTurnId.get() && !isFinishing() && !isDestroyed()) {
+                        speakCompleteOfflineTier(speakable, myTurn, activeSpec);
+                    }
+                });
+            });
+            return;
         }
+        speakCompleteOfflineTier(speakable, myTurn, activeSpec);
+    }
+
+    private void speakCompleteOfflineTier(String speakable, long myTurn, SisterRegistry.SisterSpec activeSpec) {
+        if (useNativeVoice || !ttsReady || tts == null) {
+            orbView.setSpeakingPulse(true);
+            nativeVoice.speak(speakable, activeSpec.key, () -> onLiveNativeSpeechFinished(myTurn));
+            return;
+        }
+        applyTtsVoiceParams(activeSpec);
+        pendingTtsChunks.set(0);
+        streamCompletedForCurrentTurn = true;
+        enqueueTtsChunk(myTurn, speakable, true);
+    }
+
+    private void onLiveNativeSpeechFinished(long myTurn) {
+        runOnUiThread(() -> {
+            mainHandler.removeCallbacks(speakingWatchdog);
+            orbView.setSpeakingPulse(false);
+            if (myTurn == activeTurnId.get() && !isFinishing() && !isDestroyed()) {
+                if (callActive) scheduleListeningRearm(ECHO_GUARD_MS);
+                else setOrbState(OrbState.IDLE, "READY");
+            }
+        });
     }
 
     private void destroyRecognizerQuietly() {
@@ -4016,6 +4246,9 @@ public final class ZoeLiveActivity extends ComponentActivity {
         if (tts != null) {
             try { tts.shutdown(); } catch (Exception ignored) {}
         }
+        if (nativeVoice != null) {
+            nativeVoice.close();
+        }
         localLlm.close();
         cameraAnalysisExecutor.shutdownNow();
         executor.shutdownNow();
@@ -4036,6 +4269,7 @@ public final class ZoeLiveActivity extends ComponentActivity {
         private float smoothLevel;
         private boolean speakingPulse;
         private OrbState state = OrbState.IDLE;
+        private int accentColorOverride;
         private int cachedGradColor = -1;
         private float cachedGradRadius = -1f;
 
@@ -4055,6 +4289,12 @@ public final class ZoeLiveActivity extends ComponentActivity {
                 invalidate();
             });
             animator.start();
+        }
+
+        void setAccentColorOverride(int color) {
+            this.accentColorOverride = color;
+            this.cachedGradColor = -1;
+            invalidate();
         }
 
         void setAnimationRunning(boolean running) {
@@ -4093,11 +4333,14 @@ public final class ZoeLiveActivity extends ComponentActivity {
             if (maxR <= 0f) return;
             float breathe = (float) Math.sin(phase * Math.PI * 2.0);
 
+            int idleOrSpeak = accentColorOverride != 0
+                    ? accentColorOverride
+                    : (state == OrbState.SPEAKING ? Color.rgb(248, 96, 134) : Color.rgb(236, 84, 118));
             int glowColor = switch (state) {
                 case LISTENING -> Color.rgb(88, 228, 182);
                 case THINKING -> Color.rgb(252, 206, 112);
-                case SPEAKING -> Color.rgb(248, 96, 134);
-                default -> Color.rgb(236, 84, 118);
+                case SPEAKING -> idleOrSpeak;
+                default -> idleOrSpeak;
             };
 
             if (cachedGradColor != glowColor || Math.abs(cachedGradRadius - maxR) > 1f) {

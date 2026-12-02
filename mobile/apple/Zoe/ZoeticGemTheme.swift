@@ -44,6 +44,40 @@ private func zoeColor(light: UInt32, dark: UInt32) -> Color {
     })
 }
 
+extension UIColor {
+    convenience init(hex: String, alpha: CGFloat = 1.0) {
+        let cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "#", with: "")
+        var rgb: UInt64 = 0x1A73E8
+        if cleaned.count == 6 {
+            Scanner(string: cleaned).scanHexInt64(&rgb)
+        }
+        self.init(
+            red: CGFloat((rgb >> 16) & 0xFF) / 255.0,
+            green: CGFloat((rgb >> 8) & 0xFF) / 255.0,
+            blue: CGFloat(rgb & 0xFF) / 255.0,
+            alpha: alpha
+        )
+    }
+}
+
+extension Color {
+    init(hex: String, opacity: Double = 1.0) {
+        let cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "#", with: "")
+        var rgb: UInt64 = 0x1A73E8
+        if cleaned.count == 6 {
+            Scanner(string: cleaned).scanHexInt64(&rgb)
+        }
+        self.init(
+            red: Double((rgb >> 16) & 0xFF) / 255.0,
+            green: Double((rgb >> 8) & 0xFF) / 255.0,
+            blue: Double(rgb & 0xFF) / 255.0,
+            opacity: opacity
+        )
+    }
+}
+
 enum GemPalette {
     static let paperDesk = zoeColor(light: 0xFFFFFF, dark: 0x0E0F12)
     static let surface = zoeColor(light: 0xF0F4F9, dark: 0x1E1F20)

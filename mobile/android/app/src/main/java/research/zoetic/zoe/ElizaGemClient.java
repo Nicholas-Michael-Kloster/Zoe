@@ -10,6 +10,7 @@ import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -17,6 +18,8 @@ import java.util.Map;
 
 final class ElizaGemClient {
     static final String DEFAULT_ENDPOINT = "http://127.0.0.1:8765";
+    static final String DEFAULT_KOKORO_ENDPOINT = "http://127.0.0.1:8766";
+    static final String DEFAULT_ROME_ENDPOINT = "http://127.0.0.1:8774";
     private static final String PREFS = "zoe_eliza_prefs";
     private static final String KEY_ENDPOINT = "endpoint";
     private static final int MAX_RESPONSE_BYTES = 1_048_576;
@@ -80,6 +83,45 @@ final class ElizaGemClient {
             this.zoeCloneClaimed = zoeCloneClaimed;
             this.citationsSummary = citationsSummary;
             this.gear2Note = gear2Note;
+        }
+    }
+
+    static final class SisterChatReply {
+        final String reply;
+        final String sisterKey;
+        final String sisterName;
+        final String routedSisterKey;
+        final String claraNote;
+        final String mode;
+        final boolean sentienceClaimed;
+        final boolean l5AgiQualified;
+        final boolean zoeCloneClaimed;
+        final boolean clinicalActionAuthorized;
+        final int externalActions;
+
+        SisterChatReply(
+                String reply,
+                String sisterKey,
+                String sisterName,
+                String routedSisterKey,
+                String claraNote,
+                String mode,
+                boolean sentienceClaimed,
+                boolean l5AgiQualified,
+                boolean zoeCloneClaimed,
+                boolean clinicalActionAuthorized,
+                int externalActions) {
+            this.reply = reply == null ? "" : reply;
+            this.sisterKey = sisterKey == null || sisterKey.isEmpty() ? "zoe" : sisterKey;
+            this.sisterName = sisterName == null || sisterName.isEmpty() ? "Zoe" : sisterName;
+            this.routedSisterKey = routedSisterKey == null || routedSisterKey.isEmpty() ? this.sisterKey : routedSisterKey;
+            this.claraNote = claraNote == null ? "" : claraNote;
+            this.mode = mode == null || mode.isEmpty() ? "offline_local" : mode;
+            this.sentienceClaimed = sentienceClaimed;
+            this.l5AgiQualified = l5AgiQualified;
+            this.zoeCloneClaimed = zoeCloneClaimed;
+            this.clinicalActionAuthorized = clinicalActionAuthorized;
+            this.externalActions = externalActions;
         }
     }
 
@@ -261,6 +303,9 @@ final class ElizaGemClient {
         } catch (IllegalArgumentException error) {
             throw new IllegalArgumentException("Invalid endpoint URL", error);
         }
+        if (uri.getRawUserInfo() != null) {
+            throw new IllegalArgumentException("Endpoint userinfo is not permitted");
+        }
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.US);
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.US);
         if (host.isEmpty()) {
@@ -269,11 +314,28 @@ final class ElizaGemClient {
         if ("https".equals(scheme)) {
             return trimmed;
         }
-        if ("http".equals(scheme) && ("127.0.0.1".equals(host) || "localhost".equals(host))) {
+        if ("http".equals(scheme) && isLoopbackHost(host)) {
             return trimmed;
         }
         throw new IllegalArgumentException(
-                "Only loopback HTTP (127.0.0.1 / localhost) or remote HTTPS endpoints are permitted");
+                "Only loopback HTTP (127.0.0.1 / localhost / [::1]) or remote HTTPS endpoints are permitted");
+    }
+
+    static String validateLoopbackEndpoint(String raw) {
+        String validated = validateEndpoint(raw);
+        String host = URI.create(validated).getHost();
+        String lowerHost = host == null ? "" : host.toLowerCase(Locale.US);
+        if (!isLoopbackHost(lowerHost)) {
+            throw new IllegalArgumentException("Loopback endpoint (127.0.0.1 / localhost / [::1]) is required");
+        }
+        return validated;
+    }
+
+    private static boolean isLoopbackHost(String lowerHost) {
+        return "127.0.0.1".equals(lowerHost)
+                || "localhost".equals(lowerHost)
+                || "[::1]".equals(lowerHost)
+                || "::1".equals(lowerHost);
     }
 
     Status fetchStatus(String baseUrl) throws IOException {
@@ -382,6 +444,140 @@ final class ElizaGemClient {
         body.put("text", text == null ? "" : text);
         body.put("action", action == null || action.isEmpty() ? "speak" : action);
         return requestBytes(validateEndpoint(baseUrl), "/api/speak", MiniJson.stringify(body), 18_000);
+    }
+
+    /**
+     * Synthesizes speech via optional local Kokoro studio (`:8766/api/perform`),
+     * supporting both JSON `{ "audio_b64": "..." }` and raw RIFF WAV payloads.
+     */
+    byte[] fetchKokoroPerformWav(String baseUrl, String text, String kokoroVoice) throws IOException {
+        String endpoint = validateLoopbackEndpoint(baseUrl == null || baseUrl.isBlank() ? DEFAULT_KOKORO_ENDPOINT : baseUrl);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("voice", (kokoroVoice == null || kokoroVoice.isBlank()) ? "zoe" : kokoroVoice.trim());
+        body.put("text", text == null ? "" : text);
+        body.put("spatial_3d", false);
+        byte[] raw = requestBytes(endpoint, "/api/perform", MiniJson.stringify(body), 450, 12_000);
+        return parseKokoroPerformAudio(raw);
+    }
+
+    static byte[] parseKokoroPerformAudio(byte[] rawBytes) throws IOException {
+        if (rawBytes == null || rawBytes.length == 0) {
+            throw new IOException("Empty Kokoro audio payload");
+        }
+        if (rawBytes.length >= 4 && rawBytes[0] == 'R' && rawBytes[1] == 'I'
+                && rawBytes[2] == 'F' && rawBytes[3] == 'F') {
+            return rawBytes;
+        }
+        String text = new String(rawBytes, StandardCharsets.UTF_8).trim();
+        Map<String, Object> root;
+        try {
+            root = MiniJson.parseObject(text);
+        } catch (IllegalArgumentException error) {
+            throw new IOException("Invalid Kokoro JSON payload", error);
+        }
+        String b64 = MiniJson.asString(root, "audio_b64", "");
+        if (b64.isEmpty()) {
+            b64 = MiniJson.asString(root, "wav_b64", "");
+        }
+        if (b64.isEmpty()) {
+            throw new IOException("Kokoro response missing audio_b64");
+        }
+        int comma = b64.indexOf(',');
+        if (b64.startsWith("data:") && comma > 0) {
+            b64 = b64.substring(comma + 1);
+        }
+        try {
+            byte[] decoded = Base64.getDecoder().decode(b64.trim());
+            if (decoded.length > 4 * MAX_RESPONSE_BYTES) {
+                throw new IOException("Decoded Kokoro audio exceeds 4 MiB");
+            }
+            return decoded;
+        } catch (IllegalArgumentException error) {
+            throw new IOException("Invalid Base64 audio_b64 from Kokoro", error);
+        }
+    }
+
+    SisterChatReply romeSisterChat(String baseUrl, String sister, String prompt, boolean includeClaraCheck)
+            throws IOException {
+        String endpoint = validateLoopbackEndpoint(baseUrl == null || baseUrl.isBlank() ? DEFAULT_ROME_ENDPOINT : baseUrl);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("sister", (sister == null || sister.isBlank()) ? "zoe" : sister.trim().toLowerCase(Locale.US));
+        body.put("prompt", prompt == null ? "" : prompt);
+        body.put("include_clara_check", includeClaraCheck);
+        String resp = requestWithConnectTimeout(endpoint, "POST", "/api/rome/sister-chat",
+                MiniJson.stringify(body), 450, 12_000);
+        return parseRomeSisterChat(resp);
+    }
+
+    static SisterChatReply parseRomeSisterChat(String json) {
+        Map<String, Object> root = MiniJson.parseObject(json);
+        String reply = MiniJson.asString(root, "reply", "");
+        String sisterKey = "zoe";
+        String sisterName = "Zoe";
+        Object sisterObj = root.get("sister");
+        if (sisterObj instanceof Map) {
+            Map<String, Object> sm = MiniJson.asObject(sisterObj);
+            sisterKey = MiniJson.asString(sm, "key", MiniJson.asString(sm, "name", "zoe")).toLowerCase(Locale.US);
+            sisterName = MiniJson.asString(sm, "name", SisterRegistry.resolveOrDefault(sisterKey).name);
+        } else if (sisterObj != null) {
+            SisterRegistry.SisterSpec resolved = SisterRegistry.resolveOrDefault(String.valueOf(sisterObj));
+            sisterKey = resolved.key;
+            sisterName = resolved.name;
+        }
+
+        String routedKey = sisterKey;
+        Object routedObj = root.get("routed_sister");
+        if (routedObj instanceof Map) {
+            Map<String, Object> rm = MiniJson.asObject(routedObj);
+            routedKey = MiniJson.asString(rm, "key", MiniJson.asString(rm, "name", sisterKey)).toLowerCase(Locale.US);
+        } else if (routedObj != null && !String.valueOf(routedObj).isBlank()) {
+            routedKey = SisterRegistry.resolveOrDefault(String.valueOf(routedObj)).key;
+        }
+
+        Map<String, Object> safety = MiniJson.asObject(root.get("safety_invariants"));
+        boolean sentience = MiniJson.asBoolean(safety, "sentience_claimed", false);
+        boolean l5Agi = MiniJson.asBoolean(safety, "l5_agi_qualified", false);
+        boolean cloneClaimed = MiniJson.asBoolean(safety, "zoe_clone_claimed", false);
+        boolean clinicalAuth = MiniJson.asBoolean(safety, "clinical_action_authorized", false);
+        int extActions = MiniJson.asInt(safety, "external_actions", 0);
+
+        return new SisterChatReply(
+                reply,
+                sisterKey,
+                sisterName,
+                routedKey,
+                MiniJson.asString(root, "clara_note", ""),
+                MiniJson.asString(root, "mode", "offline_local"),
+                sentience,
+                l5Agi,
+                cloneClaimed,
+                clinicalAuth,
+                extActions);
+    }
+
+    boolean isLoopbackReachable(String baseUrl, String healthPath) {
+        String endpoint = validateLoopbackEndpoint(baseUrl);
+        String path = (healthPath == null || healthPath.isBlank()) ? "/" : healthPath.trim();
+        if (!path.startsWith("/")) {
+            path = "/" + path;
+        }
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(endpoint + path).openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(400);
+            connection.setReadTimeout(450);
+            connection.setUseCaches(false);
+            connection.setInstanceFollowRedirects(false);
+            int code = connection.getResponseCode();
+            return code >= 200 && code < 500;
+        } catch (IOException | RuntimeException ignored) {
+            return false;
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
     }
 
     static Status parseStatus(String json) {
@@ -574,10 +770,15 @@ final class ElizaGemClient {
     }
 
     private byte[] requestBytes(String endpoint, String path, String body, int readTimeoutMs) throws IOException {
+        return requestBytes(endpoint, path, body, 4500, readTimeoutMs);
+    }
+
+    private byte[] requestBytes(String endpoint, String path, String body, int connectTimeoutMs, int readTimeoutMs)
+            throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(endpoint + path).openConnection();
         try {
             connection.setRequestMethod("POST");
-            connection.setConnectTimeout(4500);
+            connection.setConnectTimeout(connectTimeoutMs);
             connection.setReadTimeout(readTimeoutMs);
             connection.setUseCaches(false);
             connection.setInstanceFollowRedirects(false);

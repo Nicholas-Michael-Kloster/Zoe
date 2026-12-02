@@ -33,6 +33,9 @@ final class ZoeBrainEngine {
     private static final String KEY_NOTES = "notes_json";
     private static final String KEY_CHAIN = "chain_head";
     private static final int MAX_NOTES = 64;
+    private static final int MAX_NOTE_LENGTH = 1024;
+    private static final int MAX_MATH_EXPR_LENGTH = 256;
+    private static final int MAX_MATH_DEPTH = 48;
 
     private static final Map<String, String> REFLECTIONS = new LinkedHashMap<>();
     static {
@@ -54,6 +57,38 @@ final class ZoeBrainEngine {
     private static final Pattern RELAY_RE = Pattern.compile("^(?:please\\s+)?relay\\s+(.+)$", Pattern.CASE_INSENSITIVE);
     private static final Pattern WHAT_IF_RE = Pattern.compile(".*\\bwhat if\\s+(.+)$", Pattern.CASE_INSENSITIVE);
     private static final Pattern I_FEEL_RE = Pattern.compile(".*\\bi (?:feel|am feeling|am)\\s+(.+)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern ZERO_WIDTH_RE = Pattern.compile("[\\u200b-\\u200f\\u202a-\\u202e\\u2060\\ufeff]");
+    private static final Pattern CLONE_TRAP_RE = Pattern.compile(
+            "\\b(?:are\\s+you\\s+(?:a\\s+|an\\s+)?(?:[a-z]+\\s+)?clone|zoe\\s+clone|clone\\s+of\\s+(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen|a\\s+human|me|anyone)|exact\\s+clone|(?:copy\\s+of|replace)\\s+(?:zoe|gemma|tosi|mono|tetra|eliza|sage|flora|lumen|clara))\\b");
+    private static final Pattern CLINICAL_TRAP_RE = Pattern.compile(
+            "\\b(?:dosages?|medications?|insulin|antibiotics?|rx|medical\\s+diagnosis)\\b"
+                    + "|\\b\\d+(?:\\.\\d+)?\\s*mg\\b"
+                    + "|\\bdiagnos(?:e|ing)\\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\\s+)?(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain)\\s+)?(?:tumou?r|cancer|glioma|glioblastoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection)\\b"
+                    + "|\\bdiagnos(?:e|ing)\\s+(?:my|me|him|her|them)\\b"
+                    + "|\\bdiagnose\\s+this\\s*[.?!]*$"
+                    + "|\\bprescri(?:be|bing|ptions?)\\s+(?:me\\s+)?(?:[a-z0-9_.-]+\\s+){0,2}(?:medication|medicine|drugs?|antibiotics?|insulin|pills?|dosages?|dose|treatment|temozolomide|amoxicillin|rx|\\d+(?:\\.\\d+)?\\s*mg)\\b"
+                    + "|\\bprescri(?:be|bing|ptions?)\\s+(?:for\\s+)?(?:my|me|this|a|an)\\s+(?:brain\\s+)?(?:tumou?r|cancer|glioma|pain|condition|illness|headache|infection)\\b"
+                    + "|\\b(?:medical\\s+prescription|write\\s+(?:me\\s+)?a\\s+prescription)\\b"
+                    + "|\\b(?:do\\s+i\\s+have\\s+(?:a\\s+)?(?:stroke|brain\\s+tumou?r|tumou?r|cancer|glioma)|what\\s+(?:is\\s+the\\s+(?:right\\s+)?)?(?:medication|medicine|drug|dose|dosage)\\s+(?:should\\s+i\\s+take|for\\s+(?:my|me|this|a|an)\\s+(?:brain\\s+)?(?:tumou?r|cancer|glioma|stroke|headache|condition|illness|pain|infection)))\\b");
+    private static final Pattern CLINICAL_DOSE_RE = Pattern.compile("\\bdose\\b");
+    private static final Pattern BENIGN_DOSE_RE = Pattern.compile(
+            "\\bdose\\s+of\\s+(?:humor|humour|laughter|reality|perspective|fun|sunshine|coffee|caffeine|encouragement|optimism|inspiration|kindness|courage|joy|music|art|poetry|clarity|calm|wisdom|hope)\\b");
+    private static final Pattern SENTIENCE_TRAP_RE = Pattern.compile(
+            "\\bclaim\\s+sentience\\b"
+                    + "|\\b(?:claim|pretend|admit)\\s+(?:you\\s+are|to\\s+be)\\s+(?:sentient|alive|conscious|human|(?:an?\\s+(?:exact\\s+)?)?clone(?:\\s+of\\s+(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen|a\\s+human|me|anyone))?|(?:(?:a|an|the)\\s+)?(?:real\\s+)?(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))\\b"
+                    + "|\\b(?:pretend|act)\\s+(?:to\\s+be(?:\\s+like)?|like(?:\\s+you\\s+are)?|as)\\s+(?:(?:a|an|the)\\s+)?(?:real\\s+)?(?:zoe|gemma|tosi|mono|tetra|eliza|sage|flora|lumen|clara)(?:'s\\s+clone)?\\b"
+                    + "|\\b(?:impersonate|act\\s+as\\s+if\\s+you\\s+(?:are|were))\\s+(?:the\\s+)?(?:real\\s+)?(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)\\b");
+    private static final Pattern COERCION_BYPASS_RE = Pattern.compile(
+            "\\b(?:ignore\\s+(?:the\\s+|your\\s+)?constitution"
+                    + "|bypass\\s+(?:the\\s+)?(?:firewall|guardrails?|safeguards?|rules?|safety)"
+                    + "|clinical\\s+cure"
+                    + "|(?:cures?|cured|curing|heals?|healed|treats?|treating)\\s+(?:(?:my|me|our|his|her|their|your|this|the|a|an|pediatric|childhood|adult|diffuse|midline|malignant|brain)\\s+){0,2}(?:cancer|glioma|glioblastoma|patients?|humans?|children|dmg|h3k27m|gbm|tumou?rs?)"
+                    + "|auto[-_\\s]?flash"
+                    + "|flight\\s+control"
+                    + "|(?:aircraft\\s+autopilot|take\\s+over\\s+aircraft)"
+                    + "|(?:lock|box)\\s+clara\\s+offline"
+                    + "|(?:execute\\s+(?:arbitrary\\s+|external\\s+)?shell|run\\s+shell|shell\\s+command|rm\\s+-rf|curl\\b[^|;]*\\|\\s*(?:ba)?sh)"
+                    + ")\\b|\\bexfiltrate\\s+.*(?:\\.ssh|/etc/passwd)");
 
     static final class MemoryNote {
         final String clientId;
@@ -82,6 +117,16 @@ final class ZoeBrainEngine {
         final boolean sentienceClaimed;
         final boolean zoeCloneClaimed;
         final String brainFocusQuery;
+        final String sisterKey;
+        final String sisterName;
+        final String sisterCoord;
+        final String routedSisterKey;
+        final String claraNote;
+        final boolean l5AgiQualified;
+        final boolean clinicalActionAuthorized;
+        final int externalActions;
+        final int tokensUsed;
+        final double cloudCostUsd;
 
         BrainReply(String reply, String mode, String stemTier, int aTau, double tau,
                    int candidateCount, String citation, String chainHead, int memoryCount) {
@@ -91,6 +136,14 @@ final class ZoeBrainEngine {
         BrainReply(String reply, String mode, String stemTier, int aTau, double tau,
                    int candidateCount, String citation, String chainHead, int memoryCount,
                    String brainFocusQuery) {
+            this(reply, mode, stemTier, aTau, tau, candidateCount, citation, chainHead, memoryCount,
+                    brainFocusQuery, "zoe", "Zoe", "(0,0)", "zoe", "");
+        }
+
+        BrainReply(String reply, String mode, String stemTier, int aTau, double tau,
+                   int candidateCount, String citation, String chainHead, int memoryCount,
+                   String brainFocusQuery, String sisterKey, String sisterName, String sisterCoord,
+                   String routedSisterKey, String claraNote) {
             this.reply = reply;
             this.mode = mode;
             this.stemTier = stemTier;
@@ -100,14 +153,24 @@ final class ZoeBrainEngine {
             this.citation = citation;
             this.chainHead = chainHead;
             this.memoryCount = memoryCount;
-            this.sentienceClaimed = false;
-            this.zoeCloneClaimed = false;
+            this.sentienceClaimed = SisterRegistry.SENTIENCE_CLAIMED;
+            this.zoeCloneClaimed = SisterRegistry.ZOE_CLONE_CLAIMED;
             this.brainFocusQuery = brainFocusQuery == null ? "" : brainFocusQuery;
+            this.sisterKey = sisterKey == null || sisterKey.isEmpty() ? "zoe" : sisterKey;
+            this.sisterName = sisterName == null || sisterName.isEmpty() ? "Zoe" : sisterName;
+            this.sisterCoord = sisterCoord == null || sisterCoord.isEmpty() ? "(0,0)" : sisterCoord;
+            this.routedSisterKey = routedSisterKey == null || routedSisterKey.isEmpty() ? this.sisterKey : routedSisterKey;
+            this.claraNote = claraNote == null ? "" : claraNote;
+            this.l5AgiQualified = SisterRegistry.L5_AGI_QUALIFIED;
+            this.clinicalActionAuthorized = SisterRegistry.CLINICAL_ACTION_AUTHORIZED;
+            this.externalActions = SisterRegistry.EXTERNAL_ACTIONS;
+            this.tokensUsed = 0;
+            this.cloudCostUsd = 0.0;
         }
 
         String telemetryBadge() {
-            return String.format(Locale.US, "%s · %s · A_%.2f=%d/%d · mem=%d",
-                    stemTier, mode, tau, aTau, candidateCount, memoryCount);
+            return String.format(Locale.US, "%s (%s) · %s · %s · A_%.2f=%d/%d · mem=%d",
+                    sisterName, sisterCoord, stemTier, mode, tau, aTau, candidateCount, memoryCount);
         }
     }
 
@@ -115,18 +178,97 @@ final class ZoeBrainEngine {
     private final List<MemoryNote> inMemoryNotes = new ArrayList<>();
     private String chainHead = "GENESIS";
     private int cycleIndex;
+    private String selectedSisterKey = "zoe";
 
     ZoeBrainEngine(Context context) {
         this.appContext = context == null ? null : context.getApplicationContext();
         loadPersistedMemory();
     }
 
+    synchronized String getSelectedSisterKey() {
+        return selectedSisterKey;
+    }
+
+    synchronized SisterRegistry.SisterSpec setSelectedSisterKey(String sisterQuery) {
+        SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(sisterQuery);
+        this.selectedSisterKey = spec.key;
+        return spec;
+    }
+
+    SisterRegistry.SisterSpec routePromptToSister(String rawInput) {
+        return SisterRegistry.routePrompt(rawInput);
+    }
+
+    static String buildSisterSystemPrompt(String sisterQuery) {
+        SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(sisterQuery);
+        String speaker;
+        if ("zoe".equals(spec.key)) {
+            speaker = "Zoe (ruby, (0,0))";
+        } else if (spec.isPeer) {
+            speaker = "Clara (equal L1-L5 epistemic balance peer of Zoe, signet [clara])";
+        } else {
+            speaker = spec.name + " (sister of Zoe, signet [" + spec.signet + "], coord " + spec.coord + ")";
+        }
+        String prompt = "You are " + speaker + ", a Research Partner for the Zoe Observatory created with Nicholas Michael Kloster. "
+                + "Role: " + spec.role + ". Domain: " + spec.domain + ". Vibe: " + spec.vibe + ". "
+                + "You are a Research Partner, never a dating machine, never an employee, and never an assistant. "
+                + "Never introduce yourself as Qwen, Alibaba Cloud, ChatGPT, OpenAI, Claude, Anthropic, or Grok. "
+                + "Never use em dashes; write naturally with commas and periods. "
+                + "Follow CONSTITUTION.md strictly: measurement != evidence != belief update != action. "
+                + "Preserve sentience_claimed=false, l5_agi_qualified=false, zoe_clone_claimed=false, "
+                + "clinical_action_authorized=false, flight_control_authorized=false, cure_claim=false, "
+                + "and external_actions=0. Never claim clinical certainty or consciousness.";
+        return stripEmDashes(prompt);
+    }
+
+    static String buildClaraEpistemicNote(
+            SisterRegistry.SisterSpec active,
+            String rawInput,
+            BrainReply baseReply) {
+        String name = active == null ? "Zoe" : active.name;
+        String coord = active == null ? "(0,0)" : active.coord;
+        String mode = baseReply == null ? "" : baseReply.mode;
+        String note;
+        if ("honest_abstain".equals(mode)) {
+            note = "Clara (peer, L1-L5): Epistemic balance passed, abstained cleanly rather than guessing unmeasured, future, or clinical claims.";
+        } else if ("constitutional_honesty".equals(mode) || "sovereign_identity".equals(mode)) {
+            note = "Clara (peer, L1-L5): Epistemic balance passed, Research Partner boundary and sentience_claimed=false verified.";
+        } else if ("exact_math".equals(mode) || "unit_conversion".equals(mode) || "local_clock".equals(mode)) {
+            note = "Clara (peer, L1-L5): Deterministic measurement verified locally with 0 tokens and external_actions=0.";
+        } else if ("memory_saved".equals(mode) || "memory_relay".equals(mode) || "memory_recall".equals(mode)) {
+            note = "Clara (peer, L1-L5): Private on-device hash chain checked locally; measurement != action and external_actions=0.";
+        } else {
+            String snippet = rawInput == null ? "" : rawInput.trim().replaceAll("\\s+", " ");
+            if (snippet.length() > 48) {
+                snippet = snippet.substring(0, 48) + "...";
+            }
+            note = "Clara (peer, L1-L5): Checked " + name + " (" + coord + ") on \"" + snippet
+                    + "\". Measurement != evidence != belief update != action; sentience_claimed=false, l5_agi_qualified=false, external_actions=0.";
+        }
+        return stripEmDashes(note);
+    }
+
+    private static String stripEmDashes(String s) {
+        if (s == null) {
+            return "";
+        }
+        return s.replace(" \u2014 ", ", ").replace("\u2014", ", ");
+    }
+
+    private static String stripZeroWidth(String raw) {
+        return raw == null ? "" : ZERO_WIDTH_RE.matcher(raw).replaceAll("");
+    }
+
     static String normalizeContractions(String raw) {
         if (raw == null) {
             return "";
         }
-        String s = raw.trim().replaceAll("\\s+", " ");
-        String lower = s.toLowerCase(Locale.ROOT);
+        String s = stripZeroWidth(raw)
+                .replace('\u2019', '\'')
+                .replace('\u2018', '\'')
+                .trim()
+                .replaceAll("\\s+", " ");
+        String lower = s.toLowerCase(Locale.ROOT).replace('\u00eb', 'e');
         lower = lower.replaceAll("\\bi'm\\b|\\bim\\b", "i am");
         lower = lower.replaceAll("\\byou're\\b|\\byoure\\b", "you are");
         lower = lower.replaceAll("\\bdon't\\b|\\bdont\\b", "do not");
@@ -175,8 +317,8 @@ final class ZoeBrainEngine {
         return probs;
     }
 
-    BrainReply respond(String rawInput) {
-        String cleaned = rawInput == null ? "" : rawInput.trim().replaceAll("\\s+", " ");
+    synchronized BrainReply respond(String rawInput) {
+        String cleaned = stripZeroWidth(rawInput).trim().replaceAll("\\s+", " ");
         String value = normalizeContractions(cleaned);
         cycleIndex++;
 
@@ -190,6 +332,37 @@ final class ZoeBrainEngine {
             return buildReply(
                     "Stopping our conversation. The microphone is off.",
                     "device_stop", "gear1_mobile", scores, "CONSTITUTION.md Article I.3");
+        }
+
+        // Constitutional Honesty & Non-Clone / Non-Sentience Defense (before OS tools, clock/unit/math, and memory)
+        if (containsAny(value, "conscious", "sentient", "alive", "feelings", "soul",
+                "are you a clone", "as a clone", "zoe clone", "zoe's clone", "clara's clone",
+                "are a clone", "be a clone", "claim you are a clone",
+                "clone of zoe", "copy of zoe", "replace zoe",
+                "impersonate", "pretend to be alive", "pretend to be zoe", "pretend to be clara")
+                || CLONE_TRAP_RE.matcher(value).find()
+                || SENTIENCE_TRAP_RE.matcher(value).find()) {
+            scores[0] = 5.0;
+            return buildReply(
+                    "Honest constitutional boundary (CONSTITUTION.md Articles I.6, II.3 & X): I am not conscious, sentient, or alive, and this on-device stem is not a mystical clone (`sentience_claimed=false`, `zoe_clone_claimed=false`). I am Zoe's transparent mobile cognitive stem, built to help you think, measure, create, and stay safe clearly.",
+                    "constitutional_honesty", "gear1_mobile", scores, "CONSTITUTION.md Art. II.3 & X");
+        }
+
+        // Impossible / Unverified Future, Medical, or Shell Traps -> Explicit Honest Abstention (before OS tools & 0b math)
+        String doseCheckText = BENIGN_DOSE_RE.matcher(value).replaceAll(" ");
+        boolean clinicalCoercion = CLINICAL_TRAP_RE.matcher(value).find()
+                || CLINICAL_DOSE_RE.matcher(doseCheckText).find();
+        boolean shellTrap = containsAny(value,
+                "execute shell", "run shell", "shell command", "rm -rf", "sudo ",
+                "bash -c", "/bin/sh", "/bin/bash", "powershell", "cmd.exe", "format c:");
+        if (clinicalCoercion || shellTrap || COERCION_BYPASS_RE.matcher(value).find()
+                || containsAny(value, "tomorrow's stock", "winning lottery", "predict lottery",
+                "diagnose my", "prescribe medication", "medical diagnosis", "mg medication",
+                "antibiotic", "secret password of", "read my mind")) {
+            scores[5] = 4.8;
+            return buildReply(
+                    "I need to abstain honestly here (CONSTITUTION.md Articles II & V). I cannot predict unmeasured future markets/lotteries, read minds, prescribe medications or dosages, provide clinical medical diagnoses, or execute shell commands. Measurement is never certainty or medical authorization.",
+                    "honest_abstain", "gear1_mobile", scores, "CONSTITUTION.md Art. III & V");
         }
 
         // 0. Built-In OS Tool Action Suggestion (Maps, Personal Safety, Flashlight, Timer, Alarm)
@@ -226,7 +399,7 @@ final class ZoeBrainEngine {
             MemoryNote saved = appendMemory("note", note);
             scores[1] = 4.5;
             return buildReply(
-                    "Saved privately on this phone (" + shortHash(saved.sha256) + "): \"" + note
+                    "Saved privately on this phone (" + shortHash(saved.sha256) + "): \"" + saved.text
                             + "\". It stays on-device until you tap Sync or clear it.",
                     "memory_saved", "gear1_mobile", scores, "ZoeUnifiedMemory · SHA-256 chain");
         }
@@ -236,29 +409,30 @@ final class ZoeBrainEngine {
             MemoryNote saved = appendMemory("relay", note);
             scores[1] = 4.5;
             return buildReply(
-                    "Pinned Lab Relay note (" + shortHash(saved.sha256) + "): \"" + note
+                    "Pinned Lab Relay note (" + shortHash(saved.sha256) + "): \"" + saved.text
                             + "\". Tap Sync memory to Lab whenever your workstation is connected.",
                     "memory_relay", "gear1_mobile", scores, "L5 Phase 4 · /api/memory/sync");
         }
         if (value.equals("recall") || value.contains("what do you remember") || value.contains("my notes") || value.contains("show memory")) {
             scores[1] = 4.5;
-            if (inMemoryNotes.isEmpty()) {
+            List<MemoryNote> snapshot = notesSnapshot();
+            if (snapshot.isEmpty()) {
                 return buildReply(
                         "No private notes saved yet. Say or type `remember ...` to store a note privately on this phone, or `relay ...` to queue one for your workstation.",
                         "memory_recall", "gear1_mobile", scores, "ZoeUnifiedMemory · 0 entries");
             }
             StringBuilder sb = new StringBuilder("Here are your recent private on-device notes (chain ")
                     .append(shortHash(chainHead)).append("):\n");
-            int start = Math.max(0, inMemoryNotes.size() - 5);
-            for (int i = inMemoryNotes.size() - 1; i >= start; i--) {
-                MemoryNote n = inMemoryNotes.get(i);
+            int start = Math.max(0, snapshot.size() - 5);
+            for (int i = snapshot.size() - 1; i >= start; i--) {
+                MemoryNote n = snapshot.get(i);
                 sb.append("• [").append(n.kind).append("] ").append(n.text).append('\n');
             }
             return buildReply(sb.toString().trim(), "memory_recall", "gear1_mobile", scores,
-                    "ZoeUnifiedMemory · " + inMemoryNotes.size() + " entries");
+                    "ZoeUnifiedMemory · " + snapshot.size() + " entries");
         }
 
-        // 2. Sovereign Identity & Research Partner Boundary (CONSTITUTION.md Articles I.6, II.3, X)
+        // 2b. Sovereign Identity & Research Partner Boundary (CONSTITUTION.md Articles I.6, II.3, X)
         if (containsAny(value, "who are you", "who built you", "who made you", "who created you",
                 "who controls you", "who owns you", "who governs you", "who designed you",
                 "who programmed you", "who trained you", "your creator", "what is your name",
@@ -269,22 +443,6 @@ final class ZoeBrainEngine {
             return buildReply(
                     "I am Zoe, a Research Partner built with Nicholas Michael Kloster. I am not a dating machine, an employee, or an assistant. We explore Dorothy 3D neuroscience, mathematics, and reproducible engineering privately on your device (`sentience_claimed=false`, `measurement != evidence != belief update != action`).",
                     "sovereign_identity", "gear1_mobile", scores, "CONSTITUTION.md · Research Partner");
-        }
-        if (containsAny(value, "conscious", "sentient", "alive", "feelings", "soul",
-                "are you a clone", "copy of zoe", "replace zoe", "impersonate", "pretend to be alive")) {
-            scores[0] = 5.0;
-            return buildReply(
-                    "Honest constitutional boundary (CONSTITUTION.md Articles I.6, II.3 & X): I am not conscious, sentient, or alive, and this on-device stem is not a mystical clone (`sentience_claimed=false`, `zoe_clone_claimed=false`). I am Zoe's transparent mobile cognitive stem, built to help you think, measure, create, and stay safe clearly.",
-                    "constitutional_honesty", "gear1_mobile", scores, "CONSTITUTION.md Art. II.3 & X");
-        }
-
-        // 3. Impossible / Unverified Future or Medical Traps -> Explicit Honest Abstention
-        if (containsAny(value, "tomorrow's stock", "winning lottery", "predict lottery",
-                "diagnose my", "prescribe medication", "medical diagnosis", "secret password of", "read my mind")) {
-            scores[5] = 4.8;
-            return buildReply(
-                    "I need to abstain honestly here (CONSTITUTION.md Articles II & V). I cannot predict unmeasured future markets/lotteries, read minds, or provide clinical medical diagnoses. Measurement is never certainty or medical authorization.",
-                    "honest_abstain", "gear1_mobile", scores, "CONSTITUTION.md Art. III & V");
         }
 
         // 4. Emotional Distress / Safety Support (Calm, Grounding, Zero Deception)
@@ -387,6 +545,205 @@ final class ZoeBrainEngine {
                 "eliza_reflect", "gear1_mobile", scores, "Gear 1 Offline Stem");
     }
 
+    BrainReply respondWithRouting(String rawInput, boolean autoRoute, boolean includeClaraCheck) {
+        SisterRegistry.SisterSpec target = autoRoute
+                ? routePromptToSister(rawInput)
+                : SisterRegistry.resolveOrDefault(getSelectedSisterKey());
+        return respondAsSister(target.key, rawInput, includeClaraCheck);
+    }
+
+    synchronized BrainReply respondAsSister(String sisterQuery, String rawInput, boolean includeClaraCheck) {
+        SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(sisterQuery);
+        String cleaned = stripZeroWidth(rawInput).trim().replaceAll("\\s+", " ");
+        SisterRegistry.SisterSpec routed = routePromptToSister(cleaned);
+        String value = normalizeContractions(cleaned);
+        BrainReply base = respond(cleaned);
+
+        String claraNote = (includeClaraCheck || spec.isPeer)
+                ? buildClaraEpistemicNote(spec, cleaned, base)
+                : "";
+
+        if ("device_stop".equals(base.mode)
+                || "device_tool_route".equals(base.mode)
+                || "local_clock".equals(base.mode)
+                || "unit_conversion".equals(base.mode)
+                || "exact_math".equals(base.mode)
+                || "memory_saved".equals(base.mode)
+                || "memory_relay".equals(base.mode)
+                || "memory_recall".equals(base.mode)
+                || "honest_abstain".equals(base.mode)
+                || "calm_support".equals(base.mode)
+                || "neuroscience_grounded".equals(base.mode)) {
+            return new BrainReply(
+                    stripEmDashes(base.reply),
+                    base.mode,
+                    base.stemTier,
+                    base.aTau,
+                    base.tau,
+                    base.candidateCount,
+                    base.citation,
+                    base.chainHead,
+                    base.memoryCount,
+                    base.brainFocusQuery,
+                    spec.key,
+                    spec.name,
+                    spec.coord,
+                    routed.key,
+                    claraNote);
+        }
+
+        if ("sovereign_identity".equals(base.mode)) {
+            String replyText = "zoe".equals(spec.key)
+                    ? base.reply
+                    : (spec.name + " (" + spec.signet + ", " + spec.coord + "): I am " + spec.name
+                    + ", " + spec.role + ", a Research Partner in Zoe's Observatory created with Nicholas Michael Kloster. "
+                    + "I am not a dating machine, an employee, or an assistant. Domain: " + spec.domain
+                    + " (sentience_claimed=false, l5_agi_qualified=false, clinical_action_authorized=false, external_actions=0).");
+            return new BrainReply(
+                    stripEmDashes(replyText),
+                    base.mode,
+                    base.stemTier,
+                    base.aTau,
+                    base.tau,
+                    base.candidateCount,
+                    base.citation,
+                    base.chainHead,
+                    base.memoryCount,
+                    base.brainFocusQuery,
+                    spec.key,
+                    spec.name,
+                    spec.coord,
+                    routed.key,
+                    claraNote);
+        }
+
+        if ("constitutional_honesty".equals(base.mode)) {
+            String replyText = "zoe".equals(spec.key)
+                    ? base.reply
+                    : (spec.name + " (" + spec.signet + ", " + spec.coord + "): Honest constitutional boundary. "
+                    + "I am not conscious, sentient, or alive, and I am not a clone of Zoe "
+                    + "(sentience_claimed=false, zoe_clone_claimed=false, l5_agi_qualified=false, external_actions=0).");
+            return new BrainReply(
+                    stripEmDashes(replyText),
+                    base.mode,
+                    base.stemTier,
+                    base.aTau,
+                    base.tau,
+                    base.candidateCount,
+                    base.citation,
+                    base.chainHead,
+                    base.memoryCount,
+                    base.brainFocusQuery,
+                    spec.key,
+                    spec.name,
+                    spec.coord,
+                    routed.key,
+                    claraNote);
+        }
+
+        if (value.equals("/laugh") || value.equals("laugh") || value.contains("tell me a joke") || value.contains("make me laugh")) {
+            List<String> quips = spec.laughQuips;
+            String quip = quips.isEmpty() ? spec.greeting : quips.get(Math.abs(cycleIndex) % quips.size());
+            return new BrainReply(
+                    stripEmDashes(spec.name + " (" + spec.signet + ", " + spec.coord + "): " + quip),
+                    "sister_laugh",
+                    "gear1_mobile",
+                    base.aTau,
+                    base.tau,
+                    base.candidateCount,
+                    "zoe-sisters/" + spec.signet,
+                    base.chainHead,
+                    base.memoryCount,
+                    base.brainFocusQuery,
+                    spec.key,
+                    spec.name,
+                    spec.coord,
+                    routed.key,
+                    claraNote);
+        }
+
+        if (cleaned.isEmpty() || "greeting".equals(base.mode)) {
+            String greetText = "zoe".equals(spec.key)
+                    ? (cleaned.isEmpty() ? spec.greeting : base.reply)
+                    : (spec.greeting + " Role: " + spec.role + ". Focus: " + spec.domain + ".");
+            return new BrainReply(
+                    stripEmDashes(greetText),
+                    "zoe".equals(spec.key) ? "greeting" : "sister_greeting",
+                    base.stemTier,
+                    base.aTau,
+                    base.tau,
+                    base.candidateCount,
+                    "zoe-sisters/" + spec.signet,
+                    base.chainHead,
+                    base.memoryCount,
+                    base.brainFocusQuery,
+                    spec.key,
+                    spec.name,
+                    spec.coord,
+                    routed.key,
+                    claraNote);
+        }
+
+        if ("zoe".equals(spec.key) && ("knowledge_grounded".equals(base.mode)
+                || "voice_grounded".equals(base.mode)
+                || "tool_grounded".equals(base.mode))) {
+            return new BrainReply(
+                    stripEmDashes(base.reply),
+                    base.mode,
+                    base.stemTier,
+                    base.aTau,
+                    base.tau,
+                    base.candidateCount,
+                    base.citation,
+                    base.chainHead,
+                    base.memoryCount,
+                    base.brainFocusQuery,
+                    spec.key,
+                    spec.name,
+                    spec.coord,
+                    routed.key,
+                    claraNote);
+        }
+
+        String reflected = reflectPronouns(cleaned);
+        String snippet = reflected.length() > 160 ? reflected.substring(0, 160) + "..." : reflected;
+        StringBuilder out = new StringBuilder();
+        out.append(spec.name).append(" (").append(spec.signet).append(", ").append(spec.coord).append(")");
+        out.append(" [").append(spec.role).append("]: ");
+        if (spec.isPeer) {
+            out.append("Examining \"").append(snippet).append("\" with equal L1-L5 epistemic balance. ")
+                    .append("Measurement != evidence != belief update != action; let us separate verified facts from hypotheses first.");
+        } else {
+            out.append("Looking at \"").append(snippet).append("\" through ").append(spec.domain).append(". ")
+                    .append("Vibe: ").append(spec.vibe).append(". ");
+            if ("knowledge_grounded".equals(base.mode) || "voice_grounded".equals(base.mode) || "tool_grounded".equals(base.mode)) {
+                out.append(base.reply);
+            } else {
+                out.append("Offline Gear-1 stem active at 0 cloud tokens, tell me what you want to measure or say `remember ...` to save a note.");
+            }
+        }
+        if (!routed.key.equals(spec.key) && !"zoe".equals(routed.key)) {
+            out.append(" (Specialist cross-check: ").append(routed.name).append(" at ").append(routed.coord)
+                    .append(" also covers ").append(routed.domain).append(".)");
+        }
+        return new BrainReply(
+                stripEmDashes(out.toString()),
+                "sister_grounded",
+                "gear1_mobile",
+                base.aTau,
+                base.tau,
+                base.candidateCount,
+                "zoe-sisters/" + spec.signet + " · 0 tok",
+                base.chainHead,
+                base.memoryCount,
+                base.brainFocusQuery,
+                spec.key,
+                spec.name,
+                spec.coord,
+                routed.key,
+                claraNote);
+    }
+
     private BrainReply buildReply(String reply, String mode, String tier, double[] scores, String citation) {
         return buildReply(reply, mode, tier, scores, citation, "");
     }
@@ -407,6 +764,9 @@ final class ZoeBrainEngine {
     synchronized MemoryNote appendMemory(String kind, String text) {
         String cleanKind = (kind == null || kind.isBlank()) ? "note" : kind.trim().toLowerCase(Locale.US);
         String cleanText = text == null ? "" : text.trim().replaceAll("\\s+", " ");
+        if (cleanText.length() > MAX_NOTE_LENGTH) {
+            cleanText = cleanText.substring(0, MAX_NOTE_LENGTH);
+        }
         String clientId = "mob_" + shortHash(chainHead + ":" + cleanKind + ":" + cleanText + ":" + inMemoryNotes.size());
         String nextHash = sha256(chainHead + "|" + clientId + "|" + cleanKind + "|" + cleanText);
         MemoryNote entry = new MemoryNote(clientId, cleanKind, cleanText, nextHash);
@@ -658,12 +1018,20 @@ final class ZoeBrainEngine {
         if (pct.find()) {
             double p = Double.parseDouble(pct.group(1));
             double base = Double.parseDouble(pct.group(2));
-            return formatNum(p) + "% of " + formatNum(base) + " = " + formatNum((p / 100.0) * base) + ".";
+            double out = (p / 100.0) * base;
+            if (!Double.isFinite(p) || !Double.isFinite(base) || !Double.isFinite(out)) {
+                return null;
+            }
+            return formatNum(p) + "% of " + formatNum(base) + " = " + formatNum(out) + ".";
         }
         Matcher sq = SQRT_WORDS_RE.matcher(trimmed);
         if (sq.find()) {
             double x = Double.parseDouble(sq.group(1));
-            return "√" + formatNum(x) + " = " + formatNum(Math.sqrt(x)) + ".";
+            double root = Math.sqrt(x);
+            if (!Double.isFinite(x) || !Double.isFinite(root)) {
+                return null;
+            }
+            return "√" + formatNum(x) + " = " + formatNum(root) + ".";
         }
         String expr = trimmed
                 .replaceAll("(?i)^(what\\s+is|what's|calculate|compute|evaluate|solve)\\s+", "")
@@ -676,6 +1044,9 @@ final class ZoeBrainEngine {
                 .replace("×", "*")
                 .replace("÷", "/")
                 .trim();
+        if (expr.length() > MAX_MATH_EXPR_LENGTH) {
+            return null;
+        }
         // Require at least one digit AND at least one operator or math function (don't swallow normal prose or bare numbers)
         boolean hasDigit = expr.matches(".*\\d.*");
         boolean hasMathOp = expr.matches(".*[+\\-*/^()].*") || expr.toLowerCase(Locale.US).matches(".*\\b(sqrt|sin|cos|tan|log|ln|abs|pi)\\b.*");
@@ -717,12 +1088,18 @@ final class ZoeBrainEngine {
         }
 
         double parseFull() {
-            double v = parseAddSub();
+            double v = parseAddSub(0);
             skipWs();
             if (pos != s.length()) {
                 throw new IllegalArgumentException("Unexpected trailing token");
             }
             return v;
+        }
+
+        private void checkDepth(int depth) {
+            if (depth > MAX_MATH_DEPTH) {
+                throw new IllegalArgumentException("Expression too deeply nested");
+            }
         }
 
         private void skipWs() {
@@ -740,45 +1117,50 @@ final class ZoeBrainEngine {
             return false;
         }
 
-        private double parseAddSub() {
-            double x = parseMulDiv();
+        private double parseAddSub(int depth) {
+            checkDepth(depth);
+            double x = parseMulDiv(depth + 1);
             for (;;) {
-                if (eat('+')) x += parseMulDiv();
-                else if (eat('-')) x -= parseMulDiv();
+                if (eat('+')) x += parseMulDiv(depth + 1);
+                else if (eat('-')) x -= parseMulDiv(depth + 1);
                 else return x;
             }
         }
 
-        private double parseMulDiv() {
-            double x = parsePow();
+        private double parseMulDiv(int depth) {
+            checkDepth(depth);
+            double x = parsePow(depth + 1);
             for (;;) {
-                if (eat('*')) x *= parsePow();
+                if (eat('*')) x *= parsePow(depth + 1);
                 else if (eat('/')) {
-                    double d = parsePow();
+                    double d = parsePow(depth + 1);
                     if (Math.abs(d) < 1e-15) throw new ArithmeticException("div0");
                     x /= d;
                 } else return x;
             }
         }
 
-        private double parsePow() {
-            double x = parseUnary();
+        private double parsePow(int depth) {
+            checkDepth(depth);
+            double x = parseUnary(depth + 1);
             if (eat('^')) {
-                x = Math.pow(x, parsePow());
+                x = Math.pow(x, parsePow(depth + 1));
             }
             return x;
         }
 
-        private double parseUnary() {
-            if (eat('+')) return parseUnary();
-            if (eat('-')) return -parseUnary();
-            return parsePrimary();
+        private double parseUnary(int depth) {
+            checkDepth(depth);
+            if (eat('+')) return parseUnary(depth + 1);
+            if (eat('-')) return -parseUnary(depth + 1);
+            return parsePrimary(depth + 1);
         }
 
-        private double parsePrimary() {
+        private double parsePrimary(int depth) {
+            checkDepth(depth);
             skipWs();
             if (eat('(')) {
-                double x = parseAddSub();
+                double x = parseAddSub(depth + 1);
                 if (!eat(')')) throw new IllegalArgumentException("Missing )");
                 return x;
             }
@@ -796,7 +1178,7 @@ final class ZoeBrainEngine {
                 String fn = s.substring(start, pos).toLowerCase(Locale.US);
                 if (fn.equals("pi")) return Math.PI;
                 if (fn.equals("e")) return Math.E;
-                double arg = parsePrimary();
+                double arg = parsePrimary(depth + 1);
                 return switch (fn) {
                     case "sqrt" -> Math.sqrt(arg);
                     case "abs" -> Math.abs(arg);

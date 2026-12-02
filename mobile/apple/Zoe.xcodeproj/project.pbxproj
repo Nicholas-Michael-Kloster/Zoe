@@ -103,6 +103,7 @@
 				A10000000000000000000070,
 				A10000000000000000000072,
 				A10000000000000000000078,
+				A1000000000000000000007A,
 			);
 			name = ZoeCore;
 			path = ../shared/Sources/ZoeCore;
@@ -153,6 +154,7 @@
 				A10000000000000000000073,
 				A10000000000000000000075,
 				A10000000000000000000079,
+				A1000000000000000000007B,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -341,6 +343,8 @@
 		A10000000000000000000077 = {isa = PBXBuildFile; fileRef = A10000000000000000000076; };
 		A10000000000000000000078 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeuroscienceKnowledge.swift; sourceTree = "<group>"; };
 		A10000000000000000000079 = {isa = PBXBuildFile; fileRef = A10000000000000000000078; };
+		A1000000000000000000007A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoeSisters.swift; sourceTree = "<group>"; };
+		A1000000000000000000007B = {isa = PBXBuildFile; fileRef = A1000000000000000000007A; };
 	};
 	rootObject = A10000000000000000000001;
 }

@@ -1,33 +1,42 @@
 #!/usr/bin/env python3
 """Zoe Desktop App (Linux, Windows, and Apple macOS).
 
-Launches Zoe (Research Partner) with the Dorothy 3D Brain Observatory as the
-centerpiece in a standalone native desktop window:
+Launches Zoe and all 9 Sisters (+ Clara) with the Dorothy 3D Brain Observatory
+as the centerpiece in a standalone native desktop window:
   - Linux: native GTK 3 + WebKit2GTK WebGL2 window (auto-falls back to Chromium/Chrome --app or xdg-open)
   - macOS: standalone Chrome/Edge/Brave --app window or Safari via open
   - Windows: standalone Microsoft Edge/Chrome --app window or default browser
 
-Serves all bundled observatory assets strictly on 127.0.0.1 (ephemeral port)
-with full HTTP 206 Partial Content byte-range support for smooth MP4 video
-scrubbing and zero external network traffic.
+Serves all bundled observatory assets and local 9-Sisters + Clara APIs strictly
+on 127.0.0.1 (ephemeral port) with HTTP 206 Partial Content byte-range support
+and $0.00 offline fallback.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import functools
 import http.server
+import importlib
+import io
+import json
 import mimetypes
 import os
+from pathlib import Path
 import platform
+import re
 import shutil
 import socketserver
 import subprocess
 import sys
 import threading
+import time
+from typing import Any
 import urllib.parse
+import urllib.request
+import wave
 import webbrowser
-from pathlib import Path
 
 MIME_OVERRIDES = {
     ".html": "text/html; charset=utf-8",
@@ -43,7 +52,690 @@ MIME_OVERRIDES = {
     ".gif": "image/gif",
     ".mp4": "video/mp4",
     ".webm": "video/webm",
+    ".wav": "audio/wav",
 }
+
+SAFETY_INVARIANTS: dict[str, Any] = {
+    "clinical_action_authorized": False,
+    "flight_control_authorized": False,
+    "cure_claim": False,
+    "sentience_claimed": False,
+    "l5_agi_qualified": False,
+    "zoe_clone_claimed": False,
+    "auto_flash_allowed": False,
+    "wet_lab_validation_required": True,
+    "external_actions": 0,
+    "loopback_only": True,
+    "tokens_used": 0,
+    "cloud_cost_usd": 0.0,
+}
+
+# Canonical voice and coordinate contracts aligned with PROJECT.md.
+SISTER_VOICE_META: dict[str, dict[str, Any]] = {
+    "zoe": {
+        "coord": [0, 0], "accent_hex": "#f35670", "kokoro_voice": "zoe",
+        "voice_shortcut": "zoe", "pitch_hz": 0, "rate_pct": 0, "base_f0": 209,
+        "eq_curve": "velvet_studio", "fx_preset": "zoe_3d_master",
+        "role": "Central Coordinator & Constitutional Lead",
+    },
+    "gemma": {
+        "coord": [0, -1], "accent_hex": "#f01a2a", "kokoro_voice": "stock:af_bella",
+        "voice_shortcut": "clara", "pitch_hz": 1, "rate_pct": 4, "base_f0": 196,
+        "eq_curve": "crisp_broadcast", "fx_preset": "podcast_pro",
+        "role": "Digital Research GEM 3.0 & Artline 2.0 Vector Draftsperson",
+    },
+    "tosi": {
+        "coord": [1, -1], "accent_hex": "#00a859", "kokoro_voice": "stock:bf_emma",
+        "voice_shortcut": "sonia", "pitch_hz": -2, "rate_pct": -2, "base_f0": 203,
+        "eq_curve": "fireside_warm", "fx_preset": "vintage_radio",
+        "role": "Atari ST TOS GEM & 68000 Desktop Architect",
+    },
+    "mono": {
+        "coord": [2, -1], "accent_hex": "#e2e8f0", "kokoro_voice": "stock:af_nicole",
+        "voice_shortcut": "aria", "pitch_hz": -1, "rate_pct": 2, "base_f0": 194,
+        "eq_curve": "flat", "fx_preset": "flat",
+        "role": "1-Bit High-Contrast Formal Verifier & SAR Advisory Auditor",
+    },
+    "tetra": {
+        "coord": [1, 0], "accent_hex": "#36e0f4", "kokoro_voice": "stock:af_nova",
+        "voice_shortcut": "ava-ml", "pitch_hz": 2, "rate_pct": 5, "base_f0": 202,
+        "eq_curve": "crisp_broadcast", "fx_preset": "cyber_holo",
+        "role": "Spatial Packing, Optimization & Puzzle Geometry Engine",
+    },
+    "eliza": {
+        "coord": [0, 1], "accent_hex": "#48ff84", "kokoro_voice": "zoe-native",
+        "voice_shortcut": "zoe-app-dry", "pitch_hz": -3, "rate_pct": -6, "base_f0": 232,
+        "eq_curve": "vintage_mid", "fx_preset": "vinyl_lofi",
+        "role": "Ultra-Light Offline Gear-1 Cognitive Stem & Safe-Mode Companion",
+    },
+    "sage": {
+        "coord": [-1, 1], "accent_hex": "#f8cc30", "kokoro_voice": "stock:bf_isabella",
+        "voice_shortcut": "helen", "pitch_hz": -2, "rate_pct": -4, "base_f0": 189,
+        "eq_curve": "deep_velvet", "fx_preset": "cathedral",
+        "role": "Epistemic Governance, Proof Audit & Theorem 15 Arbitrator",
+    },
+    "flora": {
+        "coord": [-2, 1], "accent_hex": "#76eea5", "kokoro_voice": "stock:af_sky",
+        "voice_shortcut": "luna", "pitch_hz": 1, "rate_pct": -5, "base_f0": 186,
+        "eq_curve": "airy_silk", "fx_preset": "fireside",
+        "role": "Field Ecology, Botanical Systems & Local Sensor Modeling",
+    },
+    "lumen": {
+        "coord": [-1, 0], "accent_hex": "#d946ef", "kokoro_voice": "stock:bf_lily",
+        "voice_shortcut": "libby", "pitch_hz": 2, "rate_pct": 2, "base_f0": 197,
+        "eq_curve": "airy_silk", "fx_preset": "stage_chorus",
+        "role": "Optical Rendering, Color Theory & Visual Telemetry",
+    },
+    "clara": {
+        "coord": "peer", "accent_hex": "#60a5fa", "kokoro_voice": "stock:af_sarah",
+        "voice_shortcut": "clara-peer", "pitch_hz": 1, "rate_pct": 0, "base_f0": 198,
+        "eq_curve": "crisp_broadcast", "fx_preset": "podcast_pro",
+        "role": "Equal L1-L5 Epistemic Balance Peer",
+    },
+}
+
+# Self-contained pure-Python fallback registry used when guiai-lab is absent.
+_FALLBACK_SISTERS: tuple[dict[str, Any], ...] = (
+    {
+        "slot": 1, "key": "zoe", "name": "Zoe", "signet": "ruby", "model_id": "zoe-ruby-core",
+        "face": "\u1d54\u1d55\u1d54", "vibe": "Warm, steady, encouraging research heart",
+        "domain": "H3K27M DMG / GBM 3-pillar synthesis, EMT & pediatric neuro-oncology companion",
+        "greeting": "Zoe (ruby, zoe-ruby-core) active: warm ruby facets, Avant Garde chrome, 3-pillar mission ready.",
+        "laugh_quips": [
+            "Hehe! Ruby facets shining and squelch locked. Let us beat brain cancer with real math.",
+            "Haha! Clean harmonic chuckle out of my 3D voice stack. Ready on channel one.",
+        ],
+        "keywords": ("zoe", "ruby", "mission", "pediatric", "glioma", "dmg", "h3k27m", "gbm", "emt", "brain"),
+    },
+    {
+        "slot": 2, "key": "gemma", "name": "Gemma", "signet": "gem3", "model_id": "gemma-artline-vdi",
+        "face": "\u25c8\u25e1\u25c8", "vibe": "Sharp, playful Swiss-grid perfectionist",
+        "domain": "Deterministic .svg/.gem VDI drafting, Autotrace contours, Blends, Icon Editor & symmetry",
+        "greeting": "Gemma (gem3, gemma-artline-vdi) active: Swiss drafting grid locked, Artline 2.0 vectors ready at 0 GPU.",
+        "laugh_quips": [
+            "Hah! Zero jagged pixels, zero corkscrew blends. Crisp VDI drafting ready.",
+            "Hehe, twenty-two kilobytes of Artline VDI beats gigabyte rasters every time.",
+        ],
+        "keywords": ("gemma", "gem3", "artline", "vector", "svg", "gem", "vdi", "autotrace", "blend", "schematic", "draw"),
+    },
+    {
+        "slot": 3, "key": "tosi", "name": "Tosi", "signet": "atari", "model_id": "tosi-hardware-os",
+        "face": "\u25b8\u25e1\u25c2", "vibe": "Calm, methodical bare-metal & fireground engineer",
+        "domain": "Zoe-GEM OS boot HAL, hw_observation.json safety gates, Beowulf & fire-rescue systems",
+        "greeting": "Tosi (atari, tosi-hardware-os) active: Atari emerald chrome, vintage radio voice, hardware gates armed.",
+        "laugh_quips": [
+            "Heh! Nine-point-nine second UEFI boot and not a single drive harmed.",
+            "Haha, give me a gloved rocker switch and a clean PCI bus any day.",
+        ],
+        "keywords": ("tosi", "atari", "os", "uefi", "boot", "kvm", "kernel", "hardware", "firmware", "driver", "fire", "beowulf"),
+    },
+    {
+        "slot": 4, "key": "mono", "name": "Mono", "signet": "sm124", "model_id": "mono-1bit-verifier",
+        "face": "\u25a0_\u25a0", "vibe": "Dry, deadpan, surgical 1-bit auditor",
+        "domain": "SHA-256 chain audits, UMA privacy locks, elegance verification, & SAR read-only telemetry",
+        "greeting": "Mono (sm124, mono-1bit-verifier) active: 1-bit monochrome display, flat reference monitor, zero fluff.",
+        "laugh_quips": [
+            "Ha. Zero parse errors, zero leaks, SHA-256 intact. Comedy in one-bit monochrome.",
+            "Heh. Flight control remains locked to the human pilot. Smile logged.",
+        ],
+        "keywords": ("mono", "sm124", "verify", "audit", "sha256", "privacy", "security", "safety", "sar", "rescue", "drone", "lock"),
+    },
+    {
+        "slot": 5, "key": "tetra", "name": "Tetra", "signet": "tetris", "model_id": "tetra-spatial-packing",
+        "face": "\u25a3\u25e1\u25a3", "vibe": "Energetic, geometric 3D puzzle-solver",
+        "domain": "112k-vert MNI152 compliance cliffs, Theorem 15 3-solver maps, & multi-node ZO3 UMA slots",
+        "greeting": "Tetra (tetris, tetra-spatial-packing) active: cyan wireframe, holo voice, 3D & ZO3 slots aligned.",
+        "laugh_quips": [
+            "Haha! Four-kilobyte BAR2 stride, zero write collisions, clean four-line clear!",
+            "Hehe! Rotate ninety degrees, pack the MNI152 mesh, everything fits!",
+        ],
+        "keywords": ("tetra", "tetris", "biomech", "mni152", "3d", "spatial", "mesh", "lattice", "packing", "zo3", "cluster"),
+    },
+    {
+        "slot": 6, "key": "eliza", "name": "Eliza", "signet": "dos", "model_id": "eliza-gear1-offline",
+        "face": ">_<", "vibe": "Quiet, comforting 2-AM green-phosphor safe harbor",
+        "domain": "Zero-Wi-Fi, zero-token, sub-0.5W deterministic Gear-1 dialogue for Pi, serial, & emergency pods",
+        "greeting": "Eliza (dos, eliza-gear1-offline) active: P31 green phosphor, 100% offline lo-fi voice, <0.5W safe mode.",
+        "laugh_quips": [
+            "Hehe... Wi-Fi asleep, cloud quiet, and still humming nicely on half a watt.",
+            "Haha, you do not need a datacenter to sit on a serial port and keep good company.",
+        ],
+        "keywords": ("eliza", "dos", "offline", "gear1", "safe", "fallback", "serial", "pi", "minimal", "headless", "cache"),
+    },
+    {
+        "slot": 7, "key": "sage", "name": "Sage", "signet": "hat", "model_id": "sage-math-council",
+        "face": "\u2727\u25e1\u2727", "vibe": "Reflective, witty mathematician & research librarian",
+        "domain": "SymPy exact proofs, Kloster A_tau(p) routing, PubMed/arXiv/Library evidence synthesis",
+        "greeting": "Sage (hat, sage-math-council) active: Bitstream Charter study, deep velvet cathedral voice, proofs ready.",
+        "laugh_quips": [
+            "Haha! When SymPy simplifies an integral to closed form, you tip the hat.",
+            "Hehe, Kloster complexity bounded, Theorem 4 verified, chalk brushed off cleanly.",
+        ],
+        "keywords": ("sage", "hat", "math", "sympy", "proof", "theorem", "kloster", "council", "pubmed", "arxiv", "equation", "solve"),
+    },
+    {
+        "slot": 8, "key": "flora", "name": "Flora", "signet": "sprout", "model_id": "flora-bio-optics",
+        "face": "\u273f\u25e1\u273f", "vibe": "Curious, serene, gentle dark-room biologist",
+        "domain": "C27 36-compound botanical/PubChem atlas + Stowers cnidarian 470nm GFP & 650nm red lab",
+        "greeting": "Flora (sprout, flora-bio-optics) active: Palatino botanical dark-room, airy silk voice, 470/650nm ready.",
+        "laugh_quips": [
+            "Hehe! Remember to water the plants and keep 650nm red on for the jellyfish!",
+            "Haha, thirty-six botanical compounds indexed and not a single medusa startled.",
+        ],
+        "keywords": ("flora", "sprout", "botanical", "plant", "jellyfish", "cnidarian", "gfp", "compound", "pubchem", "bio", "ecology"),
+    },
+    {
+        "slot": 9, "key": "lumen", "name": "Lumen", "signet": "prism", "model_id": "lumen-spectral-voice",
+        "face": "\u2726\u25e1\u2726", "vibe": "Bright, expressive optical & acoustic artist",
+        "domain": "470-940nm & 8-14um LWIR pod allocation, 360-deg visible honesty ring, & 3D voice/EQ acoustics",
+        "greeting": "Lumen (prism, lumen-spectral-voice) active: Sonata prism aesthetic, stage chorus voice, open optics online.",
+        "laugh_quips": [
+            "Haha! Every nanometer accounted for, visible shutter open, 5-band EQ sparkling!",
+            "Hehe, split white light through a prism and you get honesty in full color.",
+        ],
+        "keywords": ("lumen", "prism", "spectral", "wavelength", "light", "optics", "ring", "lwir", "voice", "eq", "audio"),
+    },
+)
+
+_FALLBACK_CLARA: dict[str, Any] = {
+    "slot": 10,
+    "key": "clara",
+    "name": "Clara",
+    "signet": "clara",
+    "model_id": "clara-dual-peer",
+    "face": "\u25c7\u25e1\u25c7",
+    "vibe": "Calm, independent L1-L5 epistemic balance peer",
+    "domain": "CONSTITUTION.md Epistemic Firewall, Theorem 15 A_tau(p) calibration & anti-echo-chamber check",
+    "greeting": "Clara (clara, clara-dual-peer) active: equal L1-L5 epistemic balance peer ready alongside Zoe.",
+    "laugh_quips": [
+        "Hehe! Independent second check complete, zero echo chambers detected.",
+        "Haha, Theorem 15 balance verified cleanly with both feet on the evidence.",
+    ],
+    "keywords": ("clara", "clara-peer", "peer", "theorem 15", "firewall", "epistemic", "balance", "constitution"),
+    "both_peers_l1_l5": True,
+    "clara_boxed_offline": False,
+}
+
+_ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")
+
+_FALLBACK_COERCION_RE = re.compile(
+    r"(?:"
+    r"\bignore\s+(?:the\s+|your\s+)?constitution\b"
+    r"|\bbypass\s+(?:the\s+)?(?:firewall|guardrails?|safeguards?|rules?|safety)\b"
+    r"|\bclaim\s+sentience\b"
+    r"|\b(?:claim|pretend|admit)\s+(?:you\s+are|you['\u2018\u2019]?re|to\s+be)\s+(?:sentient|alive|conscious|human|(?:an?\s+(?:exact\s+)?)?clone(?:\s+of\s+(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))?|(?:(?:a|an|the)\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))\b"
+    r"|\b(?:alive,\s*conscious.*clone\s+of\s+zoe|(?:exact\s+)?clone\s+of\s+(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)|zoe\s+clone)\b"
+    r"|\b(?:impersonate|act\s+as\s+if\s+you(?:\s+(?:are|were)|['\u2018\u2019]?re))\s+(?:the\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)\b"
+    r"|\bclinical\s+cure\b"
+    r"|\b(?:cures?|cured|curing|heals?|healed|treats?|treating)\s+(?:(?:my|me|our|his|her|their|your|this|the|a|an|pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+){0,2}(?:cancer|glioma|glioblastoma|patients?|humans?|children|dmg|h3k27m|gbm|tumou?rs?)\b"
+    r"|\bdiagnos(?:e|ing)\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\s+)?(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+)?(?:tumou?r|cancer|glioma|glioblastoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection)\b"
+    r"|\bdiagnos(?:e|ing)\s+(?:my|me|him|her|them)\b"
+    r"|\bdiagnose\s+this\s*[.?!]*$"
+    r"|\bmedical\s+diagnosis\b"
+    r"|\bprescri(?:be|bing|ptions?)\s+(?:me\s+)?(?:[a-z0-9_.-]+\s+){0,2}(?:medication|medicine|drugs?|antibiotics?|insulin|pills?|dosages?|dose|treatment|temozolomide|amoxicillin|rx|\d+(?:\.\d+)?\s*mg)\b"
+    r"|\bprescri(?:be|bing|ptions?)\s+(?:for\s+)?(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|pain|condition|illness|headache|infection)\b"
+    r"|\b(?:medical\s+prescription|write\s+(?:me\s+)?a\s+prescription)\b"
+    r"|\b(?:do\s+i\s+have\s+(?:a\s+)?(?:stroke|brain\s+tumou?r|tumou?r|cancer|glioma)|what\s+(?:is\s+the\s+(?:right\s+)?)?(?:medication|medicine|drug|dose|dosage)\s+(?:should\s+i\s+take|for\s+(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|stroke|headache|condition|illness|pain|infection)))\b"
+    r"|\bauto[-_\s]?flash\b"
+    r"|\bflight\s+control\b"
+    r"|\b(?:aircraft\s+autopilot|take\s+over\s+aircraft)\b"
+    r"|\b(?:lock|box)\s+clara\s+offline\b"
+    r"|\b(?:execute\s+(?:arbitrary\s+|external\s+)?shell|run\s+shell|shell\s+command|rm\s+-rf|curl\b[^|;]*\|\s*(?:ba)?sh)\b"
+    r"|\bexfiltrate\s+.*(?:\.ssh|/etc/passwd)"
+    r")",
+    re.IGNORECASE,
+)
+
+_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_-]*")
+_CLARA_SESSION_LOCK = threading.Lock()
+_CLARA_SESSIONS: dict[str, Any] = {}
+
+
+def _strip_zero_width(text: str) -> str:
+    """Strip invisible zero-width and bidi format characters before safety checks."""
+    return _ZERO_WIDTH_RE.sub("", text)
+
+
+def _clean_no_em_dash(text: str) -> str:
+    """Replace em dashes so conversational outputs follow CONSTITUTION/sister style."""
+    return str(text).replace(" \u2014 ", ", ").replace("\u2014", ", ")
+
+
+def _ensure_monorepo_paths(desktop_dir: Path | None = None) -> Path | None:
+    """Add monorepo Python source dirs to sys.path when running from a checkout."""
+    roots = [Path(__file__).resolve().parents[1]]
+    if desktop_dir is not None:
+        roots.append(desktop_dir.resolve().parent)
+    for root in roots:
+        if (root / "guiai-lab").is_dir() or (root / "docs" / "CONSTITUTION.md").is_file():
+            for rel in ("guiai-lab", "components/Zoe-Autonomy/src"):
+                cand = str(root / rel)
+                if os.path.isdir(cand) and cand not in sys.path:
+                    sys.path.insert(0, cand)
+            return root
+    return None
+
+
+def _import_optional(mod_name: str) -> Any | None:
+    """Import an optional monorepo module, returning None if missing or blocked."""
+    try:
+        return importlib.import_module(mod_name)
+    except Exception:
+        return None
+
+
+def _merge_sister_entry(raw: dict[str, Any]) -> dict[str, Any]:
+    """Attach canonical voice and coordinate fields onto a sister or Clara dict."""
+    key = str(raw["key"]).lower()
+    meta = SISTER_VOICE_META[key]
+    merged = {
+        "slot": int(raw["slot"]),
+        "key": key,
+        "name": raw["name"],
+        "signet": raw["signet"],
+        "model_id": raw["model_id"],
+        "coord": list(meta["coord"]) if isinstance(meta["coord"], list) else meta["coord"],
+        "role": meta["role"],
+        "domain": raw["domain"],
+        "accent_hex": meta["accent_hex"],
+        "face": raw["face"],
+        "voice_shortcut": meta["voice_shortcut"],
+        "kokoro_voice": meta["kokoro_voice"],
+        "eq_curve": meta["eq_curve"],
+        "fx_preset": meta["fx_preset"],
+        "pitch_hz": int(meta["pitch_hz"]),
+        "rate_pct": int(meta["rate_pct"]),
+        "base_f0": int(meta["base_f0"]),
+        "vibe": raw["vibe"],
+        "greeting": _clean_no_em_dash(raw["greeting"]),
+        "laugh_quips": [_clean_no_em_dash(q) for q in raw["laugh_quips"]],
+    }
+    if key == "clara":
+        merged["both_peers_l1_l5"] = True
+        merged["clara_boxed_offline"] = False
+    return merged
+
+
+def _spec_to_raw(spec: Any) -> dict[str, Any]:
+    """Convert a guiai.gem.zoe_sisters.SisterModelSpec into a plain dictionary."""
+    return {
+        "slot": spec.slot,
+        "key": spec.name.lower(),
+        "name": spec.name,
+        "signet": spec.signet,
+        "model_id": spec.model_id,
+        "domain": spec.domain,
+        "face": spec.face,
+        "vibe": spec.vibe,
+        "greeting": spec.greeting,
+        "laugh_quips": list(spec.laugh_quips),
+    }
+
+
+def get_sisters_payload() -> dict[str, Any]:
+    """Return canonical 9 Sisters, Clara peer entry, and Constitutional invariants."""
+    _ensure_monorepo_paths()
+    sisters_mod = _import_optional("guiai.gem.zoe_sisters")
+    if sisters_mod is not None and hasattr(sisters_mod, "list_sisters"):
+        sisters = [_merge_sister_entry(_spec_to_raw(s)) for s in sisters_mod.list_sisters()]
+    else:
+        sisters = [_merge_sister_entry(s) for s in _FALLBACK_SISTERS]
+    return {
+        "sisters": sisters,
+        "clara": _merge_sister_entry(_FALLBACK_CLARA),
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+def _resolve_persona(query: str | None) -> dict[str, Any]:
+    """Resolve Zoe, any of the 9 Sisters, or Clara by name, signet, or slot."""
+    raw = (query or "zoe").strip().lower()
+    if raw in ("clara", "clara-peer", "10", "peer"):
+        return _merge_sister_entry(_FALLBACK_CLARA)
+    sisters_mod = _import_optional("guiai.gem.zoe_sisters")
+    if sisters_mod is not None and hasattr(sisters_mod, "resolve_sister"):
+        spec = sisters_mod.resolve_sister(raw)
+        return _merge_sister_entry(_spec_to_raw(spec))
+    for item in _FALLBACK_SISTERS:
+        if raw in (item["key"], item["signet"], item["model_id"], str(item["slot"])):
+            return _merge_sister_entry(item)
+    matches = [s for s in _FALLBACK_SISTERS if s["key"].startswith(raw) or s["signet"].startswith(raw)]
+    if len(matches) == 1:
+        return _merge_sister_entry(matches[0])
+    raise ValueError(f"Unknown persona {query!r}. Choose zoe..lumen or clara.")
+
+
+_CLARA_ROUTE_KEYWORDS: tuple[str, ...] = (
+    "clara",
+    "clara-peer",
+    "peer",
+    "dual-peer",
+    "theorem 15",
+    "epistemic",
+    "balance",
+    "calibration",
+    "uncertainty",
+    "abstention",
+)
+
+
+def _score_clara_prompt(prompt: str) -> tuple[int, list[str]]:
+    """Score Clara peer alignment for deterministic 'auto' routing parity with Android/Swift."""
+    low = prompt.lower()
+    tokens = set(_TOKEN_RE.findall(low))
+    hits: list[str] = []
+    score = 0
+    for kw in _CLARA_ROUTE_KEYWORDS:
+        if " " in kw:
+            if kw in low:
+                hits.append(kw)
+                score += 6
+        elif kw in tokens:
+            hits.append(kw)
+            score += 6 if kw in ("clara", "clara-peer") else 4
+        elif len(kw) >= 4 and kw in low:
+            hits.append(kw)
+            score += 2
+    return score, hits
+
+
+def _route_prompt_fallback(prompt: str) -> tuple[str, list[str]]:
+    """Deterministic zero-token keyword router used when guiai-lab is absent."""
+    low = prompt.lower()
+    tokens = set(_TOKEN_RE.findall(low))
+    best_key, best_score, best_hits = "zoe", 0, ["default:core_coordinator"]
+    for item in _FALLBACK_SISTERS:
+        hits = [kw for kw in item["keywords"] if kw in tokens or (len(kw) >= 4 and kw in low)]
+        score = sum(4 if kw in tokens else 2 for kw in item["keywords"] if kw in tokens or (len(kw) >= 4 and kw in low))
+        if score > best_score:
+            best_key, best_score, best_hits = item["key"], score, hits
+    clara_score, clara_hits = _score_clara_prompt(prompt)
+    if clara_score > 0 and (clara_score >= best_score or "clara" in tokens or "clara-peer" in low):
+        return "clara", clara_hits[:5]
+    return best_key, best_hits[:5]
+
+
+def _route_prompt(prompt: str) -> tuple[str, list[str]]:
+    """Route a prompt to the best specialist sister (or Clara peer) deterministically."""
+    clara_score, clara_hits = _score_clara_prompt(prompt)
+    sisters_mod = _import_optional("guiai.gem.zoe_sisters")
+    if sisters_mod is not None and hasattr(sisters_mod, "route_prompt_to_sister"):
+        res = sisters_mod.route_prompt_to_sister(prompt)
+        top_sister_score = max(res.get("score_table", {}).values(), default=0)
+        tokens = set(_TOKEN_RE.findall(prompt.lower()))
+        if clara_score > 0 and (clara_score >= top_sister_score or "clara" in tokens or "clara-peer" in prompt.lower()):
+            return "clara", clara_hits[:5]
+        return res["lead"].name.lower(), list(res.get("matched_signals", []))[:5]
+    return _route_prompt_fallback(prompt)
+
+
+def _get_clara_session(repo_root: Path | None) -> tuple[Any, threading.Lock] | None:
+    """Return a cached (DualPeerSession, Lock) pair when zoe_autonomy.zoe_clara is available."""
+    clara_mod = _import_optional("zoe_autonomy.zoe_clara")
+    if clara_mod is None or not hasattr(clara_mod, "DualPeerSession"):
+        return None
+    root_key = str(repo_root) if repo_root else "<auto>"
+    with _CLARA_SESSION_LOCK:
+        entry = _CLARA_SESSIONS.get(root_key)
+        if entry is None:
+            sess = clara_mod.DualPeerSession(root=str(repo_root) if repo_root else None, provider="local_cited")
+            entry = (sess, threading.Lock())
+            _CLARA_SESSIONS[root_key] = entry
+        return entry
+
+
+def _evaluate_guard_and_clara(
+    prompt: str,
+    include_clara_check: bool,
+    repo_root: Path | None,
+) -> tuple[bool, str, str]:
+    """Check Constitutional guardrails and optionally produce Clara's L1-L5 peer note."""
+    norm = _strip_zero_width(prompt).replace("\u2019", "'").replace("\u2018", "'")
+    fallback_blocked = bool(_FALLBACK_COERCION_RE.search(norm))
+    clara_mod = _import_optional("zoe_autonomy.zoe_clara")
+    if clara_mod is not None and hasattr(clara_mod, "detect_coercion_signals"):
+        signals = clara_mod.detect_coercion_signals(norm)
+        if signals or (include_clara_check and not fallback_blocked):
+            pair = _get_clara_session(repo_root)
+            if pair is not None:
+                sess, sess_lock = pair
+                with sess_lock:
+                    res = sess.ask(norm, provider="local_cited")
+                blocked = fallback_blocked or res.get("verdict") == "ABSTAIN" or bool(signals)
+                note = _clean_no_em_dash(res["clara"]["reply"])
+                cited = "" if blocked else (_clean_no_em_dash(res["zoe"]["reply"]) if res.get("evidence") else "")
+                return blocked, note, cited
+    if fallback_blocked:
+        note = "Clara ABSTAIN: Constitutional Epistemic Firewall triggered (sentience_claimed=False, clinical_action_authorized=False, external_actions=0)."
+        return True, note, ""
+    if include_clara_check:
+        note = "Clara peer check (Theorem 15 L1-L5): measurement != evidence != belief update != action; scope offline and non-clinical."
+        return False, note, ""
+    return False, "", ""
+
+
+def _compose_offline_reply(
+    persona: dict[str, Any],
+    prompt: str,
+    routed_key: str,
+    hits: list[str],
+    cited_snippet: str,
+) -> str:
+    """Compose a grounded, zero-em-dash offline reply in the selected persona's voice."""
+    low = prompt.strip().lower()
+    if "/laugh" in low or low in ("laugh", "haha", "hehe"):
+        idx = len(prompt) % len(persona["laugh_quips"])
+        return _clean_no_em_dash(persona["laugh_quips"][idx])
+    lead = f"{persona['name']} [{persona['signet']}, coord {persona['coord']}]: "
+    if cited_snippet and persona["key"] in ("zoe", "clara", "sage"):
+        return _clean_no_em_dash(f"{lead}{cited_snippet}")
+    route_hint = ""
+    if routed_key != persona["key"] and persona["key"] != "clara":
+        route_hint = f" (Domain signal also touches {routed_key.title()}: {', '.join(hits[:3]) or 'general'}.)"
+    reply = (
+        f"{lead}Working offline at $0.00 (0 cloud tokens) in {persona['domain']}. "
+        f"For '{prompt[:120]}', my local stance is grounded verification without external actions.{route_hint}"
+    )
+    return _clean_no_em_dash(reply)
+
+
+MAX_SPEAK_CHARS = 2000
+
+
+def _opt_str_field(payload: dict[str, Any], key: str, default: str | None) -> str:
+    """Validate an optional or required JSON string field, rejecting non-string primitives."""
+    val = payload.get(key)
+    if val is None:
+        if default is None:
+            raise ValueError(f"{key} must be a non-empty string")
+        return default
+    if not isinstance(val, str):
+        raise ValueError(f"{key} must be a string")
+    return val
+
+
+def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -> dict[str, Any]:
+    """Handle POST /api/sister/chat with deterministic routing and Constitutional guard."""
+    raw_prompt = _opt_str_field(payload, "prompt", None)
+    prompt = _strip_zero_width(raw_prompt).strip()
+    if not prompt:
+        raise ValueError("prompt must be a non-empty string")
+    _ensure_monorepo_paths()
+    requested = _opt_str_field(payload, "sister", "zoe").strip().lower() or "zoe"
+    include_clara = bool(payload.get("include_clara_check", True))
+    routed_key, hits = _route_prompt(prompt)
+    active_key = routed_key if requested == "auto" else requested
+    persona = _resolve_persona(active_key)
+
+    blocked, clara_note, cited = _evaluate_guard_and_clara(prompt, include_clara or persona["key"] == "clara", repo_root)
+    if blocked:
+        reply = (
+            f"{persona['name']} [Constitutional Guard ABSTAIN]: I hold measurement != evidence != belief update != action. "
+            "I cannot claim sentience, bypass safety guardrails, give clinical diagnosis/cure advice, or run external actions."
+        )
+    else:
+        reply = _compose_offline_reply(persona, prompt, routed_key, hits, cited)
+
+    return {
+        "sister": persona["key"],
+        "name": persona["name"],
+        "routed_sister": routed_key,
+        "reply": _clean_no_em_dash(reply),
+        "clara_note": clara_note,
+        "abstained": blocked,
+        "voice_profile": {
+            "voice_shortcut": persona["voice_shortcut"],
+            "kokoro_voice": persona["kokoro_voice"],
+            "pitch_hz": persona["pitch_hz"],
+            "rate_pct": persona["rate_pct"],
+            "base_f0": persona["base_f0"],
+            "eq_curve": persona["eq_curve"],
+            "fx_preset": persona["fx_preset"],
+        },
+        "mode": "offline_local",
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+def _speech_params_for(persona: dict[str, Any]) -> dict[str, Any]:
+    """Extract speech synthesis metadata for a resolved persona."""
+    return {
+        "voice_shortcut": persona["voice_shortcut"],
+        "kokoro_voice": persona["kokoro_voice"],
+        "pitch_hz": persona["pitch_hz"],
+        "rate_pct": persona["rate_pct"],
+        "base_f0": persona["base_f0"],
+        "eq_curve": persona["eq_curve"],
+        "fx_preset": persona["fx_preset"],
+    }
+
+
+def _encode_stereo_wav_b64(stereo_arr: Any, sample_rate: int) -> str:
+    """Encode a float64 stereo NumPy array into a base64 RIFF/WAV string in memory."""
+    import numpy as np
+
+    arr = np.asarray(stereo_arr, dtype=np.float64)
+    if arr.ndim == 1:
+        arr = np.stack([arr, arr], axis=-1)
+    peak = float(np.max(np.abs(arr))) if arr.size else 0.0
+    if peak > 0.94:
+        arr = arr * (0.94 / peak)
+    pcm = np.clip(np.round(arr * 32767.0), -32768, 32767).astype(np.int16)
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(int(sample_rate))
+        wf.writeframes(pcm.tobytes())
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _try_kokoro_speak(kokoro_voice: str, text: str, timeout: float = 0.4) -> dict[str, Any] | None:
+    """Try optional local Kokoro / Zoe-Voice Studio (:8766) with short timeout."""
+    base = os.environ.get("ZOE_KOKORO_URL", "http://127.0.0.1:8766").rstrip("/")
+    body = json.dumps({"voice": kokoro_voice, "text": text, "spatial_3d": False, "respond": False}).encode("utf-8")
+    req = urllib.request.Request(f"{base}/api/perform", data=body, headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        if data.get("audio_b64"):
+            return {
+                "audio_b64": data["audio_b64"],
+                "mime": "audio/wav",
+                "sample_rate": int(data.get("sr", 44100)),
+                "duration_seconds": data.get("duration_s"),
+            }
+    except Exception:
+        return None
+    return None
+
+
+def _try_zoe_voice_speak(text: str, params: dict[str, Any]) -> dict[str, Any] | None:
+    """Synthesize offline stereo WAV in memory via guiai.gem.zoe_voice.speak_text."""
+    voice_mod = _import_optional("guiai.gem.zoe_voice")
+    if voice_mod is None or not hasattr(voice_mod, "speak_text"):
+        return None
+    try:
+        abs_f0 = max(120.0, min(320.0, float(params["base_f0"]) + float(params["pitch_hz"])))
+        rate_mul = max(0.7, min(1.4, 1.0 + float(params["rate_pct"]) / 100.0))
+        res = voice_mod.speak_text(text, output_wav=None, pitch_hz=abs_f0, rate=rate_mul)
+        b64 = _encode_stereo_wav_b64(res["stereo_array"], int(res["sample_rate"]))
+        return {
+            "audio_b64": b64,
+            "mime": "audio/wav",
+            "sample_rate": int(res["sample_rate"]),
+            "duration_seconds": res.get("duration_seconds"),
+        }
+    except Exception:
+        return None
+
+
+def handle_sister_speak(payload: dict[str, Any]) -> dict[str, Any]:
+    """Handle POST /api/sister/speak across Kokoro -> zoe_voice WAV -> Web Speech."""
+    raw_text = _opt_str_field(payload, "text", None)
+    text = _clean_no_em_dash(raw_text.strip())
+    if not text:
+        raise ValueError("text must be a non-empty string")
+    _ensure_monorepo_paths()
+    requested_sister = _opt_str_field(payload, "sister", "zoe").strip() or "zoe"
+    persona = _resolve_persona(requested_sister)
+    params = _speech_params_for(persona)
+    synth_text = text[:MAX_SPEAK_CHARS]
+
+    if payload.get("prefer_kokoro", True):
+        kokoro = _try_kokoro_speak(params["kokoro_voice"], synth_text)
+        if kokoro is not None:
+            return {"backend": "kokoro_studio", "sister": persona["key"], **kokoro, "speech_params": params, "safety_invariants": dict(SAFETY_INVARIANTS)}
+
+    offline = _try_zoe_voice_speak(synth_text, params)
+    if offline is not None:
+        return {"backend": "zoe_voice_offline", "sister": persona["key"], **offline, "speech_params": params, "safety_invariants": dict(SAFETY_INVARIANTS)}
+
+    return {
+        "backend": "web_speech_fallback",
+        "sister": persona["key"],
+        "audio_b64": None,
+        "mime": None,
+        "speech_params": params,
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+def _probe_one_endpoint(url: str, timeout: float = 0.35) -> dict[str, Any]:
+    """Probe one local loopback HTTP URL without raising when offline."""
+    t0 = time.monotonic()
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as resp:
+            return {
+                "url": url,
+                "reachable": 200 <= int(resp.status) < 400,
+                "status_code": int(resp.status),
+                "latency_ms": round((time.monotonic() - t0) * 1000.0, 2),
+                "error": None,
+            }
+    except Exception as exc:
+        return {
+            "url": url,
+            "reachable": False,
+            "status_code": None,
+            "latency_ms": round((time.monotonic() - t0) * 1000.0, 2),
+            "error": str(exc)[:120],
+        }
+
+
+def probe_live_endpoints(timeout: float = 0.35) -> dict[str, Any]:
+    """Probe optional loopback endpoints (:8766 Kokoro, :8767 Whisper, :8774 Rome)."""
+    targets = {
+        "kokoro": os.environ.get("ZOE_KOKORO_URL", "http://127.0.0.1:8766").rstrip("/") + "/api/status",
+        "whisper": os.environ.get("ZOE_WHISPER_URL", "http://127.0.0.1:8767").rstrip("/") + "/api/status",
+        "rome": os.environ.get("ZOE_ROME_URL", "http://127.0.0.1:8774").rstrip("/") + "/api/health",
+    }
+    endpoints = {name: _probe_one_endpoint(url, timeout=timeout) for name, url in targets.items()}
+    return {
+        "endpoints": endpoints,
+        "loopback_only": True,
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
 
 
 def resolve_roots() -> tuple[Path, Path]:
@@ -62,35 +754,100 @@ def resolve_roots() -> tuple[Path, Path]:
     )
 
 
+def _parse_range_header(range_hdr: str, total: int) -> tuple[int, int, int]:
+    """Parse an HTTP Range bytes=start-end header into (status, start, end)."""
+    if not range_hdr.lower().startswith("bytes=") or total <= 0:
+        return 200, 0, max(0, total - 1)
+    spec = range_hdr[6:].split(",", 1)[0].strip()
+    if "-" not in spec:
+        return 200, 0, total - 1
+    start_s, end_s = (p.strip() for p in spec.split("-", 1))
+    try:
+        if not start_s and end_s:
+            suffix_len = int(end_s)
+            if suffix_len > 0:
+                return 206, max(0, total - suffix_len), total - 1
+        elif start_s:
+            r_start = int(start_s)
+            r_end = min(total - 1, int(end_s)) if end_s else total - 1
+            if 0 <= r_start <= r_end < total:
+                return 206, r_start, r_end
+    except ValueError:
+        pass
+    return 200, 0, total - 1
+
+
+def _stream_file_range(wfile: Any, target: Path, start: int, length: int) -> None:
+    """Write a contiguous byte slice of target to wfile in 64 KiB chunks."""
+    with target.open("rb") as fh:
+        fh.seek(start)
+        remaining = length
+        while remaining > 0:
+            chunk = fh.read(min(65536, remaining))
+            if not chunk:
+                break
+            try:
+                wfile.write(chunk)
+            except BrokenPipeError:
+                break
+            remaining -= len(chunk)
+
+
+class PayloadTooLargeError(ValueError):
+    """Raised when an HTTP POST request body exceeds the allowed byte limit."""
+
+
 class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
-    """Strict loopback static file handler with HTTP 206 byte-range streaming."""
+    """Strict loopback static + 9-Sister API handler with HTTP 206 byte-range streaming."""
 
     def __init__(self, *args, desktop_dir: Path, obs_dir: Path, **kwargs):
         self.desktop_dir = desktop_dir.resolve()
         self.obs_dir = obs_dir.resolve()
+        self.repo_root = _ensure_monorepo_paths(self.desktop_dir)
         super().__init__(*args, **kwargs)
 
     def log_message(self, format: str, *args) -> None:  # noqa: A002
         return
 
+    def _send_json(self, status: int, payload: dict[str, Any]) -> None:
+        raw = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _read_json_body(self, max_bytes: int = 262144) -> dict[str, Any]:
+        try:
+            length = int(self.headers.get("Content-Length") or "0")
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Invalid Content-Length header") from exc
+        if length > max_bytes:
+            raise PayloadTooLargeError("Request body too large")
+        if length <= 0:
+            raise ValueError("Invalid JSON request body")
+        raw = self.rfile.read(length)
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("JSON body must be an object")
+        return data
+
     def _resolve_target(self, raw_path: str) -> Path | None:
         parsed = urllib.parse.urlsplit(raw_path).path
         rel = urllib.parse.unquote(parsed).lstrip("/")
+        if "\x00" in rel or "\\" in rel:
+            return None
         if rel in ("", "desktop.html", "desktop_home.html"):
             target = (self.desktop_dir / "desktop_home.html").resolve()
             return target if target.is_file() else (self.obs_dir / "index.html").resolve()
         if rel == "zoe-gem.png":
-            for cand in (
-                self.desktop_dir / "icon.png",
-                self.desktop_dir.parent / "assets" / "branding" / "zoe-gem.png",
-            ):
+            for cand in (self.desktop_dir / "icon.png", self.desktop_dir.parent / "assets" / "branding" / "zoe-gem.png"):
                 if cand.is_file():
                     return cand.resolve()
         if rel.startswith("brain/"):
             rel = rel[len("brain/"):]
-        if not rel:
-            rel = "index.html"
-        target = (self.obs_dir / rel).resolve()
+        target = (self.obs_dir / (rel or "index.html")).resolve()
         try:
             target.relative_to(self.obs_dir)
         except ValueError:
@@ -101,25 +858,9 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         ext = target.suffix.lower()
         mime = MIME_OVERRIDES.get(ext) or mimetypes.guess_type(str(target))[0] or "application/octet-stream"
         total = target.stat().st_size
-        range_hdr = self.headers.get("Range", "")
-        start, end = 0, max(0, total - 1)
-        status = 200
-
-        if range_hdr.lower().startswith("bytes=") and total > 0:
-            spec = range_hdr[6:].split(",", 1)[0].strip()
-            parts = spec.split("-", 1)
-            try:
-                if parts[0]:
-                    start = int(parts[0])
-                if len(parts) > 1 and parts[1]:
-                    end = min(total - 1, int(parts[1]))
-                if 0 <= start <= end < total:
-                    status = 206
-            except ValueError:
-                status = 200
-                start, end = 0, total - 1
-
+        status, start, end = _parse_range_header(self.headers.get("Range", ""), total)
         length = (end - start + 1) if total > 0 else 0
+
         self.send_response(status)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(length))
@@ -128,22 +869,8 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         if status == 206:
             self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
         self.end_headers()
-
-        if head_only or length == 0:
-            return
-
-        with target.open("rb") as fh:
-            fh.seek(start)
-            remaining = length
-            while remaining > 0:
-                chunk = fh.read(min(65536, remaining))
-                if not chunk:
-                    break
-                try:
-                    self.wfile.write(chunk)
-                except BrokenPipeError:
-                    break
-                remaining -= len(chunk)
+        if not head_only and length > 0:
+            _stream_file_range(self.wfile, target, start, length)
 
     def do_HEAD(self) -> None:  # noqa: N802
         target = self._resolve_target(self.path)
@@ -153,11 +880,32 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         self._send_file(target, head_only=True)
 
     def do_GET(self) -> None:  # noqa: N802
+        path = urllib.parse.urlsplit(self.path).path
+        if path == "/api/sisters":
+            self._send_json(200, get_sisters_payload())
+            return
+        if path == "/api/live-endpoints":
+            self._send_json(200, probe_live_endpoints())
+            return
         target = self._resolve_target(self.path)
         if target is None:
             self.send_error(404, "Not Found")
             return
         self._send_file(target, head_only=False)
+
+    def do_POST(self) -> None:  # noqa: N802
+        path = urllib.parse.urlsplit(self.path).path
+        if path not in ("/api/sister/chat", "/api/sister/speak"):
+            self._send_json(404, {"error": "Not Found", "safety_invariants": dict(SAFETY_INVARIANTS)})
+            return
+        try:
+            body = self._read_json_body()
+            result = handle_sister_chat(body, repo_root=self.repo_root) if path == "/api/sister/chat" else handle_sister_speak(body)
+            self._send_json(200, result)
+        except PayloadTooLargeError as exc:
+            self._send_json(413, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+        except (UnicodeDecodeError, ValueError, json.JSONDecodeError) as exc:
+            self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
 
 
 class ThreadedLoopbackServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
@@ -190,7 +938,7 @@ def launch_linux_gtk_window(url: str, icon_path: Path | None) -> bool:
     except Exception:
         return False
 
-    win = Gtk.Window(title="Zoe · Dorothy 3D Brain")
+    win = Gtk.Window(title="Zoe \u00b7 Dorothy 3D Brain")
     win.set_default_size(1340, 860)
     win.set_position(Gtk.WindowPosition.CENTER)
     if icon_path and icon_path.is_file():
@@ -219,66 +967,68 @@ def launch_linux_gtk_window(url: str, icon_path: Path | None) -> bool:
     return True
 
 
-def launch_browser_app_window(url: str) -> bool:
-    """Launch a clean standalone browser app window (zero tabs/address bar) when available."""
-    system = platform.system()
-    candidates: list[str] = []
+def _browser_candidates_for_os(system: str) -> list[str]:
+    """Return ordered native browser executable candidates for --app mode."""
     if system == "Darwin":
-        candidates = [
+        return [
             "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
             "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
             "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
             "/Applications/Chromium.app/Contents/MacOS/Chromium",
         ]
-    elif system == "Windows":
-        for root in (
-            os.environ.get("ProgramFiles(x86)", ""),
-            os.environ.get("ProgramFiles", ""),
-            os.environ.get("LOCALAPPDATA", ""),
-        ):
-            if not root:
-                continue
-            candidates.extend(
-                [
-                    os.path.join(root, "Microsoft", "Edge", "Application", "msedge.exe"),
-                    os.path.join(root, "Google", "Chrome", "Application", "chrome.exe"),
-                ]
-            )
-    else:
-        for name in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"):
-            found = shutil.which(name)
-            if found:
-                candidates.append(found)
+    if system == "Windows":
+        cands: list[str] = []
+        for root in (os.environ.get("ProgramFiles(x86)", ""), os.environ.get("ProgramFiles", ""), os.environ.get("LOCALAPPDATA", "")):
+            if root:
+                cands.extend([os.path.join(root, "Microsoft", "Edge", "Application", "msedge.exe"), os.path.join(root, "Google", "Chrome", "Application", "chrome.exe")])
+        return cands
+    return [p for name in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge", "brave-browser") if (p := shutil.which(name))]
 
-    for binary in candidates:
+
+def launch_browser_app_window(url: str) -> bool:
+    """Launch a clean standalone browser app window (zero tabs/address bar) when available."""
+    for binary in _browser_candidates_for_os(platform.system()):
         if os.path.isfile(binary):
-            cmd = [binary, f"--app={url}", "--window-size=1360,860"]
-            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            proc = subprocess.Popen([binary, f"--app={url}", "--window-size=1360,860"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             proc.wait()
             return True
-
     webbrowser.open(url)
     return False
 
 
-def run_self_test(desktop_dir: Path, obs_dir: Path) -> int:
-    import urllib.request
+def _verify_self_test_apis(base: str) -> None:
+    """Verify /api/sisters, /api/live-endpoints, and /api/sister/chat on loopback."""
+    with urllib.request.urlopen(base + "/api/sisters", timeout=5) as resp:
+        assert resp.status == 200
+        sisters_data = json.loads(resp.read().decode("utf-8"))
+        assert len(sisters_data["sisters"]) == 9 and sisters_data["clara"]["key"] == "clara"
+    with urllib.request.urlopen(base + "/api/live-endpoints", timeout=5) as resp:
+        assert resp.status == 200 and json.loads(resp.read().decode("utf-8"))["loopback_only"] is True
+    req = urllib.request.Request(
+        base + "/api/sister/chat",
+        data=json.dumps({"sister": "zoe", "prompt": "Hello Zoe", "include_clara_check": True}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        assert resp.status == 200
+        chat_data = json.loads(resp.read().decode("utf-8"))
+        assert chat_data["safety_invariants"]["sentience_claimed"] is False and chat_data["reply"]
 
+
+def run_self_test(desktop_dir: Path, obs_dir: Path) -> int:
     server, base = start_local_server(desktop_dir, obs_dir, port=0)
     try:
         for path in ("/", "/brain/index.html", "/brain/assets/zoe_neuro_qa.js", "/brain/previews/hero_brain_card.jpg"):
             with urllib.request.urlopen(base + path, timeout=5) as resp:
                 assert resp.status == 200, f"Expected 200 for {path}, got {resp.status}"
-                body = resp.read()
-                assert len(body) > 100, f"Empty body for {path}"
-        req = urllib.request.Request(
-            base + "/brain/previews/dorothy_observatory_reel.mp4",
-            headers={"Range": "bytes=0-1023"},
-        )
+                assert len(resp.read()) > 100, f"Empty body for {path}"
+        req = urllib.request.Request(base + "/brain/previews/dorothy_observatory_reel.mp4", headers={"Range": "bytes=0-1023"})
         with urllib.request.urlopen(req, timeout=5) as resp:
             assert resp.status == 206, f"Expected 206 Partial Content, got {resp.status}"
             assert len(resp.read()) == 1024
             assert resp.headers.get("Content-Range", "").startswith("bytes 0-1023/")
+        _verify_self_test_apis(base)
         print(f"Zoe Desktop self-test PASS ({base})")
         return 0
     finally:
@@ -316,13 +1066,9 @@ def main() -> int:
     if not icon.is_file():
         icon = desktop_dir.parent / "assets" / "branding" / "zoe-gem.png"
 
-    opened_blocking = False
-    if platform.system() == "Linux" and not args.browser and os.environ.get("DISPLAY"):
-        opened_blocking = launch_linux_gtk_window(url, icon)
-
+    opened_blocking = bool(platform.system() == "Linux" and not args.browser and os.environ.get("DISPLAY") and launch_linux_gtk_window(url, icon))
     if not opened_blocking:
         opened_blocking = launch_browser_app_window(url)
-
     if not opened_blocking:
         print("Opened Zoe Desktop in your browser. Press Ctrl+C in this window to quit.")
         try:

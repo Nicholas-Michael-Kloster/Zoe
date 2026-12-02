@@ -8,11 +8,22 @@ import Foundation
 /// buffer played cleanly via `AVAudioPlayer`.
 @MainActor
 final class ZoeNativeVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
-    static let sampleRate = 44_100
+    nonisolated static let sampleRate = 44_100
     private var player: AVAudioPlayer?
     private var completion: (() -> Void)?
+    private var generationId: UInt64 = 0
+    private var activePlayerGeneration: UInt64 = 0
+    private var activeTask: Task<Void, Never>?
 
-    private struct FormantFrame {
+    private static let loopbackSession: URLSession = {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 0.85
+        cfg.timeoutIntervalForResource = 2.0
+        cfg.waitsForConnectivity = false
+        return URLSession(configuration: cfg)
+    }()
+
+    nonisolated private struct FormantFrame {
         let f1: Double
         let f2: Double
         let f3: Double
@@ -23,18 +34,60 @@ final class ZoeNativeVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     func speak(_ text: String, onDone: (() -> Void)? = nil) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        speak(text, profile: .zoe, preferKokoroLoopback: false, onDone: onDone)
+    }
+
+    func speak(
+        _ text: String,
+        profile: SisterVoiceProfile,
+        preferKokoroLoopback: Bool = false,
+        kokoroEndpoint: String = MultiAiClient.defaultKokoroBaseUrl,
+        onDone: (() -> Void)? = nil
+    ) {
+        let trimmed = ZoeSignalAndWakeCore.sanitizeForSpeech(text)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             onDone?()
             return
         }
-        let clipped = String(trimmed.prefix(140))
-        let wav = Self.renderWav(frames: Self.textToFrames(clipped), singing: false)
-        playWav(wav, onDone: onDone)
+        stop()
+        generationId &+= 1
+        let gen = generationId
+        completion = onDone
+
+        let clipped = String(trimmed.prefix(180))
+        if preferKokoroLoopback,
+           let urlStr = try? MultiAiClient.kokoroPerformUrl(baseUrl: kokoroEndpoint),
+           let url = URL(string: urlStr) {
+            let kokoroText = String(trimmed.prefix(480))
+            activeTask = Task { [weak self] in
+                let wav = await Self.fetchKokoroWav(
+                    url: url,
+                    voiceId: profile.kokoroVoiceId,
+                    text: kokoroText
+                )
+                guard let self, !Task.isCancelled, self.generationId == gen else { return }
+                if let wav {
+                    self.playWavInternal(wav)
+                    return
+                }
+                let fallback = await Task.detached(priority: .userInitiated) {
+                    Self.renderWav(frames: Self.textToFrames(clipped, profile: profile), profile: profile, singing: false)
+                }.value
+                guard !Task.isCancelled, self.generationId == gen else { return }
+                self.playWavInternal(fallback)
+            }
+            return
+        }
+
+        let wav = Self.renderWav(frames: Self.textToFrames(clipped, profile: profile), profile: profile, singing: false)
+        playWavInternal(wav)
     }
 
-    func singZoe(onDone: (() -> Void)? = nil) {
+    func singZoe(profile: SisterVoiceProfile = .zoe, onDone: (() -> Void)? = nil) {
+        let pitchScale = (profile.baseF0Hz + Double(profile.pitchHzOffset) * 4.5) / 209.0
         let notes: [Double] = [261.63, 329.63, 392.00, 329.63, 440.00, 392.00, 329.63, 261.63]
+            .map { $0 * pitchScale }
         let vowels: [(Double, Double, Double)] = [
             (450, 880, 2500),
             (290, 2350, 3050),
@@ -45,22 +98,65 @@ final class ZoeNativeVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
             (290, 2350, 3050),
             (320, 920, 2400),
         ]
+        let fScale = profile.formantScale
         let frames = zip(notes, vowels).map { note, v in
-            FormantFrame(f1: v.0, f2: v.1, f3: v.2, durSec: 0.28, pitchHz: note, voiced: true, fricative: false)
+            FormantFrame(
+                f1: v.0 * fScale,
+                f2: v.1 * fScale,
+                f3: v.2 * fScale,
+                durSec: 0.28,
+                pitchHz: note,
+                voiced: true,
+                fricative: false
+            )
         }
-        let wav = Self.renderWav(frames: frames, singing: true)
-        playWav(wav, onDone: onDone)
+        stop()
+        generationId &+= 1
+        completion = onDone
+        let wav = Self.renderWav(frames: frames, profile: profile, singing: true)
+        playWavInternal(wav)
     }
 
     func stop() {
+        generationId &+= 1
+        activePlayerGeneration &+= 1
+        activeTask?.cancel()
+        activeTask = nil
         player?.stop()
         player = nil
         completion = nil
     }
 
-    private func playWav(_ wavData: Data, onDone: (() -> Void)?) {
-        stop()
-        completion = onDone
+    private static func fetchKokoroWav(url: URL, voiceId: String, text: String) async -> Data? {
+        do {
+            var req = URLRequest(url: url)
+            req.httpMethod = "POST"
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try MultiAiClient.buildKokoroPerformBody(voice: voiceId, text: text, spatial3d: false)
+            let (data, resp) = try await loopbackSession.data(for: req)
+            guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                return nil
+            }
+            let parsed = try MultiAiClient.parseKokoroPerformReply(data)
+            if !parsed.audioBase64.isEmpty,
+               let decoded = Data(base64Encoded: parsed.audioBase64),
+               decoded.count >= 44,
+               decoded.starts(with: Data("RIFF".utf8)),
+               decoded.subdata(in: 8..<12) == Data("WAVE".utf8) {
+                return decoded
+            }
+            return nil
+        } catch {
+            return nil
+        }
+    }
+
+    private func playWavInternal(_ wavData: Data) {
+        activeTask = nil
+        activePlayerGeneration &+= 1
+        let playerGen = activePlayerGeneration
+        player?.stop()
+        player = nil
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
             try AVAudioSession.sharedInstance().setActive(true)
@@ -68,61 +164,68 @@ final class ZoeNativeVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
             p.delegate = self
             player = p
             if !p.play() {
-                finishPlayback()
+                finishPlayback(expectedGeneration: playerGen)
             }
         } catch {
-            finishPlayback()
+            finishPlayback(expectedGeneration: playerGen)
         }
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let finishedPlayerId = ObjectIdentifier(player)
         Task { @MainActor in
-            self.finishPlayback()
+            guard let current = self.player, ObjectIdentifier(current) == finishedPlayerId else { return }
+            self.finishPlayback(expectedGeneration: self.activePlayerGeneration)
         }
     }
 
-    private func finishPlayback() {
+    private func finishPlayback(expectedGeneration: UInt64) {
+        guard activePlayerGeneration == expectedGeneration else { return }
         let done = completion
         completion = nil
         player = nil
         done?()
     }
 
-    private static func textToFrames(_ text: String) -> [FormantFrame] {
-        let chars = Array(text.lowercased().prefix(120))
+    nonisolated private static func textToFrames(_ text: String, profile: SisterVoiceProfile = .zoe) -> [FormantFrame] {
+        let chars = Array(text.lowercased().prefix(140))
         let count = max(1, chars.count)
+        let startF0 = max(135.0, min(310.0, profile.baseF0Hz + Double(profile.pitchHzOffset) * 4.5 + profile.pitchContourSpanHz * 0.5))
+        let spanF0 = profile.pitchContourSpanHz
+        let durScale = 1.0 / max(0.72, min(1.35, 1.0 + Double(profile.ratePct) * 0.012))
+        let fScale = profile.formantScale
         var out: [FormantFrame] = []
         for (idx, c) in chars.enumerated() {
             let progress = count <= 1 ? 0.0 : Double(idx) / Double(count - 1)
-            let pitch = 252.0 - 44.0 * progress + 10.0 * sin(progress * Double.pi * 2.0)
+            let pitch = startF0 - spanF0 * progress + 9.0 * sin(progress * Double.pi * 2.0)
             switch c {
             case "a":
-                out.append(FormantFrame(f1: 730, f2: 1180, f3: 2550, durSec: 0.085, pitchHz: pitch, voiced: true, fricative: false))
+                out.append(FormantFrame(f1: 730 * fScale, f2: 1180 * fScale, f3: 2550 * fScale, durSec: 0.085 * durScale, pitchHz: pitch, voiced: true, fricative: false))
             case "e":
-                out.append(FormantFrame(f1: 530, f2: 1880, f3: 2580, durSec: 0.080, pitchHz: pitch, voiced: true, fricative: false))
+                out.append(FormantFrame(f1: 530 * fScale, f2: 1880 * fScale, f3: 2580 * fScale, durSec: 0.080 * durScale, pitchHz: pitch, voiced: true, fricative: false))
             case "i", "y":
-                out.append(FormantFrame(f1: 280, f2: 2350, f3: 3050, durSec: 0.080, pitchHz: pitch, voiced: true, fricative: false))
+                out.append(FormantFrame(f1: 280 * fScale, f2: 2350 * fScale, f3: 3050 * fScale, durSec: 0.080 * durScale, pitchHz: pitch, voiced: true, fricative: false))
             case "o":
-                out.append(FormantFrame(f1: 460, f2: 880, f3: 2480, durSec: 0.085, pitchHz: pitch, voiced: true, fricative: false))
+                out.append(FormantFrame(f1: 460 * fScale, f2: 880 * fScale, f3: 2480 * fScale, durSec: 0.085 * durScale, pitchHz: pitch, voiced: true, fricative: false))
             case "u":
-                out.append(FormantFrame(f1: 320, f2: 920, f3: 2350, durSec: 0.085, pitchHz: pitch, voiced: true, fricative: false))
+                out.append(FormantFrame(f1: 320 * fScale, f2: 920 * fScale, f3: 2350 * fScale, durSec: 0.085 * durScale, pitchHz: pitch, voiced: true, fricative: false))
             case "s", "z", "f", "h":
-                out.append(FormantFrame(f1: 400, f2: 1800, f3: 3800, durSec: 0.042, pitchHz: pitch, voiced: c == "z", fricative: true))
+                out.append(FormantFrame(f1: 400 * fScale, f2: 1800 * fScale, f3: 3800 * fScale, durSec: 0.042 * durScale, pitchHz: pitch, voiced: c == "z", fricative: true))
             case "m", "n", "l", "r":
-                out.append(FormantFrame(f1: 310, f2: 1300, f3: 2400, durSec: 0.052, pitchHz: pitch * 0.96, voiced: true, fricative: false))
+                out.append(FormantFrame(f1: 310 * fScale, f2: 1300 * fScale, f3: 2400 * fScale, durSec: 0.052 * durScale, pitchHz: pitch * 0.96, voiced: true, fricative: false))
             case " ", ",", ".", "?", "!":
-                out.append(FormantFrame(f1: 300, f2: 1200, f3: 2400, durSec: c == " " ? 0.045 : 0.11, pitchHz: pitch, voiced: false, fricative: false))
+                out.append(FormantFrame(f1: 300 * fScale, f2: 1200 * fScale, f3: 2400 * fScale, durSec: (c == " " ? 0.045 : 0.11) * durScale, pitchHz: pitch, voiced: false, fricative: false))
             default:
                 break
             }
         }
         if out.isEmpty {
-            out.append(FormantFrame(f1: 460, f2: 880, f3: 2480, durSec: 0.14, pitchHz: 240.0, voiced: true, fricative: false))
+            out.append(FormantFrame(f1: 460 * fScale, f2: 880 * fScale, f3: 2480 * fScale, durSec: 0.14 * durScale, pitchHz: startF0, voiced: true, fricative: false))
         }
         return out
     }
 
-    private static func renderWav(frames: [FormantFrame], singing: Bool) -> Data {
+    nonisolated private static func renderWav(frames: [FormantFrame], profile: SisterVoiceProfile = .zoe, singing: Bool) -> Data {
         let sr = Double(sampleRate)
         let totalSamples = frames.reduce(0) { $0 + max(1, Int((($1.durSec) * sr).rounded())) }
         var buf = [Double](repeating: 0.0, count: totalSamples)
@@ -132,8 +235,10 @@ final class ZoeNativeVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
         var y2 = [0.0, 0.0, 0.0]
         var pos = 0
 
-        let bws = [75.0, 110.0, 160.0]
-        let gains = [1.0, 0.58, 0.28]
+        let bws = profile.formantBandwidths.count == 3 ? profile.formantBandwidths : [75.0, 110.0, 160.0]
+        let gains = profile.formantGains.count == 3 ? profile.formantGains : [1.0, 0.58, 0.28]
+        let openQuotient = max(0.40, min(0.85, profile.openQuotient))
+        let breathiness = max(0.005, min(0.06, profile.breathiness))
 
         for frame in frames {
             let n = max(1, Int((frame.durSec * sr).rounded()))
@@ -159,18 +264,17 @@ final class ZoeNativeVoice: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
                 var glottal = 0.0
                 if frame.voiced {
-                    let open = 0.62
-                    if phase < open {
-                        let p = phase / open
+                    if phase < openQuotient {
+                        let p = phase / openQuotient
                         glottal = 0.5 * (1.0 - cos(Double.pi * p)) - 0.15 * sin(2.0 * Double.pi * p)
                     } else {
-                        let p = (phase - open) / (1.0 - open)
+                        let p = (phase - openQuotient) / (1.0 - openQuotient)
                         glottal = -0.25 * (1.0 - p)
                     }
                 }
                 noiseState = noiseState &* 6364136223846793005 &+ 1442695040888963407
                 let white = (Double(noiseState >> 33) / Double(Int32.max)) - 0.5
-                var exc = glottal + (frame.fricative ? 0.35 * white : 0.015 * white)
+                var exc = glottal + (frame.fricative ? 0.35 * white : breathiness * white)
                 if !frame.voiced && !frame.fricative { exc = 0.0 }
 
                 var sample = 0.0

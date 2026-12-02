@@ -163,7 +163,50 @@ public class MultiAiAndChatTest {
         assertEquals("grok-3", MultiAiClient.Provider.GROK.defaultModel);
         assertTrue(MultiAiClient.ZOE_SYSTEM_PROMPT.contains("Zoe Observatory"));
         assertTrue(MultiAiClient.ZOE_SYSTEM_PROMPT.contains("Never use em dashes"));
-        assertFalse(MultiAiClient.ZOE_SYSTEM_PROMPT.contains("—"));
-        assertEquals("Hello, world", OnDeviceLlmEngine.enforceZoeSovereignty("Hello — world"));
+        assertFalse(MultiAiClient.ZOE_SYSTEM_PROMPT.contains("\u2014"));
+        assertEquals("Hello, world", OnDeviceLlmEngine.enforceZoeSovereignty("Hello \u2014 world"));
+    }
+
+    @Test
+    public void rejectsSpoofedLoopbackEndpointsAndNormalizesBlankSystemPrompts() {
+        String[] badEndpoints = new String[]{
+                null,
+                "",
+                "   ",
+                "http://127.0.0.1.evil.com:8766",
+                "http://localhost.evil.com:8080",
+                "http://127.0.0.1@evil.com:8766",
+                "https://user:pass@example.com/v1/chat",
+                "https:///v1/chat/completions",
+                "ftp://127.0.0.1:8766"
+        };
+        for (String bad : badEndpoints) {
+            boolean rejected = false;
+            try {
+                MultiAiClient.validateEndpoint(bad);
+            } catch (IllegalArgumentException expected) {
+                rejected = true;
+            }
+            assertTrue("Expected validateEndpoint to reject: " + bad, rejected);
+        }
+
+        assertEquals("http://localhost:8080/v1/chat/completions",
+                MultiAiClient.validateEndpoint("http://localhost:8080/v1/chat/completions"));
+        assertEquals("http://127.0.0.1:8766/api/perform",
+                MultiAiClient.validateEndpoint("http://127.0.0.1:8766/api/perform"));
+        assertEquals("https://api.openai.com/v1/chat/completions",
+                MultiAiClient.validateEndpoint("https://api.openai.com/v1/chat/completions"));
+
+        String openAiBlank = MultiAiClient.buildOpenAiChatJson("gpt-4o", "   ", "Hello");
+        assertTrue(openAiBlank.contains("Zoe Observatory"));
+        assertTrue(openAiBlank.contains("Nicholas Michael Kloster"));
+
+        String claudeBlank = MultiAiClient.buildClaudeMessagesJson("claude-sonnet-4-5", "   ", "Hello");
+        assertTrue(claudeBlank.contains("Zoe Observatory"));
+        assertTrue(claudeBlank.contains("Nicholas Michael Kloster"));
+
+        String geminiBlank = MultiAiClient.buildGeminiGenerateJson("   ", null, "Hello", false);
+        assertTrue(geminiBlank.contains("Zoe Observatory"));
+        assertTrue(geminiBlank.contains("Nicholas Michael Kloster"));
     }
 }

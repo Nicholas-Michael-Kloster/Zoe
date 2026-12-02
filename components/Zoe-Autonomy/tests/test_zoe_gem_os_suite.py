@@ -84,11 +84,14 @@ class ZoeGemOsSuiteTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertTrue(any(0x2800 <= ord(ch) <= 0x28FF for ch in out))
 
-    def test_standalone_8_check_verifier_passes_offline(self) -> None:
+    def test_standalone_10_check_verifier_passes_offline(self) -> None:
         report = verify_zoe_gem_os_suite.run_suite(write_report=False)
         self.assertTrue(report["passed"], report)
-        self.assertEqual(report["checks_passed"], 8)
-        self.assertEqual(report["checks_total"], 8)
+        self.assertEqual(report["contract"], "zoe-gem-os-suite-verifier/v2")
+        self.assertEqual(report["checks_passed"], 10)
+        self.assertEqual(report["checks_total"], 10)
+        self.assertEqual(len(report["checks"]), 10)
+        self.assertTrue(all(check["ok"] for check in report["checks"]))
         self.assertEqual(report["constitutional"]["external_actions"], 0)
         self.assertFalse(report["constitutional"]["sentience_claimed"])
 

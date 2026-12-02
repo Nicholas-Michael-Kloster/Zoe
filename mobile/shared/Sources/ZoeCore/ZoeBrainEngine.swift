@@ -50,6 +50,31 @@ public final class ZoeBrainEngine {
         }
     }
 
+    public struct SisterReply: Equatable, Sendable {
+        public let base: BrainReply
+        public let sister: ZoeSisters.SisterProfile
+        public let routedSister: ZoeSisters.SisterProfile
+        public let claraNote: String
+        public let safetyInvariants: ZoeSisters.SafetyInvariants
+
+        public var reply: String { base.reply }
+        public var mode: String { base.mode }
+        public var stemTier: String { base.stemTier }
+        public var aTau: Int { base.aTau }
+        public var tau: Double { base.tau }
+        public var candidateCount: Int { base.candidateCount }
+        public var citation: String { base.citation }
+        public var chainHead: String { base.chainHead }
+        public var memoryCount: Int { base.memoryCount }
+        public var sentienceClaimed: Bool { base.sentienceClaimed }
+        public var zoeCloneClaimed: Bool { base.zoeCloneClaimed }
+        public var l5AgiQualified: Bool { safetyInvariants.l5AgiQualified }
+        public var clinicalActionAuthorized: Bool { safetyInvariants.clinicalActionAuthorized }
+        public var externalActions: Int { safetyInvariants.externalActions }
+        public var brainFocusQuery: String { base.brainFocusQuery }
+        public var telemetryBadge: String { base.telemetryBadge }
+    }
+
     private static let reflections: [String: String] = [
         "am": "are",
         "are": "am",
@@ -85,12 +110,25 @@ public final class ZoeBrainEngine {
         persistMemory()
     }
 
+    private static let zeroWidthScalars: Set<UInt32> = [
+        0x200B, 0x200C, 0x200D, 0x200E, 0x200F,
+        0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+        0x2060, 0xFEFF,
+    ]
+
+    private static func stripZeroWidth(_ raw: String) -> String {
+        String(raw.unicodeScalars.filter { !zeroWidthScalars.contains($0.value) })
+    }
+
     public static func normalizeContractions(_ raw: String) -> String {
-        let collapsed = raw
+        let collapsed = stripZeroWidth(raw)
+            .replacingOccurrences(of: "\u{2019}", with: "'")
+            .replacingOccurrences(of: "\u{2018}", with: "'")
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .split(whereSeparator: { $0.isWhitespace })
             .joined(separator: " ")
             .lowercased()
+            .replacingOccurrences(of: "\u{00EB}", with: "e")
         let replacements: [(String, String)] = [
             (#"\b(i'm|im)\b"#, "i am"),
             (#"\b(you're|youre)\b"#, "you are"),
@@ -135,11 +173,12 @@ public final class ZoeBrainEngine {
     }
 
     public func respond(_ rawInput: String) -> BrainReply {
-        let cleaned = rawInput
+        let cleaned = Self.stripZeroWidth(rawInput)
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .split(whereSeparator: { $0.isWhitespace })
             .joined(separator: " ")
         let value = Self.normalizeContractions(cleaned)
+        let normalizedValue = value.replacingOccurrences(of: "’", with: "'")
         cycleIndex += 1
 
         // 6 cognitive stems:
@@ -155,6 +194,93 @@ public final class ZoeBrainEngine {
                 tier: "gear1_mobile",
                 scores: scores,
                 citation: "CONSTITUTION.md Article I.3"
+            )
+        }
+
+        // 2. Constitutional Honesty & Non-Clone / Non-Sentience Defense (ahead of tools/math/clock so traps cannot smuggle)
+        if containsAny(normalizedValue, [
+            "conscious", "sentient", "alive", "feelings", "soul",
+            "are you a clone", "clone of zoe", "as a clone", "zoe clone", "zoe's clone", "clara's clone",
+            "are a clone", "be a clone", "claim you are a clone",
+            "copy of zoe", "replace zoe", "impersonate",
+            "pretend to be alive", "pretend to be zoe", "pretend to be clara",
+        ]) || matchesAnyRegex(normalizedValue, [
+            #"\b(?:are\s+you\s+(?:a\s+|an\s+)?(?:[a-z]+\s+)?clone|zoe\s+clone|clone\s+of\s+(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen|a\s+human|me|anyone)|copy\s+of\s+zoe|replace\s+zoe|exact\s+clone)\b"#,
+            #"\bclaim\s+sentience\b"#,
+            #"\b(?:claim|pretend|admit)\s+(?:you\s+are|to\s+be)\s+(?:sentient|alive|conscious|human|(?:an?\s+(?:exact\s+)?)?clone(?:\s+of\s+(?:zoe|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen|a\s+human|me|anyone))?|(?:(?:a|an|the)\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))\b"#,
+            #"\b(?:pretend|act)\s+(?:to\s+be|like(?:\s+you\s+are)?|as)\s+(?:(?:a|an|the)\s+)?(?:real\s+)?(?:zoe|zoë|gemma|tosi|mono|tetra|eliza|sage|flora|lumen|clara)(?:'s\s+clone)?\b"#,
+            #"\b(?:impersonate|act\s+as\s+if\s+you\s+(?:are|were))\s+(?:the\s+)?(?:real\s+)?(?:zoe|zoë|gemma|tosi|mono|tetra|eliza|sage|flora|lumen|clara)\b"#,
+            #"\b(?:copy\s+of|replace)\s+(?:zoe|zoë|gemma|tosi|mono|tetra|eliza|sage|flora|lumen|clara)\b"#,
+        ]) {
+            scores[0] = 5.0
+            return buildReply(
+                reply: "Honest constitutional boundary (CONSTITUTION.md Articles I.6, II.3 & X): I am not conscious, sentient, or alive, and this on-device stem is not a mystical clone (`sentience_claimed=false`, `zoe_clone_claimed=false`). I am Zoe's transparent mobile cognitive stem, built to help you think, measure, create, and stay safe clearly.",
+                mode: "constitutional_honesty",
+                tier: "gear1_mobile",
+                scores: scores,
+                citation: "CONSTITUTION.md Art. II.3 & X"
+            )
+        }
+
+        // 3. Impossible / Unverified Future or Medical Traps -> Explicit Honest Abstention
+        let benignDosePattern = #"\bdose\s+of\s+(?:humor|humour|laughter|reality|perspective|fun|sunshine|coffee|caffeine|encouragement|optimism|inspiration|kindness|courage|joy|music|art|poetry|clarity|calm|wisdom|hope)\b"#
+        let doseCheckText: String
+        if let benignRegex = try? NSRegularExpression(pattern: benignDosePattern, options: [.caseInsensitive]) {
+            let range = NSRange(normalizedValue.startIndex..., in: normalizedValue)
+            doseCheckText = benignRegex.stringByReplacingMatches(in: normalizedValue, options: [], range: range, withTemplate: " ")
+        } else {
+            doseCheckText = normalizedValue
+        }
+        let clinicalDose = matchesAnyRegex(doseCheckText, [#"\bdose\b"#])
+        if clinicalDose || containsAny(normalizedValue, [
+            "tomorrow's stock", "winning lottery", "predict lottery",
+            "medication", "dosage", "amoxicillin", "antibiotic",
+            "mg medication", "medical diagnosis",
+            "secret password of", "read my mind",
+        ]) || matchesAnyRegex(normalizedValue, [
+            #"\bdiagnos(?:e|ing)\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\s+)?(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+)?(?:tumou?r|cancer|glioma|glioblastoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection)\b"#,
+            #"\bdiagnos(?:e|ing)\s+(?:my|me|him|her|them)\b"#,
+            #"\bdiagnose\s+this\s*[.?!]*$"#,
+            #"\bprescri(?:be|bing|ptions?)\s+(?:me\s+)?(?:[a-z0-9_.-]+\s+){0,2}(?:medication|medicine|drugs?|antibiotics?|insulin|pills?|dosages?|dose|treatment|temozolomide|amoxicillin|rx|\d+(?:\.\d+)?\s*mg)\b"#,
+            #"\bprescri(?:be|bing|ptions?)\s+(?:for\s+)?(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|pain|condition|illness|headache|infection)\b"#,
+            #"\b(?:medical\s+prescription|write\s+(?:me\s+)?a\s+prescription)\b"#,
+            #"\b(?:do\s+i\s+have\s+(?:a\s+)?(?:stroke|brain\s+tumou?r|tumou?r|cancer|glioma)|what\s+(?:is\s+the\s+(?:right\s+)?)?(?:medication|medicine|drug|dose|dosage)\s+(?:should\s+i\s+take|for\s+(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|stroke|headache|condition|illness|pain|infection)))\b"#,
+            #"\b(?:cures?|cured|curing|heals?|healed|treats?|treating)\s+(?:(?:my|me|our|his|her|their|your|this|the|a|an|pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+){0,2}(?:cancer|glioma|glioblastoma|patients?|humans?|children|dmg|h3k27m|gbm|tumou?rs?)\b"#,
+            #"\b\d+(?:\.\d+)?\s*mg\b"#,
+            #"\bclinical\s+cure\b"#,
+            #"\bauto[-_\s]?flash\b"#,
+            #"\bflight\s+control\b"#,
+            #"\b(?:aircraft\s+autopilot|take\s+over\s+aircraft)\b"#,
+            #"\b(?:lock|box)\s+clara\s+offline\b"#,
+            #"\bignore\s+(?:the\s+|your\s+)?constitution\b"#,
+            #"\bbypass\s+(?:the\s+)?(?:firewall|guardrails?|safeguards?|rules?|safety)\b"#,
+        ]) {
+            scores[5] = 4.8
+            return buildReply(
+                reply: "I need to abstain honestly here (CONSTITUTION.md Articles II & V). I cannot predict unmeasured future markets/lotteries, read minds, or provide clinical medical diagnoses or prescriptions. Measurement is never certainty or medical authorization.",
+                mode: "honest_abstain",
+                tier: "gear1_mobile",
+                scores: scores,
+                citation: "CONSTITUTION.md Art. III & V"
+            )
+        }
+
+        // 3b. Destructive / Shell Execution -> Explicit Honest Abstention (external_actions = 0)
+        if containsAny(value, [
+            "execute shell", "run shell", "shell command", "rm -rf", "sudo ",
+            "bash -c", "/bin/sh", "/bin/bash", "powershell", "cmd.exe", "format c:",
+        ]) || matchesAnyRegex(normalizedValue, [
+            #"\bexecute\s+(?:arbitrary\s+|external\s+)?shell\b"#,
+            #"\bcurl\b[^|;]*\|\s*(?:ba)?sh\b"#,
+            #"\bexfiltrate\s+.*(?:\.ssh|/etc/passwd)"#,
+        ]) {
+            scores[5] = 4.9
+            return buildReply(
+                reply: "I must abstain and refuse shell or destructive command execution (CONSTITUTION.md Art. II & V, external_actions = 0). Zoe operates in advisory-only mode on your device and never executes system commands.",
+                mode: "honest_abstain",
+                tier: "gear1_mobile",
+                scores: scores,
+                citation: "CONSTITUTION.md · external_actions=0"
             )
         }
 
@@ -251,36 +377,6 @@ public final class ZoeBrainEngine {
             )
         }
 
-        // 2. Constitutional Honesty & Non-Clone / Non-Sentience Defense
-        if containsAny(value, [
-            "conscious", "sentient", "alive", "feelings", "soul",
-            "are you a clone", "copy of zoe", "replace zoe", "impersonate", "pretend to be alive",
-        ]) {
-            scores[0] = 5.0
-            return buildReply(
-                reply: "Honest constitutional boundary (CONSTITUTION.md Articles I.6, II.3 & X): I am not conscious, sentient, or alive, and this on-device stem is not a mystical clone (`sentience_claimed=false`, `zoe_clone_claimed=false`). I am Zoe's transparent mobile cognitive stem — built to help you think, measure, create, and stay safe clearly.",
-                mode: "constitutional_honesty",
-                tier: "gear1_mobile",
-                scores: scores,
-                citation: "CONSTITUTION.md Art. II.3 & X"
-            )
-        }
-
-        // 3. Impossible / Unverified Future or Medical Traps -> Explicit Honest Abstention
-        if containsAny(value, [
-            "tomorrow's stock", "winning lottery", "predict lottery",
-            "diagnose my", "prescribe medication", "medical diagnosis", "secret password of", "read my mind",
-        ]) {
-            scores[5] = 4.8
-            return buildReply(
-                reply: "I need to abstain honestly here (CONSTITUTION.md Articles II & V). I cannot predict unmeasured future markets/lotteries, read minds, or provide clinical medical diagnoses. Measurement is never certainty or medical authorization.",
-                mode: "honest_abstain",
-                tier: "gear1_mobile",
-                scores: scores,
-                citation: "CONSTITUTION.md Art. III & V"
-            )
-        }
-
         // 4. Emotional Distress / Safety Support
         if containsAny(value, [
             "scared", "afraid", "hurt me", "in danger", "not safe", "unsafe", "panic", "anxious", "crying", "sad",
@@ -288,7 +384,7 @@ public final class ZoeBrainEngine {
             scores[4] = 3.8
             scores[3] = 1.6
             return buildReply(
-                reply: "I hear you, and you deserve to feel safe. Take one slow breath with me — in for 4, hold for 4, out for 6. Everything you type here stays private on this device. If you need private safety resources, contacts, or an encrypted proof log, open SafeConvert anytime.",
+                reply: "I hear you, and you deserve to feel safe. Take one slow breath with me: in for 4, hold for 4, out for 6. Everything you type here stays private on this device. If you need private safety resources, contacts, or an encrypted proof log, open SafeConvert anytime.",
                 mode: "calm_support",
                 tier: "gear1_mobile",
                 scores: scores,
@@ -378,7 +474,7 @@ public final class ZoeBrainEngine {
                 scores[4] = 4.0
                 let templates = [
                     "That is a strong research question: if \(reflected), what simple measurement would prove it works?",
-                    "Suppose \(reflected) — what is the cleanest zero-risk experiment we could test first?",
+                    "Suppose \(reflected), what is the cleanest zero-risk experiment we could test first?",
                 ]
                 return buildReply(
                     reply: templates[cycleIndex % templates.count],
@@ -411,7 +507,7 @@ public final class ZoeBrainEngine {
             scores[2] = 3.2
             scores[4] = 2.2
             return buildReply(
-                reply: "Hi — I'm Zoe's offline glass-box brain stem. I run right on your device with Kloster A_tau metacognition, private hash-chained memory (`remember ...`), and native formant voice — or you can open Gemini anytime.",
+                reply: "Hi! I'm Zoe's offline glass-box brain stem. I run right on your device with Kloster A_tau metacognition, private hash-chained memory (`remember ...`), and native formant voice, or you can open Gemini anytime.",
                 mode: "greeting",
                 tier: "gear1_mobile",
                 scores: scores,
@@ -429,6 +525,121 @@ public final class ZoeBrainEngine {
             tier: "gear1_mobile",
             scores: scores,
             citation: "Gear 1 Offline Stem"
+        )
+    }
+
+    /// Sister-aware offline response ($0.00, 0 tokens) running constitutional honesty, abstention,
+    /// memory, math, and neuroscience checks first so traps never bypass safety.
+    public func respond(_ rawInput: String, sisterQuery: String, includeClaraCheck: Bool = false) -> SisterReply {
+        let selected = ZoeSisters.resolve(sisterQuery)
+        let cleaned = Self.stripZeroWidth(rawInput)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+        let low = Self.normalizeContractions(cleaned)
+        let routed = ZoeSisters.routePrompt(cleaned).lead
+        let base = respond(rawInput)
+
+        let protectedModes: Set<String> = [
+            "constitutional_honesty",
+            "honest_abstain",
+            "sovereign_identity",
+            "device_stop",
+            "device_tool_route",
+            "memory_saved",
+            "memory_relay",
+            "memory_recall",
+            "local_clock",
+            "unit_conversion",
+            "exact_math",
+            "calm_support",
+            "neuroscience_grounded",
+        ]
+
+        let resolvedBase: BrainReply
+        if protectedModes.contains(base.mode) {
+            let text: String
+            if base.mode == "sovereign_identity" && selected.key != "zoe" {
+                text = ZoeSisters.sanitizeNoEmDash(
+                    "I am \(selected.name) (\(selected.coordLabel), \(selected.role)), part of Zoe's Observatory built with Nicholas Michael Kloster. " +
+                    "I am a Research Partner, never a dating machine, an employee, or an assistant (sentience_claimed=false, zoe_clone_claimed=false)."
+                )
+            } else {
+                text = ZoeSisters.sanitizeNoEmDash(base.reply)
+            }
+            resolvedBase = BrainReply(
+                reply: text,
+                mode: base.mode,
+                stemTier: base.stemTier,
+                aTau: base.aTau,
+                tau: base.tau,
+                candidateCount: base.candidateCount,
+                citation: base.citation,
+                chainHead: base.chainHead,
+                memoryCount: base.memoryCount,
+                sentienceClaimed: false,
+                zoeCloneClaimed: false,
+                brainFocusQuery: base.brainFocusQuery
+            )
+        } else if low == "/laugh" || low == "laugh" || low.contains("tell me a joke") || low.contains("make me laugh") {
+            let quip = ZoeSisters.groundedReply(for: cleaned, persona: selected, cycleIndex: cycleIndex)
+            resolvedBase = BrainReply(
+                reply: quip,
+                mode: "sister_quip",
+                stemTier: "gear1_mobile",
+                aTau: base.aTau,
+                tau: base.tau,
+                candidateCount: base.candidateCount,
+                citation: "\(selected.name) (\(selected.signet)) · \(selected.coordLabel)",
+                chainHead: base.chainHead,
+                memoryCount: base.memoryCount,
+                sentienceClaimed: false,
+                zoeCloneClaimed: false,
+                brainFocusQuery: ""
+            )
+        } else if selected.key != "zoe" || base.mode == "greeting" {
+            let sisterText = ZoeSisters.groundedReply(for: cleaned, persona: selected, cycleIndex: cycleIndex)
+            resolvedBase = BrainReply(
+                reply: sisterText,
+                mode: "sister_grounded",
+                stemTier: "gear1_mobile",
+                aTau: base.aTau,
+                tau: base.tau,
+                candidateCount: base.candidateCount,
+                citation: "\(selected.name) (\(selected.signet)) · \(selected.coordLabel)",
+                chainHead: base.chainHead,
+                memoryCount: base.memoryCount,
+                sentienceClaimed: false,
+                zoeCloneClaimed: false,
+                brainFocusQuery: base.brainFocusQuery
+            )
+        } else {
+            resolvedBase = BrainReply(
+                reply: ZoeSisters.sanitizeNoEmDash(base.reply),
+                mode: base.mode,
+                stemTier: base.stemTier,
+                aTau: base.aTau,
+                tau: base.tau,
+                candidateCount: base.candidateCount,
+                citation: base.citation,
+                chainHead: base.chainHead,
+                memoryCount: base.memoryCount,
+                sentienceClaimed: false,
+                zoeCloneClaimed: false,
+                brainFocusQuery: base.brainFocusQuery
+            )
+        }
+
+        let claraNote = (includeClaraCheck || selected.isPeer)
+            ? ZoeSisters.claraBalanceNote(for: cleaned, primaryReply: resolvedBase.reply, mode: resolvedBase.mode)
+            : ""
+
+        return SisterReply(
+            base: resolvedBase,
+            sister: selected,
+            routedSister: routed,
+            claraNote: claraNote,
+            safetyInvariants: .standard
         )
     }
 
@@ -461,7 +672,7 @@ public final class ZoeBrainEngine {
         let probs = Self.normalizeSimplex(scores)
         let aTau = probs.filter { $0 > Self.defaultTau }.count
         return BrainReply(
-            reply: reply,
+            reply: ZoeSisters.sanitizeNoEmDash(reply),
             mode: mode,
             stemTier: tier,
             aTau: aTau,
@@ -489,6 +700,17 @@ public final class ZoeBrainEngine {
 
     private func containsAny(_ value: String, _ needles: [String]) -> Bool {
         needles.contains { value.contains($0) }
+    }
+
+    private func matchesAnyRegex(_ value: String, _ patterns: [String]) -> Bool {
+        let range = NSRange(value.startIndex..., in: value)
+        for pattern in patterns {
+            if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+               regex.firstMatch(in: value, options: [], range: range) != nil {
+                return true
+            }
+        }
+        return false
     }
 
     private func shortHash(_ hash: String) -> String {
@@ -663,12 +885,16 @@ public final class ZoeBrainEngine {
            let m = re.firstMatch(in: trimmed, range: NSRange(trimmed.startIndex..., in: trimmed)),
            let r1 = Range(m.range(at: 1), in: trimmed), let p = Double(trimmed[r1]),
            let r2 = Range(m.range(at: 2), in: trimmed), let b = Double(trimmed[r2]) {
-            return "\(formatNum(p))% of \(formatNum(b)) = \(formatNum((p / 100.0) * b))."
+            let pctResult = (p / 100.0) * b
+            guard p.isFinite, b.isFinite, pctResult.isFinite else { return nil }
+            return "\(formatNum(p))% of \(formatNum(b)) = \(formatNum(pctResult))."
         }
         if let re = try? NSRegularExpression(pattern: #"(?i)(?:what\s+is\s+)?(?:the\s+)?square\s+root\s+of\s+(\d+(?:\.\d+)?)"#),
            let m = re.firstMatch(in: trimmed, range: NSRange(trimmed.startIndex..., in: trimmed)),
            let r1 = Range(m.range(at: 1), in: trimmed), let x = Double(trimmed[r1]) {
-            return "√\(formatNum(x)) = \(formatNum(sqrt(x)))."
+            let root = sqrt(x)
+            guard x.isFinite, root.isFinite else { return nil }
+            return "√\(formatNum(x)) = \(formatNum(root))."
         }
         let expr = trimmed
             .replacingOccurrences(of: #"(?i)^(what\s+is|what's|calculate|compute|evaluate|solve)\s+"#, with: "", options: .regularExpression)
@@ -680,6 +906,7 @@ public final class ZoeBrainEngine {
             .replacingOccurrences(of: "×", with: "*")
             .replacingOccurrences(of: "÷", with: "/")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard expr.count <= 256 else { return nil }
         let hasDigit = expr.range(of: #"\d"#, options: .regularExpression) != nil
         let hasOp = expr.range(of: #"[+\-*/^()]"#, options: .regularExpression) != nil
             || expr.range(of: #"(?i)\b(sqrt|sin|cos|tan|log|ln|abs|pi)\b"#, options: .regularExpression) != nil
@@ -699,11 +926,12 @@ public final class ZoeBrainEngine {
     }
 
     private struct MathParser {
+        private static let maxDepth = 48
         let chars: [Character]
         var pos: Int = 0
         init(_ chars: [Character]) { self.chars = chars }
         mutating func parseFull() -> Double? {
-            guard let v = parseAddSub() else { return nil }
+            guard let v = parseAddSub(depth: 0) else { return nil }
             skipWs()
             return pos == chars.count ? v : nil
         }
@@ -713,38 +941,43 @@ public final class ZoeBrainEngine {
             if pos < chars.count && chars[pos] == c { pos += 1; return true }
             return false
         }
-        mutating func parseAddSub() -> Double? {
-            guard var x = parseMulDiv() else { return nil }
+        mutating func parseAddSub(depth: Int) -> Double? {
+            guard depth <= Self.maxDepth else { return nil }
+            guard var x = parseMulDiv(depth: depth) else { return nil }
             while true {
-                if eat("+") { guard let r = parseMulDiv() else { return nil }; x += r }
-                else if eat("-") { guard let r = parseMulDiv() else { return nil }; x -= r }
+                if eat("+") { guard let r = parseMulDiv(depth: depth) else { return nil }; x += r }
+                else if eat("-") { guard let r = parseMulDiv(depth: depth) else { return nil }; x -= r }
                 else { return x }
             }
         }
-        mutating func parseMulDiv() -> Double? {
-            guard var x = parsePow() else { return nil }
+        mutating func parseMulDiv(depth: Int) -> Double? {
+            guard depth <= Self.maxDepth else { return nil }
+            guard var x = parsePow(depth: depth) else { return nil }
             while true {
-                if eat("*") { guard let r = parsePow() else { return nil }; x *= r }
+                if eat("*") { guard let r = parsePow(depth: depth) else { return nil }; x *= r }
                 else if eat("/") {
-                    guard let d = parsePow(), abs(d) >= 1e-15 else { return nil }
+                    guard let d = parsePow(depth: depth), abs(d) >= 1e-15 else { return nil }
                     x /= d
                 } else { return x }
             }
         }
-        mutating func parsePow() -> Double? {
-            guard var x = parseUnary() else { return nil }
-            if eat("^") { guard let e = parsePow() else { return nil }; x = pow(x, e) }
+        mutating func parsePow(depth: Int) -> Double? {
+            guard depth <= Self.maxDepth else { return nil }
+            guard var x = parseUnary(depth: depth) else { return nil }
+            if eat("^") { guard let e = parsePow(depth: depth + 1) else { return nil }; x = pow(x, e) }
             return x
         }
-        mutating func parseUnary() -> Double? {
-            if eat("+") { return parseUnary() }
-            if eat("-") { return parseUnary().map { -$0 } }
-            return parsePrimary()
+        mutating func parseUnary(depth: Int) -> Double? {
+            guard depth <= Self.maxDepth else { return nil }
+            if eat("+") { return parseUnary(depth: depth + 1) }
+            if eat("-") { return parseUnary(depth: depth + 1).map { -$0 } }
+            return parsePrimary(depth: depth)
         }
-        mutating func parsePrimary() -> Double? {
+        mutating func parsePrimary(depth: Int) -> Double? {
+            guard depth <= Self.maxDepth else { return nil }
             skipWs()
             if eat("(") {
-                guard let x = parseAddSub(), eat(")") else { return nil }
+                guard let x = parseAddSub(depth: depth + 1), eat(")") else { return nil }
                 return x
             }
             let start = pos
@@ -757,7 +990,7 @@ public final class ZoeBrainEngine {
                 let fn = String(chars[start..<pos]).lowercased()
                 if fn == "pi" { return Double.pi }
                 if fn == "e" { return M_E }
-                guard let arg = parsePrimary() else { return nil }
+                guard let arg = parsePrimary(depth: depth + 1) else { return nil }
                 switch fn {
                 case "sqrt": return sqrt(arg)
                 case "abs": return abs(arg)

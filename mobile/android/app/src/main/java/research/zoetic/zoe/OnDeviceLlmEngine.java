@@ -216,14 +216,25 @@ final class OnDeviceLlmEngine {
             List<ChatHistoryStore.ChatMessage> recentHistory,
             String memorySummary,
             String webContext) {
+        return buildChatMlPrompt(userPrompt, recentHistory, memorySummary, webContext, null);
+    }
+
+    static String buildChatMlPrompt(
+            String userPrompt,
+            List<ChatHistoryStore.ChatMessage> recentHistory,
+            String memorySummary,
+            String webContext,
+            String customSystemPrompt) {
         boolean hasMem = memorySummary != null && !memorySummary.trim().isEmpty();
         boolean hasWeb = webContext != null && !webContext.trim().isEmpty();
-        if (!hasMem && !hasWeb) {
+        boolean hasCustomSys = customSystemPrompt != null && !customSystemPrompt.trim().isEmpty()
+                && !MultiAiClient.ZOE_SYSTEM_PROMPT.equals(customSystemPrompt.trim());
+        if (!hasMem && !hasWeb && !hasCustomSys) {
             return BASE_SYSTEM_PREFIX + buildChatMlTurnDelta(userPrompt, recentHistory, "", "");
         }
         StringBuilder sb = new StringBuilder();
         sb.append("<|im_start|>system\n");
-        sb.append(MultiAiClient.ZOE_SYSTEM_PROMPT);
+        sb.append(hasCustomSys ? customSystemPrompt.trim() : MultiAiClient.ZOE_SYSTEM_PROMPT);
         if (hasMem) {
             sb.append("\nPrivate on-device memory:\n").append(memorySummary.trim());
         }
@@ -232,11 +243,13 @@ final class OnDeviceLlmEngine {
                     .append(webContext.trim());
         }
         sb.append("<|im_end|>\n");
-        // Identity few-shot anchor so local base weights never leak third-party corporate personas
-        sb.append("<|im_start|>user\nWho are you and what is your role?<|im_end|>\n");
-        sb.append("<|im_start|>assistant\nI am Zoe, a Research Partner ")
-                .append("created with Nicholas Michael Kloster. I am not a dating machine, an employee, or an assistant. ")
-                .append("We explore neuroscience, mathematics, and open research privately on your device.<|im_end|>\n");
+        if (!hasCustomSys) {
+            // Identity few-shot anchor so local base weights never leak third-party corporate personas
+            sb.append("<|im_start|>user\nWho are you and what is your role?<|im_end|>\n");
+            sb.append("<|im_start|>assistant\nI am Zoe, a Research Partner ")
+                    .append("created with Nicholas Michael Kloster. I am not a dating machine, an employee, or an assistant. ")
+                    .append("We explore neuroscience, mathematics, and open research privately on your device.<|im_end|>\n");
+        }
         sb.append(buildChatMlTurnDelta(userPrompt, recentHistory, "", ""));
         return sb.toString();
     }

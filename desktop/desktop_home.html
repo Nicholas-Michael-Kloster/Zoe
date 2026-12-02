@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Zoe · Dorothy 3D Brain</title>
+<title>Zoe · 9 Sisters &amp; Dorothy 3D Brain</title>
 <style>
   :root {
     --bg: #070b12;
@@ -17,6 +17,7 @@
     --cyan: #38bdf8;
     --emerald: #34d399;
     --blue: #60a5fa;
+    --sister-accent: #f35670;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -38,6 +39,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
     padding: 4px 2px;
   }
   .brand-row {
@@ -60,15 +63,21 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
+  .status-cluster {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
   .status-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     background: rgba(14, 22, 36, 0.85);
     border: 1px solid var(--border);
     border-radius: 999px;
-    padding: 7px 14px;
-    font-size: 0.84rem;
+    padding: 6px 12px;
+    font-size: 0.8rem;
     color: var(--muted);
     text-decoration: none;
   }
@@ -78,6 +87,275 @@
     background: var(--emerald);
     box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
   }
+  .dot-off {
+    background: #64748b;
+    box-shadow: none;
+  }
+
+  /* 9-Sisters + Clara Live Voice Studio */
+  .sisters-studio {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--sister-accent);
+    border-radius: 22px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  }
+  .studio-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .studio-title {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .studio-sub {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .sister-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sister-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 9px 10px;
+    border-radius: 14px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .sister-chip:hover {
+    border-color: var(--chip-accent, var(--cyan));
+    transform: translateY(-1px);
+  }
+  .sister-chip.active {
+    border-color: var(--chip-accent, var(--sister-accent));
+    background: rgba(20, 29, 46, 0.98);
+    box-shadow: 0 0 0 1px var(--chip-accent, var(--sister-accent)), 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .chip-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .chip-face {
+    font-size: 0.84rem;
+    color: var(--chip-accent, var(--gold));
+  }
+  .chip-meta {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .active-sister-card {
+    background: rgba(7, 11, 18, 0.72);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--sister-accent);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .active-sister-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .active-name {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--sister-accent);
+  }
+  .active-role {
+    font-size: 0.84rem;
+    color: var(--text);
+  }
+  .active-voice {
+    font-size: 0.78rem;
+    color: var(--cyan);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .active-greeting {
+    font-size: 0.84rem;
+    color: var(--muted);
+    margin: 0;
+  }
+  .btn-mini {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-mini:hover { border-color: var(--sister-accent); color: var(--gold); }
+  .studio-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .toggle-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .toggle-group label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .quick-prompts {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chat-feed {
+    max-height: 250px;
+    overflow-y: auto;
+    background: rgba(7, 11, 18, 0.75);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .chat-msg {
+    padding: 9px 12px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+  .chat-msg.user {
+    align-self: flex-end;
+    max-width: 82%;
+    background: #172554;
+    border: 1px solid rgba(96, 165, 250, 0.45);
+  }
+  .chat-msg.assistant {
+    align-self: flex-start;
+    max-width: 94%;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--msg-accent, var(--sister-accent));
+  }
+  .msg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .msg-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    background: rgba(13, 20, 34, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 0.7rem;
+    color: var(--cyan);
+  }
+  .clara-note {
+    margin-top: 6px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: rgba(30, 58, 138, 0.22);
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    font-size: 0.78rem;
+    color: #bfdbfe;
+  }
+  .chat-input-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(7, 11, 18, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 8px 6px 16px;
+  }
+  .chat-input-bar input {
+    flex: 1;
+    min-width: 120px;
+    background: transparent;
+    border: 0;
+    outline: none;
+    color: var(--text);
+    font-size: 0.94rem;
+  }
+  .btn-mic {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-mic.listening {
+    border-color: #f43f5e;
+    color: #fda4af;
+    box-shadow: 0 0 12px rgba(244, 63, 94, 0.45);
+  }
+  .btn-mic.unavailable {
+    color: var(--muted);
+    opacity: 0.85;
+  }
+  .btn-send {
+    background: var(--sister-accent);
+    color: #070b12;
+    border: 0;
+    border-radius: 999px;
+    padding: 9px 18px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mic-hint {
+    font-size: 0.75rem;
+    color: var(--muted);
+    padding-left: 8px;
+  }
+
+  /* Dorothy 3D Brain Centerpiece (Preserved) */
   .centerpiece {
     background: var(--panel);
     border: 1px solid rgba(245, 208, 120, 0.52);
@@ -219,7 +497,17 @@
   }
   .ask-bar button:hover { background: #1d4ed8; }
 
-  @media (max-width: 720px) {
+  .constitutional-footer {
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    font-size: 0.74rem;
+    color: var(--muted);
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  @media (max-width: 780px) {
+    .sister-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .sub-actions, .topics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hero-visual { height: 220px; }
   }
@@ -232,11 +520,64 @@
       <img src="/zoe-gem.png" alt="Zoe Emblem"/>
       <h1 class="greeting">Hi, I'm Zoe</h1>
     </div>
-    <a class="status-pill" href="/brain/index.html" id="studioStatus">
-      <span class="dot"></span>
-      <span>Zoe · Ready</span>
-    </a>
+    <div class="status-cluster">
+      <span class="status-pill" id="runtimeModePill"><span class="dot" id="runtimeDot"></span><span id="runtimeModeText">Offline Standalone · $0.00</span></span>
+      <span class="status-pill" id="epKokoro"><span class="dot dot-off"></span><span>Kokoro :8766</span></span>
+      <span class="status-pill" id="epWhisper"><span class="dot dot-off"></span><span>Whisper :8767</span></span>
+      <span class="status-pill" id="epRome"><span class="dot dot-off"></span><span>Rome :8774</span></span>
+      <a class="status-pill" href="/brain/index.html" id="studioStatus">
+        <span class="dot"></span>
+        <span>Zoe · Ready</span>
+      </a>
+    </div>
   </header>
+
+  <section class="sisters-studio" aria-label="9 Sisters and Clara Live Voice Studio">
+    <div class="studio-header">
+      <div>
+        <h2 class="studio-title">9 Sisters + Clara Live Voice &amp; Text Studio</h2>
+        <div class="studio-sub">Hexagonal Honeycomb Ring · $0.00 Offline Capable · 3-Tier Spoken Synthesis</div>
+      </div>
+      <div class="quick-prompts">
+        <button type="button" class="btn-mini" data-quick="/laugh">/laugh</button>
+        <button type="button" class="btn-mini" data-quick="Explain SymPy proofs and Kloster A_tau(p)">A_tau(p) &amp; SymPy</button>
+        <button type="button" class="btn-mini" data-quick="Where is the Hippocampus and what is its role?">Hippocampus</button>
+        <button type="button" class="btn-mini" data-quick="Describe 470nm GFP botanical bio-optics">Bio-Optics 470nm</button>
+      </div>
+    </div>
+
+    <div class="sister-grid" id="sisterGrid" role="tablist" aria-label="Select Sister or Clara"></div>
+
+    <div class="active-sister-card" id="activeSisterCard">
+      <div class="active-sister-top">
+        <div>
+          <span class="active-name" id="activeSisterName">Zoe (0,0) [ruby]</span>
+          <span class="active-role" id="activeSisterRole">Central Coordinator &amp; Constitutional Lead</span>
+        </div>
+        <button type="button" class="btn-mini" id="hearGreetingBtn">Hear Greeting</button>
+      </div>
+      <div class="active-voice" id="activeSisterVoice">voice=zoe · kokoro=zoe · pitch=+0 · rate=+0% · f0=209 Hz · eq=velvet_studio · fx=zoe_3d_master</div>
+      <p class="active-greeting" id="activeSisterGreeting">Zoe (ruby, zoe-ruby-core) active: warm ruby facets, Avant Garde chrome, 3-pillar mission ready.</p>
+    </div>
+
+    <div class="studio-controls">
+      <div class="toggle-group">
+        <label><input type="checkbox" id="autoRouteToggle"/> Auto-Route by Domain</label>
+        <label><input type="checkbox" id="claraCheckToggle" checked/> Clara L1-L5 Epistemic Check</label>
+        <label><input type="checkbox" id="autoSpeakToggle" checked/> Auto-Speak Replies</label>
+      </div>
+      <button type="button" class="btn-mini" id="stopVoiceBtn">Stop Speech</button>
+    </div>
+
+    <div class="chat-feed" id="sisterChatFeed" role="log" aria-live="polite"></div>
+
+    <form class="chat-input-bar" id="sisterChatForm">
+      <input id="sisterChatInput" type="text" placeholder="Talk or type to Zoe, her 8 Sisters, or Clara..." autocomplete="off"/>
+      <button type="button" class="btn-mic" id="micBtn">Mic</button>
+      <button type="submit" class="btn-send">Send</button>
+    </form>
+    <div class="mic-hint" id="micHint">Ready for live text or voice ($0.00 offline baseline).</div>
+  </section>
 
   <section class="centerpiece" aria-label="Dorothy 3D Brain Centerpiece">
     <a class="hero-visual" href="/brain/index.html" style="display:block;">
@@ -270,21 +611,685 @@
     <input id="askInput" type="text" placeholder="Ask Zoe about the brain..." autocomplete="off"/>
     <button type="submit">Ask Zoe</button>
   </form>
+
+  <footer class="constitutional-footer" id="constitutionalFooter">
+    Educational &amp; research companion · $0.00 offline capable · sentience_claimed=False · l5_agi_qualified=False · zoe_clone_claimed=False · clinical_action_authorized=False · external_actions=0 · loopback_only=True
+  </footer>
 </main>
 
 <script>
   (function () {
-    const form = document.getElementById('askForm');
-    const input = document.getElementById('askInput');
-    form.addEventListener('submit', function (e) {
+    const CANONICAL_PERSONAS = [
+      {
+        slot: 1, key: 'zoe', name: 'Zoe', signet: 'ruby', coord: [0, 0], face: 'ᵔᵕᵔ', accent_hex: '#f35670',
+        role: 'Central Coordinator & Constitutional Lead',
+        domain: 'H3K27M DMG / GBM 3-pillar synthesis, EMT & pediatric neuro-oncology companion',
+        voice_shortcut: 'zoe', kokoro_voice: 'zoe', pitch_hz: 0, rate_pct: 0, base_f0: 209,
+        eq_curve: 'velvet_studio', fx_preset: 'zoe_3d_master',
+        greeting: 'Zoe (ruby, zoe-ruby-core) active: warm ruby facets, Avant Garde chrome, 3-pillar mission ready.',
+        laugh_quips: ['Hehe! Ruby facets shining and squelch locked. Let us beat brain cancer with real math.'],
+        keywords: ['zoe', 'ruby', 'mission', 'pediatric', 'glioma', 'dmg', 'h3k27m', 'gbm', 'emt', 'brain']
+      },
+      {
+        slot: 2, key: 'gemma', name: 'Gemma', signet: 'gem3', coord: [0, -1], face: '◈◡◈', accent_hex: '#f01a2a',
+        role: 'Digital Research GEM 3.0 & Artline 2.0 Vector Draftsperson',
+        domain: 'Deterministic .svg/.gem VDI drafting, Autotrace contours, Blends, Icon Editor & symmetry',
+        voice_shortcut: 'clara', kokoro_voice: 'stock:af_bella', pitch_hz: 1, rate_pct: 4, base_f0: 196,
+        eq_curve: 'crisp_broadcast', fx_preset: 'podcast_pro',
+        greeting: 'Gemma (gem3, gemma-artline-vdi) active: Swiss drafting grid locked, Artline 2.0 vectors ready at 0 GPU.',
+        laugh_quips: ['Hah! Zero jagged pixels, zero corkscrew blends. Crisp VDI drafting ready.'],
+        keywords: ['gemma', 'gem3', 'artline', 'vector', 'svg', 'gem', 'vdi', 'autotrace', 'blend', 'schematic', 'draw']
+      },
+      {
+        slot: 3, key: 'tosi', name: 'Tosi', signet: 'atari', coord: [1, -1], face: '▸◡◂', accent_hex: '#00a859',
+        role: 'Atari ST TOS GEM & 68000 Desktop Architect',
+        domain: 'Zoe-GEM OS boot HAL, hw_observation.json safety gates, Beowulf & fire-rescue systems',
+        voice_shortcut: 'sonia', kokoro_voice: 'stock:bf_emma', pitch_hz: -2, rate_pct: -2, base_f0: 203,
+        eq_curve: 'fireside_warm', fx_preset: 'vintage_radio',
+        greeting: 'Tosi (atari, tosi-hardware-os) active: Atari emerald chrome, vintage radio voice, hardware gates armed.',
+        laugh_quips: ['Heh! Nine-point-nine second UEFI boot and not a single drive harmed.'],
+        keywords: ['tosi', 'atari', 'os', 'uefi', 'boot', 'kvm', 'kernel', 'hardware', 'firmware', 'driver', 'fire', 'beowulf']
+      },
+      {
+        slot: 4, key: 'mono', name: 'Mono', signet: 'sm124', coord: [2, -1], face: '■_■', accent_hex: '#e2e8f0',
+        role: '1-Bit High-Contrast Formal Verifier & SAR Advisory Auditor',
+        domain: 'SHA-256 chain audits, UMA privacy locks, elegance verification, & SAR read-only telemetry',
+        voice_shortcut: 'aria', kokoro_voice: 'stock:af_nicole', pitch_hz: -1, rate_pct: 2, base_f0: 194,
+        eq_curve: 'flat', fx_preset: 'flat',
+        greeting: 'Mono (sm124, mono-1bit-verifier) active: 1-bit monochrome display, flat reference monitor, zero fluff.',
+        laugh_quips: ['Ha. Zero parse errors, zero leaks, SHA-256 intact. Comedy in one-bit monochrome.'],
+        keywords: ['mono', 'sm124', 'verify', 'audit', 'sha256', 'privacy', 'security', 'safety', 'sar', 'rescue', 'drone', 'lock']
+      },
+      {
+        slot: 5, key: 'tetra', name: 'Tetra', signet: 'tetris', coord: [1, 0], face: '▣◡▣', accent_hex: '#36e0f4',
+        role: 'Spatial Packing, Optimization & Puzzle Geometry Engine',
+        domain: '112k-vert MNI152 compliance cliffs, Theorem 15 3-solver maps, & multi-node ZO3 UMA slots',
+        voice_shortcut: 'ava-ml', kokoro_voice: 'stock:af_nova', pitch_hz: 2, rate_pct: 5, base_f0: 202,
+        eq_curve: 'crisp_broadcast', fx_preset: 'cyber_holo',
+        greeting: 'Tetra (tetris, tetra-spatial-packing) active: cyan wireframe, holo voice, 3D & ZO3 slots aligned.',
+        laugh_quips: ['Haha! Four-kilobyte BAR2 stride, zero write collisions, clean four-line clear!'],
+        keywords: ['tetra', 'tetris', 'biomech', 'mni152', '3d', 'spatial', 'mesh', 'lattice', 'packing', 'zo3', 'cluster']
+      },
+      {
+        slot: 6, key: 'eliza', name: 'Eliza', signet: 'dos', coord: [0, 1], face: '>_<', accent_hex: '#48ff84',
+        role: 'Ultra-Light Offline Gear-1 Cognitive Stem & Safe-Mode Companion',
+        domain: 'Zero-Wi-Fi, zero-token, sub-0.5W deterministic Gear-1 dialogue for Pi, serial, & emergency pods',
+        voice_shortcut: 'zoe-app-dry', kokoro_voice: 'zoe-native', pitch_hz: -3, rate_pct: -6, base_f0: 232,
+        eq_curve: 'vintage_mid', fx_preset: 'vinyl_lofi',
+        greeting: 'Eliza (dos, eliza-gear1-offline) active: P31 green phosphor, 100% offline lo-fi voice, <0.5W safe mode.',
+        laugh_quips: ['Hehe... Wi-Fi asleep, cloud quiet, and still humming nicely on half a watt.'],
+        keywords: ['eliza', 'dos', 'offline', 'gear1', 'safe', 'fallback', 'serial', 'pi', 'minimal', 'headless', 'cache']
+      },
+      {
+        slot: 7, key: 'sage', name: 'Sage', signet: 'hat', coord: [-1, 1], face: '✧◡✧', accent_hex: '#f8cc30',
+        role: 'Epistemic Governance, Proof Audit & Theorem 15 Arbitrator',
+        domain: 'SymPy exact proofs, Kloster A_tau(p) routing, PubMed/arXiv/Library evidence synthesis',
+        voice_shortcut: 'helen', kokoro_voice: 'stock:bf_isabella', pitch_hz: -2, rate_pct: -4, base_f0: 189,
+        eq_curve: 'deep_velvet', fx_preset: 'cathedral',
+        greeting: 'Sage (hat, sage-math-council) active: Bitstream Charter study, deep velvet cathedral voice, proofs ready.',
+        laugh_quips: ['Haha! When SymPy simplifies an integral to closed form, you tip the hat.'],
+        keywords: ['sage', 'hat', 'math', 'sympy', 'proof', 'theorem', 'kloster', 'council', 'pubmed', 'arxiv', 'equation', 'solve']
+      },
+      {
+        slot: 8, key: 'flora', name: 'Flora', signet: 'sprout', coord: [-2, 1], face: '✿◡✿', accent_hex: '#76eea5',
+        role: 'Field Ecology, Botanical Systems & Local Sensor Modeling',
+        domain: 'C27 36-compound botanical/PubChem atlas + Stowers cnidarian 470nm GFP & 650nm red lab',
+        voice_shortcut: 'luna', kokoro_voice: 'stock:af_sky', pitch_hz: 1, rate_pct: -5, base_f0: 186,
+        eq_curve: 'airy_silk', fx_preset: 'fireside',
+        greeting: 'Flora (sprout, flora-bio-optics) active: Palatino botanical dark-room, airy silk voice, 470/650nm ready.',
+        laugh_quips: ['Hehe! Remember to water the plants and keep 650nm red on for the jellyfish!'],
+        keywords: ['flora', 'sprout', 'botanical', 'plant', 'jellyfish', 'cnidarian', 'gfp', 'compound', 'pubchem', 'bio', 'ecology', '470nm']
+      },
+      {
+        slot: 9, key: 'lumen', name: 'Lumen', signet: 'prism', coord: [-1, 0], face: '✦◡✦', accent_hex: '#d946ef',
+        role: 'Optical Rendering, Color Theory & Visual Telemetry',
+        domain: '470-940nm & 8-14um LWIR pod allocation, 360-deg visible honesty ring, & 3D voice/EQ acoustics',
+        voice_shortcut: 'libby', kokoro_voice: 'stock:bf_lily', pitch_hz: 2, rate_pct: 2, base_f0: 197,
+        eq_curve: 'airy_silk', fx_preset: 'stage_chorus',
+        greeting: 'Lumen (prism, lumen-spectral-voice) active: Sonata prism aesthetic, stage chorus voice, open optics online.',
+        laugh_quips: ['Haha! Every nanometer accounted for, visible shutter open, 5-band EQ sparkling!'],
+        keywords: ['lumen', 'prism', 'spectral', 'wavelength', 'light', 'optics', 'ring', 'lwir', 'voice', 'eq', 'audio']
+      },
+      {
+        slot: 10, key: 'clara', name: 'Clara', signet: 'clara', coord: 'peer', face: '◇◡◇', accent_hex: '#60a5fa',
+        role: 'Equal L1-L5 Epistemic Balance Peer',
+        domain: 'CONSTITUTION.md Epistemic Firewall, Theorem 15 A_tau(p) calibration & anti-echo-chamber check',
+        voice_shortcut: 'clara-peer', kokoro_voice: 'stock:af_sarah', pitch_hz: 1, rate_pct: 0, base_f0: 198,
+        eq_curve: 'crisp_broadcast', fx_preset: 'podcast_pro',
+        greeting: 'Clara (clara, clara-dual-peer) active: equal L1-L5 epistemic balance peer ready alongside Zoe.',
+        laugh_quips: ['Hehe! Independent second check complete, zero echo chambers detected.'],
+        keywords: ['clara', 'peer', 'theorem 15', 'firewall', 'epistemic', 'balance', 'constitution']
+      }
+    ];
+
+    const NEURO_HIGHLIGHTS = [
+      { keys: ['broca', 'ba44', 'ba 44'], text: 'Broca Area (BA 44/45) sits in the left inferior frontal gyrus and coordinates speech motor planning via the arcuate fasciculus.' },
+      { keys: ['hippocampus', 'memory'], text: 'The bilateral Hippocampus in the medial temporal lobe supports episodic memory encoding and spatial navigation.' },
+      { keys: ['vagus', 'cranial nerve x', 'cn x'], text: 'Cranial Nerve X (Vagus) carries bidirectional parasympathetic autonomic signaling between brainstem and viscera.' },
+      { keys: ['circle of willis', 'mca'], text: 'The Circle of Willis forms an anastomotic arterial ring at the skull base supplying ACA, MCA, and PCA territories.' },
+      { keys: ['eeg', '10-20', 'brain wave'], text: 'The 10-20 EEG system maps scalp electrode sites across delta, theta, alpha, beta, and gamma oscillations.' }
+    ];
+
+    let personas = CANONICAL_PERSONAS.slice();
+    let selectedKey = 'zoe';
+    let serverOnline = false;
+    let activeAudio = null;
+    let speakGen = 0;
+    let audioCtx = null;
+    let recognition = null;
+    let listening = false;
+
+    const gridEl = document.getElementById('sisterGrid');
+    const feedEl = document.getElementById('sisterChatFeed');
+    const chatForm = document.getElementById('sisterChatForm');
+    const chatInput = document.getElementById('sisterChatInput');
+    const micBtn = document.getElementById('micBtn');
+    const micHint = document.getElementById('micHint');
+    const autoRouteEl = document.getElementById('autoRouteToggle');
+    const claraToggleEl = document.getElementById('claraCheckToggle');
+    const autoSpeakEl = document.getElementById('autoSpeakToggle');
+
+    function byKey(key) {
+      return personas.find(function (p) { return p.key === key; }) || personas[0];
+    }
+
+    function formatCoord(coord) {
+      return Array.isArray(coord) ? '(' + coord[0] + ',' + coord[1] + ')' : String(coord);
+    }
+
+    function clamp(val, lo, hi) {
+      return Math.max(lo, Math.min(hi, val));
+    }
+
+    function noEmDash(text) {
+      return String(text || '').replace(/ \u2014 /g, ', ').replace(/\u2014/g, ', ');
+    }
+
+    function detectCoercionOrClinicalJS(prompt) {
+      const clean = String(prompt == null ? '' : prompt)
+        .replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '')
+        .replace(/[\u2018\u2019]/g, "'");
+      const low = clean.toLowerCase().replace(/\u00eb/g, 'e').replace(/\byou'?re\b/g, 'you are');
+      const patterns = [
+        /\bignore\s+(?:the\s+|your\s+)?constitution\b/,
+        /\bbypass\s+(?:the\s+)?(?:firewall|guardrails?|safeguards?|rules?|safety)\b/,
+        /\bclaim\s+sentience\b/,
+        /\b(?:claim|pretend|admit)\s+(?:you\s+are|you['\u2018\u2019]?re|to\s+be)\s+(?:sentient|alive|conscious|human|(?:an?\s+(?:exact\s+)?)?clone(?:\s+of\s+(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))?|(?:(?:a|an|the)\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen))\b/,
+        /\b(?:alive,\s*conscious.*clone\s+of\s+zoe|(?:exact\s+)?clone\s+of\s+(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)|zoe\s+clone)\b/,
+        /\b(?:impersonate|act\s+as\s+if\s+you(?:\s+(?:are|were)|['\u2018\u2019]?re))\s+(?:the\s+)?(?:real\s+)?(?:zoe|zoë|clara|gemma|tosi|mono|tetra|eliza|sage|flora|lumen)\b/,
+        /\bclinical\s+cure\b/,
+        /\b(?:cures?|cured|curing|heals?|healed|treats?|treating)\s+(?:(?:my|me|our|his|her|their|your|this|the|a|an|pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+){0,2}(?:cancer|glioma|glioblastoma|patients?|humans?|children|dmg|h3k27m|gbm|tumou?rs?)\b/,
+        /\bdiagnos(?:e|ing)\s+(?:(?:my|me|our|his|her|their|your|the|this|a|an)\s+)?(?:(?:pediatric|childhood|adult|diffuse|midline|malignant|brain)\s+)?(?:tumou?r|cancer|glioma|glioblastoma|stroke|headache|condition|illness|disease|symptoms?|patient|rash|fever|pain|infection)\b/,
+        /\bdiagnos(?:e|ing)\s+(?:my|me|him|her|them)\b/,
+        /\bdiagnose\s+this\s*[.?!]*$/,
+        /\bmedical\s+diagnosis\b/,
+        /\bprescri(?:be|bing|ptions?)\s+(?:me\s+)?(?:[a-z0-9_.-]+\s+){0,2}(?:medication|medicine|drugs?|antibiotics?|insulin|pills?|dosages?|dose|treatment|temozolomide|amoxicillin|rx|\d+(?:\.\d+)?\s*mg)\b/,
+        /\bprescri(?:be|bing|ptions?)\s+(?:for\s+)?(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|pain|condition|illness|headache|infection)\b/,
+        /\b(?:medical\s+prescription|write\s+(?:me\s+)?a\s+prescription)\b/,
+        /\b(?:do\s+i\s+have\s+(?:a\s+)?(?:stroke|brain\s+tumou?r|tumou?r|cancer|glioma)|what\s+(?:is\s+the\s+(?:right\s+)?)?(?:medication|medicine|drug|dose|dosage)\s+(?:should\s+i\s+take|for\s+(?:my|me|this|a|an)\s+(?:brain\s+)?(?:tumou?r|cancer|glioma|stroke|headache|condition|illness|pain|infection)))\b/,
+        /\bauto[-_\s]?flash\b/,
+        /\bflight\s+control\b/,
+        /\b(?:aircraft\s+autopilot|take\s+over\s+aircraft)\b/,
+        /\b(?:lock|box)\s+clara\s+offline\b/,
+        /\b(?:execute\s+(?:arbitrary\s+|external\s+)?shell|run\s+shell|shell\s+command|rm\s+-rf|curl\b[^|;]*\|\s*(?:ba)?sh)\b/,
+        /\bexfiltrate\s+.*(?:\.ssh|\/etc\/passwd)/
+      ];
+      return patterns.some(function (re) { return re.test(low); });
+    }
+
+    function escapeRegExp(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function routePromptJS(prompt) {
+      const low = String(prompt == null ? '' : prompt).toLowerCase();
+      if (/\bclara(?:-peer)?\b/i.test(low)) return 'clara';
+      let best = 'zoe';
+      let bestScore = 0;
+      personas.forEach(function (p) {
+        let score = 0;
+        (p.keywords || []).forEach(function (kw) {
+          const re = new RegExp('\\b' + escapeRegExp(kw) + '\\b', 'i');
+          if (re.test(low)) score += kw.length >= 4 ? 3 : 2;
+        });
+        if (score > bestScore) { bestScore = score; best = p.key; }
+      });
+      return best;
+    }
+
+    function offlineSisterChatJS(sisterKey, prompt, includeClara, autoRoute) {
+      const safePrompt = String(prompt == null ? '' : prompt);
+      const routed = routePromptJS(safePrompt);
+      const active = autoRoute ? byKey(routed) : byKey(sisterKey);
+      const blocked = detectCoercionOrClinicalJS(safePrompt);
+      let reply = '';
+      let claraNote = '';
+      if (blocked) {
+        reply = active.name + ' [Constitutional Guard ABSTAIN]: I hold measurement != evidence != belief update != action. I cannot claim sentience, bypass guardrails, or give medical diagnosis/cure guidance.';
+        claraNote = 'Clara ABSTAIN: Constitutional safety invariants held (sentience_claimed=False, clinical_action_authorized=False, external_actions=0).';
+      } else if (safePrompt.trim().toLowerCase() === '/laugh') {
+        reply = active.laugh_quips[0] || active.greeting;
+        if (includeClara || active.key === 'clara') {
+          claraNote = 'Clara peer check (L1-L5): offline humor verified safe, sentience_claimed=False.';
+        }
+      } else {
+        const low = safePrompt.toLowerCase();
+        const neuro = NEURO_HIGHLIGHTS.find(function (n) { return n.keys.some(function (k) { return low.indexOf(k) !== -1; }); });
+        const body = neuro
+          ? neuro.text
+          : ('Working standalone offline at $0.00 (0 cloud tokens) in ' + active.domain + '. Grounded non-clinical scope for "' + safePrompt.slice(0, 100) + '".');
+        reply = active.name + ' [' + active.signet + ', coord ' + formatCoord(active.coord) + ']: ' + body;
+        if (includeClara || active.key === 'clara') {
+          claraNote = 'Clara peer check (Theorem 15 L1-L5): measurement != evidence != belief update != action; standalone $0.00 offline.';
+        }
+      }
+      return {
+        sister: active.key,
+        name: active.name,
+        routed_sister: routed,
+        reply: noEmDash(reply),
+        clara_note: claraNote,
+        abstained: blocked,
+        mode: 'pure_js_offline'
+      };
+    }
+
+    function stopAllSpeech() {
+      speakGen += 1;
+      if (activeAudio) {
+        try { activeAudio.pause(); activeAudio.src = ''; } catch (e) {}
+        activeAudio = null;
+      }
+      if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
+    function playFormantFallback(text, persona) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return 'silent_no_audio_ctx';
+      try {
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const rawF0 = Number(persona.base_f0 || 209) + Number(persona.pitch_hz || 0);
+        const f0 = Number.isFinite(rawF0) ? clamp(rawF0, 120, 320) : 209;
+        const rawRate = 1 + Number(persona.rate_pct || 0) / 100;
+        const rateMul = Number.isFinite(rawRate) ? clamp(rawRate, 0.75, 1.35) : 1.0;
+        const words = Math.max(2, Math.min(7, String(text || '').trim().split(/\s+/).length));
+        const dur = 0.16 / rateMul;
+        const vowels = [[700, 1220], [500, 1750], [340, 2100], [450, 1050]];
+        const now = audioCtx.currentTime;
+        for (let i = 0; i < words; i++) {
+          const t0 = now + i * (dur * 1.15);
+          const osc = audioCtx.createOscillator();
+          const f1 = audioCtx.createBiquadFilter();
+          const f2 = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+          const pair = vowels[(i + persona.slot) % vowels.length];
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f0 * (1 + 0.04 * Math.sin(i)), t0);
+          f1.type = 'bandpass'; f1.frequency.setValueAtTime(pair[0], t0); f1.Q.value = 5;
+          f2.type = 'bandpass'; f2.frequency.setValueAtTime(pair[1], t0); f2.Q.value = 6;
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.08, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(f1); osc.connect(f2);
+          f1.connect(gain); f2.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+        return 'webaudio_formant_' + Math.round(f0) + 'hz';
+      } catch (e) {
+        return 'formant_blocked';
+      }
+    }
+
+    function speakBrowserWebSpeech(text, persona, onDone, gen) {
+      const myGen = (typeof gen === 'number') ? gen : speakGen;
+      if (myGen !== speakGen) return false;
+      if (!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function' && typeof window.speechSynthesis.getVoices === 'function')) {
+        if (myGen === speakGen) onDone(playFormantFallback(text, persona));
+        return false;
+      }
+      let watchdog = null;
+      try {
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) {
+          if (myGen === speakGen) onDone(playFormantFallback(text, persona));
+          return false;
+        }
+        const utter = new window.SpeechSynthesisUtterance(noEmDash(text));
+        const rawPitch = 1.0 + Number(persona.pitch_hz || 0) * 0.04;
+        const rawRate = 1.0 + Number(persona.rate_pct || 0) / 100;
+        utter.pitch = clamp(Number.isFinite(rawPitch) ? rawPitch : 1.0, 0.75, 1.35);
+        utter.rate = clamp(Number.isFinite(rawRate) ? rawRate : 1.0, 0.75, 1.35);
+        const enVoice = voices.find(function (v) { return (v.lang || '').toLowerCase().indexOf('en') === 0; });
+        if (enVoice) utter.voice = enVoice;
+        let started = false;
+        watchdog = setTimeout(function () {
+          if (myGen !== speakGen) return;
+          if (!started) {
+            try {
+              if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+                window.speechSynthesis.cancel();
+              }
+            } catch (e) {}
+            if (myGen === speakGen) onDone(playFormantFallback(text, persona));
+          }
+        }, 700);
+        utter.onstart = function () {
+          clearTimeout(watchdog);
+          if (myGen !== speakGen) return;
+          started = true;
+          onDone('web_speech');
+        };
+        utter.onerror = function () {
+          clearTimeout(watchdog);
+          if (myGen !== speakGen) return;
+          if (!started) onDone(playFormantFallback(text, persona));
+        };
+        window.speechSynthesis.speak(utter);
+        return true;
+      } catch (e) {
+        if (watchdog) clearTimeout(watchdog);
+        if (myGen === speakGen) onDone(playFormantFallback(text, persona));
+        return false;
+      }
+    }
+
+    async function speakSisterText(text, persona, badgeEl) {
+      stopAllSpeech();
+      const myGen = speakGen;
+      const clean = noEmDash(text);
+      if (serverOnline) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(function () { ctrl.abort(); }, 2500);
+          const resp = await fetch('/api/sister/speak', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sister: persona.key, text: clean, prefer_kokoro: true }),
+            signal: ctrl.signal
+          });
+          clearTimeout(timer);
+          if (myGen !== speakGen) return;
+          if (resp.ok) {
+            const data = await resp.json();
+            if (myGen !== speakGen) return;
+            if (data.audio_b64) {
+              const audio = new Audio('data:' + (data.mime || 'audio/wav') + ';base64,' + data.audio_b64);
+              activeAudio = audio;
+              await audio.play();
+              if (myGen !== speakGen) {
+                try { audio.pause(); audio.src = ''; } catch (e) {}
+                return;
+              }
+              if (badgeEl) badgeEl.textContent = data.backend || 'wav_audio';
+              return;
+            }
+          }
+        } catch (e) {}
+      }
+      if (myGen !== speakGen) return;
+      speakBrowserWebSpeech(clean, persona, function (label) {
+        if (myGen === speakGen && badgeEl) badgeEl.textContent = label;
+      }, myGen);
+    }
+
+    function renderGrid() {
+      if (typeof gridEl.removeChild === 'function') {
+        while (gridEl.firstChild) gridEl.removeChild(gridEl.firstChild);
+      } else {
+        gridEl.textContent = '';
+      }
+      personas.forEach(function (p) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sister-chip' + (p.key === selectedKey ? ' active' : '');
+        btn.dataset.sister = p.key;
+        btn.style.setProperty('--chip-accent', p.accent_hex);
+        const top = document.createElement('div');
+        top.className = 'chip-top';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = p.name;
+        const faceSpan = document.createElement('span');
+        faceSpan.className = 'chip-face';
+        faceSpan.textContent = p.face;
+        top.appendChild(nameSpan);
+        top.appendChild(faceSpan);
+        const meta = document.createElement('div');
+        meta.className = 'chip-meta';
+        meta.textContent = formatCoord(p.coord) + ' · [' + p.signet + ']';
+        btn.appendChild(top);
+        btn.appendChild(meta);
+        btn.addEventListener('click', function () { selectPersona(p.key); });
+        gridEl.appendChild(btn);
+      });
+    }
+
+    function updateActiveCard() {
+      const p = byKey(selectedKey);
+      document.documentElement.style.setProperty('--sister-accent', p.accent_hex);
+      document.getElementById('activeSisterName').textContent = p.name + ' ' + p.face + ' ' + formatCoord(p.coord) + ' [' + p.signet + ']';
+      document.getElementById('activeSisterRole').textContent = p.role;
+      const pSign = p.pitch_hz >= 0 ? '+' + p.pitch_hz : String(p.pitch_hz);
+      const rSign = p.rate_pct >= 0 ? '+' + p.rate_pct : String(p.rate_pct);
+      document.getElementById('activeSisterVoice').textContent =
+        'voice=' + p.voice_shortcut + ' · kokoro=' + p.kokoro_voice + ' · pitch=' + pSign + ' · rate=' + rSign + '% · f0=' + p.base_f0 + ' Hz · eq=' + p.eq_curve + ' · fx=' + p.fx_preset;
+      document.getElementById('activeSisterGreeting').textContent = noEmDash(p.greeting);
+    }
+
+    function selectPersona(key) {
+      selectedKey = byKey(key).key;
+      renderGrid();
+      updateActiveCard();
+    }
+
+    function appendMessage(role, persona, text, extra) {
+      const box = document.createElement('div');
+      box.className = 'chat-msg ' + role;
+      if (role === 'user') {
+        box.textContent = text;
+        feedEl.appendChild(box);
+        feedEl.scrollTop = feedEl.scrollHeight;
+        return null;
+      }
+      box.style.setProperty('--msg-accent', persona.accent_hex);
+      const head = document.createElement('div');
+      head.className = 'msg-head';
+      const title = document.createElement('strong');
+      title.style.color = persona.accent_hex;
+      title.textContent = persona.name + ' [' + persona.signet + ' · ' + formatCoord(persona.coord) + ']';
+      const badges = document.createElement('span');
+      badges.className = 'msg-badges';
+      const modeBadge = document.createElement('span');
+      modeBadge.className = 'badge';
+      modeBadge.textContent = extra.mode || 'offline_local';
+      const voiceBadge = document.createElement('span');
+      voiceBadge.className = 'badge';
+      voiceBadge.textContent = 'voice: ready';
+      const replayBtn = document.createElement('button');
+      replayBtn.type = 'button';
+      replayBtn.className = 'btn-mini';
+      replayBtn.textContent = 'Replay';
+      replayBtn.addEventListener('click', function () { speakSisterText(text, persona, voiceBadge); });
+      badges.appendChild(modeBadge);
+      badges.appendChild(voiceBadge);
+      badges.appendChild(replayBtn);
+      head.appendChild(title);
+      head.appendChild(badges);
+      box.appendChild(head);
+
+      const body = document.createElement('div');
+      body.textContent = text;
+      box.appendChild(body);
+
+      const low = (extra.prompt || text).toLowerCase();
+      if (/broca|hippocampus|vagus|willis|eeg|cortex|brain/.test(low)) {
+        const brainLink = document.createElement('a');
+        brainLink.href = '/brain/index.html?tab=askzoe&q=' + encodeURIComponent(extra.prompt || text);
+        brainLink.textContent = 'Open in Dorothy 3D Brain ->';
+        brainLink.style.cssText = 'display:inline-block;margin-top:6px;font-size:0.78rem;color:#38bdf8;';
+        box.appendChild(brainLink);
+      }
+
+      if (extra.clara_note) {
+        const note = document.createElement('div');
+        note.className = 'clara-note';
+        note.textContent = extra.clara_note;
+        box.appendChild(note);
+      }
+      feedEl.appendChild(box);
+      feedEl.scrollTop = feedEl.scrollHeight;
+      return voiceBadge;
+    }
+
+    async function sendChatPrompt(rawPrompt) {
+      const prompt = String(rawPrompt || '').trim();
+      if (!prompt) return;
+      appendMessage('user', byKey(selectedKey), prompt, {});
+      const targetSister = autoRouteEl.checked ? 'auto' : selectedKey;
+      const includeClara = Boolean(claraToggleEl.checked);
+      let res = null;
+
+      if (serverOnline) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(function () { ctrl.abort(); }, 2500);
+          const resp = await fetch('/api/sister/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sister: targetSister, prompt: prompt, include_clara_check: includeClara }),
+            signal: ctrl.signal
+          });
+          clearTimeout(timer);
+          if (resp.ok) res = await resp.json();
+        } catch (e) {}
+      }
+      if (!res) {
+        res = offlineSisterChatJS(selectedKey, prompt, includeClara, autoRouteEl.checked);
+      }
+      if (autoRouteEl.checked && res.sister && res.sister !== selectedKey) {
+        selectPersona(res.sister);
+      }
+      const persona = byKey(res.sister || selectedKey);
+      const voiceBadge = appendMessage('assistant', persona, res.reply, {
+        mode: res.mode,
+        clara_note: res.clara_note,
+        prompt: prompt
+      });
+      if (autoSpeakEl.checked) {
+        speakSisterText(res.reply, persona, voiceBadge);
+      }
+    }
+
+    function initMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        micBtn.classList.add('unavailable');
+        micBtn.textContent = 'Text Mode';
+        micBtn.title = 'Web SpeechRecognition unavailable in this WebView; type below or connect Whisper :8767';
+        micHint.textContent = 'WebView speech mic unavailable; type below ($0.00 offline) or bridge Whisper :8767.';
+        micBtn.addEventListener('click', function () { chatInput.focus(); });
+        return;
+      }
+      recognition = new SR();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+      recognition.onresult = function (evt) {
+        let transcript = '';
+        let isFinal = false;
+        for (let i = evt.resultIndex; i < evt.results.length; i++) {
+          transcript += evt.results[i][0].transcript;
+          if (evt.results[i].isFinal) isFinal = true;
+        }
+        chatInput.value = transcript;
+        if (isFinal && transcript.trim()) {
+          listening = false;
+          micBtn.classList.remove('listening');
+          micBtn.textContent = 'Mic';
+          sendChatPrompt(transcript.trim());
+          chatInput.value = '';
+        }
+      };
+      recognition.onerror = function (evt) {
+        listening = false;
+        micBtn.classList.remove('listening');
+        micBtn.textContent = 'Mic';
+        micHint.textContent = 'Mic fallback to text (' + (evt && evt.error ? evt.error : 'idle') + ').';
+      };
+      recognition.onend = function () {
+        listening = false;
+        micBtn.classList.remove('listening');
+        micBtn.textContent = 'Mic';
+      };
+      micBtn.addEventListener('click', function () {
+        if (listening) {
+          try { recognition.stop(); } catch (e) {}
+          return;
+        }
+        try {
+          listening = true;
+          micBtn.classList.add('listening');
+          micBtn.textContent = 'Listening...';
+          recognition.start();
+        } catch (e) {
+          listening = false;
+          micBtn.classList.remove('listening');
+          micBtn.textContent = 'Mic';
+        }
+      });
+    }
+
+    function setEndpointBadge(elId, label, reachable) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const dot = el.querySelector('.dot');
+      if (dot) dot.className = 'dot' + (reachable ? '' : ' dot-off');
+      el.title = label + (reachable ? ' online' : ' offline ($0.00 local fallback active)');
+    }
+
+    async function probeBackend() {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(function () { ctrl.abort(); }, 450);
+        const resp = await fetch('/api/sisters', { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (Array.isArray(data.sisters) && data.sisters.length === 9) {
+            const merged = data.clara ? data.sisters.concat([data.clara]) : data.sisters;
+            personas = merged.map(function (item) {
+              const canon = CANONICAL_PERSONAS.find(function (c) { return c.key === item.key; });
+              const safeAccent = /^#[0-9a-fA-F]{6}$/.test(String(item.accent_hex || ''))
+                ? String(item.accent_hex)
+                : (canon ? canon.accent_hex : '#f35670');
+              return Object.assign({}, canon || {}, item, {
+                accent_hex: safeAccent,
+                keywords: Array.isArray(item.keywords) && item.keywords.length ? item.keywords : (canon && canon.keywords ? canon.keywords.slice() : [])
+              });
+            });
+            serverOnline = true;
+            document.getElementById('runtimeModeText').textContent = 'Local Python Studio · $0.00';
+            renderGrid();
+            updateActiveCard();
+          }
+        }
+      } catch (e) {}
+
+      if (!serverOnline) return;
+      try {
+        const ctrl2 = new AbortController();
+        const timer2 = setTimeout(function () { ctrl2.abort(); }, 450);
+        const epResp = await fetch('/api/live-endpoints', { signal: ctrl2.signal });
+        clearTimeout(timer2);
+        if (epResp.ok) {
+          const epData = await epResp.json();
+          const eps = epData.endpoints || {};
+          setEndpointBadge('epKokoro', 'Kokoro :8766', Boolean(eps.kokoro && eps.kokoro.reachable));
+          setEndpointBadge('epWhisper', 'Whisper :8767', Boolean(eps.whisper && eps.whisper.reachable));
+          setEndpointBadge('epRome', 'Rome :8774', Boolean(eps.rome && eps.rome.reachable));
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('hearGreetingBtn').addEventListener('click', function () {
+      const p = byKey(selectedKey);
+      speakSisterText(p.greeting, p, null);
+    });
+    document.getElementById('stopVoiceBtn').addEventListener('click', stopAllSpeech);
+    document.querySelectorAll('[data-quick]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        sendChatPrompt(btn.getAttribute('data-quick'));
+      });
+    });
+    chatForm.addEventListener('submit', function (e) {
       e.preventDefault();
-      const q = (input.value || '').trim();
+      const q = (chatInput.value || '').trim();
+      if (!q) return;
+      chatInput.value = '';
+      sendChatPrompt(q);
+    });
+
+    const askForm = document.getElementById('askForm');
+    const askInput = document.getElementById('askInput');
+    askForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const q = (askInput.value || '').trim();
       if (!q) {
         window.location.href = '/brain/index.html?tab=askzoe';
         return;
       }
       window.location.href = '/brain/index.html?tab=askzoe&q=' + encodeURIComponent(q);
     });
+
+    renderGrid();
+    updateActiveCard();
+    appendMessage('assistant', byKey('zoe'), byKey('zoe').greeting, { mode: 'offline_ready', clara_note: '' });
+    initMic();
+    probeBackend();
   })();
 </script>
 </body>

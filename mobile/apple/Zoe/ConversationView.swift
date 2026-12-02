@@ -28,22 +28,40 @@ struct ConversationView: View {
     @State private var brainMode: BrainMode = .auto
     @State private var webSearchEnabled = false
     @State private var activeProvider: MultiAiClient.Provider = .claude
+    @State private var selectedSisterId: String = "zoe"
+    @State private var useKokoroLoopback = false
+    @State private var useRomeLoopback = false
+    @State private var includeClaraCheck = true
     @State private var threads: [MultiAiClient.ChatThread] = []
     @State private var currentThreadIndex = 0
     @State private var expandedGlassIds: Set<String> = []
     @State private var pendingPlan: [OsToolsBridge.ActionSuggestion] = []
 
     @State private var active = false
+    @State private var activeRequestId: UInt64 = 0
+    @State private var resumeListeningAfterSpeech = false
     @State private var useNativeVoice = false
     @State private var torchOn = false
     @State private var typedMessage = ""
-    @State private var status = "⚡ Auto hybrid ready (offline-first · tap Web: off for live citations)."
+    @State private var status = "⚡ Auto hybrid ready (offline-first · 9 Sisters + Clara ready)."
     @State private var lastResponse = "Hi, I'm Zoe. What would you like to explore?"
     @State private var showBrainSheet = false
     @State private var showThreadsSheet = false
     @Environment(\.openURL) private var openURL
 
     private static let threadsStorageKey = "zoe_swift_chat_threads_v1"
+
+    private static let loopbackSession: URLSession = {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 0.85
+        cfg.timeoutIntervalForResource = 2.0
+        cfg.waitsForConnectivity = false
+        return URLSession(configuration: cfg)
+    }()
+
+    private var selectedSister: ZoeSisters.SisterProfile {
+        ZoeSisters.resolve(selectedSisterId)
+    }
 
     private var currentMessages: [MultiAiClient.ChatMessage] {
         guard threads.indices.contains(currentThreadIndex) else { return [] }
@@ -80,6 +98,32 @@ struct ConversationView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 6)
             }
+
+            // 9-Sister + Clara Honeycomb Selector Strip
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(ZoeSisters.allPersonas) { sister in
+                        sisterChip(sister, selected: sister.key == selectedSister.key) {
+                            selectSister(sister)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 4)
+            }
+
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(Color(hex: selectedSister.accentHex))
+                    .frame(width: 8, height: 8)
+                Text("\(selectedSister.face) \(selectedSister.name) · \(selectedSister.coordLabel) · \(selectedSister.role)")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(GemPalette.ink)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 2)
 
             Text(status)
                 .font(.caption.weight(.medium))
@@ -130,7 +174,7 @@ struct ConversationView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Open Maps and Safety")
 
-                    TextField("Ask Zoe anything…", text: $typedMessage)
+                    TextField("Ask \(selectedSister.name) anything…", text: $typedMessage)
                         .textFieldStyle(.plain)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 10)
@@ -167,10 +211,18 @@ struct ConversationView: View {
             BrainCouncilSheet(
                 activeProvider: $activeProvider,
                 useNativeVoice: $useNativeVoice,
+                useKokoroLoopback: $useKokoroLoopback,
+                useRomeLoopback: $useRomeLoopback,
+                includeClaraCheck: $includeClaraCheck,
+                selectedSister: selectedSister,
                 onSelectCloud: { brainMode = .cloud },
                 onSingZoe: {
-                    status = "Singing Zoe's native soprano theme (44.1 kHz DSP, offline)…"
-                    nativeVoice.singZoe()
+                    status = "Singing \(selectedSister.name)'s 44.1 kHz native theme (offline)…"
+                    nativeVoice.singZoe(profile: selectedSister.voice)
+                },
+                onTestSisterVoice: {
+                    status = "Testing \(selectedSister.name) voice (\(selectedSister.voice.voiceShortcut) · \(selectedSister.voice.kokoroVoiceId))…"
+                    speakReply(selectedSister.greeting, sister: selectedSister, resumeListening: false)
                 }
             )
             .presentationDetents([.large])
@@ -205,7 +257,9 @@ struct ConversationView: View {
             loadThreads()
             speech.onTranscript = handle
             speaker.onFinish = {
-                if self.active { self.speech.start() }
+                let shouldResume = self.active && self.resumeListeningAfterSpeech
+                self.resumeListeningAfterSpeech = false
+                if shouldResume { self.speech.startIfNeeded() }
             }
             if !didDispatchInitialPrompt, !initialPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 didDispatchInitialPrompt = true
@@ -229,10 +283,10 @@ struct ConversationView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Return to Zoe home")
 
-            Text("Ask Zoe anything")
+            Text("Ask \(selectedSister.name) anything")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(GemPalette.greetingGradient)
-            Text("Offline Glass-Box Brain · Native Voice · Multi-AI Council")
+            Text("\(selectedSister.coordLabel) · \(selectedSister.role) · $0.00 Offline + Council")
                 .font(.footnote)
                 .foregroundStyle(GemPalette.muted)
                 .multilineTextAlignment(.center)
@@ -268,10 +322,14 @@ struct ConversationView: View {
                     .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(GemPalette.cobalt.opacity(0.20)))
             }
         } else {
+            let msgSister = ZoeSisters.resolve(msg.sisterKey)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
+                    Circle()
+                        .fill(Color(hex: msgSister.accentHex))
+                        .frame(width: 10, height: 10)
                     Image("RubySprout").resizable().scaledToFit().frame(width: 20, height: 20)
-                    Text(msg.provider.isEmpty ? "ZOE" : msg.provider)
+                    Text(msg.provider.isEmpty ? "\(msgSister.name.uppercased()) · \(msgSister.coordLabel)" : msg.provider)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(GemPalette.cobalt)
                 }
@@ -321,7 +379,7 @@ struct ConversationView: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(GemPalette.ochre)
                     }
-                    Button("Speak") { speakReply(msg.text, resumeListening: false) }
+                    Button("Speak") { speakReply(msg.text, sister: msgSister, resumeListening: false) }
                         .font(.caption.weight(.medium))
                     Button("Copy") { UIPasteboard.general.string = msg.text; status = "Copied reply." }
                         .font(.caption.weight(.medium))
@@ -373,6 +431,45 @@ struct ConversationView: View {
         .buttonStyle(.plain)
     }
 
+    private func sisterChip(_ sister: ZoeSisters.SisterProfile, selected: Bool, action: @escaping () -> Void) -> some View {
+        let accent = Color(hex: sister.accentHex)
+        return Button(action: action) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(accent)
+                    .frame(width: 8, height: 8)
+                Text(sister.name)
+                    .font(.caption.weight(.semibold))
+                Text(sister.coordLabel)
+                    .font(.caption2.monospaced())
+                    .opacity(0.82)
+            }
+            .foregroundStyle(selected ? Color.white : GemPalette.ink)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 34)
+            .background(
+                Capsule().fill(selected ? GemPalette.opticalGlass : GemPalette.surface)
+            )
+            .overlay(
+                Capsule().stroke(selected ? accent : GemPalette.hairline, lineWidth: selected ? 1.8 : 0.8)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(sister.name) at \(sister.coordLabel), \(sister.role)")
+    }
+
+    private func selectSister(_ sister: ZoeSisters.SisterProfile) {
+        activeRequestId &+= 1
+        active = false
+        resumeListeningAfterSpeech = false
+        speech.stop()
+        speaker.stop()
+        nativeVoice.stop()
+        selectedSisterId = sister.key
+        lastResponse = sister.greeting
+        status = sister.greeting
+    }
+
     private var lastUserPrompt: String {
         currentMessages.last(where: { $0.role == "user" })?.text ?? ""
     }
@@ -385,7 +482,10 @@ struct ConversationView: View {
     }
 
     private func processUserPrompt(_ msg: String, resumeVoice: Bool) {
-        appendMessage(MultiAiClient.ChatMessage(role: "user", text: msg, provider: "YOU"))
+        activeRequestId &+= 1
+        let reqId = activeRequestId
+        let sister = selectedSister
+        appendMessage(MultiAiClient.ChatMessage(role: "user", text: msg, provider: "YOU", sisterKey: sister.key))
         let plan = OsToolsBridge.parseActionPlan(msg)
         if !plan.isEmpty { pendingPlan = plan }
 
@@ -404,24 +504,95 @@ struct ConversationView: View {
         let canUseCloud = activeProvider == .localOpenAI || !key.isEmpty
         let shouldRouteCloud = (brainMode == .cloud || (brainMode == .auto && canUseCloud)) && !isIdentityQuery && plan.isEmpty
         if shouldRouteCloud && canUseCloud {
-            askCloudAsync(provider: activeProvider, apiKey: key, prompt: msg, useWeb: webSearchEnabled, resumeVoice: resumeVoice)
+            askCloudAsync(provider: activeProvider, apiKey: key, prompt: msg, sister: sister, useWeb: webSearchEnabled, resumeVoice: resumeVoice, reqId: reqId)
+            return
+        }
+        if useRomeLoopback && brainMode != .stem && !isIdentityQuery && plan.isEmpty {
+            askRomeLoopbackAsync(prompt: msg, sister: sister, includeClara: includeClaraCheck, resumeVoice: resumeVoice, reqId: reqId)
             return
         }
         if webSearchEnabled && !isIdentityQuery && plan.isEmpty {
-            askLiveWebAsync(prompt: msg, resumeVoice: resumeVoice)
+            askLiveWebAsync(prompt: msg, sister: sister, resumeVoice: resumeVoice, reqId: reqId)
             return
         }
 
-        let res = brain.respond(msg)
+        respondOfflineSister(msg, sister: sister, resumeVoice: resumeVoice)
+    }
+
+    private func respondOfflineSister(
+        _ prompt: String,
+        sister: ZoeSisters.SisterProfile,
+        resumeVoice: Bool,
+        statusPrefix: String? = nil
+    ) {
+        let res = brain.respond(prompt, sisterQuery: sister.key, includeClaraCheck: includeClaraCheck)
+        let combinedText = res.claraNote.isEmpty ? res.reply : "\(res.reply)\n\n\(res.claraNote)"
         lastResponse = res.reply
         appendMessage(MultiAiClient.ChatMessage(
             role: "zoe",
-            text: res.reply,
-            provider: "ZOE STEM · OFFLINE",
-            glassBox: "\(res.telemetryBadge) · \(res.citation)"
+            text: combinedText,
+            provider: "\(res.sister.name.uppercased()) · \(res.sister.coordLabel) · OFFLINE",
+            glassBox: "\(res.telemetryBadge) · \(res.citation) · routed=\(res.routedSister.name)",
+            sisterKey: res.sister.key
         ))
-        status = "Zoe Stem replied offline (0 cloud tokens)."
-        speakReply(res.reply, resumeListening: resumeVoice)
+        status = statusPrefix ?? "\(res.sister.name) (\(res.sister.coordLabel)) replied offline (0 cloud tokens)."
+        speakReply(res.reply, sister: res.sister, resumeListening: resumeVoice)
+    }
+
+    private func askRomeLoopbackAsync(
+        prompt: String,
+        sister: ZoeSisters.SisterProfile,
+        includeClara: Bool,
+        resumeVoice: Bool,
+        reqId: UInt64
+    ) {
+        status = "Routing via Rome :8774 (\(sister.name) · \(sister.coordLabel))…"
+        Task {
+            do {
+                let urlStr = try MultiAiClient.romeSisterChatUrl()
+                guard let url = URL(string: urlStr) else {
+                    throw URLError(.badURL)
+                }
+                var req = URLRequest(url: url)
+                req.httpMethod = "POST"
+                req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                req.httpBody = try MultiAiClient.buildRomeSisterChatBody(
+                    sisterKey: sister.key,
+                    prompt: prompt,
+                    includeClaraCheck: includeClara
+                )
+                let (data, resp) = try await Self.loopbackSession.data(for: req)
+                guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                    throw URLError(.badServerResponse)
+                }
+                let parsed = try MultiAiClient.parseRomeSisterChatReply(data)
+                let resolvedSister = ZoeSisters.resolve(parsed.sisterKey.isEmpty ? sister.key : parsed.sisterKey)
+                let fullText = parsed.claraNote.isEmpty ? parsed.reply : "\(parsed.reply)\n\n\(parsed.claraNote)"
+                await MainActor.run {
+                    guard reqId == activeRequestId else { return }
+                    lastResponse = parsed.reply
+                    appendMessage(MultiAiClient.ChatMessage(
+                        role: "zoe",
+                        text: fullText,
+                        provider: "\(resolvedSister.name.uppercased()) · \(resolvedSister.coordLabel) · ROME :8774",
+                        glassBox: "Loopback 127.0.0.1:8774 · mode=\(parsed.mode) · routed=\(parsed.routedSisterKey)",
+                        sisterKey: resolvedSister.key
+                    ))
+                    status = "\(resolvedSister.name) replied via Rome :8774."
+                    speakReply(parsed.reply, sister: resolvedSister, resumeListening: resumeVoice)
+                }
+            } catch {
+                await MainActor.run {
+                    guard reqId == activeRequestId else { return }
+                    respondOfflineSister(
+                        prompt,
+                        sister: sister,
+                        resumeVoice: resumeVoice,
+                        statusPrefix: "Rome :8774 unreachable: offline \(sister.name) replied ($0.00)."
+                    )
+                }
+            }
+        }
     }
 
     private func fetchLiveWeb(_ query: String) async -> WebSearchClient.SearchResult {
@@ -447,36 +618,39 @@ struct ConversationView: View {
         return WebSearchClient.SearchResult(query: cleaned, sources: combined)
     }
 
-    private func askLiveWebAsync(prompt: String, resumeVoice: Bool) {
+    private func askLiveWebAsync(prompt: String, sister: ZoeSisters.SisterProfile, resumeVoice: Bool, reqId: UInt64) {
         status = "Searching live public web sources (HTTPS)…"
         Task {
             let sr = await fetchLiveWeb(prompt)
             await MainActor.run {
+                guard reqId == activeRequestId else { return }
                 if sr.hasSources {
                     let answer = sr.formatFallbackAnswer()
                     lastResponse = answer
                     appendMessage(MultiAiClient.ChatMessage(
                         role: "zoe",
                         text: answer,
-                        provider: "ZOE LIVE WEB",
+                        provider: "\(sister.name.uppercased()) · LIVE WEB",
                         glassBox: "DuckDuckGo + Wikipedia · \(sr.sources.count) verified HTTPS sources",
-                        sources: sr.sourceBadges
+                        sources: sr.sourceBadges,
+                        sisterKey: sister.key
                     ))
                     status = "Live Web grounded (\(sr.sources.count) sources)."
-                    speakReply(answer, resumeListening: resumeVoice)
+                    speakReply(answer, sister: sister, resumeListening: resumeVoice)
                 } else {
-                    let res = brain.respond(prompt)
-                    lastResponse = res.reply
-                    appendMessage(MultiAiClient.ChatMessage(role: "zoe", text: res.reply, provider: "ZOE STEM · OFFLINE", glassBox: res.telemetryBadge))
-                    status = "No direct web summary — offline Zoe Stem replied."
-                    speakReply(res.reply, resumeListening: resumeVoice)
+                    respondOfflineSister(
+                        prompt,
+                        sister: sister,
+                        resumeVoice: resumeVoice,
+                        statusPrefix: "No direct web summary: offline \(sister.name) replied."
+                    )
                 }
             }
         }
     }
 
-    private func askCloudAsync(provider: MultiAiClient.Provider, apiKey: String, prompt: String, useWeb: Bool, resumeVoice: Bool) {
-        status = useWeb ? "Searching live web + asking \(provider.displayName)…" : "Asking \(provider.displayName)…"
+    private func askCloudAsync(provider: MultiAiClient.Provider, apiKey: String, prompt: String, sister: ZoeSisters.SisterProfile, useWeb: Bool, resumeVoice: Bool, reqId: UInt64) {
+        status = useWeb ? "Searching live web + asking \(provider.displayName) as \(sister.name)…" : "Asking \(provider.displayName) as \(sister.name)…"
         let model = UserDefaults.standard.string(forKey: "zoe_ai_model_\(provider.rawValue)") ?? provider.defaultModel
         let historySnapshot = currentMessages
         Task {
@@ -488,35 +662,35 @@ struct ConversationView: View {
                     provider: provider,
                     apiKey: apiKey,
                     model: model,
+                    sister: sister,
                     history: historySnapshot,
                     prompt: prompt,
                     webContext: webCtx,
                     enableSearch: useWeb
                 )
                 await MainActor.run {
+                    guard reqId == activeRequestId else { return }
                     lastResponse = text
                     appendMessage(MultiAiClient.ChatMessage(
                         role: "zoe",
                         text: text,
-                        provider: "\(provider.displayName.uppercased()) · \(model)\(useWeb ? " · WEB" : "")",
-                        glassBox: "Provider: \(provider.displayName) · Multi-turn\(webRes?.hasSources == true ? " · Live Web (\(webRes!.sources.count) sources)" : "")",
-                        sources: badges
+                        provider: "\(sister.name.uppercased()) · \(provider.displayName.uppercased()) · \(model)\(useWeb ? " · WEB" : "")",
+                        glassBox: "Sister: \(sister.name) \(sister.coordLabel) · Provider: \(provider.displayName) · Multi-turn\(webRes?.hasSources == true ? " · Live Web (\(webRes!.sources.count) sources)" : "")",
+                        sources: badges,
+                        sisterKey: sister.key
                     ))
-                    status = "\(provider.displayName) replied."
-                    speakReply(text, resumeListening: resumeVoice)
+                    status = "\(sister.name) via \(provider.displayName) replied."
+                    speakReply(text, sister: sister, resumeListening: resumeVoice)
                 }
             } catch {
                 await MainActor.run {
-                    let res = brain.respond(prompt)
-                    lastResponse = res.reply
-                    appendMessage(MultiAiClient.ChatMessage(
-                        role: "zoe",
-                        text: res.reply,
-                        provider: "ZOE STEM · OFFLINE FALLBACK",
-                        glassBox: res.telemetryBadge
-                    ))
-                    status = "\(provider.displayName) unreachable — offline Zoe Stem fallback."
-                    speakReply(res.reply, resumeListening: resumeVoice)
+                    guard reqId == activeRequestId else { return }
+                    respondOfflineSister(
+                        prompt,
+                        sister: sister,
+                        resumeVoice: resumeVoice,
+                        statusPrefix: "\(provider.displayName) unreachable: offline \(sister.name) fallback."
+                    )
                 }
             }
         }
@@ -526,17 +700,23 @@ struct ConversationView: View {
         provider: MultiAiClient.Provider,
         apiKey: String,
         model: String,
+        sister: ZoeSisters.SisterProfile,
         history: [MultiAiClient.ChatMessage],
         prompt: String,
         webContext: String,
         enableSearch: Bool
     ) async throws -> String {
+        let baseSysPrompt = MultiAiClient.systemPrompt(for: sister, provider: provider)
         let sysPrompt = webContext.isEmpty
-            ? MultiAiClient.zoeSystemPrompt
-            : MultiAiClient.zoeSystemPrompt + "\n\nLive verified public web search context:\n" + webContext
+            ? baseSysPrompt
+            : baseSysPrompt + "\n\nLive verified public web search context:\n" + webContext
         if provider == .gemini {
-            let urlStr = "https://generativelanguage.googleapis.com/v1beta/models/\(model):generateContent?key=\(apiKey)"
-            var req = URLRequest(url: URL(string: urlStr)!)
+            let cleanModel = model.trimmingCharacters(in: .whitespacesAndNewlines)
+            let urlStr = "https://generativelanguage.googleapis.com/v1beta/models/\(cleanModel):generateContent?key=\(apiKey)"
+            guard let url = URL(string: urlStr) else {
+                throw URLError(.badURL)
+            }
+            var req = URLRequest(url: url)
             req.httpMethod = "POST"
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try MultiAiClient.buildGeminiGenerateBody(
@@ -549,7 +729,10 @@ struct ConversationView: View {
             return try MultiAiClient.parseGeminiReply(data)
         }
         if provider == .claude {
-            var req = URLRequest(url: URL(string: provider.endpoint)!)
+            guard let url = URL(string: provider.endpoint) else {
+                throw URLError(.badURL)
+            }
+            var req = URLRequest(url: url)
             req.httpMethod = "POST"
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.setValue(apiKey, forHTTPHeaderField: "x-api-key")
@@ -559,7 +742,10 @@ struct ConversationView: View {
             return try MultiAiClient.parseClaudeMessagesReply(data)
         }
         let endpoint = try MultiAiClient.validateEndpoint(provider.endpoint)
-        var req = URLRequest(url: URL(string: endpoint)!)
+        guard let url = URL(string: endpoint) else {
+            throw URLError(.badURL)
+        }
+        var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if !apiKey.isEmpty {
@@ -610,6 +796,7 @@ struct ConversationView: View {
     }
 
     private func startNewThread() {
+        activeRequestId &+= 1
         pendingPlan.removeAll()
         let fresh = MultiAiClient.ChatThread()
         threads.insert(fresh, at: 0)
@@ -646,8 +833,8 @@ struct ConversationView: View {
 
     private func start() {
         active = true
-        status = "Zoe is speaking…"
-        speakReply(lastResponse, resumeListening: true)
+        status = "\(selectedSister.name) is speaking…"
+        speakReply(lastResponse, sister: selectedSister, resumeListening: true)
     }
 
     private func handle(_ heard: String) {
@@ -661,18 +848,32 @@ struct ConversationView: View {
         }
     }
 
-    private func speakReply(_ text: String, resumeListening: Bool) {
-        if useNativeVoice {
-            nativeVoice.speak(text) {
-                if resumeListening && self.active { self.speech.start() }
+    private func speakReply(_ text: String, sister: ZoeSisters.SisterProfile? = nil, resumeListening: Bool) {
+        let targetSister = sister ?? selectedSister
+        resumeListeningAfterSpeech = resumeListening
+        let clean = ZoeSignalAndWakeCore.sanitizeForSpeech(text)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else {
+            let shouldResume = resumeListening && active
+            resumeListeningAfterSpeech = false
+            if shouldResume { speech.startIfNeeded() }
+            return
+        }
+        if useNativeVoice || useKokoroLoopback {
+            nativeVoice.speak(clean, profile: targetSister.voice, preferKokoroLoopback: useKokoroLoopback) {
+                let shouldResume = resumeListening && self.active && self.resumeListeningAfterSpeech
+                self.resumeListeningAfterSpeech = false
+                if shouldResume { self.speech.startIfNeeded() }
             }
         } else {
-            speaker.speak(text)
+            speaker.speak(clean, profile: targetSister.voice)
         }
     }
 
     private func stop() {
+        activeRequestId &+= 1
         active = false
+        resumeListeningAfterSpeech = false
         speech.stop()
         speaker.stop()
         nativeVoice.stop()
@@ -683,8 +884,13 @@ struct ConversationView: View {
 struct BrainCouncilSheet: View {
     @Binding var activeProvider: MultiAiClient.Provider
     @Binding var useNativeVoice: Bool
+    @Binding var useKokoroLoopback: Bool
+    @Binding var useRomeLoopback: Bool
+    @Binding var includeClaraCheck: Bool
+    var selectedSister: ZoeSisters.SisterProfile
     var onSelectCloud: () -> Void
     var onSingZoe: () -> Void
+    var onTestSisterVoice: () -> Void
     @State private var apiKey = ""
     @State private var modelName = ""
     @Environment(\.dismiss) private var dismiss
@@ -692,6 +898,15 @@ struct BrainCouncilSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Active Sister & Epistemic Balance") {
+                    Text("\(selectedSister.face) \(selectedSister.name) · \(selectedSister.coordLabel)")
+                        .font(.headline)
+                    Text(selectedSister.role)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Toggle("Clara Epistemic Balance Check", isOn: $includeClaraCheck)
+                    Toggle("Rome Persona Loopback (:8774)", isOn: $useRomeLoopback)
+                }
                 Section("Cloud AI Provider (Optional BYOK)") {
                     Picker("Provider", selection: $activeProvider) {
                         ForEach(MultiAiClient.Provider.allCases) { p in
@@ -709,8 +924,10 @@ struct BrainCouncilSheet: View {
                         dismiss()
                     }
                 }
-                Section("Zoe Native Voice (Offline 44.1 kHz)") {
-                    Toggle("Use Zoe Native Formant Synth", isOn: $useNativeVoice)
+                Section("Sister Voice & Local Studio") {
+                    Toggle("Use Zoe Native Formant Synth (Offline 44.1 kHz)", isOn: $useNativeVoice)
+                    Toggle("Kokoro Local Studio (:8766)", isOn: $useKokoroLoopback)
+                    Button("Test Sister Voice (\(selectedSister.name))") { onTestSisterVoice() }
                     Button("Sing Zoe") { onSingZoe() }
                 }
             }

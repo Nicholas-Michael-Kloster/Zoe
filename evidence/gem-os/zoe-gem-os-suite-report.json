@@ -36,7 +36,7 @@
       "ok": true
     },
     {
-      "detail": "version=0.9.0-beta.1 gates=7/10",
+      "detail": "version=0.9.0-beta.1 gates=8/10",
       "name": "08_beta_release_manifest_isolated",
       "ok": true
     },
@@ -64,6 +64,6 @@
     "sentience_claimed": false
   },
   "contract": "zoe-gem-os-suite-verifier/v2",
-  "evidence_sha256": "4752aac7ba03c4bc571ec4f61a5aef4ab0d0c86e67cd2126b9e6aca1f13a66b9",
+  "evidence_sha256": "55378122543e9714b0e9b86c017c2ae37bebc8efe7ff623bfddcc5cbfc3c6c37",
   "passed": true
 }

@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -210,14 +211,34 @@ final class MultiAiClient {
         if (rawUrl == null || rawUrl.trim().isEmpty()) {
             throw new IllegalArgumentException("Endpoint URL is required");
         }
-        String u = rawUrl.trim();
-        if (u.startsWith("https://")) {
-            return u;
+        String trimmed = rawUrl.trim();
+        URI uri;
+        try {
+            uri = URI.create(trimmed);
+        } catch (IllegalArgumentException error) {
+            throw new IllegalArgumentException("Invalid endpoint URL", error);
         }
-        if (u.startsWith("http://127.0.0.1") || u.startsWith("http://localhost")) {
-            return u;
+        if (uri.getRawUserInfo() != null) {
+            throw new IllegalArgumentException("Endpoint userinfo is not permitted");
+        }
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.US);
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.US);
+        if (host.isEmpty()) {
+            throw new IllegalArgumentException("Endpoint host is required");
+        }
+        if ("https".equals(scheme)) {
+            return trimmed;
+        }
+        if ("http".equals(scheme) && ("127.0.0.1".equals(host) || "localhost".equals(host))) {
+            return trimmed;
         }
         throw new IllegalArgumentException("Only HTTPS or localhost loopback endpoints are permitted");
+    }
+
+    private static String effectiveSystemPrompt(String systemPrompt) {
+        return (systemPrompt == null || systemPrompt.trim().isEmpty())
+                ? ZOE_SYSTEM_PROMPT
+                : systemPrompt;
     }
 
     interface StreamCallback {
@@ -237,7 +258,7 @@ final class MultiAiClient {
         String trimmed = userPrompt == null ? "" : userPrompt.trim();
         Map<String, Object> sys = new LinkedHashMap<>();
         sys.put("role", "system");
-        sys.put("content", systemPrompt == null ? ZOE_SYSTEM_PROMPT : systemPrompt);
+        sys.put("content", effectiveSystemPrompt(systemPrompt));
 
         List<Object> messages = new ArrayList<>();
         messages.add(sys);
@@ -281,7 +302,7 @@ final class MultiAiClient {
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("model", model);
         root.put("max_tokens", 1024);
-        root.put("system", systemPrompt == null ? ZOE_SYSTEM_PROMPT : systemPrompt);
+        root.put("system", effectiveSystemPrompt(systemPrompt));
         root.put("messages", messages);
         if (stream) {
             root.put("stream", true);
@@ -296,7 +317,7 @@ final class MultiAiClient {
             boolean enableGoogleSearch) {
         String trimmed = userPrompt == null ? "" : userPrompt.trim();
         Map<String, Object> sysPart = new LinkedHashMap<>();
-        sysPart.put("text", systemPrompt == null ? ZOE_SYSTEM_PROMPT : systemPrompt);
+        sysPart.put("text", effectiveSystemPrompt(systemPrompt));
         Map<String, Object> sysInst = new LinkedHashMap<>();
         sysInst.put("parts", java.util.Collections.singletonList(sysPart));
 
@@ -542,12 +563,29 @@ final class MultiAiClient {
             String webContext,
             boolean enableGeminiSearch,
             StreamCallback callback) throws IOException {
+        return askStreaming(ctx, provider, prompt, history, memoryContext, webContext,
+                enableGeminiSearch, null, callback);
+    }
+
+    static String askStreaming(
+            Context ctx,
+            Provider provider,
+            String prompt,
+            List<ChatHistoryStore.ChatMessage> history,
+            String memoryContext,
+            String webContext,
+            boolean enableGeminiSearch,
+            String customSystemPrompt,
+            StreamCallback callback) throws IOException {
         if (prompt == null || prompt.trim().isEmpty()) {
             throw new IllegalArgumentException("Prompt is required");
         }
         String model = savedModel(ctx, provider);
         String key = savedKey(ctx, provider);
-        StringBuilder sys = new StringBuilder(ZOE_SYSTEM_PROMPT);
+        String baseSystem = (customSystemPrompt == null || customSystemPrompt.trim().isEmpty())
+                ? ZOE_SYSTEM_PROMPT
+                : customSystemPrompt.trim();
+        StringBuilder sys = new StringBuilder(baseSystem);
         if (memoryContext != null && !memoryContext.trim().isEmpty()) {
             sys.append("\n\nPrivate user notes on this phone:\n").append(memoryContext.trim());
         }

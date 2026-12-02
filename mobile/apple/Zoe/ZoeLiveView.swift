@@ -2,7 +2,7 @@ import ARKit
 import SceneKit
 import SwiftUI
 
-/// Zoe Explore — Simultaneous Live Camera, Native ARKit 3D Space Companion & Continuous Voice for Apple (v0.7.0-beta).
+/// Zoe Explore - Simultaneous Live Camera, Native ARKit 3D Space Companion & Continuous Voice for Apple (v0.7.0-beta).
 struct ZoeLiveView: View {
     @StateObject private var speech = SpeechController()
     @StateObject private var speaker = Speaker()
@@ -11,6 +11,7 @@ struct ZoeLiveView: View {
     @State private var brain = ZoeBrainEngine(defaults: .standard)
 
     @State private var active = false
+    @State private var activeRequestId: UInt64 = 0
     @State private var hiZoeMode = false
     @State private var cameraOn = false
     @State private var arModeOn = false
@@ -18,6 +19,10 @@ struct ZoeLiveView: View {
     @State private var arStatus = "● AR · 1.2m"
     @State private var pulse = false
     @State private var useNativeVoice = false
+    @State private var useKokoroLoopback = false
+    @State private var useRomeLoopback = false
+    @State private var includeClaraCheck = true
+    @State private var selectedSisterId = "zoe"
     @State private var showToolsSheet = false
     @State private var a11yProfile: ArExploreCore.AccessibilityProfile = .standard
     @State private var kidMode = false
@@ -25,13 +30,30 @@ struct ZoeLiveView: View {
     @State private var caption = "Hi, I'm Zoe. Tap ✦ AR to explore together or tap Talk."
     @State private var stateLabel = "TAP ZOE TO TALK · MIC & CAMERA OFF"
 
+    private static let loopbackSession: URLSession = {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 0.85
+        cfg.timeoutIntervalForResource = 2.0
+        cfg.waitsForConnectivity = false
+        return URLSession(configuration: cfg)
+    }()
+
+    private var selectedSister: ZoeSisters.SisterProfile {
+        ZoeSisters.resolve(selectedSisterId)
+    }
+
     var body: some View {
         let fullScreen = cameraOn || arModeOn
         let largeCaptions = a11yProfile != .standard || kidMode
+        let sisterAccent = Color(hex: selectedSister.accentHex)
         ZStack {
             // Layer 0: True edge-to-edge full-screen Camera / ARKit stage
             if arModeOn {
-                ZoeArKitSpaceView(roamEnabled: $arRoamOn, statusText: $arStatus) { spotted in
+                ZoeArKitSpaceView(
+                    roamEnabled: $arRoamOn,
+                    statusText: $arStatus,
+                    accentHex: selectedSister.accentHex
+                ) { spotted in
                     let q = a11yProfile == .blindLowVision
                         ? ArExploreCore.formatGuidedSceneCue(
                             primaryLabel: spotted.primaryLabel,
@@ -73,21 +95,36 @@ struct ZoeLiveView: View {
             // Layer 1: Calm, Minimal Foreground Chrome (focus on the screen!)
             VStack(spacing: 12) {
                 HStack(spacing: 8) {
-                    Text(arModeOn ? arStatus : (cameraOn ? "● Live" : "Zoe Explore"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(.ultraThinMaterial, in: Capsule())
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(sisterAccent)
+                            .frame(width: 8, height: 8)
+                        Text(arModeOn ? arStatus : (cameraOn ? "● Live · \(selectedSister.name)" : "\(selectedSister.name) · \(selectedSister.coordLabel)"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(fullScreen ? Color.white : GemPalette.ink)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(
+                        Capsule().fill(fullScreen ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(GemPalette.surface))
+                    )
+                    .overlay(
+                        Capsule().stroke(fullScreen ? Color.clear : GemPalette.hairline, lineWidth: 0.8)
+                    )
                     Spacer()
                     Button {
                         showToolsSheet = true
                     } label: {
                         Image(systemName: "slider.horizontal.3")
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(fullScreen ? Color.white : GemPalette.ink)
                             .frame(width: 40, height: 40)
-                            .background(.ultraThinMaterial, in: Circle())
+                            .background(
+                                Circle().fill(fullScreen ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(GemPalette.surface))
+                            )
+                            .overlay(
+                                Circle().stroke(fullScreen ? Color.clear : GemPalette.hairline, lineWidth: 0.8)
+                            )
                     }
                     .accessibilityLabel("Open Zoe Explore tools and accessibility settings")
                 }
@@ -101,9 +138,9 @@ struct ZoeLiveView: View {
                             Circle()
                                 .fill(RadialGradient(
                                     colors: [
-                                        (active ? GemPalette.emerald : GemPalette.cobalt).opacity(0.68),
-                                        GemPalette.seafoam.opacity(0.24),
-                                        GemPalette.ruby.opacity(0.08),
+                                        (active ? GemPalette.emerald : sisterAccent).opacity(0.68),
+                                        sisterAccent.opacity(0.28),
+                                        GemPalette.cobalt.opacity(0.10),
                                         Color.clear,
                                     ],
                                     center: .center,
@@ -117,7 +154,7 @@ struct ZoeLiveView: View {
                             Ellipse()
                                 .stroke(
                                     LinearGradient(
-                                        colors: [GemPalette.cobalt.opacity(0.75), GemPalette.seafoam.opacity(0.55), GemPalette.ruby.opacity(0.45)],
+                                        colors: [sisterAccent.opacity(0.85), GemPalette.seafoam.opacity(0.55), GemPalette.cobalt.opacity(0.45)],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     ),
@@ -134,7 +171,7 @@ struct ZoeLiveView: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Zoe Explore orb. Tap to speak or interrupt.")
+                    .accessibilityLabel("\(selectedSister.name) Explore orb. Tap to speak or interrupt.")
 
                     Text(stateLabel)
                         .font(.caption.weight(.semibold))
@@ -155,17 +192,53 @@ struct ZoeLiveView: View {
 
                 if a11yProfile == .deafHoH {
                     HStack(spacing: 8) {
-                        TextField("Type to Zoe…", text: $typedMessage)
+                        TextField("Type to \(selectedSister.name)…", text: $typedMessage)
                             .textFieldStyle(.roundedBorder)
                         Button("Send") {
                             let q = typedMessage.trimmingCharacters(in: .whitespacesAndNewlines)
                             guard !q.isEmpty else { return }
                             typedMessage = ""
-                            caption = "You: \(q)\n\n\(brain.respond(q).reply)"
+                            respondToLiveInput(q, userEcho: "You: \(q)", shouldSpeak: false)
                         }
                         .buttonStyle(GemPrimaryButtonStyle())
                     }
                     .padding(.horizontal, 16)
+                }
+
+                if !fullScreen {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(ZoeSisters.allPersonas) { sister in
+                                let isSelected = sister.key == selectedSister.key
+                                let chipAccent = Color(hex: sister.accentHex)
+                                Button {
+                                    selectSister(sister)
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Circle()
+                                            .fill(chipAccent)
+                                            .frame(width: 7, height: 7)
+                                        Text(sister.name)
+                                            .font(.caption.weight(.semibold))
+                                        Text(sister.coordLabel)
+                                            .font(.caption2.monospaced())
+                                            .opacity(0.8)
+                                    }
+                                    .foregroundStyle(isSelected ? Color.white : GemPalette.ink)
+                                    .padding(.horizontal, 11)
+                                    .frame(minHeight: 32)
+                                    .background(
+                                        Capsule().fill(isSelected ? GemPalette.opticalGlass : GemPalette.surface)
+                                    )
+                                    .overlay(
+                                        Capsule().stroke(isSelected ? chipAccent : GemPalette.hairline, lineWidth: isSelected ? 1.6 : 0.8)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
                 }
 
                 // Minimal 3-Button Bottom Dock
@@ -202,6 +275,18 @@ struct ZoeLiveView: View {
         .sheet(isPresented: $showToolsSheet) {
             NavigationStack {
                 Form {
+                    Section("Honeycomb Sister & Peer") {
+                        Picker("Active Persona", selection: $selectedSisterId) {
+                            ForEach(ZoeSisters.allPersonas) { sister in
+                                Text("\(sister.face) \(sister.name) (\(sister.coordLabel))").tag(sister.key)
+                            }
+                        }
+                        .onChange(of: selectedSisterId) { _, newId in
+                            selectSister(ZoeSisters.resolve(newId))
+                        }
+                        Toggle("Clara Epistemic Balance Check", isOn: $includeClaraCheck)
+                        Toggle("Rome Persona Loopback (:8774)", isOn: $useRomeLoopback)
+                    }
                     Section("Accessibility & Guided Navigation") {
                         Picker("Mode", selection: $a11yProfile) {
                             Text("Standard").tag(ArExploreCore.AccessibilityProfile.standard)
@@ -223,15 +308,24 @@ struct ZoeLiveView: View {
                     Section("Voice & Fun") {
                         Toggle("Hi Zoe Wake Mode", isOn: $hiZoeMode)
                         Toggle("Zoe 44.1 kHz Offline Voice", isOn: $useNativeVoice)
+                        Toggle("Kokoro Local Studio (:8766)", isOn: $useKokoroLoopback)
                         Button("Calm Fact") {
                             showToolsSheet = false
-                            let reply = brain.respond("Tell me a short calming science fact about nature.").reply
-                            caption = reply
-                            if a11yProfile != .deafHoH { speakClean(reply) }
+                            respondToLiveInput(
+                                "Tell me a short calming science fact about nature.",
+                                userEcho: nil,
+                                shouldSpeak: a11yProfile != .deafHoH
+                            )
+                        }
+                        Button("Test \(selectedSister.name) Voice") {
+                            showToolsSheet = false
+                            if a11yProfile != .deafHoH {
+                                speakClean(selectedSister.greeting)
+                            }
                         }
                         Button("Sing Zoe") {
                             showToolsSheet = false
-                            nativeVoice.singZoe()
+                            nativeVoice.singZoe(profile: selectedSister.voice)
                         }
                     }
                 }
@@ -253,7 +347,7 @@ struct ZoeLiveView: View {
             speech.onSilenceTimeout = {
                 if active {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
-                        if active { speech.start() }
+                        if active { speech.startIfNeeded() }
                     }
                 }
             }
@@ -267,14 +361,16 @@ struct ZoeLiveView: View {
                     if ZoeSignalAndWakeCore.isHiZoeTrigger(heard) {
                         hiZoeMode = false
                         let trailing = ZoeSignalAndWakeCore.stripWakePrefix(heard)
-                        let reply = trailing.isEmpty
-                            ? "Hi! I'm Zoe — ready to hang out and explore. What are we getting into?"
-                            : brain.respond(trailing).reply
-                        caption = reply
-                        speakClean(reply)
+                        if trailing.isEmpty {
+                            let reply = selectedSister.greeting
+                            caption = reply
+                            speakClean(reply)
+                        } else {
+                            respondToLiveInput(trailing, userEcho: nil, shouldSpeak: true)
+                        }
                     } else if active {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                            if active { speech.start() }
+                            if active { speech.startIfNeeded() }
                         }
                     }
                     return
@@ -283,14 +379,12 @@ struct ZoeLiveView: View {
                     camera.inspect()
                 }
                 let sightPrefix = cameraOn && !camera.narration.isEmpty ? "\(camera.narration) " : ""
-                let reply = sightPrefix + brain.respond(heard).reply
-                caption = "You: \(heard)\n\n\(reply)"
-                speakClean(reply)
+                respondToLiveInput(sightPrefix + heard, userEcho: "You: \(heard)", shouldSpeak: true)
             }
             speaker.onFinish = {
                 if active {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) {
-                        if active { speech.start() }
+                        if active { speech.startIfNeeded() }
                     }
                 }
             }
@@ -298,31 +392,107 @@ struct ZoeLiveView: View {
         .onDisappear(perform: stopLive)
     }
 
+    private func selectSister(_ sister: ZoeSisters.SisterProfile) {
+        activeRequestId &+= 1
+        active = false
+        speech.stop()
+        speaker.stop()
+        nativeVoice.stop()
+        selectedSisterId = sister.key
+        caption = sister.greeting
+        stateLabel = "TAP \(sister.name.uppercased()) TO TALK · \(sister.coordLabel)"
+    }
+
+    private func respondToLiveInput(_ query: String, userEcho: String?, shouldSpeak: Bool) {
+        activeRequestId &+= 1
+        let reqId = activeRequestId
+        let sister = selectedSister
+        if useRomeLoopback {
+            Task {
+                do {
+                    let urlStr = try MultiAiClient.romeSisterChatUrl()
+                    guard let url = URL(string: urlStr) else { throw URLError(.badURL) }
+                    var req = URLRequest(url: url)
+                    req.httpMethod = "POST"
+                    req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                    req.httpBody = try MultiAiClient.buildRomeSisterChatBody(
+                        sisterKey: sister.key,
+                        prompt: query,
+                        includeClaraCheck: includeClaraCheck
+                    )
+                    let (data, resp) = try await Self.loopbackSession.data(for: req)
+                    guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                        throw URLError(.badServerResponse)
+                    }
+                    let parsed = try MultiAiClient.parseRomeSisterChatReply(data)
+                    let combined = parsed.claraNote.isEmpty ? parsed.reply : "\(parsed.reply)\n\n\(parsed.claraNote)"
+                    await MainActor.run {
+                        guard reqId == activeRequestId else { return }
+                        caption = userEcho.map { "\($0)\n\n\(combined)" } ?? combined
+                        if shouldSpeak { speakClean(parsed.reply) }
+                    }
+                } catch {
+                    await MainActor.run {
+                        guard reqId == activeRequestId else { return }
+                        respondOfflineLive(query, sister: sister, userEcho: userEcho, shouldSpeak: shouldSpeak)
+                    }
+                }
+            }
+            return
+        }
+        respondOfflineLive(query, sister: sister, userEcho: userEcho, shouldSpeak: shouldSpeak)
+    }
+
+    private func respondOfflineLive(
+        _ query: String,
+        sister: ZoeSisters.SisterProfile,
+        userEcho: String?,
+        shouldSpeak: Bool
+    ) {
+        let res = brain.respond(query, sisterQuery: sister.key, includeClaraCheck: includeClaraCheck)
+        let combined = res.claraNote.isEmpty ? res.reply : "\(res.reply)\n\n\(res.claraNote)"
+        caption = userEcho.map { "\($0)\n\n\(combined)" } ?? combined
+        if shouldSpeak { speakClean(res.reply) }
+    }
+
     private func speakClean(_ raw: String) {
+        let sister = selectedSister
         let clean = ZoeSignalAndWakeCore.sanitizeForSpeech(raw)
-        stateLabel = "ZOE IS SPEAKING · TAP ORB TO INTERRUPT"
-        if useNativeVoice {
-            nativeVoice.speak(clean) {
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else {
+            if active {
+                stateLabel = arModeOn ? "AR SPACE LIVE · EXPLORE & TALK" : (cameraOn ? "LIVE VOICE + SIGHT · SPEAK NATURALLY" : "LIVE · LISTENING NATURALLY")
+                speech.startIfNeeded()
+            } else {
+                stateLabel = "TAP \(sister.name.uppercased()) TO TALK · \(sister.coordLabel)"
+            }
+            return
+        }
+        stateLabel = "\(sister.name.uppercased()) IS SPEAKING · TAP ORB TO INTERRUPT"
+        if useNativeVoice || useKokoroLoopback {
+            nativeVoice.speak(clean, profile: sister.voice, preferKokoroLoopback: useKokoroLoopback) {
                 if active {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) {
-                        if active { speech.start() }
+                        if active { speech.startIfNeeded() }
                     }
                 }
             }
         } else {
-            speaker.speak(clean)
+            speaker.speak(clean, profile: sister.voice)
         }
     }
 
     private func onOrbTap() {
+        activeRequestId &+= 1
         speaker.stop()
         nativeVoice.stop()
         active = true
         stateLabel = arModeOn ? "AR SPACE LIVE · EXPLORE & TALK" : (cameraOn ? "LIVE VOICE + SIGHT · SPEAK NATURALLY" : "LIVE · LISTENING NATURALLY")
-        speech.start()
+        speech.startIfNeeded()
     }
 
     private func stopLive() {
+        activeRequestId &+= 1
         active = false
         hiZoeMode = false
         cameraOn = false
@@ -339,6 +509,7 @@ struct ZoeLiveView: View {
 struct ZoeArKitSpaceView: UIViewRepresentable {
     @Binding var roamEnabled: Bool
     @Binding var statusText: String
+    var accentHex: String = "#f35670"
     var onSpotTapped: (ArExploreCore.SpatialDiscovery) -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -350,14 +521,14 @@ struct ZoeArKitSpaceView: UIViewRepresentable {
         view.delegate = context.coordinator
         view.automaticallyUpdatesLighting = true
 
-        // Build Zoe's glowing 3D GEM Prism + Halo Ring node
+        // Build glowing 3D GEM Prism + Halo Ring node tinted to the active Sister
         let pyramidTop = SCNPyramid(width: 0.12, height: 0.12, length: 0.12)
-        pyramidTop.firstMaterial?.diffuse.contents = UIColor(red: 0.38, green: 0.68, blue: 1.0, alpha: 0.88)
-        pyramidTop.firstMaterial?.emission.contents = UIColor(red: 0.22, green: 0.52, blue: 0.96, alpha: 0.45)
+        pyramidTop.firstMaterial?.diffuse.contents = UIColor(hex: accentHex, alpha: 0.88)
+        pyramidTop.firstMaterial?.emission.contents = UIColor(hex: accentHex, alpha: 0.45)
         let topNode = SCNNode(geometry: pyramidTop)
 
         let ring = SCNTorus(ringRadius: 0.14, pipeRadius: 0.004)
-        ring.firstMaterial?.diffuse.contents = UIColor(red: 0.42, green: 0.90, blue: 0.80, alpha: 0.85)
+        ring.firstMaterial?.diffuse.contents = UIColor(hex: accentHex, alpha: 0.85)
         let ringNode = SCNNode(geometry: ring)
         ringNode.eulerAngles.x = .pi / 5
 
@@ -368,6 +539,8 @@ struct ZoeArKitSpaceView: UIViewRepresentable {
         zoeRoot.runAction(.repeatForever(.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 9.0)))
         view.scene.rootNode.addChildNode(zoeRoot)
         context.coordinator.zoeNode = zoeRoot
+        context.coordinator.pyramidNode = topNode
+        context.coordinator.ringNode = ringNode
 
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
         view.addGestureRecognizer(tap)
@@ -380,6 +553,9 @@ struct ZoeArKitSpaceView: UIViewRepresentable {
 
     func updateUIView(_ uiView: ARSCNView, context: Context) {
         context.coordinator.parent = self
+        context.coordinator.pyramidNode?.geometry?.firstMaterial?.diffuse.contents = UIColor(hex: accentHex, alpha: 0.88)
+        context.coordinator.pyramidNode?.geometry?.firstMaterial?.emission.contents = UIColor(hex: accentHex, alpha: 0.45)
+        context.coordinator.ringNode?.geometry?.firstMaterial?.diffuse.contents = UIColor(hex: accentHex, alpha: 0.85)
     }
 
     static func dismantleUIView(_ uiView: ARSCNView, coordinator: Coordinator) {
@@ -389,6 +565,8 @@ struct ZoeArKitSpaceView: UIViewRepresentable {
     final class Coordinator: NSObject, ARSCNViewDelegate {
         var parent: ZoeArKitSpaceView
         weak var zoeNode: SCNNode?
+        weak var pyramidNode: SCNNode?
+        weak var ringNode: SCNNode?
         private var planeCount = 0
 
         init(parent: ZoeArKitSpaceView) {

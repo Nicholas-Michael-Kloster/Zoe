@@ -31,18 +31,27 @@ final class ChatHistoryStore {
         final String glassBox;   // Kloster A_tau(p) & epistemic telemetry
         final long latencyMs;
         final List<String> sources; // Optional "Label|https://..." clickable citations
+        final String sisterId;   // Canonical sister key ("zoe".."lumen", "clara")
+        final String claraNote;  // Optional Clara L1-L5 epistemic balance note
 
         ChatMessage(String role, String text, String provider, String glassBox, long latencyMs) {
-            this(role, text, provider, glassBox, latencyMs, null);
+            this(role, text, provider, glassBox, latencyMs, null, "zoe", "");
         }
 
         ChatMessage(String role, String text, String provider, String glassBox, long latencyMs, List<String> sources) {
+            this(role, text, provider, glassBox, latencyMs, sources, "zoe", "");
+        }
+
+        ChatMessage(String role, String text, String provider, String glassBox, long latencyMs,
+                    List<String> sources, String sisterId, String claraNote) {
             this.role = role == null ? "zoe" : role;
             this.text = text == null ? "" : text;
             this.provider = provider == null ? "" : provider;
             this.glassBox = glassBox == null ? "" : glassBox;
             this.latencyMs = Math.max(0L, latencyMs);
             this.sources = sources == null ? new ArrayList<>() : new ArrayList<>(sources);
+            this.sisterId = (sisterId == null || sisterId.trim().isEmpty()) ? "zoe" : sisterId.trim().toLowerCase(Locale.US);
+            this.claraNote = claraNote == null ? "" : claraNote;
         }
     }
 
@@ -102,6 +111,12 @@ final class ChatHistoryStore {
                     if (!m.sources.isEmpty()) {
                         mm.put("sources", new ArrayList<Object>(m.sources));
                     }
+                    if (!"zoe".equals(m.sisterId)) {
+                        mm.put("sisterId", m.sisterId);
+                    }
+                    if (!m.claraNote.isEmpty()) {
+                        mm.put("claraNote", m.claraNote);
+                    }
                     msgs.add(mm);
                 }
                 tm.put("messages", msgs);
@@ -160,7 +175,9 @@ final class ChatHistoryStore {
                                 MiniJson.asString(mm, "provider", ""),
                                 MiniJson.asString(mm, "glassBox", ""),
                                 lat,
-                                parsedSources));
+                                parsedSources,
+                                MiniJson.asString(mm, "sisterId", "zoe"),
+                                MiniJson.asString(mm, "claraNote", "")));
                     }
                 }
                 out.add(new ChatThread(id, title, updated, msgs));

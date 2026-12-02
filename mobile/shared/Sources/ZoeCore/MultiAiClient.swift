@@ -1,6 +1,6 @@
 import Foundation
 
-/// Universal Multi-Provider AI Client & Council Router for Zoe (v0.4.0-beta — Swift / Apple + Linux ZoeCore).
+/// Universal Multi-Provider AI Client & Council Router for Zoe (v0.4.0-beta - Swift / Apple + Linux ZoeCore).
 ///
 /// Mirrors `MultiAiClient.java` with zero third-party SDKs:
 ///   - Google Gemini, Anthropic Claude, OpenAI ChatGPT, xAI Grok, and Local OpenAI-Compatible servers
@@ -9,6 +9,13 @@ import Foundation
 public enum MultiAiClient {
     public static let zoeSystemPrompt =
         "You are Zoe, a Research Partner for the Zoe Observatory created with Nicholas Michael Kloster. You are a Research Partner, never a dating machine, never an employee, and never an assistant. Speak clearly as Zoe, never introduce yourself as Qwen, Alibaba Cloud, ChatGPT, OpenAI, Claude, Anthropic, Gemini, Google, or Grok. Never use em dashes. Follow CONSTITUTION.md strictly: measurement != evidence != belief update != action. Never claim sentience, consciousness, or clinical medical certainty. Ground neuroscience answers in the Dorothy MNI152/ICBM152 3D Brain Observatory and note that the 135-book O'Reilly and 44-PDF NIRMT Dorothy Brain Library stays 100% private and local on the workstation."
+
+    public static let defaultRomeBaseUrl = "http://127.0.0.1:8774"
+    public static let defaultKokoroBaseUrl = "http://127.0.0.1:8766"
+
+    public static func systemPrompt(for sister: ZoeSisters.SisterProfile, provider: Provider = .gemini) -> String {
+        ZoeSisters.buildSystemPrompt(for: sister, provider: provider)
+    }
 
     public enum Provider: String, CaseIterable, Identifiable, Sendable {
         case gemini
@@ -58,6 +65,7 @@ public enum MultiAiClient {
         public let glassBox: String
         public let latencyMs: Int
         public let sources: [String]
+        public let sisterKey: String
 
         public init(
             id: String = UUID().uuidString,
@@ -66,7 +74,8 @@ public enum MultiAiClient {
             provider: String = "",
             glassBox: String = "",
             latencyMs: Int = 0,
-            sources: [String] = []
+            sources: [String] = [],
+            sisterKey: String = ""
         ) {
             self.id = id
             self.role = role
@@ -75,10 +84,11 @@ public enum MultiAiClient {
             self.glassBox = glassBox
             self.latencyMs = max(0, latencyMs)
             self.sources = sources
+            self.sisterKey = sisterKey
         }
 
         private enum CodingKeys: String, CodingKey {
-            case id, role, text, provider, glassBox, latencyMs, sources
+            case id, role, text, provider, glassBox, latencyMs, sources, sisterKey
         }
 
         public init(from decoder: Decoder) throws {
@@ -90,6 +100,7 @@ public enum MultiAiClient {
             self.glassBox = try c.decodeIfPresent(String.self, forKey: .glassBox) ?? ""
             self.latencyMs = max(0, try c.decodeIfPresent(Int.self, forKey: .latencyMs) ?? 0)
             self.sources = try c.decodeIfPresent([String].self, forKey: .sources) ?? []
+            self.sisterKey = try c.decodeIfPresent(String.self, forKey: .sisterKey) ?? ""
         }
     }
 
@@ -117,7 +128,23 @@ public enum MultiAiClient {
         guard !u.isEmpty else {
             throw NSError(domain: "MultiAiClient", code: 1, userInfo: [NSLocalizedDescriptionKey: "Endpoint URL is required"])
         }
-        if u.hasPrefix("https://") || u.hasPrefix("http://127.0.0.1") || u.hasPrefix("http://localhost") {
+        guard !u.contains("\\"),
+              let components = URLComponents(string: u),
+              URL(string: u) != nil,
+              let scheme = components.scheme?.lowercased(),
+              let rawHost = components.host?.lowercased(),
+              !rawHost.isEmpty,
+              components.user == nil,
+              components.password == nil else {
+            throw NSError(domain: "MultiAiClient", code: 2, userInfo: [NSLocalizedDescriptionKey: "Only HTTPS or localhost loopback endpoints are permitted"])
+        }
+        let host = (rawHost.hasPrefix("[") && rawHost.hasSuffix("]"))
+            ? String(rawHost.dropFirst().dropLast())
+            : rawHost
+        if scheme == "https" {
+            return u
+        }
+        if scheme == "http" && (host == "127.0.0.1" || host == "localhost" || host == "::1") {
             return u
         }
         throw NSError(domain: "MultiAiClient", code: 2, userInfo: [NSLocalizedDescriptionKey: "Only HTTPS or localhost loopback endpoints are permitted"])
@@ -313,5 +340,163 @@ public enum MultiAiClient {
             .joined(separator: " ")
         guard !collapsed.isEmpty else { return "New conversation" }
         return collapsed.count > 38 ? String(collapsed.prefix(38)) + "…" : collapsed
+    }
+
+    // MARK: Optional Loopback Endpoints (Rome :8774 & Kokoro :8766)
+
+    public struct RomeSisterChatResponse: Equatable, Sendable {
+        public let reply: String
+        public let sisterKey: String
+        public let routedSisterKey: String
+        public let claraNote: String
+        public let mode: String
+
+        public init(
+            reply: String,
+            sisterKey: String,
+            routedSisterKey: String,
+            claraNote: String,
+            mode: String
+        ) {
+            self.reply = reply
+            self.sisterKey = sisterKey
+            self.routedSisterKey = routedSisterKey
+            self.claraNote = claraNote
+            self.mode = mode
+        }
+    }
+
+    public struct KokoroPerformResponse: Equatable, Sendable {
+        public let voice: String
+        public let backend: String
+        public let audioBase64: String
+        public let wavUrl: String
+        public let durationSec: Double
+        public let sampleRate: Int
+
+        public init(
+            voice: String,
+            backend: String,
+            audioBase64: String,
+            wavUrl: String,
+            durationSec: Double,
+            sampleRate: Int
+        ) {
+            self.voice = voice
+            self.backend = backend
+            self.audioBase64 = audioBase64
+            self.wavUrl = wavUrl
+            self.durationSec = durationSec
+            self.sampleRate = sampleRate
+        }
+    }
+
+    public static func romeSisterChatUrl(baseUrl: String = defaultRomeBaseUrl) throws -> String {
+        let validBase = try validateEndpoint(baseUrl)
+        let trimmed = validBase.hasSuffix("/") ? String(validBase.dropLast()) : validBase
+        if trimmed.hasSuffix("/api/rome/sister-chat") {
+            return trimmed
+        }
+        return trimmed + "/api/rome/sister-chat"
+    }
+
+    public static func kokoroPerformUrl(baseUrl: String = defaultKokoroBaseUrl) throws -> String {
+        let validBase = try validateEndpoint(baseUrl)
+        let trimmed = validBase.hasSuffix("/") ? String(validBase.dropLast()) : validBase
+        if trimmed.hasSuffix("/api/perform") {
+            return trimmed
+        }
+        return trimmed + "/api/perform"
+    }
+
+    public static func buildRomeSisterChatBody(
+        sisterKey: String,
+        prompt: String,
+        includeClaraCheck: Bool = false
+    ) throws -> Data {
+        let resolved = ZoeSisters.resolve(sisterKey)
+        let payload: [String: Any] = [
+            "sister": resolved.key,
+            "prompt": prompt.trimmingCharacters(in: .whitespacesAndNewlines),
+            "include_clara_check": includeClaraCheck,
+        ]
+        return try JSONSerialization.data(withJSONObject: payload, options: [])
+    }
+
+    private static func extractSisterIdentifier(_ value: Any?) -> String? {
+        if let s = value as? String {
+            let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        if let dict = value as? [String: Any] {
+            for field in ["key", "name", "signet"] {
+                if let s = dict[field] as? String {
+                    let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !trimmed.isEmpty { return trimmed }
+                }
+            }
+        }
+        return nil
+    }
+
+    public static func parseRomeSisterChatReply(_ data: Data) throws -> RomeSisterChatResponse {
+        guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let rawReply = obj["reply"] as? String else {
+            throw NSError(domain: "MultiAiClient", code: 9, userInfo: [NSLocalizedDescriptionKey: "Missing reply in Rome sister-chat response"])
+        }
+        let cleanReply = ZoeSisters.sanitizeNoEmDash(rawReply.trimmingCharacters(in: .whitespacesAndNewlines))
+        guard !cleanReply.isEmpty else {
+            throw NSError(domain: "MultiAiClient", code: 10, userInfo: [NSLocalizedDescriptionKey: "Empty reply in Rome sister-chat response"])
+        }
+        let sisterKey = ZoeSisters.resolve(extractSisterIdentifier(obj["sister"])).key
+        let routedKey = extractSisterIdentifier(obj["routed_sister"])
+            .map { ZoeSisters.resolve($0).key } ?? sisterKey
+        let claraNote = ZoeSisters.sanitizeNoEmDash((obj["clara_note"] as? String) ?? "")
+        let mode = (obj["mode"] as? String) ?? "rome_loopback"
+        return RomeSisterChatResponse(
+            reply: cleanReply,
+            sisterKey: sisterKey,
+            routedSisterKey: routedKey,
+            claraNote: claraNote,
+            mode: mode
+        )
+    }
+
+    public static func buildKokoroPerformBody(
+        voice: String,
+        text: String,
+        spatial3d: Bool = false
+    ) throws -> Data {
+        let cleanText = ZoeSisters.sanitizeNoEmDash(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        let payload: [String: Any] = [
+            "voice": voice.trimmingCharacters(in: .whitespacesAndNewlines),
+            "text": cleanText,
+            "spatial_3d": spatial3d,
+            "respond": false,
+        ]
+        return try JSONSerialization.data(withJSONObject: payload, options: [])
+    }
+
+    public static func parseKokoroPerformReply(_ data: Data) throws -> KokoroPerformResponse {
+        guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw NSError(domain: "MultiAiClient", code: 11, userInfo: [NSLocalizedDescriptionKey: "Invalid JSON from Kokoro /api/perform"])
+        }
+        let audioB64 = (obj["audio_b64"] as? String) ?? ""
+        let wavUrl = (obj["wav_url"] as? String) ?? ((obj["audio_url"] as? String) ?? "")
+        guard !audioB64.isEmpty || !wavUrl.isEmpty else {
+            throw NSError(domain: "MultiAiClient", code: 12, userInfo: [NSLocalizedDescriptionKey: "Missing audio_b64 or wav_url in Kokoro response"])
+        }
+        let voice = (obj["voice"] as? String) ?? "zoe"
+        let backend = (obj["backend"] as? String) ?? "kokoro"
+        let durationSec = (obj["duration_s"] as? Double) ?? Double((obj["duration_s"] as? Int) ?? 0)
+        let sampleRate = (obj["sr"] as? Int) ?? 24_000
+        return KokoroPerformResponse(
+            voice: voice,
+            backend: backend,
+            audioBase64: audioB64,
+            wavUrl: wavUrl,
+            durationSec: durationSec,
+            sampleRate: sampleRate
+        )
     }
 }
