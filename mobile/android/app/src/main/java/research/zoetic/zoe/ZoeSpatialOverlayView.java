@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
@@ -96,6 +97,7 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
 
     // Timing, autonomous arrival & focus ripple state
     private long lastFrameNs;
+    private float lastDtSec = 1f / 90f;
     private float elapsedSec;
     private float offscreenSec;
     private long lastHudMs;
@@ -121,10 +123,9 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
     private final Path chevronPath = new Path();
     private final RectF oval = new RectF();
     private final RectF gemDstRect = new RectF();
-    private int cachedHaloColor = -1;
-    private float cachedHaloRadius = -1f;
-    private float cachedHaloX = -1f;
-    private float cachedHaloY = -1f;
+    private final Matrix haloMatrix = new Matrix();
+    private final RadialGradient[] moodHaloShaders = new RadialGradient[4];
+    private int lastHaloMoodIdx = -1;
 
     ZoeSpatialOverlayView(Context context, Listener listener) {
         super(context);
@@ -145,6 +146,23 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
         chevronPaint.setStrokeJoin(Paint.Join.ROUND);
         guideTextPaint.setColor(Color.WHITE);
         guideTextPaint.setTextAlign(Paint.Align.CENTER);
+        int[] moodColors = {
+                Color.rgb(238, 86, 122),
+                Color.rgb(92, 232, 186),
+                Color.rgb(252, 206, 112),
+                Color.rgb(248, 96, 134)
+        };
+        for (int i = 0; i < moodColors.length; i++) {
+            int c = moodColors[i];
+            moodHaloShaders[i] = new RadialGradient(
+                    0f, 0f, 1f,
+                    new int[]{
+                            Color.argb(145, Color.red(c), Color.green(c), Color.blue(c)),
+                            Color.argb(48, Color.red(c), Color.green(c), Color.blue(c)),
+                            Color.TRANSPARENT},
+                    new float[]{0.18f, 0.56f, 1f},
+                    Shader.TileMode.CLAMP);
+        }
         setWillNotDraw(false);
 
         gestureDetector = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
@@ -492,8 +510,9 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
         if (!active) {
             return;
         }
-        float dt = lastFrameNs == 0L ? 0.016f : Math.max(0.001f, Math.min(0.08f, (frameTimeNanos - lastFrameNs) / 1_000_000_000f));
+        float dt = lastFrameNs == 0L ? (1f / 90f) : Math.max(0.001f, Math.min(0.08f, (frameTimeNanos - lastFrameNs) / 1_000_000_000f));
         lastFrameNs = frameTimeNanos;
+        lastDtSec = dt;
         elapsedSec += dt;
         focusRippleAge += dt;
         smoothVoiceLevel += (targetVoiceLevel - smoothVoiceLevel) * Math.min(1f, dt * 14f);
@@ -627,7 +646,7 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
 
         if (!proj.onScreen) {
             zoeCurrentlyOnScreen = false;
-            offscreenSec += 0.016f;
+            offscreenSec += lastDtSec;
             if (!userPinnedTarget && offscreenSec > 1.2f) {
                 offscreenSec = 0f;
                 recenterInFrontOfUser();
@@ -649,28 +668,27 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
         float breathe = 1f + 0.035f * (float) Math.sin(elapsedSec * 2.8) + 0.16f * smoothVoiceLevel;
         float gemHalfSize = 44f * proj.perspectiveScale * breathe * d;
 
-        // 3. Soft calm ambient glow behind Zoe (ZERO spinning rings!)
-        float haloR = gemHalfSize * (1.72f + 0.18f * lightField.contrastBoost);
-        int haloAlphaCore = Math.min(185, (int) ((115f + 55f * smoothVoiceLevel) * lightField.contrastBoost));
-        if (cachedHaloColor != glowColor
-                || Math.abs(cachedHaloRadius - haloR) > 2f
-                || Math.abs(cachedHaloX - sx) > 1.5f
-                || Math.abs(cachedHaloY - sy) > 1.5f) {
-            cachedHaloColor = glowColor;
-            cachedHaloRadius = haloR;
-            cachedHaloX = sx;
-            cachedHaloY = sy;
-            haloPaint.setShader(new RadialGradient(
-                    sx, sy, Math.max(4f, cachedHaloRadius),
-                    new int[]{
-                            Color.argb(haloAlphaCore, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
-                            Color.argb(haloAlphaCore / 3, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
-                            Color.TRANSPARENT},
-                    new float[]{0.18f, 0.56f, 1f}, Shader.TileMode.CLAMP));
+        // 3. Soft calm ambient glow behind Zoe (pre-allocated shader + matrix transform, zero GC!)
+        float haloR = Math.max(4f, gemHalfSize * (1.72f + 0.18f * lightField.contrastBoost));
+        int haloAlphaCore = Math.min(255, (int) ((165f + 75f * smoothVoiceLevel) * lightField.contrastBoost));
+        int moodIdx = switch (mood) {
+            case LISTENING -> 1;
+            case THINKING -> 2;
+            case SPEAKING -> 3;
+            default -> 0;
+        };
+        RadialGradient shader = moodHaloShaders[moodIdx];
+        haloMatrix.setScale(haloR, haloR);
+        haloMatrix.postTranslate(sx, sy);
+        shader.setLocalMatrix(haloMatrix);
+        if (lastHaloMoodIdx != moodIdx) {
+            lastHaloMoodIdx = moodIdx;
+            haloPaint.setShader(shader);
         }
-        canvas.drawCircle(sx, sy, cachedHaloRadius, haloPaint);
+        haloPaint.setAlpha(haloAlphaCore);
+        canvas.drawCircle(sx, sy, haloR, haloPaint);
 
-        // 4. Draw ZOE HERSELF — her exact faceted smiling crimson gem!
+        // 4. Draw ZOE HERSELF - her official portrait medallion!
         canvas.save();
         canvas.rotate(smoothLeanDeg, sx, sy);
         gemDstRect.set(sx - gemHalfSize, sy - gemHalfSize, sx + gemHalfSize, sy + gemHalfSize);

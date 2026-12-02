@@ -9,6 +9,7 @@ import android.media.Image;
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
+import android.opengl.GLUtils;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.WindowManager;
@@ -108,6 +109,7 @@ final class ZoeArSurfaceView extends GLSurfaceView implements GLSurfaceView.Rend
 
     // OpenGL handles
     private int cameraTexId = -1;
+    private int portraitTexId = -1;
     private int bgProgram;
     private int bgPosAttr;
     private int bgUvAttr;
@@ -115,9 +117,16 @@ final class ZoeArSurfaceView extends GLSurfaceView implements GLSurfaceView.Rend
     private int colorPosAttr;
     private int colorMvpUniform;
     private int colorRgbaUniform;
+    private int texProgram;
+    private int texPosAttr;
+    private int texUvAttr;
+    private int texMvpUniform;
+    private int texAlphaUniform;
 
     private final FloatBuffer quadCoords;
     private final FloatBuffer quadUvsTransformed;
+    private final FloatBuffer portraitQuadCoords;
+    private final FloatBuffer portraitQuadUvs;
     private final FloatBuffer gemVerts;
     private final int gemVertCount;
     private final FloatBuffer ringVerts;
@@ -169,6 +178,40 @@ final class ZoeArSurfaceView extends GLSurfaceView implements GLSurfaceView.Rend
                     + "  gl_FragColor = uColor;\n"
                     + "}\n";
 
+    private static final String TEX_VERT_SHADER =
+            "uniform mat4 uMvp;\n"
+                    + "attribute vec3 aPos;\n"
+                    + "attribute vec2 aTex;\n"
+                    + "varying vec2 vTex;\n"
+                    + "void main() {\n"
+                    + "  gl_Position = uMvp * vec4(aPos, 1.0);\n"
+                    + "  vTex = aTex;\n"
+                    + "}\n";
+
+    private static final String TEX_FRAG_SHADER =
+            "precision mediump float;\n"
+                    + "uniform sampler2D sTex;\n"
+                    + "uniform float uAlpha;\n"
+                    + "varying vec2 vTex;\n"
+                    + "void main() {\n"
+                    + "  vec4 c = texture2D(sTex, vTex);\n"
+                    + "  gl_FragColor = vec4(c.rgb, c.a * uAlpha);\n"
+                    + "}\n";
+
+    private static final float[] PORTRAIT_QUAD_VERTS = {
+            -1f, -1f, 0f,
+            1f, -1f, 0f,
+            -1f, 1f, 0f,
+            1f, 1f, 0f
+    };
+
+    private static final float[] PORTRAIT_QUAD_UVS = {
+            0f, 1f,
+            1f, 1f,
+            0f, 0f,
+            1f, 0f
+    };
+
     ZoeArSurfaceView(Activity activity, ArExploreBrain brain, Listener listener) {
         super(activity);
         this.hostActivity = activity;
@@ -183,6 +226,8 @@ final class ZoeArSurfaceView extends GLSurfaceView implements GLSurfaceView.Rend
 
         quadCoords = makeFloatBuffer(QUAD_NDC);
         quadUvsTransformed = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        portraitQuadCoords = makeFloatBuffer(PORTRAIT_QUAD_VERTS);
+        portraitQuadUvs = makeFloatBuffer(PORTRAIT_QUAD_UVS);
         float[] oct = buildOctahedronTriangles();
         gemVerts = makeFloatBuffer(oct);
         gemVertCount = oct.length / 3;
@@ -370,6 +415,26 @@ final class ZoeArSurfaceView extends GLSurfaceView implements GLSurfaceView.Rend
         colorPosAttr = GLES20.glGetAttribLocation(colorProgram, "aPos");
         colorMvpUniform = GLES20.glGetUniformLocation(colorProgram, "uMvp");
         colorRgbaUniform = GLES20.glGetUniformLocation(colorProgram, "uColor");
+
+        texProgram = compileProgram(TEX_VERT_SHADER, TEX_FRAG_SHADER);
+        texPosAttr = GLES20.glGetAttribLocation(texProgram, "aPos");
+        texUvAttr = GLES20.glGetAttribLocation(texProgram, "aTex");
+        texMvpUniform = GLES20.glGetUniformLocation(texProgram, "uMvp");
+        texAlphaUniform = GLES20.glGetUniformLocation(texProgram, "uAlpha");
+
+        Bitmap portraitMedallion = ZoeSpatialOverlayView.renderZoeGemBitmap(hostActivity, 256);
+        if (portraitMedallion != null && !portraitMedallion.isRecycled()) {
+            int[] pTex = new int[1];
+            GLES20.glGenTextures(1, pTex, 0);
+            portraitTexId = pTex[0];
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, portraitTexId);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, portraitMedallion, 0);
+            portraitMedallion.recycle();
+        }
         cameraTextureBound = false;
         lastFrameNs = System.nanoTime();
     }
@@ -426,7 +491,7 @@ final class ZoeArSurfaceView extends GLSurfaceView implements GLSurfaceView.Rend
                 float[] zAxis = camPose.getZAxis();
                 ArExploreBrain.Vec3 camFwd = new ArExploreBrain.Vec3(-zAxis[0], -zAxis[1], -zAxis[2]);
 
-                // 2. Collect & render up to 8 tracked 3D planes (reusing scratch list — zero GC stutter!)
+                // 2. Collect & render up to 8 tracked 3D planes (reusing scratch list - zero GC stutter!)
                 Collection<Plane> allPlanes = session.getAllTrackables(Plane.class);
                 trackedPlanesScratch.clear();
                 int surfaceCount = 0;
@@ -644,62 +709,54 @@ final class ZoeArSurfaceView extends GLSurfaceView implements GLSurfaceView.Rend
             }
         }
 
-        // Face gently toward the user while slowly spinning
-        float yawDeg = (float) Math.toDegrees(Math.atan2(camPos.x - zoePos.x, camPos.z - zoePos.z)) + elapsedSec * 28f;
+        // Face cleanly toward the user camera (upright portrait medallion billboard)
+        float yawDeg = (float) Math.toDegrees(Math.atan2(camPos.x - zoePos.x, camPos.z - zoePos.z));
+
+        if (portraitTexId >= 0) {
+            GLES20.glEnable(GLES20.GL_BLEND);
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+            GLES20.glUseProgram(texProgram);
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, portraitTexId);
+
+            android.opengl.Matrix.setIdentityM(modelMatrix, 0);
+            android.opengl.Matrix.translateM(modelMatrix, 0, zoePos.x, zoePos.y + bob, zoePos.z);
+            android.opengl.Matrix.rotateM(modelMatrix, 0, yawDeg, 0f, 1f, 0f);
+            android.opengl.Matrix.scaleM(modelMatrix, 0, 0.115f * pulse, 0.115f * pulse, 0.115f * pulse);
+            android.opengl.Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0);
+            GLES20.glUniformMatrix4fv(texMvpUniform, 1, false, mvpMatrix, 0);
+            GLES20.glUniform1f(texAlphaUniform, 0.98f);
+
+            portraitQuadCoords.position(0);
+            portraitQuadUvs.position(0);
+            GLES20.glEnableVertexAttribArray(texPosAttr);
+            GLES20.glVertexAttribPointer(texPosAttr, 3, GLES20.GL_FLOAT, false, 0, portraitQuadCoords);
+            GLES20.glEnableVertexAttribArray(texUvAttr);
+            GLES20.glVertexAttribPointer(texUvAttr, 2, GLES20.GL_FLOAT, false, 0, portraitQuadUvs);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+            GLES20.glDisableVertexAttribArray(texPosAttr);
+            GLES20.glDisableVertexAttribArray(texUvAttr);
+        }
 
         GLES20.glUseProgram(colorProgram);
         GLES20.glEnableVertexAttribArray(colorPosAttr);
 
-        // 1. Soft translucent outer crystal aura
-        android.opengl.Matrix.setIdentityM(modelMatrix, 0);
-        android.opengl.Matrix.translateM(modelMatrix, 0, zoePos.x, zoePos.y + bob, zoePos.z);
-        android.opengl.Matrix.rotateM(modelMatrix, 0, yawDeg, 0f, 1f, 0f);
-        android.opengl.Matrix.scaleM(modelMatrix, 0, 0.095f * pulse, 0.132f * pulse, 0.095f * pulse);
-        android.opengl.Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0);
-        GLES20.glUniformMatrix4fv(colorMvpUniform, 1, false, mvpMatrix, 0);
-        GLES20.glUniform4f(colorRgbaUniform, r, g, b, 0.42f);
-        gemVerts.position(0);
-        GLES20.glVertexAttribPointer(colorPosAttr, 3, GLES20.GL_FLOAT, false, 0, gemVerts);
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, gemVertCount);
-
-        // 2. Luminous inner GEM prism core
-        android.opengl.Matrix.setIdentityM(modelMatrix, 0);
-        android.opengl.Matrix.translateM(modelMatrix, 0, zoePos.x, zoePos.y + bob, zoePos.z);
-        android.opengl.Matrix.rotateM(modelMatrix, 0, -yawDeg * 0.7f, 0f, 1f, 0f);
-        android.opengl.Matrix.scaleM(modelMatrix, 0, 0.056f * pulse, 0.078f * pulse, 0.056f * pulse);
-        android.opengl.Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0);
-        GLES20.glUniformMatrix4fv(colorMvpUniform, 1, false, mvpMatrix, 0);
-        GLES20.glUniform4f(colorRgbaUniform, Math.min(1f, r + 0.25f), Math.min(1f, g + 0.22f), Math.min(1f, b + 0.20f), 0.92f);
-        gemVerts.position(0);
-        GLES20.glVertexAttribPointer(colorPosAttr, 3, GLES20.GL_FLOAT, false, 0, gemVerts);
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, gemVertCount);
-
-        // 3. Dual counter-rotating orbital halo rings around Zoe!
-        GLES20.glLineWidth(3.5f);
+        // Soft mood ring around Zoe's official portrait medallion + surface depth halo beneath
+        GLES20.glLineWidth(3.2f);
         ringVerts.position(0);
         GLES20.glVertexAttribPointer(colorPosAttr, 3, GLES20.GL_FLOAT, false, 0, ringVerts);
 
         android.opengl.Matrix.setIdentityM(modelMatrix, 0);
         android.opengl.Matrix.translateM(modelMatrix, 0, zoePos.x, zoePos.y + bob, zoePos.z);
-        android.opengl.Matrix.rotateM(modelMatrix, 0, 28f, 1f, 0f, 0f);
-        android.opengl.Matrix.rotateM(modelMatrix, 0, elapsedSec * 62f, 0f, 1f, 0f);
-        android.opengl.Matrix.scaleM(modelMatrix, 0, 0.145f * pulse, 0.145f * pulse, 0.145f * pulse);
+        android.opengl.Matrix.rotateM(modelMatrix, 0, 90f, 1f, 0f, 0f);
+        android.opengl.Matrix.rotateM(modelMatrix, 0, yawDeg, 0f, 0f, 1f);
+        android.opengl.Matrix.scaleM(modelMatrix, 0, 0.132f * pulse, 0.132f * pulse, 0.132f * pulse);
         android.opengl.Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0);
         GLES20.glUniformMatrix4fv(colorMvpUniform, 1, false, mvpMatrix, 0);
-        GLES20.glUniform4f(colorRgbaUniform, r, g, b, 0.85f);
+        GLES20.glUniform4f(colorRgbaUniform, r, g, b, 0.78f);
         GLES20.glDrawArrays(GLES20.GL_LINE_LOOP, 0, ringVertCount);
 
-        android.opengl.Matrix.setIdentityM(modelMatrix, 0);
-        android.opengl.Matrix.translateM(modelMatrix, 0, zoePos.x, zoePos.y + bob, zoePos.z);
-        android.opengl.Matrix.rotateM(modelMatrix, 0, -34f, 0f, 0f, 1f);
-        android.opengl.Matrix.rotateM(modelMatrix, 0, -elapsedSec * 48f, 0f, 1f, 0f);
-        android.opengl.Matrix.scaleM(modelMatrix, 0, 0.175f * pulse, 0.175f * pulse, 0.175f * pulse);
-        android.opengl.Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0);
-        GLES20.glUniformMatrix4fv(colorMvpUniform, 1, false, mvpMatrix, 0);
-        GLES20.glUniform4f(colorRgbaUniform, 0.55f, 0.90f, 1.0f, 0.58f);
-        GLES20.glDrawArrays(GLES20.GL_LINE_LOOP, 0, ringVertCount);
-
-        // 4. Subtle surface halo directly beneath Zoe to ground her 3D depth in your room!
+        // Subtle surface halo directly beneath Zoe to ground her 3D depth in your room
         android.opengl.Matrix.setIdentityM(modelMatrix, 0);
         android.opengl.Matrix.translateM(modelMatrix, 0, zoePos.x, zoePos.y - ArExploreBrain.HOVER_CLEARANCE_M + 0.01f, zoePos.z);
         android.opengl.Matrix.scaleM(modelMatrix, 0, 0.09f, 0.09f, 0.09f);

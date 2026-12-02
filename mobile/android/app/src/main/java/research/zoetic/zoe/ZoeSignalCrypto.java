@@ -86,30 +86,46 @@ final class ZoeSignalCrypto {
     }
 
     static SecretKey getOrCreateVaultKey(Context ctx) {
-        try {
-            KeyStore ks = KeyStore.getInstance(ANDROID_KEYSTORE);
-            ks.load(null);
-            if (ks.containsAlias(VAULT_KEY_ALIAS)) {
-                KeyStore.Entry entry = ks.getEntry(VAULT_KEY_ALIAS, null);
-                if (entry instanceof KeyStore.SecretKeyEntry) {
-                    return ((KeyStore.SecretKeyEntry) entry).getSecretKey();
+        if (isHardwareKeystoreActive()) {
+            try {
+                KeyStore ks = KeyStore.getInstance(ANDROID_KEYSTORE);
+                ks.load(null);
+                if (ks.containsAlias(VAULT_KEY_ALIAS)) {
+                    KeyStore.Entry entry = ks.getEntry(VAULT_KEY_ALIAS, null);
+                    if (entry instanceof KeyStore.SecretKeyEntry) {
+                        SecretKey existing = ((KeyStore.SecretKeyEntry) entry).getSecretKey();
+                        if (existing != null) {
+                            return existing;
+                        }
+                    }
+                    throw new IllegalStateException("Invalid AndroidKeyStore vault key entry");
                 }
+                KeyGenerator gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE);
+                gen.init(new KeyGenParameterSpec.Builder(
+                        VAULT_KEY_ALIAS,
+                        KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                        .setKeySize(256)
+                        .build());
+                SecretKey generated = gen.generateKey();
+                if (generated == null) {
+                    throw new IllegalStateException("AndroidKeyStore generated null vault key");
+                }
+                return generated;
+            } catch (IllegalStateException err) {
+                throw err;
+            } catch (Exception err) {
+                throw new IllegalStateException("Hardware Keystore vault key unavailable (fail-closed)", err);
             }
-            KeyGenerator gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE);
-            gen.init(new KeyGenParameterSpec.Builder(
-                    VAULT_KEY_ALIAS,
-                    KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setKeySize(256)
-                    .build());
-            return gen.generateKey();
-        } catch (Exception fallback) {
-            // Host JUnit / environments without AndroidKeyStore use a private random 256-bit key
-            if (ctx != null) {
-                SharedPreferences prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        }
+
+        // Host JUnit / environments without AndroidKeyStore use a private random 256-bit key
+        if (ctx != null) {
+            SharedPreferences prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            if (prefs != null) {
                 String saved = prefs.getString(KEY_FALLBACK_AES, "");
-                if (!saved.isEmpty()) {
+                if (saved != null && !saved.isEmpty()) {
                     return new SecretKeySpec(Base64.getDecoder().decode(saved), "AES");
                 }
                 byte[] raw = new byte[32];
@@ -117,21 +133,31 @@ final class ZoeSignalCrypto {
                 prefs.edit().putString(KEY_FALLBACK_AES, Base64.getEncoder().encodeToString(raw)).apply();
                 return new SecretKeySpec(raw, "AES");
             }
-            byte[] ephemeral = new byte[32];
-            RNG.nextBytes(ephemeral);
-            return new SecretKeySpec(ephemeral, "AES");
         }
+        byte[] ephemeral = new byte[32];
+        RNG.nextBytes(ephemeral);
+        return new SecretKeySpec(ephemeral, "AES");
     }
 
     static String encryptForVault(Context ctx, String plaintext) {
         if (plaintext == null) {
             return "";
         }
+        SecretKey key = getOrCreateVaultKey(ctx);
+        return encryptForVaultWithKey(key, plaintext);
+    }
+
+    static String encryptForVaultWithKey(SecretKey key, String plaintext) {
+        if (plaintext == null) {
+            return "";
+        }
+        if (key == null) {
+            throw new IllegalStateException("Vault key is null (fail-closed)");
+        }
         try {
-            SecretKey key = getOrCreateVaultKey(ctx);
             return VAULT_PREFIX + aesGcmEncrypt(key, plaintext.getBytes(StandardCharsets.UTF_8), "zoe-vault-v1");
-        } catch (Exception ignored) {
-            return plaintext;
+        } catch (Exception err) {
+            throw new IllegalStateException("Vault AES-GCM encryption failed (fail-closed)", err);
         }
     }
 
@@ -144,10 +170,27 @@ final class ZoeSignalCrypto {
         }
         try {
             SecretKey key = getOrCreateVaultKey(ctx);
-            byte[] plain = aesGcmDecrypt(key, stored.substring(VAULT_PREFIX.length()), "zoe-vault-v1");
-            return new String(plain, StandardCharsets.UTF_8);
+            return decryptFromVaultWithKey(key, stored);
         } catch (Exception error) {
             return "";
+        }
+    }
+
+    static String decryptFromVaultWithKey(SecretKey key, String stored) {
+        if (stored == null || stored.isEmpty()) {
+            return "";
+        }
+        if (!stored.startsWith(VAULT_PREFIX)) {
+            return stored;
+        }
+        if (key == null) {
+            throw new SecurityException("Vault key is null (fail-closed)");
+        }
+        try {
+            byte[] plain = aesGcmDecrypt(key, stored.substring(VAULT_PREFIX.length()), "zoe-vault-v1");
+            return new String(plain, StandardCharsets.UTF_8);
+        } catch (Exception err) {
+            throw new SecurityException("Vault AES-GCM authentication failed (fail-closed)", err);
         }
     }
 
@@ -164,15 +207,20 @@ final class ZoeSignalCrypto {
             return generateIdentityKeyPair();
         }
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (prefs == null) {
+            return generateIdentityKeyPair();
+        }
         String pubB64 = prefs.getString(KEY_PUB, "");
         String privEnc = prefs.getString(KEY_PRIV_ENC, "");
-        if (!pubB64.isEmpty() && !privEnc.isEmpty()) {
+        if (pubB64 != null && !pubB64.isEmpty() && privEnc != null && !privEnc.isEmpty()) {
             try {
                 String privB64 = decryptFromVault(ctx, privEnc);
-                KeyFactory kf = KeyFactory.getInstance("EC");
-                PublicKey pub = kf.generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(pubB64)));
-                PrivateKey priv = kf.generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(privB64)));
-                return new KeyPair(pub, priv);
+                if (!privB64.isEmpty()) {
+                    KeyFactory kf = KeyFactory.getInstance("EC");
+                    PublicKey pub = kf.generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(pubB64)));
+                    PrivateKey priv = kf.generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(privB64)));
+                    return new KeyPair(pub, priv);
+                }
             } catch (Exception ignored) {
             }
         }
@@ -232,15 +280,25 @@ final class ZoeSignalCrypto {
         ka.init(ephemeral.getPrivate());
         ka.doPhase(recipientPub, true);
         byte[] sharedSecret = ka.generateSecret();
+        byte[] rootChain = null;
+        RatchetStep step = null;
+        try {
+            byte[] ephPubBytes = ephemeral.getPublic().getEncoded();
+            rootChain = hkdfSha256(sharedSecret, ephPubBytes, "ZoeSignalE2EE-v1".getBytes(StandardCharsets.UTF_8));
+            step = ratchetSymmetricChain(rootChain);
+            SecretKey msgKey = new SecretKeySpec(step.messageKey, "AES");
 
-        byte[] ephPubBytes = ephemeral.getPublic().getEncoded();
-        byte[] rootChain = hkdfSha256(sharedSecret, ephPubBytes, "ZoeSignalE2EE-v1".getBytes(StandardCharsets.UTF_8));
-        RatchetStep step = ratchetSymmetricChain(rootChain);
-        SecretKey msgKey = new SecretKeySpec(step.messageKey, "AES");
-
-        String cipherB64 = aesGcmEncrypt(msgKey, plaintext.getBytes(StandardCharsets.UTF_8), "zoe-signal-v1");
-        String ephB64 = Base64.getEncoder().encodeToString(ephPubBytes);
-        return ENVELOPE_PREFIX + ephB64 + "." + cipherB64;
+            String cipherB64 = aesGcmEncrypt(msgKey, plaintext.getBytes(StandardCharsets.UTF_8), "zoe-signal-v1");
+            String ephB64 = Base64.getEncoder().encodeToString(ephPubBytes);
+            return ENVELOPE_PREFIX + ephB64 + "." + cipherB64;
+        } finally {
+            Arrays.fill(sharedSecret, (byte) 0);
+            if (rootChain != null) Arrays.fill(rootChain, (byte) 0);
+            if (step != null) {
+                Arrays.fill(step.messageKey, (byte) 0);
+                Arrays.fill(step.nextChainKey, (byte) 0);
+            }
+        }
     }
 
     static String openFromPeer(PrivateKey myPrivateKey, String sealedEnvelope) throws Exception {
@@ -260,17 +318,30 @@ final class ZoeSignalCrypto {
         ka.init(myPrivateKey);
         ka.doPhase(ephPub, true);
         byte[] sharedSecret = ka.generateSecret();
-
-        byte[] rootChain = hkdfSha256(sharedSecret, ephPubBytes, "ZoeSignalE2EE-v1".getBytes(StandardCharsets.UTF_8));
-        RatchetStep step = ratchetSymmetricChain(rootChain);
-        SecretKey msgKey = new SecretKeySpec(step.messageKey, "AES");
-        byte[] plain = aesGcmDecrypt(msgKey, cipherB64, "zoe-signal-v1");
-        return new String(plain, StandardCharsets.UTF_8);
+        byte[] rootChain = null;
+        RatchetStep step = null;
+        try {
+            rootChain = hkdfSha256(sharedSecret, ephPubBytes, "ZoeSignalE2EE-v1".getBytes(StandardCharsets.UTF_8));
+            step = ratchetSymmetricChain(rootChain);
+            SecretKey msgKey = new SecretKeySpec(step.messageKey, "AES");
+            byte[] plain = aesGcmDecrypt(msgKey, cipherB64, "zoe-signal-v1");
+            return new String(plain, StandardCharsets.UTF_8);
+        } finally {
+            Arrays.fill(sharedSecret, (byte) 0);
+            if (rootChain != null) Arrays.fill(rootChain, (byte) 0);
+            if (step != null) {
+                Arrays.fill(step.messageKey, (byte) 0);
+                Arrays.fill(step.nextChainKey, (byte) 0);
+            }
+        }
     }
 
     // --- 3. 60-Digit Signal-Style Safety Number Fingerprint ---
 
     static String computeSafetyNumber(byte[] keyA, byte[] keyB) throws Exception {
+        if (keyA == null || keyB == null || keyA.length == 0 || keyB.length == 0) {
+            throw new IllegalArgumentException("Both identity keys must be non-empty");
+        }
         byte[] first = keyA;
         byte[] second = keyB;
         if (compareBytes(keyA, keyB) > 0) {
@@ -350,7 +421,7 @@ final class ZoeSignalCrypto {
 
     private static byte[] aesGcmDecrypt(SecretKey key, String b64, String aad) throws Exception {
         byte[] blob = Base64.getDecoder().decode(b64.trim());
-        if (blob.length <= GCM_IV_BYTES + 16) {
+        if (blob.length < GCM_IV_BYTES + 16) {
             throw new IllegalArgumentException("Ciphertext too short");
         }
         byte[] iv = Arrays.copyOfRange(blob, 0, GCM_IV_BYTES);

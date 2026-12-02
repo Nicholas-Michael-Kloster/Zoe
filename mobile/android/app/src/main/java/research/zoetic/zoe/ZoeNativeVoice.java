@@ -91,7 +91,22 @@ final class ZoeNativeVoice {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Object lock = new Object();
     private final AtomicLong speechGen = new AtomicLong(0L);
+    private volatile boolean communicationMode;
     private AudioTrack activeTrack;
+
+    void setCommunicationMode(boolean enabled) {
+        this.communicationMode = enabled;
+    }
+
+    boolean isCommunicationMode() {
+        return communicationMode;
+    }
+
+    static int audioUsageForMode(boolean inCommunicationMode) {
+        return inCommunicationMode
+                ? AudioAttributes.USAGE_VOICE_COMMUNICATION
+                : AudioAttributes.USAGE_ASSISTANT;
+    }
 
     static SisterVoiceProfile fromSpec(SisterRegistry.SisterSpec spec) {
         SisterRegistry.SisterSpec resolved = spec == null ? SisterRegistry.defaultSister() : spec;
@@ -526,7 +541,7 @@ final class ZoeNativeVoice {
         try {
             track = new AudioTrack.Builder()
                     .setAudioAttributes(new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                            .setUsage(audioUsageForMode(communicationMode))
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build())
                     .setAudioFormat(new AudioFormat.Builder()

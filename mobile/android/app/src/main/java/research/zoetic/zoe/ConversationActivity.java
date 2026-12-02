@@ -10,6 +10,8 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -89,6 +91,10 @@ public final class ConversationActivity extends ComponentActivity implements Con
     private final List<Voice> voices = new ArrayList<>();
     private final List<OsToolsBridge.ActionSuggestion> pendingPlan = new ArrayList<>();
     private final AtomicLong speechTurnEpoch = new AtomicLong(0);
+    private final AtomicLong listenEpoch = new AtomicLong(0);
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private int speechRetryCount;
+    private boolean preferOnDeviceSpeech = true;
     private int selectedVoiceIndex;
     private String lastResponse = "Hi, I'm Zoe. What would you like to explore together?";
 
@@ -682,12 +688,21 @@ public final class ConversationActivity extends ComponentActivity implements Con
         runOnUiThread(() -> { if (!isFinishing() && !isDestroyed() && active && "zoe-turn".equals(utteranceId)) startListening(); });
     }
 
+    private boolean isSpeechRecognitionSupported() {
+        if (SpeechRecognizer.isRecognitionAvailable(this)) {
+            return true;
+        }
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                && SpeechRecognizer.isOnDeviceRecognitionAvailable(this);
+    }
+
     private void startConversation() {
         if (active) return;
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, MICROPHONE_PERMISSION); return;
         }
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) { ui.setStatusBanner("Speech recognition unavailable"); return; }
+        if (!isSpeechRecognitionSupported()) { ui.setStatusBanner("Speech recognition unavailable"); return; }
+        speechRetryCount = 0;
         active = true; ui.setVoiceRecording(true); startListening();
     }
 
@@ -698,24 +713,41 @@ public final class ConversationActivity extends ComponentActivity implements Con
         speakReply(response, "zoe-turn", sisterKey);
     }
 
+    private void scheduleListeningRestart(long delayMs) {
+        final long myEpoch = listenEpoch.incrementAndGet();
+        mainHandler.postDelayed(() -> {
+            if (myEpoch == listenEpoch.get() && active && !isFinishing() && !isDestroyed()) {
+                startListening();
+            }
+        }, Math.max(80L, delayMs));
+    }
+
     private void startListening() {
         if (!active) return;
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+        if (!isSpeechRecognitionSupported()) {
             active = false;
             ui.setVoiceRecording(false);
             ui.setStatusBanner("Speech recognition unavailable");
             return;
         }
+        final long myEpoch = listenEpoch.incrementAndGet();
         destroyRecognizer();
-        if (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
-            recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
-            ui.setStatusBanner("Listening (on-device)...");
-        } else {
+        try {
+            if (preferOnDeviceSpeech && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+                recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+                ui.setStatusBanner("Listening (on-device)...");
+            } else {
+                recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+                ui.setStatusBanner("Listening...");
+            }
+        } catch (RuntimeException err) {
+            preferOnDeviceSpeech = false;
             recognizer = SpeechRecognizer.createSpeechRecognizer(this);
             ui.setStatusBanner("Listening...");
         }
         recognizer.setRecognitionListener(new RecognitionListener() {
-            @Override public void onReadyForSpeech(Bundle params) {}
+            @Override public void onReadyForSpeech(Bundle params) { speechRetryCount = 0; }
             @Override public void onBeginningOfSpeech() {}
             @Override public void onRmsChanged(float rmsdB) {}
             @Override public void onBufferReceived(byte[] buffer) {}
@@ -723,20 +755,39 @@ public final class ConversationActivity extends ComponentActivity implements Con
             @Override public void onPartialResults(Bundle partialResults) {}
             @Override public void onEvent(int eventType, Bundle params) {}
             @Override public void onError(int error) {
-                if (active) {
+                if (!active || myEpoch != listenEpoch.get()) return;
+                LiveSessionLogic.ErrorPolicy policy = LiveSessionLogic.classifySpeechError(error);
+                if (policy.action == LiveSessionLogic.RecoveryAction.SILENT_REARM) {
+                    speechRetryCount = 0;
+                    scheduleListeningRestart(policy.delayMs);
+                    return;
+                }
+                if (policy.action == LiveSessionLogic.RecoveryAction.FATAL_PERMISSION) {
                     active = false;
                     ui.setVoiceRecording(false);
-                    ui.setStatusBanner(speechErrorLabel(error));
+                    ui.setStatusBanner(policy.userMessage.isEmpty() ? speechErrorLabel(error) : policy.userMessage);
+                    return;
                 }
+                if (++speechRetryCount <= 4) {
+                    if (policy.action == LiveSessionLogic.RecoveryAction.FALLBACK_RECOGNIZER) {
+                        preferOnDeviceSpeech = !preferOnDeviceSpeech;
+                    }
+                    scheduleListeningRestart(policy.delayMs);
+                    return;
+                }
+                active = false;
+                ui.setVoiceRecording(false);
+                ui.setStatusBanner(speechErrorLabel(error));
             }
             @Override public void onResults(Bundle results) {
-                if (!active) return;
+                if (!active || myEpoch != listenEpoch.get()) return;
+                speechRetryCount = 0;
                 ArrayList<String> alts = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                if (alts == null || alts.isEmpty()) { startListening(); return; }
+                if (alts == null || alts.isEmpty()) { scheduleListeningRestart(220L); return; }
                 String heard = alts.get(0);
                 if (captionMode) {
                     appendMessage(new ChatHistoryStore.ChatMessage("user", "[CAPTION] " + heard, "CAPTION", "", 0));
-                    startListening();
+                    scheduleListeningRestart(160L);
                     return;
                 }
                 processUserPrompt(heard, true);
@@ -762,6 +813,8 @@ public final class ConversationActivity extends ComponentActivity implements Con
 
     private void stopConversation() {
         active = false;
+        listenEpoch.incrementAndGet();
+        mainHandler.removeCallbacksAndMessages(null);
         ui.setVoiceRecording(false);
         speechTurnEpoch.incrementAndGet();
         startWhenReady = false;

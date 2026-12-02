@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 /**
  * Zoe Home Screen (v1.0.0):
  *   - Clean borderless top bar (= menu · Zoe Ready · theme toggle)
- *   - HomeHeroView: Crimson 4-stroke flower crest + "Hi, I'm Zoe" + "v1.0.0 · 9 Sisters" badge +
+ *   - HomeHeroView: Zoe official portrait medallion + "Hi, I'm Zoe" + "v1.0.0 · 9 Sisters" badge +
  *     Dorothy 3D Brain centerpiece + 1-tap cards to Live Guided Vision, 9-Sister Voice Chat, & Look & Read
  *   - Quick Neuroscience Q&A prompt chips powered by Zoe's offline Dorothy Neuro-Atlas
  */

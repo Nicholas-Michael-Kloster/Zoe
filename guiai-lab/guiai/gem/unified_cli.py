@@ -75,6 +75,8 @@ def parser() -> argparse.ArgumentParser:
     gem_command = commands.add_parser("gem", help="use the shared GEM operating environment")
     gem_command.add_argument("arguments", nargs=argparse.REMAINDER, help="status, list, open ID, export ID PATH, snapshot PATH, or workbench")
     _add_workbench_subparser(commands)
+    from .defense_service import register_defense_subparser
+    register_defense_subparser(commands)
     from .presentation.cli_present import register_present_subparser
     register_present_subparser(commands)
     # Register all view launchers and the 7 R3 theorem/observatory subcommands.
@@ -271,12 +273,19 @@ def _handle_present(arguments: argparse.Namespace, _registry: ComponentRegistry)
     return int(handle_present(arguments))
 
 
+def _handle_defense(arguments: argparse.Namespace, _registry: ComponentRegistry) -> int:
+    """Dispatch `zoe defense` strictly-defensive unified security service commands."""
+    from .defense_service import handle_defense_cli
+    return int(handle_defense_cli(arguments))
+
+
 # Declarative dispatch table for parsed `zoe` subcommands.
 _COMMAND_HANDLERS = {
     "os": _handle_os,
     "gem": _handle_gem,
     "workbench": _handle_workbench,
     "sister": _handle_sister,
+    "defense": _handle_defense,
     "present": _handle_present,
     "list": _handle_list,
     "components": _handle_list,

@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.DashPathEffect;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
@@ -18,6 +19,7 @@ import android.hardware.SensorManager;
 import android.view.GestureDetector;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 
@@ -57,6 +59,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
     private final Listener listener;
     private final Bitmap zoeGemBitmap;
     private final GestureDetector gestureDetector;
+    private final ScaleGestureDetector scaleGestureDetector;
     private final SensorManager sensorManager;
     private final Sensor tiltSensor;
     private final ValueAnimator boxAnimator;
@@ -68,6 +71,8 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
     private ZoeArSurfaceView.VisualMood mood = ZoeArSurfaceView.VisualMood.EXPLORING;
     private float voiceLevel;
     private float ambientSoundLevel;
+    private int bottomSafeInsetPx;
+    private boolean scalingActive;
 
     // Selection Box front face in screen pixel coordinates
     private float boxLeft;
@@ -122,10 +127,9 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
     private final RectF innerBackRect = new RectF();
     private final RectF gemRect = new RectF();
     private final RectF radarRect = new RectF();
-    private int cachedHaloColor = -1;
-    private float cachedHaloRadius = -1f;
-    private float cachedHaloCx = -1f;
-    private float cachedHaloCy = -1f;
+    private final Matrix haloMatrix = new Matrix();
+    private final RadialGradient[] moodHaloShaders = new RadialGradient[4];
+    private int lastHaloMoodIdx = -1;
 
     ZoeObservationBoxView(Context context, Listener listener) {
         super(context);
@@ -181,6 +185,23 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
         moveCursorPaint.setStrokeJoin(Paint.Join.ROUND);
 
         radarPaint.setStyle(Paint.Style.STROKE);
+        int[] haloColors = {
+                Color.rgb(236, 92, 126),
+                Color.rgb(98, 236, 192),
+                Color.rgb(252, 210, 118),
+                Color.rgb(248, 108, 144)
+        };
+        for (int i = 0; i < haloColors.length; i++) {
+            int c = haloColors[i];
+            moodHaloShaders[i] = new RadialGradient(
+                    0f, 0f, 1f,
+                    new int[]{
+                            Color.argb(128, Color.red(c), Color.green(c), Color.blue(c)),
+                            Color.argb(38, Color.red(c), Color.green(c), Color.blue(c)),
+                            Color.TRANSPARENT},
+                    new float[]{0.15f, 0.60f, 1.0f},
+                    Shader.TileMode.CLAMP);
+        }
         setWillNotDraw(false);
 
         boxAnimator = ValueAnimator.ofFloat(0f, 1f);
@@ -215,16 +236,12 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
                     notifyBoxSettled(true);
                     return true;
                 }
-                // Accessibility 1-tap jump: tapping anywhere on the frozen frame slides the box there!
-                recenterBoxAt(e.getX(), e.getY());
-                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                notifyBoxSettled(true);
-                return true;
+                return false;
             }
 
             @Override
             public boolean onDoubleTap(MotionEvent e) {
-                if (active && ZoeObservationBoxView.this.listener != null) {
+                if (active && isInsideBox(e.getX(), e.getY()) && ZoeObservationBoxView.this.listener != null) {
                     ZoeObservationBoxView.this.listener.onBoxDoubleTap();
                     return true;
                 }
@@ -233,8 +250,50 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
 
             @Override
             public void onLongPress(MotionEvent e) {
-                if (active && !didDrag && ZoeObservationBoxView.this.listener != null) {
+                if (active && !didDrag && isInsideBox(e.getX(), e.getY()) && ZoeObservationBoxView.this.listener != null) {
                     ZoeObservationBoxView.this.listener.onBoxLongPress();
+                }
+            }
+        });
+
+        scaleGestureDetector = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override
+            public boolean onScaleBegin(ScaleGestureDetector detector) {
+                if (!active) {
+                    return false;
+                }
+                scalingActive = true;
+                didDrag = true;
+                dragMode = DragMode.NONE;
+                boxArAnalysis = null;
+                return true;
+            }
+
+            @Override
+            public boolean onScale(ScaleGestureDetector detector) {
+                if (!active || getWidth() <= 1 || getHeight() <= 1) {
+                    return false;
+                }
+                float factor = Math.max(0.75f, Math.min(1.35f, detector.getScaleFactor()));
+                float cx = (boxLeft + boxRight) * 0.5f;
+                float cy = (boxTop + boxBottom) * 0.5f;
+                float newW = (boxRight - boxLeft) * factor;
+                float newH = (boxBottom - boxTop) * factor;
+                boxLeft = cx - newW * 0.5f;
+                boxRight = cx + newW * 0.5f;
+                boxTop = cy - newH * 0.5f;
+                boxBottom = cy + newH * 0.5f;
+                clampBoxToSafeViewport(getWidth(), getHeight());
+                invalidate();
+                return true;
+            }
+
+            @Override
+            public void onScaleEnd(ScaleGestureDetector detector) {
+                if (scalingActive) {
+                    scalingActive = false;
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    notifyBoxSettled(false);
                 }
             }
         });
@@ -320,6 +379,25 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
         if (active && visualSoundRadarEnabled) {
             invalidate();
         }
+    }
+
+    void setBottomSafeInsetPx(int bottomPx) {
+        int clamped = Math.max(0, bottomPx);
+        if (this.bottomSafeInsetPx != clamped) {
+            this.bottomSafeInsetPx = clamped;
+            if (initialized && getWidth() > 1 && getHeight() > 1) {
+                clampBoxToSafeViewport(getWidth(), getHeight());
+                invalidate();
+            }
+        }
+    }
+
+    private float getPadBottomPx(int viewHeight, float d) {
+        float base = bottomSafeInsetPx > 0 ? Math.max(104f * d, bottomSafeInsetPx + 12f * d) : 184f * d;
+        if (viewHeight > 0) {
+            return Math.min(base, viewHeight * 0.45f);
+        }
+        return base;
     }
 
     float getBoxLeftNorm() {
@@ -415,7 +493,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
         float d = getResources().getDisplayMetrics().density;
         float padSide = 18f * d;
         float padTop = 86f * d;
-        float padBottom = 184f * d;
+        float padBottom = getPadBottomPx(h, d);
         float minSize = 104f * d;
 
         float maxW = Math.max(minSize, w - padSide * 2f);
@@ -488,20 +566,32 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
         float x = event.getX();
         float y = event.getY();
 
-        switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN -> {
-                downX = x;
-                downY = y;
-                startLeft = boxLeft;
-                startTop = boxTop;
-                startRight = boxRight;
-                startBottom = boxBottom;
-                didDrag = false;
-                dragMode = hitTestHandle(x, y);
-                if (dragMode != DragMode.NONE) {
-                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                }
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            downX = x;
+            downY = y;
+            startLeft = boxLeft;
+            startTop = boxTop;
+            startRight = boxRight;
+            startBottom = boxBottom;
+            didDrag = false;
+            scalingActive = false;
+            dragMode = hitTestHandle(x, y);
+            boolean onEmblem = isOnZoeInsideBox(x, y);
+            if (dragMode == DragMode.NONE && !onEmblem) {
+                return false;
             }
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            scaleGestureDetector.onTouchEvent(event);
+            gestureDetector.onTouchEvent(event);
+            return true;
+        }
+
+        scaleGestureDetector.onTouchEvent(event);
+        if (scalingActive || event.getPointerCount() >= 2) {
+            return true;
+        }
+
+        switch (event.getActionMasked()) {
             case MotionEvent.ACTION_MOVE -> {
                 if (dragMode != DragMode.NONE) {
                     float dx = x - downX;
@@ -530,6 +620,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
             case MotionEvent.ACTION_CANCEL -> {
                 dragMode = DragMode.NONE;
                 didDrag = false;
+                scalingActive = false;
                 invalidate();
             }
             default -> {
@@ -545,7 +636,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
         float d = getResources().getDisplayMetrics().density;
         float padSide = 18f * d;
         float padTop = 86f * d;
-        float padBottom = 184f * d;
+        float padBottom = getPadBottomPx(h, d);
         float minSize = 104f * d;
 
         switch (dragMode) {
@@ -762,18 +853,20 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
     }
 
     private void updateZoeHaloShader(float gemCx, float gemCy, float haloR, int haloColor) {
-        if (cachedHaloColor != haloColor || Math.abs(cachedHaloRadius - haloR) > 1.5f
-                || Math.abs(cachedHaloCx - gemCx) > 1.5f || Math.abs(cachedHaloCy - gemCy) > 1.5f) {
-            cachedHaloColor = haloColor;
-            cachedHaloRadius = haloR;
-            cachedHaloCx = gemCx;
-            cachedHaloCy = gemCy;
-            zoeHaloPaint.setShader(new RadialGradient(gemCx, gemCy, Math.max(1f, haloR),
-                    new int[]{
-                            Color.argb(128, Color.red(haloColor), Color.green(haloColor), Color.blue(haloColor)),
-                            Color.argb(38, Color.red(haloColor), Color.green(haloColor), Color.blue(haloColor)),
-                            Color.TRANSPARENT},
-                    new float[]{0.15f, 0.60f, 1.0f}, Shader.TileMode.CLAMP));
+        int moodIdx = switch (mood) {
+            case LISTENING -> 1;
+            case THINKING -> 2;
+            case SPEAKING -> 3;
+            default -> 0;
+        };
+        float safeR = Math.max(1f, haloR);
+        RadialGradient shader = moodHaloShaders[moodIdx];
+        haloMatrix.setScale(safeR, safeR);
+        haloMatrix.postTranslate(gemCx, gemCy);
+        shader.setLocalMatrix(haloMatrix);
+        if (lastHaloMoodIdx != moodIdx) {
+            lastHaloMoodIdx = moodIdx;
+            zoeHaloPaint.setShader(shader);
         }
     }
 

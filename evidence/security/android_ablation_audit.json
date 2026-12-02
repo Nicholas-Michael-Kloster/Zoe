@@ -1,0 +1,290 @@
+{
+  "audit_metadata": {
+    "timestamp_utc": "2026-12-02T17:21:10Z",
+    "package": "research.zoetic.zoe",
+    "apk_path": "mobile/android/app/build/outputs/apk/debug/app-debug.apk",
+    "apk_sha256": "5f265d99cb7561459fe03f9976c25e4d06ebdbaf2d4aae16417a8665b2cdd6d2",
+    "source_path": "mobile/android/app/src/main",
+    "ablation_engine": "zoe-monorepo/components/ablation (compatible with Ablation-Tool)",
+    "council": {
+      "lead": "zoe (0,0)",
+      "support": "mono (2,-1)",
+      "verifier": "sage (-1,1)"
+    },
+    "constitutional_invariants": {
+      "advisory_only": true,
+      "clinical_action_authorized": false,
+      "sentience_claimed": false,
+      "zoe_clone_claimed": false
+    }
+  },
+  "baseline_scan": {
+    "dex_total": 478,
+    "dex_by_severity": {
+      "CRITICAL": 2,
+      "HIGH": 8,
+      "MEDIUM": 440,
+      "LOW": 11,
+      "INFO": 17
+    },
+    "source_sink_total": 0,
+    "confirmed_first_party_remediations_required": [
+      "ZoeSignalCrypto.encryptForVault plaintext fallback on exception",
+      "BrainObservatoryActivity WebSettings + URL/origin/path-traversal + ZoeNeuroBridge input/origin hardening",
+      "network_security_config.xml strict loopback cleartext scoping (127.0.0.1, localhost, 10.0.2.2) + system trust-anchors"
+    ]
+  },
+  "post_fix_scan": {
+    "dex_total": 479,
+    "dex_by_severity": {
+      "CRITICAL": 2,
+      "HIGH": 8,
+      "MEDIUM": 441,
+      "LOW": 11,
+      "INFO": 17
+    },
+    "source_sink_total": 0,
+    "source_sink_findings": [],
+    "apk_jni_mapper": {
+      "ok": false,
+      "reason": "APKJNIMapper supports exactly one DEX per package; found 4. Multi-DEX method indices are not globally unique.",
+      "dex_files": [
+        "classes.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex"
+      ],
+      "first_party_native_methods": [],
+      "third_party_native_methods_count": 489,
+      "bundled_native_libs": [
+        "lib/arm64-v8a/libarcore_sdk_c.so",
+        "lib/arm64-v8a/libarcore_sdk_jni.so",
+        "lib/arm64-v8a/libimage_processing_util_jni.so",
+        "lib/arm64-v8a/libllm_inference_engine_jni.so",
+        "lib/arm64-v8a/libmediapipe_tasks_jni.so",
+        "lib/arm64-v8a/libmlkit_google_ocr_pipeline.so",
+        "lib/arm64-v8a/libmlkitcommonpipeline.so",
+        "lib/arm64-v8a/libsurface_util_jni.so",
+        "lib/armeabi-v7a/libarcore_sdk_c.so",
+        "lib/armeabi-v7a/libarcore_sdk_jni.so",
+        "lib/armeabi-v7a/libimage_processing_util_jni.so",
+        "lib/armeabi-v7a/libllm_inference_engine_jni.so",
+        "lib/armeabi-v7a/libmediapipe_tasks_jni.so",
+        "lib/armeabi-v7a/libmlkit_google_ocr_pipeline.so",
+        "lib/armeabi-v7a/libmlkitcommonpipeline.so",
+        "lib/armeabi-v7a/libsurface_util_jni.so"
+      ]
+    },
+    "unwaived_first_party_critical_or_high": 0
+  },
+  "remediations_applied": [
+    {
+      "file": "mobile/android/app/src/main/java/research/zoetic/zoe/ZoeSignalCrypto.java",
+      "summary": "Eliminated silent plaintext fallback in encryptForVault (now fails closed by throwing IllegalStateException); gated non-Keystore fallback strictly to !isHardwareKeystoreActive() so Android never silently downgrades AndroidKeyStore to SharedPreferences keys; added encryptForVaultWithKey and decryptFromVaultWithKey fail-closed helpers; zeroized ephemeral ECDH/HKDF/ratchet byte arrays in sealForPeer and openFromPeer. Fixed aesGcmDecrypt minimum blob length check from <= to < (GCM_IV_BYTES + 16 = 28 bytes) so empty plaintext ('') encrypt/decrypt round-trips cleanly."
+    },
+    {
+      "file": "mobile/android/app/src/main/java/research/zoetic/zoe/BrainObservatoryActivity.java",
+      "summary": "Preserved https://zoe.local/brain/index.html origin and setBlockNetworkLoads(false) to avoid net::ERR_ACCESS_DENIED while hardening scheme (https only), host (zoe.local only), userInfo/port rejection, and path traversal checks (.., %2e, %2f, %5c, %00, backslash, control chars). Hardened WebSettings (setAllowFileAccessFromFileURLs(false), setAllowUniversalAccessFromFileURLs(false), setGeolocationEnabled(false), setMixedContentMode(MIXED_CONTENT_NEVER_ALLOW), setSafeBrowsingEnabled(true)), WebChromeClient permission/geolocation denial, ZoeNeuroBridge UI-thread origin check and length/control-char sanitization, and applyInitialNavigation tab allowlist + escapeJs."
+    },
+    {
+      "file": "mobile/android/app/src/main/res/xml/network_security_config.xml",
+      "summary": "Maintained global cleartextTrafficPermitted='false' with explicit system trust-anchors and restricted cleartextTrafficPermitted='true' strictly to loopback/emulator hosts (127.0.0.1, localhost, 10.0.2.2 with includeSubdomains='false')."
+    }
+  ],
+  "verification": {
+    "gradle_command": "bash ./gradlew testDebugUnitTest assembleDebug --no-daemon -Pandroid.aapt2FromMavenOverride=/home/cowboy/_temp/zoe-android-sdk/build-tools/36.0.0/aapt2",
+    "unit_tests_total": 104,
+    "unit_tests_failed": 0,
+    "unit_tests_skipped": 0,
+    "security_regression_test": "research.zoetic.zoe.SecurityAuditRegressionTest (6/6 PASS)"
+  },
+  "critical_high_triage": [
+    {
+      "severity": "CRITICAL",
+      "category": "api/webview/js_bridge",
+      "title": "Dangerous method call: addJavascriptInterface()",
+      "source": "dex:classes3.dex",
+      "evidence": "Landroid/webkit/WebView;->addJavascriptInterface(VLL)",
+      "owner_scope": "first_party",
+      "caller": "research.zoetic.zoe.BrainObservatoryActivity",
+      "disposition": "REMEDIATED_AND_WAIVED_WITH_CONTROLS",
+      "rationale": "WebView JS bridge ZoeNativeBridge is strictly confined to offline APK assets at https://zoe.local/brain/. shouldInterceptRequest returns 403 for all non-https, non-zoe.local, userinfo/custom-port, or traversal requests; shouldOverrideUrlLoading blocks external navigations; WebSettings disables file/content/universal-file access and geolocation, enforces MIXED_CONTENT_NEVER_ALLOW and SafeBrowsing; WebChromeClient denies permission/geolocation prompts; ZoeNeuroBridge verifies trusted origin on UI thread and sanitizes/bounds speak/openChat inputs."
+    },
+    {
+      "severity": "CRITICAL",
+      "category": "crypto/tls/SSLv3",
+      "title": "Weak crypto reference: SSLv3",
+      "source": "dex:classes4.dex",
+      "evidence": "SSLv3",
+      "owner_scope": "third_party",
+      "caller": "okhttp3.TlsVersion (classes4.dex)",
+      "disposition": "WAIVED_THIRD_PARTY",
+      "rationale": "String literal 'SSLv3' resides in bundled OkHttp3 TlsVersion enum constants in classes4.dex. Zoe first-party networking does not configure SSLv3."
+    },
+    {
+      "severity": "HIGH",
+      "category": "manifest/debug",
+      "title": "Application is debuggable",
+      "source": "manifest",
+      "evidence": "",
+      "owner_scope": "build_variant",
+      "caller": "AndroidManifest.xml (debug variant)",
+      "disposition": "WAIVED_DEBUG_BUILD",
+      "rationale": "android:debuggable=true is injected automatically by the Gradle assembleDebug build variant for development and Pixel 7 ADB verification; release builds omit debuggable."
+    },
+    {
+      "severity": "HIGH",
+      "category": "manifest/exported_activity",
+      "title": "Exported activity without permission guard: MainActivity",
+      "source": "manifest",
+      "evidence": "research.zoetic.zoe.MainActivity",
+      "owner_scope": "first_party_manifest",
+      "caller": "research.zoetic.zoe.MainActivity",
+      "disposition": "WAIVED_MANIFEST_REQUIRED",
+      "rationale": "MainActivity is the required android.intent.action.MAIN / LAUNCHER entrypoint. Optional extras (zoe_start_view, initial_prompt, sister_id) only route to internal Zoe activities without exposing sensitive data or privileged actions."
+    },
+    {
+      "severity": "HIGH",
+      "category": "manifest/exported_activity",
+      "title": "Exported activity without permission guard: ZoeLiveActivity",
+      "source": "manifest",
+      "evidence": "research.zoetic.zoe.ZoeLiveActivity",
+      "owner_scope": "first_party_manifest",
+      "caller": "research.zoetic.zoe.ZoeLiveActivity",
+      "disposition": "WAIVED_MANIFEST_REQUIRED",
+      "rationale": "ZoeLiveActivity is the required android.intent.action.ASSIST entrypoint. EXTRA_START_SCREENSHARE only triggers startScreenShareFlow(), which still requires interactive user consent via MediaProjectionManager.createScreenCaptureIntent()."
+    },
+    {
+      "severity": "HIGH",
+      "category": "api/webview/js_enabled",
+      "title": "Dangerous method call: setJavaScriptEnabled()",
+      "source": "dex:classes3.dex",
+      "evidence": "Landroid/webkit/WebSettings;->setJavaScriptEnabled(VZ)",
+      "owner_scope": "first_party",
+      "caller": "research.zoetic.zoe.BrainObservatoryActivity",
+      "disposition": "REMEDIATED_AND_WAIVED_WITH_CONTROLS",
+      "rationale": "JavaScript is required by the offline Three.js WebGL2 3D Brain Observatory and offline Q&A UI. Isolated to https://zoe.local/brain/ local asset origin with all external origins blocked (403) and file/content URLs disabled."
+    },
+    {
+      "severity": "HIGH",
+      "category": "api/webview/eval_js",
+      "title": "Dangerous method call: evaluateJavascript()",
+      "source": "dex:classes3.dex",
+      "evidence": "Landroid/webkit/WebView;->evaluateJavascript(VLL)",
+      "owner_scope": "first_party",
+      "caller": "research.zoetic.zoe.BrainObservatoryActivity",
+      "disposition": "REMEDIATED_AND_WAIVED_WITH_CONTROLS",
+      "rationale": "evaluateJavascript only executes after committedOriginTrusted is verified; tab identifiers are validated against ^[a-zA-Z0-9_-]{1,40}$ (sanitizeTabName) and focus queries are bounded (<=200 chars) and escaped (escapeJs) against quote, HTML tag, control-char, and Unicode line-separator breakout."
+    },
+    {
+      "severity": "HIGH",
+      "category": "crypto/tls/TLSv1.1",
+      "title": "Weak crypto reference: TLSv1.1",
+      "source": "dex:classes4.dex",
+      "evidence": "TLSv1.1",
+      "owner_scope": "third_party",
+      "caller": "okhttp3.TlsVersion (classes4.dex)",
+      "disposition": "WAIVED_THIRD_PARTY",
+      "rationale": "String literal 'TLSv1.1' resides in bundled OkHttp3 TlsVersion enum constants in classes4.dex. Zoe first-party networking uses platform default TLS 1.2/1.3."
+    },
+    {
+      "severity": "HIGH",
+      "category": "api/dyn_load/DexClassLoader",
+      "title": "Dangerous API class used: dyn_load/DexClassLoader",
+      "source": "dex:classes4.dex",
+      "evidence": "Ldalvik/system/DexClassLoader;-><init>(VLLLL)",
+      "owner_scope": "third_party",
+      "caller": "com.google.vr.dynamite.client.DynamiteClient (classes4.dex)",
+      "disposition": "WAIVED_THIRD_PARTY",
+      "rationale": "Bundled Google ARCore/VR Dynamite client library in classes4.dex. Zero DexClassLoader calls exist in research.zoetic.zoe.*."
+    },
+    {
+      "severity": "HIGH",
+      "category": "api/exec/Runtime",
+      "title": "Dangerous API class used: exec/Runtime",
+      "source": "dex:classes4.dex",
+      "evidence": "Ljava/lang/Runtime;->addShutdownHook(VL)",
+      "owner_scope": "third_party",
+      "caller": "com.google.common.util.concurrent.MoreExecutors$Application (classes4.dex)",
+      "disposition": "WAIVED_THIRD_PARTY",
+      "rationale": "Bundled Guava executor shutdown hook registration (Runtime.addShutdownHook) in classes4.dex. Zero Runtime.exec or ProcessBuilder calls exist in research.zoetic.zoe.*."
+    }
+  ],
+  "first_party_medium_findings": [
+    {
+      "category": "api/reflection/invoke",
+      "title": "Dangerous method call: invoke()",
+      "source": "dex:classes3.dex",
+      "evidence": "Lresearch/zoetic/zoe/CloudVisionClient;->invoke(LLLL)",
+      "note": "False positive: CloudVisionClient.invoke() is an HTTPS Gemini API helper, not java.lang.reflect.Method.invoke()."
+    }
+  ],
+  "low_findings": [
+    {
+      "category": "crypto/weak_hash/SHA1",
+      "title": "Weak crypto reference: SHA1",
+      "source": "dex:classes.dex",
+      "evidence": "SHA1"
+    },
+    {
+      "category": "network/cleartext_url",
+      "title": "Cleartext HTTP URL in string constants",
+      "source": "dex:classes.dex",
+      "evidence": "http://ns.adobe.com/xap/1.0/\ufffd\ufffd"
+    },
+    {
+      "category": "network/cleartext_url",
+      "title": "Cleartext HTTP URL in string constants",
+      "source": "dex:classes.dex",
+      "evidence": "http://schemas.android.com/apk/res/android"
+    },
+    {
+      "category": "crypto/crypto/no_padding",
+      "title": "Weak crypto reference: NoPadding",
+      "source": "dex:classes3.dex",
+      "evidence": "AES/GCM/NoPadding"
+    },
+    {
+      "category": "crypto/weak_hash/SHA1",
+      "title": "Weak crypto reference: SHA-1",
+      "source": "dex:classes3.dex",
+      "evidence": "SHA-1"
+    },
+    {
+      "category": "network/cleartext_url",
+      "title": "Cleartext HTTP URL in string constants",
+      "source": "dex:classes3.dex",
+      "evidence": "http://127.0.0.1:8080"
+    },
+    {
+      "category": "network/cleartext_url",
+      "title": "Cleartext HTTP URL in string constants",
+      "source": "dex:classes3.dex",
+      "evidence": "http://127.0.0.1:8765"
+    },
+    {
+      "category": "network/cleartext_url",
+      "title": "Cleartext HTTP URL in string constants",
+      "source": "dex:classes3.dex",
+      "evidence": "http://127.0.0.1:8766"
+    },
+    {
+      "category": "network/cleartext_url",
+      "title": "Cleartext HTTP URL in string constants",
+      "source": "dex:classes3.dex",
+      "evidence": "http://127.0.0.1:8767"
+    },
+    {
+      "category": "network/cleartext_url",
+      "title": "Cleartext HTTP URL in string constants",
+      "source": "dex:classes3.dex",
+      "evidence": "http://127.0.0.1:8774"
+    },
+    {
+      "category": "crypto/weak_hash/SHA1",
+      "title": "Weak crypto reference: SHA-1",
+      "source": "dex:classes4.dex",
+      "evidence": "SHA-1"
+    }
+  ]
+}

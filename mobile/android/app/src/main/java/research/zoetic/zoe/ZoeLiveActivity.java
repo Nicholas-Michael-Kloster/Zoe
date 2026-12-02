@@ -1,13 +1,16 @@
 package research.zoetic.zoe;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.media.audiofx.AcousticEchoCanceler;
 import android.media.audiofx.NoiseSuppressor;
+import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -25,6 +28,7 @@ import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -46,6 +50,7 @@ public final class ZoeLiveActivity extends ComponentActivity
     static final String EXTRA_AUTO_START_LIVE = "zoe_auto_start_live";
     static final String EXTRA_SISTER_ID = "zoe_sister_id";
     static final String EXTRA_GUIDED_VISION_MODE = "zoe_guided_vision_mode";
+    static final String EXTRA_START_SCREENSHARE = "zoe_start_screenshare";
 
     private static final int PERM_REQ = 84;
     private static final long ECHO_GUARD_MS = 420L;
@@ -53,7 +58,8 @@ public final class ZoeLiveActivity extends ComponentActivity
 
     private enum PendingAction {
         NONE, START_LIVE_CAMERA_AND_VOICE, START_VOICE_ONLY, START_AR_SPACE,
-        START_HIZOE, START_CAMERA_ONLY, START_SPATIAL_FIELD
+        START_HIZOE, START_CAMERA_ONLY, START_SPATIAL_FIELD,
+        SCREENSHARE, TAKE_PHOTO, PICK_GALLERY, PERMISSION_PROMPT
     }
 
     private final ExecutorService executor = Executors.newCachedThreadPool();
@@ -93,6 +99,8 @@ public final class ZoeLiveActivity extends ComponentActivity
     private String activeSisterKey = "zoe";
     private boolean claraCheckEnabled;
     private boolean cameraOn;
+    private boolean screenShareOn;
+    private boolean resumeCameraAfterScreenshare;
     private boolean arModeOn;
     private boolean useHeavyArCore6Dof;
     private boolean arRoamEnabled = true;
@@ -111,6 +119,7 @@ public final class ZoeLiveActivity extends ComponentActivity
     private int curiosityQuestIndex;
     private int consecutiveErrors;
     private long lastSoundAlertHapticMs;
+    private long lastScreensharePreviewMs;
     private String activeGuideLabel = "";
     private String lastUserSpoken = "";
     private volatile String latestCameraReport = "";
@@ -121,6 +130,7 @@ public final class ZoeLiveActivity extends ComponentActivity
 
     private final ActivityResultLauncher<Uri> takePhotoLauncher =
             registerForActivityResult(new ActivityResultContracts.TakePicture(), saved -> {
+                pendingAction = PendingAction.NONE;
                 Uri uri = pendingPhotoUri;
                 pendingPhotoUri = null;
                 if (Boolean.TRUE.equals(saved) && uri != null) inspectPickedImageUri(uri);
@@ -128,11 +138,30 @@ public final class ZoeLiveActivity extends ComponentActivity
 
     private final ActivityResultLauncher<String[]> pickGalleryLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                pendingAction = PendingAction.NONE;
                 if (uri != null) inspectPickedImageUri(uri);
             });
 
+    private final ActivityResultLauncher<Intent> screenShareLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), res -> {
+                pendingAction = PendingAction.NONE;
+                Intent data = res == null ? null : res.getData();
+                if (res != null && res.getResultCode() == Activity.RESULT_OK && data != null) {
+                    activateScreenShare(res.getResultCode(), data);
+                } else {
+                    screenShareOn = false;
+                    showCaption("Screen sharing canceled.", false);
+                    if (resumeCameraAfterScreenshare && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        resumeCameraAfterScreenshare = false;
+                        startCamera();
+                    } else {
+                        refreshVisualAndDrawerState();
+                    }
+                }
+            });
+
     private final Runnable hideIdleCaptionTask = () -> {
-        if (hud != null && isAlive()) hud.fadeOutIdleCaptionIfNeeded(cameraOn || arModeOn, a11y.largeCaptions, currentOrbState);
+        if (hud != null && isAlive()) hud.fadeOutIdleCaptionIfNeeded(cameraOn || arModeOn || screenShareOn, a11y.largeCaptions, currentOrbState);
     };
     private final Runnable thinkingWatchdog = () -> {
         if (currentOrbState == LiveHudOverlayView.OrbState.THINKING && isAlive())
@@ -182,9 +211,12 @@ public final class ZoeLiveActivity extends ComponentActivity
         hud.applyResponsiveOrbSize(getResources().getConfiguration(), spatialTelemetry, useFrontCamera);
         applyAccessibilitySettings(false);
         selectLiveSister(activeSisterKey, false);
+        registerScreenCaptureListener();
         refreshVisualAndDrawerState();
 
-        if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_AUTO_START_LIVE, false)) {
+        if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_START_SCREENSHARE, false)) {
+            mainHandler.post(this::startScreenShareFlow);
+        } else if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_AUTO_START_LIVE, false)) {
             mainHandler.post(this::startLiveCameraAndVoiceOnEntry);
         }
     }
@@ -235,28 +267,43 @@ public final class ZoeLiveActivity extends ComponentActivity
             }
             case TOGGLE_TOOLS -> hud.setToolsSheetOpen(!hud.isToolsOpen());
             case QUICK_PHOTO -> {
-                try { pendingPhotoUri = ZoeLearnQueue.createTempCaptureUri(this, "zoe_live_cam", "jpg"); takePhotoLauncher.launch(pendingPhotoUri); }
-                catch (Exception err) { showCaption("Camera app unavailable: " + err.getMessage(), false); }
+                try {
+                    pendingAction = PendingAction.TAKE_PHOTO;
+                    pendingPhotoUri = ZoeLearnQueue.createTempCaptureUri(this, "zoe_live_cam", "jpg");
+                    takePhotoLauncher.launch(pendingPhotoUri);
+                } catch (Exception err) {
+                    pendingAction = PendingAction.NONE;
+                    showCaption("Camera app unavailable: " + err.getMessage(), false);
+                }
             }
-            case QUICK_GALLERY -> pickGalleryLauncher.launch(new String[]{"image/*"});
+            case QUICK_GALLERY -> {
+                try {
+                    pendingAction = PendingAction.PICK_GALLERY;
+                    pickGalleryLauncher.launch(new String[]{"image/*"});
+                } catch (Exception err) {
+                    pendingAction = PendingAction.NONE;
+                    showCaption("Gallery unavailable: " + err.getMessage(), false);
+                }
+            }
             case QUICK_TEACH -> {
-                if (!cameraOn && !arModeOn) { toggleCamera(); showCaption("Aim at an object and tap Teach again.", true); }
+                if (!cameraOn && !arModeOn && !screenShareOn) { toggleCamera(); showCaption("Aim at an object and tap Teach again.", true); }
                 else LiveHudOverlayView.showTeachLiveDialog(this, this::teachCurrentExploreFrame);
             }
-            case ORB_TAP -> { if (!cameraOn && !arModeOn) startLiveCameraAndVoiceOnEntry(); else onOrbTapped(); }
+            case ORB_TAP -> { if (!cameraOn && !arModeOn && !screenShareOn) startLiveCameraAndVoiceOnEntry(); else onOrbTapped(); }
             case DOCK_CAMERA -> toggleCamera();
             case DOCK_TALK -> onPrimaryActionTapped();
             case DOCK_PAUSE_SIGHT -> {
                 boolean p = !visionStream.isPaused(); visionStream.setPaused(p); refreshVisualAndDrawerState();
-                setOrbState(LiveHudOverlayView.OrbState.IDLE, p ? "Sight paused" : (cameraOn ? "Live Sight" : "READY"));
-                showCaption(p ? "Live camera sight paused. Tap Resume to continue." : "Live camera sight resumed.", false);
+                setOrbState(LiveHudOverlayView.OrbState.IDLE, p ? "Sight paused" : (screenShareOn ? "Sharing screen" : (cameraOn ? "Live Sight" : "READY")));
+                showCaption(p ? "Live sight paused. Tap Resume to continue." : "Live sight resumed.", false);
             }
             case DOCK_FLIP -> {
                 useFrontCamera = !useFrontCamera; hud.spatialOverlayView.setFrontCameraMirrored(useFrontCamera);
                 hud.applyResponsiveOrbSize(getResources().getConfiguration(), spatialTelemetry, useFrontCamera);
-                if (cameraOn) bindCameraPreview();
+                if (cameraOn && !screenShareOn) bindCameraPreview();
             }
             case DOCK_FOCUS -> toggleArSpace();
+            case DOCK_SCREENSHARE -> toggleScreenShare();
             case DOCK_END -> stopLiveCall();
             case SUBMIT_TYPED -> {
                 String t = hud.typeInput.getText() == null ? "" : hud.typeInput.getText().toString().trim();
@@ -369,10 +416,10 @@ public final class ZoeLiveActivity extends ComponentActivity
     }
 
     private void refreshVisualAndDrawerState() {
-        hud.updateVisualMode(cameraOn, arModeOn, useHeavyArCore6Dof, visionStream.isPaused(),
+        hud.updateVisualMode(cameraOn, screenShareOn, arModeOn, useHeavyArCore6Dof, visionStream.isPaused(),
                 callActive, micMuted, currentOrbState, activeSisterKey,
                 bridge.badge(geminiLiveClient, spatialFieldOn), a11y.largeCaptions, visionStream);
-        hud.styleDrawerButtons(a11y, cameraOn, arModeOn, useHeavyArCore6Dof, arRoamEnabled,
+        hud.styleDrawerButtons(a11y, cameraOn, screenShareOn, arModeOn, useHeavyArCore6Dof, arRoamEnabled,
                 spatialFieldOn, hiZoeWakeMode, webOn, useNativeVoice, activeSisterKey, claraCheckEnabled);
     }
 
@@ -382,14 +429,24 @@ public final class ZoeLiveActivity extends ComponentActivity
         hud.captionView.setAlpha(1f);
         hud.captionView.setText(text == null ? "" : text);
         hud.captionView.setVisibility(View.VISIBLE);
-        if ((cameraOn || arModeOn) && !a11y.largeCaptions && !keepVisibleLonger) {
+        if ((cameraOn || arModeOn || screenShareOn) && !a11y.largeCaptions && !keepVisibleLonger) {
             mainHandler.postDelayed(hideIdleCaptionTask, CAPTION_IDLE_FADE_MS);
         }
     }
 
     private void toggleCamera() {
-        if (arModeOn) { stopArSpace(); return; }
-        if (cameraOn) { stopCamera(); return; }
+        if (screenShareOn) {
+            stopScreenShare(false);
+        }
+        LiveSessionLogic.VisionSource cur = LiveSessionLogic.resolveVisionSource(cameraOn, useFrontCamera, false, arModeOn);
+        LiveSessionLogic.VisionSource next = LiveSessionLogic.nextCameraCycleSource(cur, useFrontCamera);
+        if (arModeOn) {
+            stopArSpace();
+        }
+        if (next == LiveSessionLogic.VisionSource.NONE) {
+            stopCamera();
+            return;
+        }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             pendingAction = PendingAction.START_CAMERA_ONLY;
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, PERM_REQ);
@@ -505,7 +562,7 @@ public final class ZoeLiveActivity extends ComponentActivity
         stopAudioOnly();
         lastUserSpoken = spoken;
         sessionHistory.add(new ChatHistoryStore.ChatMessage("user", spoken, "YOU", "", 0));
-        final boolean hasSight = cameraOn || arModeOn;
+        final boolean hasSight = cameraOn || arModeOn || screenShareOn;
         showCaption(LiveSessionLogic.formatLiveCaption(spoken, hasSight ? "Looking…" : "Thinking…"), true);
         setOrbState(LiveHudOverlayView.OrbState.THINKING, "THINKING…");
 
@@ -528,7 +585,9 @@ public final class ZoeLiveActivity extends ComponentActivity
 
         executor.execute(() -> {
             if (myTurn != activeTurnId.get()) { if (boxBmp != null && !boxBmp.isRecycled()) boxBmp.recycle(); return; }
-            Bitmap frameForVision = boxBmp != null ? boxBmp : (hasSight ? framePool.copyLatestBitmap() : null);
+            Bitmap frameForVision = boxBmp != null ? boxBmp
+                    : (arModeOn && useHeavyArCore6Dof && arSurfaceView != null ? arSurfaceView.getLatestSnapshotCopy()
+                    : (hasSight ? framePool.copyLatestBitmap() : null));
             try {
                 if (frameForVision != null && !frameForVision.isRecycled()) {
                     String baseReport = MediaChatHelper.inspectFrameOffline(frameForVision);
@@ -565,12 +624,18 @@ public final class ZoeLiveActivity extends ComponentActivity
         if (isTurnActive(turnId) && !a11y.muteSpokenTts) ttsPipeline.enqueueSentence(sentence, sk);
     }
     @Override public void onSimpleReply(long turnId, String reply) { runOnUiThread(() -> finishSimpleReply(turnId, reply)); }
-    @Override public void onGeminiTurnSend(long turnId, String prompt, byte[] jpeg) {
+    @Override public boolean onGeminiTurnSend(long turnId, String prompt, byte[] jpeg) {
         try {
             synchronized (bridge.geminiBuffer) { bridge.geminiBuffer.setLength(0); }
             bridge.geminiOffset[0] = 0; bridge.geminiLiveTurnId = turnId;
-            geminiLiveClient.sendUserTurn(prompt, jpeg);
-        } catch (Exception ignored) { bridge.geminiLiveActive = false; bridge.geminiLiveTurnId = -1L; }
+            String effectivePrompt = screenShareOn ? LiveSessionLogic.buildScreenshareVoicePrompt(lastUserSpoken, latestCameraReport) : prompt;
+            geminiLiveClient.sendUserTurn(effectivePrompt, jpeg);
+            return true;
+        } catch (Exception ignored) {
+            bridge.geminiLiveActive = false;
+            bridge.geminiLiveTurnId = -1L;
+            return false;
+        }
     }
     @Override public void onPipelinedFinal(long turnId, String fullText, int spokenOffset, String sk) { finalizePipelinedTurn(turnId, fullText, spokenOffset, sk); }
 
@@ -677,11 +742,18 @@ public final class ZoeLiveActivity extends ComponentActivity
     private void beginContinuousVoiceSession() {
         hiZoeWakeMode = false; micMuted = false; callActive = true; consecutiveErrors = 0;
         if (audioManager != null) { try { audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION); } catch (Exception ignored) {} }
+        ttsPipeline.setCommunicationMode(true);
+        if (nativeVoice != null) nativeVoice.setCommunicationMode(true);
         try { if (AcousticEchoCanceler.isAvailable() && NoiseSuppressor.isAvailable()) ttsPipeline.setKokoroEnabled(!useNativeVoice); }
         catch (Throwable ignored) {}
         refreshVisualAndDrawerState(); updateKeepScreenOn();
         ExploreAccessibility.pulseHaptic(this, ExploreAccessibility.HapticCue.LISTENING_READY, a11y.hapticCues);
         scheduleListeningRearm(120L);
+    }
+
+    private boolean isSpeechRecognitionSupported() {
+        if (SpeechRecognizer.isRecognitionAvailable(this)) return true;
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(this);
     }
 
     private void scheduleListeningRearm(long delayMs) {
@@ -722,7 +794,7 @@ public final class ZoeLiveActivity extends ComponentActivity
                 }
             });
             if (started) setOrbState(LiveHudOverlayView.OrbState.LISTENING, hiZoeWakeMode ? "WAITING FOR 'HI ZOE'" : "LISTENING…");
-            else if (!SpeechRecognizer.isRecognitionAvailable(this)) { callActive = false; setOrbState(LiveHudOverlayView.OrbState.IDLE, "VOICE UNAVAILABLE"); updateKeepScreenOn(); }
+            else if (!isSpeechRecognitionSupported()) { callActive = false; setOrbState(LiveHudOverlayView.OrbState.IDLE, "VOICE UNAVAILABLE"); updateKeepScreenOn(); }
             else scheduleListeningRearm(500L);
         }, Math.max(60L, delayMs));
     }
@@ -742,12 +814,179 @@ public final class ZoeLiveActivity extends ComponentActivity
     }
 
     private void launchLiveCameraSession(boolean withVoice) {
+        if (screenShareOn) stopScreenShare(false);
         if (arModeOn) stopArEnginesOnly();
         arModeOn = false;
         startCamera();
         executor.execute(() -> bridge.connectGeminiWs(this, geminiLiveClient, activeSisterKey, this,
                 () -> runOnUiThread(() -> { if (isAlive()) stopAudioOnly(); })));
         if (withVoice) beginContinuousVoiceSession();
+    }
+
+    private void toggleScreenShare() {
+        if (screenShareOn) {
+            stopScreenShare(resumeCameraAfterScreenshare);
+        } else {
+            startScreenShareFlow();
+        }
+    }
+
+    private void startScreenShareFlow() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            pendingAction = PendingAction.SCREENSHARE;
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, PERM_REQ);
+            return;
+        }
+        launchScreenCaptureConsent();
+    }
+
+    private void launchScreenCaptureConsent() {
+        MediaProjectionManager mgr = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        if (mgr == null) {
+            showCaption("Screen sharing is unavailable on this device.", true);
+            return;
+        }
+        resumeCameraAfterScreenshare = cameraOn || arModeOn;
+        try {
+            pendingAction = PendingAction.SCREENSHARE;
+            screenShareLauncher.launch(mgr.createScreenCaptureIntent());
+        } catch (Exception err) {
+            pendingAction = PendingAction.NONE;
+            showCaption("Could not open screen share prompt: " + err.getMessage(), true);
+        }
+    }
+
+    private void activateScreenShare(int resultCode, Intent consentData) {
+        if (arModeOn) stopArSpace();
+        if (cameraOn) {
+            cameraOn = false;
+            cameraCtl.unbind();
+        }
+        visionStream.reset();
+        screenShareOn = true;
+        lastScreensharePreviewMs = 0L;
+        ZoeScreenCaptureService.startCapture(this, resultCode, consentData);
+        refreshVisualAndDrawerState();
+        updateKeepScreenOn();
+        setOrbState(LiveHudOverlayView.OrbState.IDLE, "Sharing screen");
+        showCaption("Sharing your screen with Zoe. You can switch apps or ask about anything on screen.", true);
+        executor.execute(() -> bridge.connectGeminiWs(this, geminiLiveClient, activeSisterKey, this,
+                () -> runOnUiThread(() -> { if (isAlive()) stopAudioOnly(); })));
+        if (!callActive && !a11y.muteSpokenTts
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            beginContinuousVoiceSession();
+        }
+    }
+
+    private void stopScreenShare(boolean restoreCamera) {
+        boolean wasSharing = screenShareOn;
+        screenShareOn = false;
+        resumeCameraAfterScreenshare = false;
+        if (wasSharing || ZoeScreenCaptureService.isRunning()) {
+            ZoeScreenCaptureService.stopCapture(this);
+        }
+        hud.clearFrozenFrame();
+        if (restoreCamera && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED && isAlive()) {
+            startCamera();
+        } else {
+            refreshVisualAndDrawerState();
+            updateKeepScreenOn();
+            if (!callActive && !cameraOn && !arModeOn) {
+                setOrbState(LiveHudOverlayView.OrbState.IDLE, "READY");
+            }
+        }
+    }
+
+    private void registerScreenCaptureListener() {
+        ZoeScreenCaptureService.setCaptureListener(new ZoeScreenCaptureService.CaptureListener() {
+            @Override
+            public void onScreenCaptureStarted(int width, int height) {
+                runOnUiThread(() -> {
+                    if (!isAlive()) return;
+                    screenShareOn = true;
+                    refreshVisualAndDrawerState();
+                });
+            }
+
+            @Override
+            public void onScreenFrameCaptured(ByteBuffer rgbaBuffer, int width, int height,
+                                              int rowStride, int pixelStride, long nowMs) {
+                if (!screenShareOn || visionStream.isPaused() || !isAlive()) return;
+                CameraFrameBufferPool.ProcessedFrame pf = framePool.processRgbaBuffer(
+                        rgbaBuffer, width, height, rowStride, pixelStride);
+                if (pf == null || pf.bitmap == null) return;
+                LiveVisionStreamEngine.GateDecision g = visionStream.evaluateAnalyzeGate(pf.lumaThumb8x8, nowMs);
+                if (g.shouldEmit && liveKeyframeBusy.compareAndSet(false, true)) {
+                    Bitmap copy = framePool.copyLatestBitmap();
+                    if (copy == null) {
+                        liveKeyframeBusy.set(false);
+                    } else {
+                        executor.execute(() -> LiveHudOverlayView.BridgeState.analyzeKeyframe(
+                                ZoeLiveActivity.this, copy, framePool, visionStream, nowMs, g.delta, liveKeyframeBusy, curiosityHost,
+                                () -> runOnUiThread(() -> {
+                                    if (isAlive() && screenShareOn) {
+                                        hud.liveHudPill.setText(visionStream.buildLiveHudSummary(
+                                                "SCREENSHARE", SisterRegistry.resolveOrDefault(activeSisterKey).name, System.currentTimeMillis()));
+                                    }
+                                })));
+                    }
+                }
+                if (bridge.geminiLiveActive && geminiLiveClient.isSetupReady()
+                        && visionStream.evaluateLiveApiStreamGate(pf.lumaThumb8x8, nowMs).shouldEmit) {
+                    executor.execute(() -> {
+                        byte[] j = framePool.encodeLatestJpeg(72);
+                        if (j != null && j.length > 0 && bridge.geminiLiveActive && geminiLiveClient.isSetupReady()) {
+                            try { geminiLiveClient.sendVideoFrame(j); } catch (Exception e) { bridge.geminiLiveActive = false; }
+                        }
+                    });
+                }
+                if (nowMs - lastScreensharePreviewMs >= 450L) {
+                    lastScreensharePreviewMs = nowMs;
+                    Bitmap previewCopy = framePool.copyLatestBitmap();
+                    if (previewCopy != null) {
+                        runOnUiThread(() -> {
+                            if (isAlive() && screenShareOn) {
+                                hud.updateScreensharePreview(previewCopy);
+                            } else if (!previewCopy.isRecycled()) {
+                                previewCopy.recycle();
+                            }
+                        });
+                    }
+                }
+            }
+
+            @Override
+            public void onScreenCaptureStopped(boolean stoppedBySystem) {
+                runOnUiThread(() -> {
+                    if (!isAlive()) return;
+                    boolean shouldResume = stoppedBySystem && resumeCameraAfterScreenshare;
+                    screenShareOn = false;
+                    resumeCameraAfterScreenshare = false;
+                    hud.clearFrozenFrame();
+                    if (shouldResume && ContextCompat.checkSelfPermission(ZoeLiveActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        startCamera();
+                    } else {
+                        refreshVisualAndDrawerState();
+                        updateKeepScreenOn();
+                    }
+                    if (stoppedBySystem) {
+                        showCaption("Screen sharing stopped from system controls.", false);
+                    }
+                });
+            }
+
+            @Override
+            public void onScreenCaptureError(String message) {
+                runOnUiThread(() -> {
+                    if (!isAlive()) return;
+                    screenShareOn = false;
+                    resumeCameraAfterScreenshare = false;
+                    refreshVisualAndDrawerState();
+                    showCaption(message == null ? "Screen sharing failed." : message, true);
+                });
+            }
+        });
     }
 
     private void toggleArSpace() {
@@ -761,18 +1000,65 @@ public final class ZoeLiveActivity extends ComponentActivity
     }
 
     private void startArSpaceAndVoice(boolean withVoice) {
+        if (screenShareOn) stopScreenShare(false);
         stopArEnginesOnly(); arBrain.clearSession(); curiosityHelper.clear(); arModeOn = true;
-        hud.setArObservationVisible(true, a11y.visualSoundRadar);
-        if (!cameraOn) { cameraOn = true; hud.setPendingFreezeOnNextFrame(true); hud.cameraPreview.post(this::bindCameraPreview); }
-        else if (hud.freezeCurrentFrame(framePool)) { cameraOn = false; cameraCtl.unbind(); }
-        else hud.setPendingFreezeOnNextFrame(true);
+        hud.setArObservationVisible(true, a11y.visualSoundRadar, useHeavyArCore6Dof);
+        if (useHeavyArCore6Dof) {
+            if (cameraOn) { cameraOn = false; cameraCtl.unbind(); }
+            arSurfaceView = new ZoeArSurfaceView(this, arBrain, new ZoeArSurfaceView.Listener() {
+                @Override public void onArTrackingUpdate(int planeCount, float zoeDistMeters, String statusHint) {
+                    latestArDistanceMeters = zoeDistMeters;
+                    if (isAlive() && arModeOn) hud.liveHudPill.setText(statusHint);
+                }
+                @Override public void onZoeArrivedAtSpot(Bitmap uprightFrame, ArExploreBrain.Vec3 worldPos,
+                                                         float distanceMeters, boolean userTapped) {
+                    if (!arModeOn || !isAlive() || uprightFrame == null) return;
+                    final long myTurn = activeTurnId.incrementAndGet();
+                    stopAudioOnly();
+                    setOrbState(LiveHudOverlayView.OrbState.THINKING, "LOOKING…");
+                    executor.execute(() -> {
+                        try {
+                            latestCameraReport = MediaChatHelper.inspectFrameOffline(uprightFrame);
+                            latestCameraJpeg = MediaChatHelper.bitmapToJpeg(uprightFrame, 78);
+                        } finally {
+                            if (!uprightFrame.isRecycled()) uprightFrame.recycle();
+                        }
+                        String reply = LiveViewErgonomics.buildGroundedVisualAnswer(
+                                latestCameraReport, distanceMeters, Float.NaN, a11y.kidFriendly);
+                        runOnUiThread(() -> finishSimpleReply(myTurn, reply));
+                    });
+                }
+                @Override public void onArUnavailable(String reason) {
+                    if (!isAlive()) return;
+                    useHeavyArCore6Dof = false;
+                    showCaption(reason == null ? "Switching to Gyro 60 AR." : reason, true);
+                    if (arModeOn) startArSpaceAndVoice(callActive);
+                }
+            });
+            arSurfaceView.setAutonomousRoam(arRoamEnabled);
+            hud.arSurfaceHost.removeAllViews();
+            hud.arSurfaceHost.addView(arSurfaceView, new android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+            if (!arSurfaceView.startArSession()) {
+                useHeavyArCore6Dof = false;
+                stopArEnginesOnly();
+                hud.setArObservationVisible(true, a11y.visualSoundRadar, false);
+            }
+        }
+        if (!useHeavyArCore6Dof) {
+            hud.spatialOverlayView.setAutonomousRoam(arRoamEnabled);
+            hud.spatialOverlayView.setFrontCameraMirrored(useFrontCamera);
+            if (!cameraOn) { cameraOn = true; hud.setPendingFreezeOnNextFrame(true); hud.cameraPreview.post(this::bindCameraPreview); }
+            else if (hud.freezeCurrentFrame(framePool)) { cameraOn = false; cameraCtl.unbind(); }
+            else hud.setPendingFreezeOnNextFrame(true);
+        }
         refreshVisualAndDrawerState(); updateKeepScreenOn();
         if (withVoice && !callActive) beginContinuousVoiceSession();
     }
 
     private void stopArEnginesOnly() {
         if (arSurfaceView != null) { arSurfaceView.stopArSession(); arSurfaceView = null; }
-        hud.setArObservationVisible(false, false);
+        hud.setArObservationVisible(false, false, false);
     }
 
     private void stopArSpace() {
@@ -866,8 +1152,15 @@ public final class ZoeLiveActivity extends ComponentActivity
     private void stopLiveCall() {
         hud.setToolsSheetOpen(false); curiosityHelper.clear(); hud.clearFrozenFrame();
         callActive = false; micMuted = false; hiZoeWakeMode = false; bridge.geminiLiveActive = false;
+        if (screenShareOn || ZoeScreenCaptureService.isRunning()) {
+            screenShareOn = false;
+            resumeCameraAfterScreenshare = false;
+            ZoeScreenCaptureService.stopCapture(this);
+        }
         geminiLiveClient.close(); visionStream.reset(); activeTurnId.incrementAndGet();
         stopAudioOnly(); if (arModeOn) stopArSpace(); stopCamera();
+        ttsPipeline.setCommunicationMode(false);
+        if (nativeVoice != null) nativeVoice.setCommunicationMode(false);
         if (audioManager != null) { try { audioManager.setMode(AudioManager.MODE_NORMAL); } catch (Exception ignored) {} }
         refreshVisualAndDrawerState(); updateKeepScreenOn();
         ExploreAccessibility.pulseHaptic(this, ExploreAccessibility.HapticCue.STOPPED, a11y.hapticCues);
@@ -877,7 +1170,7 @@ public final class ZoeLiveActivity extends ComponentActivity
 
     private void setOrbState(LiveHudOverlayView.OrbState state, String label) {
         currentOrbState = state; mainHandler.removeCallbacks(thinkingWatchdog);
-        if (state == LiveHudOverlayView.OrbState.THINKING) mainHandler.postDelayed(thinkingWatchdog, cameraOn ? 46_000L : 20_000L);
+        if (state == LiveHudOverlayView.OrbState.THINKING) mainHandler.postDelayed(thinkingWatchdog, (cameraOn || screenShareOn) ? 46_000L : 20_000L);
         hud.orbView.setOrbState(state); hud.stateBadge.setText(label == null ? "" : label);
         if (bargeInMonitor != null) {
             if (state == LiveHudOverlayView.OrbState.SPEAKING && callActive && !micMuted && !a11y.muteSpokenTts) bargeInMonitor.start(this::onUserVoiceBargeIn);
@@ -890,7 +1183,7 @@ public final class ZoeLiveActivity extends ComponentActivity
     }
 
     private void updateKeepScreenOn() {
-        if (callActive || cameraOn || arModeOn) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (callActive || cameraOn || arModeOn || screenShareOn) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
@@ -921,21 +1214,53 @@ public final class ZoeLiveActivity extends ComponentActivity
             case START_HIZOE -> { if (mic) { hiZoeWakeMode = true; micMuted = false; callActive = true; scheduleListeningRearm(150L); } }
             case START_CAMERA_ONLY -> { if (cam) startCamera(); }
             case START_SPATIAL_FIELD -> activateSpatialFieldNow();
+            case SCREENSHARE -> launchScreenCaptureConsent();
             default -> {}
         }
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (arSurfaceView != null && arModeOn && useHeavyArCore6Dof) {
+            arSurfaceView.onResume();
+        }
+        executor.execute(() -> {
+            bridge.probe(this, studioClient);
+            if ((cameraOn || screenShareOn) && !geminiLiveClient.isConnected()) {
+                bridge.connectGeminiWs(this, geminiLiveClient, activeSisterKey, this,
+                        () -> runOnUiThread(() -> { if (isAlive()) stopAudioOnly(); }));
+            }
+            runOnUiThread(() -> { if (isAlive()) refreshVisualAndDrawerState(); });
+        });
+    }
+
+    @Override protected void onPause() {
+        if (arSurfaceView != null && arModeOn && useHeavyArCore6Dof) {
+            arSurfaceView.onPause();
+        }
+        super.onPause();
+    }
+
     @Override protected void onStop() {
         super.onStop();
-        if (pendingAction == PendingAction.NONE && (callActive || cameraOn || arModeOn || spatialFieldOn)) stopLiveCall();
+        boolean preserve = LiveSessionLogic.shouldPreserveSessionOnStop(
+                isFinishing(), screenShareOn, pendingAction != PendingAction.NONE);
+        if (!preserve && (callActive || cameraOn || arModeOn || spatialFieldOn || screenShareOn)) {
+            stopLiveCall();
+        }
     }
 
     @Override protected void onDestroy() {
+        ZoeScreenCaptureService.setCaptureListener(null);
+        if (screenShareOn || ZoeScreenCaptureService.isRunning()) {
+            ZoeScreenCaptureService.stopCapture(this);
+        }
         mainHandler.removeCallbacksAndMessages(null); curiosityHelper.clear(); hud.clearFrozenFrame();
-        callActive = false; activeTurnId.incrementAndGet();
+        callActive = false; screenShareOn = false; activeTurnId.incrementAndGet();
         stopAudioOnly(); if (arModeOn) stopArSpace(); stopCamera();
-        framePool.release(); ttsPipeline.shutdown(); ttsBridge.shutdown();
-        if (bargeInMonitor != null) bargeInMonitor.stop(); if (nativeVoice != null) nativeVoice.close();
+        framePool.release(); ttsPipeline.setCommunicationMode(false); ttsPipeline.shutdown(); ttsBridge.shutdown();
+        if (bargeInMonitor != null) bargeInMonitor.stop();
+        if (nativeVoice != null) { nativeVoice.setCommunicationMode(false); nativeVoice.close(); }
         if (audioManager != null) { try { audioManager.setMode(AudioManager.MODE_NORMAL); } catch (Exception ignored) {} }
         bridge.geminiLiveActive = false; geminiLiveClient.close(); localLlm.close();
         cameraAnalysisExecutor.shutdownNow(); executor.shutdownNow(); super.onDestroy();

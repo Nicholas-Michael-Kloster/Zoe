@@ -32,6 +32,7 @@ final class GuidedVisionControlsView extends LinearLayout {
 
     interface Actions {
         void onStartLiveGuidedVision();
+        void onStartLiveScreenshare();
         void onTakePhoto();
         void onRecordVideo();
         void onPickGallery();
@@ -142,9 +143,13 @@ final class GuidedVisionControlsView extends LinearLayout {
         Button liveGuidedBtn = Ui.primaryButton(activity, "Start Live Guided Vision", Ui.RUBY,
                 v -> actions.onStartLiveGuidedVision());
         liveGuidedBtn.setContentDescription("Start continuous live camera and hands-free voice guidance");
+        Button screenShareBtn = Ui.button(activity, "Share Screen", Ui.CYAN,
+                v -> actions.onStartLiveScreenshare());
+        screenShareBtn.setContentDescription("Share your screen live with Zoe");
+        LinearLayout liveRow = Ui.buttonRow(activity, liveGuidedBtn, screenShareBtn);
         LayoutParams liveBtnLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         liveBtnLp.setMargins(0, 0, 0, Ui.dp(activity, 8));
-        addView(liveGuidedBtn, liveBtnLp);
+        addView(liveRow, liveBtnLp);
 
         // 2. Native Camera & Gallery Actions (IDs preserved for MainActivityTest)
         Button takePhotoBtn = Ui.button(activity, "Take Photo", Ui.COBALT, v -> actions.onTakePhoto());

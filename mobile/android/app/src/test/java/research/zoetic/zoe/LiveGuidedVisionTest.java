@@ -176,4 +176,54 @@ public final class LiveGuidedVisionTest {
         assertEquals("", CloudVisionClient.parseSseDataLine("event: ping"));
         assertEquals("", CloudVisionClient.parseSseDataLine(""));
     }
+
+    @Test
+    public void rgbaRowStrideStrippingProducesCleanArgbPixelsAndLumaThumb() {
+        // 4x2 RGBA image with rowStride=24 (8 bytes padding per row: 4*4=16 + 8=24)
+        int w = 4;
+        int h = 2;
+        int rowStride = 24;
+        int pixelStride = 4;
+        byte[] rgba = new byte[rowStride * h];
+        // Row 0: pure red pixels
+        for (int x = 0; x < w; x++) {
+            int off = x * pixelStride;
+            rgba[off] = (byte) 0xFF;     // R
+            rgba[off + 1] = 0;           // G
+            rgba[off + 2] = 0;           // B
+            rgba[off + 3] = (byte) 0xFF; // A
+        }
+        // Padding bytes at row 0 (bytes 16..23) filled with garbage
+        Arrays.fill(rgba, 16, 24, (byte) 0xAA);
+        // Row 1: pure blue pixels
+        for (int x = 0; x < w; x++) {
+            int off = rowStride + x * pixelStride;
+            rgba[off] = 0;               // R
+            rgba[off + 1] = 0;           // G
+            rgba[off + 2] = (byte) 0xFF; // B
+            rgba[off + 3] = (byte) 0xFF; // A
+        }
+        CameraFrameBufferPool pool = new CameraFrameBufferPool(512);
+        CameraFrameBufferPool.ProcessedFrame pf = pool.convertRgbaBytesToArgb(rgba, w, h, rowStride, pixelStride);
+        assertEquals(w, pf.width);
+        assertEquals(h, pf.height);
+        assertEquals(0xFFFF0000, pf.argbPixels[0]);
+        assertEquals(0xFFFF0000, pf.argbPixels[w - 1]);
+        assertEquals(0xFF0000FF, pf.argbPixels[w]);
+        assertEquals(0xFF0000FF, pf.argbPixels[w * h - 1]);
+        assertEquals(LiveVisionStreamEngine.THUMB_BYTES, pf.lumaThumb8x8.length);
+    }
+
+    @Test
+    public void continuousVoiceErrorClassificationPreservesListeningOnSilence() {
+        LiveSessionLogic.ErrorPolicy noMatch = LiveSessionLogic.classifySpeechError(LiveSessionLogic.ERR_NO_MATCH);
+        LiveSessionLogic.ErrorPolicy timeout = LiveSessionLogic.classifySpeechError(LiveSessionLogic.ERR_SPEECH_TIMEOUT);
+        assertEquals(LiveSessionLogic.RecoveryAction.SILENT_REARM, noMatch.action);
+        assertEquals(LiveSessionLogic.RecoveryAction.SILENT_REARM, timeout.action);
+        assertEquals("", noMatch.userMessage);
+        assertEquals("", timeout.userMessage);
+
+        LiveSessionLogic.ErrorPolicy perm = LiveSessionLogic.classifySpeechError(LiveSessionLogic.ERR_INSUFFICIENT_PERMISSIONS);
+        assertEquals(LiveSessionLogic.RecoveryAction.FATAL_PERMISSION, perm.action);
+    }
 }

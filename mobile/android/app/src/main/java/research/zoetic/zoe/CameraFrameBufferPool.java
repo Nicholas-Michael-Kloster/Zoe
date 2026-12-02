@@ -94,6 +94,10 @@ public final class CameraFrameBufferPool {
      * pooled {@link Bitmap}, and pooled 8x8 luma fingerprint. Does not close {@code proxy}.
      */
     public ProcessedFrame processImageProxy(ImageProxy proxy) {
+        return processImageProxy(proxy, false);
+    }
+
+    public ProcessedFrame processImageProxy(ImageProxy proxy, boolean mirrorHorizontal) {
         if (proxy == null || proxy.getFormat() != ImageFormat.YUV_420_888) {
             return null;
         }
@@ -108,7 +112,58 @@ public final class CameraFrameBufferPool {
                 planes[0].getBuffer(), planes[0].getRowStride(), planes[0].getPixelStride(),
                 planes[1].getBuffer(), planes[1].getRowStride(), planes[1].getPixelStride(),
                 planes[2].getBuffer(), planes[2].getRowStride(), planes[2].getPixelStride(),
-                srcW, srcH, rot);
+                srcW, srcH, rot, mirrorHorizontal);
+    }
+
+    /**
+     * Ingests an {@code RGBA_8888} buffer (e.g., from {@code ImageReader} during MediaProjection
+     * screenshare), stripping any {@code rowStride > width * pixelStride} padding and scaling
+     * cleanly into the zero-allocation upright ARGB pool + 8x8 luma fingerprint.
+     */
+    public ProcessedFrame processRgbaBuffer(
+            ByteBuffer rgbaBuf, int srcWidth, int srcHeight, int rowStride, int pixelStride) {
+        if (rgbaBuf == null || srcWidth <= 0 || srcHeight <= 0 || pixelStride <= 0) {
+            return null;
+        }
+        int step = Math.max(1, Math.max(srcWidth, srcHeight) / maxLongEdge);
+        int outW = Math.max(1, srcWidth / step);
+        int outH = Math.max(1, srcHeight / step);
+        int effectiveRowStride = Math.max(rowStride, srcWidth * pixelStride);
+        int limit = rgbaBuf.limit();
+
+        synchronized (poolLock) {
+            ensureBuffersLocked(outW, outH);
+            int dst = 0;
+            for (int dstY = 0; dstY < outH; dstY++) {
+                int srcY = Math.min(srcHeight - 1, dstY * step);
+                int rowOff = srcY * effectiveRowStride;
+                for (int dstX = 0; dstX < outW; dstX++) {
+                    int srcX = Math.min(srcWidth - 1, dstX * step);
+                    int off = rowOff + srcX * pixelStride;
+                    if (off >= 0 && off + 3 < limit) {
+                        int r = rgbaBuf.get(off) & 0xFF;
+                        int g = rgbaBuf.get(off + 1) & 0xFF;
+                        int b = rgbaBuf.get(off + 2) & 0xFF;
+                        int a = rgbaBuf.get(off + 3) & 0xFF;
+                        argbBuffer[dst++] = (a << 24) | (r << 16) | (g << 8) | b;
+                    } else {
+                        argbBuffer[dst++] = 0xFF000000;
+                    }
+                }
+            }
+            return finalizeFrameLocked(outW, outH, 0);
+        }
+    }
+
+    /**
+     * Pure byte[] RGBA_8888 entry point for deterministic JVM unit testing of rowStride stripping.
+     */
+    public ProcessedFrame convertRgbaBytesToArgb(
+            byte[] rgbaBytes, int srcWidth, int srcHeight, int rowStride, int pixelStride) {
+        if (rgbaBytes == null || srcWidth <= 0 || srcHeight <= 0 || pixelStride <= 0) {
+            return null;
+        }
+        return processRgbaBuffer(ByteBuffer.wrap(rgbaBytes), srcWidth, srcHeight, rowStride, pixelStride);
     }
 
     /**
@@ -185,6 +240,18 @@ public final class CameraFrameBufferPool {
             ByteBuffer uBuf, int uRowStride, int uPixelStride,
             ByteBuffer vBuf, int vRowStride, int vPixelStride,
             int srcWidth, int srcHeight, int rotationDegrees) {
+        return convertYuvBuffersToArgb(
+                yBuf, yRowStride, yPixelStride,
+                uBuf, uRowStride, uPixelStride,
+                vBuf, vRowStride, vPixelStride,
+                srcWidth, srcHeight, rotationDegrees, false);
+    }
+
+    public ProcessedFrame convertYuvBuffersToArgb(
+            ByteBuffer yBuf, int yRowStride, int yPixelStride,
+            ByteBuffer uBuf, int uRowStride, int uPixelStride,
+            ByteBuffer vBuf, int vRowStride, int vPixelStride,
+            int srcWidth, int srcHeight, int rotationDegrees, boolean mirrorHorizontal) {
         if (yBuf == null || uBuf == null || vBuf == null || srcWidth <= 0 || srcHeight <= 0) {
             return null;
         }
@@ -205,19 +272,20 @@ public final class CameraFrameBufferPool {
             int dst = 0;
             for (int dstY = 0; dstY < outH; dstY++) {
                 for (int dstX = 0; dstX < outW; dstX++) {
+                    int logicalX = mirrorHorizontal ? ((outW - 1) - dstX) : dstX;
                     int sxIdx;
                     int syIdx;
                     if (rot == 90) {
                         sxIdx = dstY;
-                        syIdx = (sampleH - 1) - dstX;
+                        syIdx = (sampleH - 1) - logicalX;
                     } else if (rot == 180) {
-                        sxIdx = (sampleW - 1) - dstX;
+                        sxIdx = (sampleW - 1) - logicalX;
                         syIdx = (sampleH - 1) - dstY;
                     } else if (rot == 270) {
                         sxIdx = (sampleW - 1) - dstY;
-                        syIdx = dstX;
+                        syIdx = logicalX;
                     } else {
-                        sxIdx = dstX;
+                        sxIdx = logicalX;
                         syIdx = dstY;
                     }
                     int srcX = Math.min(srcWidth - 1, sxIdx * step);

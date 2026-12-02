@@ -33,6 +33,9 @@ public final class LiveTtsPipeline {
 
         void stop();
 
+        default void setCommunicationMode(boolean enabled) {
+        }
+
         default void shutdown() {
             stop();
         }
@@ -123,6 +126,10 @@ public final class LiveTtsPipeline {
 
     public void setPreferNativeOnly(boolean preferNativeOnly) {
         this.preferNativeOnly = preferNativeOnly;
+    }
+
+    public void setCommunicationMode(boolean enabled) {
+        speechPlayer.setCommunicationMode(enabled);
     }
 
     public void setKokoroEndpoint(String endpoint) {
@@ -418,6 +425,11 @@ public final class LiveTtsPipeline {
                     break;
                 }
             }
+        }
+
+        @Override
+        public void setCommunicationMode(boolean enabled) {
+            nativeVoice.setCommunicationMode(enabled);
         }
 
         @Override

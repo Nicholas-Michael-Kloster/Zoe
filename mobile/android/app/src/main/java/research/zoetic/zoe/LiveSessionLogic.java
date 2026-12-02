@@ -12,6 +12,14 @@ import java.util.Locale;
  * edge case is covered by deterministic JUnit tests.
  */
 final class LiveSessionLogic {
+    enum VisionSource {
+        NONE,
+        CAMERA_BACK,
+        CAMERA_FRONT,
+        SCREENSHARE,
+        FROZEN_AR
+    }
+
     enum RecoveryAction {
         SILENT_REARM,
         RESET_AND_RETRY,
@@ -226,6 +234,71 @@ final class LiveSessionLogic {
         String l = spoken.toLowerCase(Locale.US);
         return l.contains("look") || l.contains("see") || l.contains("this") || l.contains("that")
                 || l.contains("read") || l.contains("camera") || l.contains("holding")
+                || l.contains("screen") || l.contains("sharing") || l.contains("page")
                 || l.contains("color") || l.contains("what is it") || l.contains("what's in front");
+    }
+
+    static VisionSource resolveVisionSource(boolean cameraOn, boolean useFrontCamera,
+                                            boolean screenShareOn, boolean arModeOn) {
+        if (screenShareOn) {
+            return VisionSource.SCREENSHARE;
+        }
+        if (arModeOn) {
+            return VisionSource.FROZEN_AR;
+        }
+        if (cameraOn) {
+            return useFrontCamera ? VisionSource.CAMERA_FRONT : VisionSource.CAMERA_BACK;
+        }
+        return VisionSource.NONE;
+    }
+
+    static boolean isCameraXActive(VisionSource source) {
+        return source == VisionSource.CAMERA_BACK || source == VisionSource.CAMERA_FRONT;
+    }
+
+    static boolean isVisualSightActive(VisionSource source) {
+        return source != null && source != VisionSource.NONE;
+    }
+
+    static VisionSource nextCameraCycleSource(VisionSource current, boolean useFrontCamera) {
+        if (current == VisionSource.SCREENSHARE || current == VisionSource.FROZEN_AR) {
+            return useFrontCamera ? VisionSource.CAMERA_FRONT : VisionSource.CAMERA_BACK;
+        }
+        if (current == VisionSource.CAMERA_BACK || current == VisionSource.CAMERA_FRONT) {
+            return VisionSource.NONE;
+        }
+        return useFrontCamera ? VisionSource.CAMERA_FRONT : VisionSource.CAMERA_BACK;
+    }
+
+    static VisionSource onScreenshareStopped(boolean resumeCamera, boolean useFrontCamera) {
+        if (!resumeCamera) {
+            return VisionSource.NONE;
+        }
+        return useFrontCamera ? VisionSource.CAMERA_FRONT : VisionSource.CAMERA_BACK;
+    }
+
+    static boolean shouldPreserveSessionOnStop(boolean isFinishing,
+                                               boolean screenShareOn,
+                                               boolean hasPendingExternalAction) {
+        if (isFinishing) {
+            return false;
+        }
+        return screenShareOn || hasPendingExternalAction;
+    }
+
+    static boolean shouldUseVoiceCommunicationAudio(boolean communicationModeActive) {
+        return communicationModeActive;
+    }
+
+    static String buildScreenshareVoicePrompt(String userSpoken, String screenObs) {
+        String cleanUser = userSpoken == null ? "" : userSpoken.trim();
+        StringBuilder sb = new StringBuilder();
+        sb.append("Live screenshare session. Reply warmly and naturally in 1 to 3 short spoken sentences, ")
+                .append("plain speech only with no markdown, lists, or asterisks.");
+        if (screenObs != null && !screenObs.trim().isEmpty()) {
+            sb.append("\nShared screen currently shows: ").append(screenObs.trim());
+        }
+        sb.append("\nUser said: ").append(cleanUser);
+        return sb.toString();
     }
 }

@@ -62,6 +62,10 @@ final class GuidedVisionView extends ScrollView implements GuidedVisionControlsV
     }
 
     @Override public void onStartLiveGuidedVision() { activity.openLiveGuidedVision(); }
+    @Override public void onStartLiveScreenshare() {
+        activity.startActivity(new Intent(activity, ZoeLiveActivity.class)
+                .putExtra(ZoeLiveActivity.EXTRA_START_SCREENSHARE, true));
+    }
     @Override public void onTakePhoto() { activity.launchSystemCameraPhoto(); }
     @Override public void onRecordVideo() { activity.launchSystemCameraVideo(); }
     @Override public void onPickGallery() { activity.pickVisionMedia(); }

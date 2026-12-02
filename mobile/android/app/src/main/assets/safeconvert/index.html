@@ -4,8 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
 <meta name="theme-color" content="#131314">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>Unit Converter</title>
 <script>
 (function(){
@@ -16,7 +18,7 @@
 })();
 </script>
 <style>
-/* Zoe · Google Gemini Material 3 Expressive adaptive palette (Light + Dark) */
+/* SafeConvert Material 3 Expressive adaptive palette (Light + Dark) */
 :root{
   --paper:#FFFFFF;--soft:rgba(255,255,255,0.88);--card:#F0F4F9;--card-hi:#E4ECF7;
   --input-bg:#FFFFFF;--ink:#1F1F1F;--muted:#5F6368;--line:#D6DFEB;
@@ -76,12 +78,12 @@ button,input,select,textarea{font:inherit;color:inherit}
   overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
 }
 .tabs{
-  display:flex;gap:6px;margin-bottom:20px;padding:5px;
-  border:1px solid var(--line);border-radius:999px;background:var(--card);
+  display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;padding:6px;
+  border:1px solid var(--line);border-radius:22px;background:var(--card);
 }
 .cat-tab{
-  flex:1;padding:10px 6px;border:0;border-radius:999px;background:transparent;
-  color:var(--muted);font:500 13px/1.2 sans-serif;text-align:center;cursor:pointer;min-height:44px;
+  flex:1 1 calc(25% - 6px);min-width:74px;padding:9px 8px;border:0;border-radius:16px;background:transparent;
+  color:var(--muted);font:500 13px/1.2 sans-serif;text-align:center;cursor:pointer;min-height:42px;
   transition:background 0.18s ease, color 0.18s ease;
 }
 .cat-tab.active{background:var(--accent);color:var(--accent-ink);font-weight:600}
@@ -108,9 +110,21 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
 .result-box .lbl{margin:0 0 8px;color:var(--accent)}
 .result-val{display:block;font:600 34px/1.2 sans-serif;color:var(--ink);min-height:42px;word-break:break-word;letter-spacing:-0.02em}
 .result-unit{display:block;font-size:14px;color:var(--muted);margin-top:6px}
+.result-note{display:block;font-size:12.5px;color:var(--amber);margin-top:8px;font-weight:600}
+.result-actions{margin-top:12px;display:flex;justify-content:center}
+.copy-btn{
+  background:var(--card-hi);border:1px solid var(--line);border-radius:999px;padding:7px 16px;
+  font:600 12.5px/1.2 sans-serif;color:var(--accent);cursor:pointer;min-height:36px;
+  transition:background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.copy-btn.copied{background:var(--calm-soft);border-color:var(--calm-border);color:var(--calm)}
+.file-input{
+  display:block;width:100%;margin-top:8px;padding:10px 12px;border-radius:14px;
+  border:1px dashed var(--line);background:var(--card);font-size:13px;color:var(--ink);
+}
 .quiet{margin-top:34px;text-align:center;font:12.5px/1.4 sans-serif;color:var(--muted)}
 
-/* Hidden help layer — calm Zoe Material 3 Expressive cards */
+/* Hidden help layer - calm Material 3 Expressive cards */
 .help-head{text-align:left;padding:6px 6px 12px}
 .help-head h1{
   margin:0 0 6px;font:600 28px/1.25 sans-serif;letter-spacing:-0.02em;
@@ -244,7 +258,7 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
 .del-confirm span{display:block;font-size:13.5px;color:var(--danger);margin-bottom:8px;font-weight:600}
 .btn-yes{background:var(--danger);color:var(--danger-ink)}
 
-/* Talk to Zoe, Calming Studio & Constitutional Private Vault */
+/* Calm Companion, Calming Studio & Private Proof Vault */
 .priv-banner{
   margin-bottom:12px;padding:14px 15px;border-radius:18px;
   background:var(--zoe-soft);border:1px solid var(--zoe-border);
@@ -352,6 +366,22 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
   border-radius:20px;font-size:14px;color:var(--muted);line-height:1.75;
 }
 .code-pill{background:var(--accent-soft);color:var(--accent);padding:3px 9px;border-radius:999px;font:700 13.5px monospace}
+
+@supports (padding: max(0px)) {
+  .top {
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-left: max(18px, env(safe-area-inset-left));
+    padding-right: max(18px, env(safe-area-inset-right));
+  }
+  .wrap {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-bottom: max(36px, env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 720px) {
+  .wrap { max-width: 640px; padding-top: 28px; }
+}
 </style>
 </head>
 <body>
@@ -368,6 +398,10 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
       <option value="Weight">Weight</option>
       <option value="Temperature">Temperature</option>
       <option value="Volume">Volume</option>
+      <option value="Speed">Speed</option>
+      <option value="Area">Area</option>
+      <option value="Data">Data</option>
+      <option value="Time">Time</option>
     </select>
 
     <label class="lbl" for="value">Value</label>
@@ -385,11 +419,15 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
 
     <div class="result-box" aria-live="polite">
       <span class="lbl">Result</span>
-      <b id="result" class="result-val">—</b>
+      <b id="result" class="result-val">-</b>
       <span id="resultUnit" class="result-unit"></span>
+      <span id="resultNote" class="result-note hidden"></span>
+      <div class="result-actions">
+        <button id="copyResultBtn" class="copy-btn hidden" type="button" aria-label="Copy converted result">Copy result</button>
+      </div>
     </div>
 
-    <p class="quiet">quick conversions — no ads, no tracking</p>
+    <p class="quiet">Quick conversions. No ads or tracking.</p>
   </section>
 
   <section id="help" class="hidden" hidden aria-label="Help and safety resources">
@@ -473,16 +511,16 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
 
     <div class="acc">
       <button id="zoeToggle" class="acc-btn" type="button" aria-expanded="false">
-        <span id="zoeTitle">Talk to Zoe &amp; Safety Log</span>
+        <span id="zoeTitle">Calm Companion &amp; Safety Log</span>
         <span class="acc-plus" aria-hidden="true">+</span>
       </button>
       <div id="zoeBody" class="acc-body hidden">
         <div id="privacyBanner" class="priv-banner">
-          <span class="priv-pill">PRIVATE · USER + ZOE ONLY</span>
-          <p id="privacyDesc">Privacy &amp; Dignity: Only you and Zoe have access here. Your chat clears when you leave unless you save it, and nothing in your Safety Log ever leaves this private vault until you explicitly grant permission.</p>
+          <span class="priv-pill">PRIVATE · DEVICE ONLY</span>
+          <p id="privacyDesc">Privacy &amp; Dignity: Only you have access here. Your chat clears when you leave unless you save it, and nothing in your Safety Log ever leaves this private vault until you explicitly grant permission.</p>
         </div>
 
-        <div class="zoe-subhead" id="calmStudioHead">Calming Studio (100% offline · clears on exit)</div>
+        <div class="zoe-subhead" id="calmStudioHead">Calming Studio (clears on exit)</div>
         <div class="btn-row">
           <button id="breathBtn" class="btn btn-zoe-soft" type="button">Breathe (4-4-6)</button>
           <button id="groundBtn" class="btn btn-zoe-soft" type="button">5-4-3-2-1 Calm</button>
@@ -490,7 +528,7 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
         <div class="btn-row">
           <button id="artBtn" class="btn btn-zoe-soft" type="button">🎨 Calm Art</button>
           <button id="mathBtn" class="btn btn-zoe-soft" type="button">🧩 Easy Math</button>
-          <button id="storyBtn" class="btn btn-zoe-soft" type="button">📖 Zoe Stories</button>
+          <button id="storyBtn" class="btn btn-zoe-soft" type="button">📖 Calm Stories</button>
         </div>
 
         <div id="breathBox" class="breath-card hidden" aria-live="polite">
@@ -504,7 +542,7 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
           <strong>4 things</strong> you can physically feel right now<br>
           <strong>3 things</strong> you can hear<br>
           <strong>2 things</strong> you can smell<br>
-          <strong>1 slow breath</strong> — you do not have to carry everything in this second.
+          <strong>1 slow breath</strong> - you do not have to carry everything in this second.
         </div>
 
         <div id="artBox" class="studio-card hidden">
@@ -531,26 +569,26 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
         </div>
 
         <div id="storyBox" class="studio-card hidden">
-          <strong id="storyHeading">Calm Stories by Zoe (Silent by default)</strong>
+          <strong id="storyHeading">Calm Stories (Silent by default)</strong>
           <div class="chip-row" id="storyChips"></div>
           <div id="storyTitle" style="font-weight:700;font-size:17px;margin-top:8px;color:var(--zoe)"></div>
           <div id="storyBody" class="story-text"></div>
           <div id="storySoundGate" class="lock-box hidden">
             <strong>Sound safety check</strong>
-            <div class="vault-status" style="margin:4px 0 8px">Are you in a safe place or wearing headphones so Zoe can read aloud softly?</div>
+            <div class="vault-status" style="margin:4px 0 8px">Are you in a safe place or wearing headphones so SafeConvert can read aloud softly?</div>
             <div class="btn-row">
               <button id="storySpeakYes" class="btn btn-zoe" type="button">Yes, read softly</button>
               <button id="storySpeakNo" class="btn btn-cancel" type="button">Keep silent</button>
             </div>
           </div>
           <div class="btn-row">
-            <button id="storyReadBtn" class="btn btn-zoe" type="button">🔊 Have Zoe read aloud</button>
+            <button id="storyReadBtn" class="btn btn-zoe" type="button">🔊 Read story aloud</button>
             <button id="storyStopBtn" class="btn btn-cancel hidden" type="button">■ Stop voice</button>
           </div>
           <div id="storyTtsStatus" class="vault-status"></div>
         </div>
 
-        <div class="zoe-subhead">Talk with Zoe (100% offline · ephemeral)</div>
+        <div class="zoe-subhead">Calm Support Chat (clears on exit)</div>
         <div id="zoeChips" class="chip-row">
           <button class="zoe-chip" type="button">I'm feeling really sad</button>
           <button class="zoe-chip" type="button">I'm scared right now</button>
@@ -559,7 +597,7 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
         </div>
         <div id="zoeChat" class="chat-feed" aria-live="polite"></div>
         <form id="zoeForm" style="margin-top:8px">
-          <label class="lbl" for="zoeInput">Tell Zoe what you're carrying</label>
+          <label class="lbl" for="zoeInput">Write what you're carrying</label>
           <div class="btn-row">
             <input id="zoeInput" class="field-input" type="text" maxlength="500" autocomplete="off" placeholder="Write how you feel or what happened...">
             <button id="zoeSend" class="btn btn-zoe" type="submit" style="flex:0 0 auto;padding:11px 16px">Send</button>
@@ -586,7 +624,7 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
         <div id="vaultLockGate" class="lock-box hidden">
           <strong>Private Safety Log is locked</strong>
           <div class="vault-status" style="margin:4px 0 8px">
-            Only you and Zoe can unlock saved proof. You can still talk or capture new audio/video/notes above anytime.
+            Only you can unlock saved proof. You can still talk or capture new audio/video/notes above anytime.
           </div>
           <label class="lbl" for="vaultUnlockInput">Passcode</label>
           <input id="vaultUnlockInput" class="field-input" type="password" maxlength="32" autocomplete="off" placeholder="Enter your vault passcode">
@@ -595,14 +633,23 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
         </div>
 
         <div id="evidenceList" style="margin-top:12px"></div>
+        <button id="downloadLogBtn" class="btn btn-zoe-soft hidden" type="button" style="margin-top:10px">Download Safety Log (.json)</button>
         <button id="shareAllLogBtn" class="btn btn-zoe-soft hidden" type="button" style="margin-top:10px">Share full Safety Log</button>
         <div id="shareAllConfirm" class="perm-box hidden">
           <strong>Permission required to leave private vault</strong>
-          <div style="margin:4px 0 6px">Grant permission to export your private Safety Log outside Zoe?</div>
+          <div style="margin:4px 0 6px">Grant permission to export your private Safety Log outside SafeConvert?</div>
           <div class="btn-row">
             <button id="shareAllYes" class="btn btn-zoe" type="button">Grant permission &amp; share</button>
             <button id="shareAllNo" class="btn btn-cancel" type="button">Keep private</button>
           </div>
+        </div>
+
+        <div id="fileHashBox" class="studio-card hidden" style="margin-top:12px">
+          <strong>Verify or stamp local file (SHA-256)</strong>
+          <div class="vault-status" style="margin:4px 0 6px">Reads a local file in your browser only (never uploaded) to compute a SHA-256 integrity stamp.</div>
+          <input id="fileHashInput" class="file-input" type="file" aria-label="Select local file for SHA-256 stamp">
+          <div id="fileHashResult" class="ev-hash hidden" style="margin-top:8px"></div>
+          <button id="fileHashSaveBtn" class="btn btn-zoe-soft hidden" type="button" style="margin-top:8px">Save file hash stamp to Safety Log</button>
         </div>
 
         <div id="wipeLogZone" class="hidden">
@@ -614,6 +661,10 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
               <button id="wipeLogNo" class="btn btn-cancel" type="button">Keep</button>
             </div>
           </div>
+        </div>
+
+        <div id="webCryptoNotice" class="callout-card warn hidden" role="status">
+          Browser passcode encryption requires HTTPS or localhost (WebCrypto). Notes still receive local SHA-256 integrity hashes and hide on EXIT.
         </div>
 
         <div id="vaultPassSection" class="hidden" style="margin-top:14px">
@@ -650,28 +701,68 @@ textarea.field-input{min-height:96px;resize:vertical;line-height:1.5;border-radi
 "use strict";
 const SKEY = "uc_pref_v1";
 const LOG_KEY = "uc_log_v1";
+const VAULT_KEY = "uc_vault_v2";
 const REGION_KEY = "uc_region_v1";
 const LANG_KEY = "uc_lang_v1";
 const CODES = ["911", "991", "919", "199", "119", "191", "999", "111"];
 const IDLE_TIMEOUT_MS = 90000;
 const CATS = {
   Length: {
-    units: ["Inches", "Feet", "Yards", "Miles", "Centimeters", "Meters", "Kilometers"],
+    units: ["Inches", "Feet", "Yards", "Miles", "Centimeters", "Meters", "Kilometers", "Millimeters", "Nautical Miles"],
     factors: {
       Inches: 1, Feet: 12, Yards: 36, Miles: 63360,
-      Centimeters: 1 / 2.54, Meters: 100 / 2.54, Kilometers: 100000 / 2.54
+      Millimeters: 0.1 / 2.54, Centimeters: 1 / 2.54, Meters: 100 / 2.54, Kilometers: 100000 / 2.54,
+      "Nautical Miles": 185200 / 2.54
     }
   },
   Weight: {
-    units: ["Ounces", "Pounds", "Grams", "Kilograms"],
+    units: ["Ounces", "Pounds", "Grams", "Kilograms", "Milligrams", "Metric Tons"],
     factors: {
-      Ounces: 1, Pounds: 16, Grams: 1 / 28.349523125, Kilograms: 1000 / 28.349523125
+      Ounces: 1, Pounds: 16,
+      Milligrams: 0.001 / 28.349523125, Grams: 1 / 28.349523125,
+      Kilograms: 1000 / 28.349523125, "Metric Tons": 1000000 / 28.349523125
     }
   },
-  Temperature: { units: ["Fahrenheit", "Celsius"], factors: null },
+  Temperature: { units: ["Fahrenheit", "Celsius", "Kelvin"], factors: null },
   Volume: {
-    units: ["Cups", "Pints", "Quarts", "Gallons", "Liters"],
-    factors: { Cups: 1, Pints: 2, Quarts: 4, Gallons: 16, Liters: 1000 / 236.5882365 }
+    units: ["Cups", "Pints", "Quarts", "Gallons", "Liters", "Milliliters", "Fluid Ounces", "Tablespoons", "Teaspoons"],
+    factors: {
+      Cups: 1, Pints: 2, Quarts: 4, Gallons: 16,
+      Liters: 1000 / 236.5882365, Milliliters: 1 / 236.5882365,
+      "Fluid Ounces": 1 / 8, Tablespoons: 1 / 16, Teaspoons: 1 / 48
+    }
+  },
+  Speed: {
+    units: ["mph", "km/h", "m/s", "knots"],
+    factors: {
+      "m/s": 1, "km/h": 1 / 3.6, mph: 0.44704, knots: 1852 / 3600
+    }
+  },
+  Area: {
+    units: ["sq in", "sq ft", "sq m", "acres", "hectares"],
+    factors: {
+      "sq in": 0.00064516, "sq ft": 0.09290304, "sq m": 1,
+      acres: 4046.8564224, hectares: 10000
+    }
+  },
+  Data: {
+    units: [
+      "Bytes",
+      "KB (SI 1000)", "MB (SI 1000)", "GB (SI 1000)", "TB (SI 1000)",
+      "KiB (Binary 1024)", "MiB (Binary 1024)", "GiB (Binary 1024)", "TiB (Binary 1024)"
+    ],
+    factors: {
+      Bytes: 1,
+      "KB (SI 1000)": 1e3, "MB (SI 1000)": 1e6, "GB (SI 1000)": 1e9, "TB (SI 1000)": 1e12,
+      "KiB (Binary 1024)": 1024, "MiB (Binary 1024)": 1048576,
+      "GiB (Binary 1024)": 1073741824, "TiB (Binary 1024)": 1099511627776
+    }
+  },
+  Time: {
+    units: ["Seconds", "Minutes", "Hours", "Days"],
+    factors: {
+      Seconds: 1, Minutes: 60, Hours: 3600, Days: 86400
+    }
   }
 };
 
@@ -681,7 +772,7 @@ const I18N = {
     sub: "Pick what you need. Press ESC or tap EXIT anytime.",
     detectBtn: "📍 Detect",
     safePeople: "My safe people",
-    talkZoe: "Talk to Zoe & Safety Log",
+    talkZoe: "Calm Companion & Safety Log",
     secNow: "I need help right now",
     secMedical: "After an assault or incident (Medical & Care)",
     secLocator: "Closest help spots & Safe Locator",
@@ -704,7 +795,7 @@ const I18N = {
     sub: "Elige lo que necesites. Pulsa ESC o EXIT en cualquier momento.",
     detectBtn: "📍 Detectar",
     safePeople: "Mis personas de confianza",
-    talkZoe: "Hablar con Zoe y Registro Seguro",
+    talkZoe: "Compañero de Calma y Registro Seguro",
     secNow: "Necesito ayuda ahora mismo",
     secMedical: "Después de una agresión (Atención médica y pruebas)",
     secLocator: "Lugares de ayuda cercanos y Ubicación",
@@ -727,7 +818,7 @@ const I18N = {
     sub: "Choisissez ce dont vous avez besoin. Appuyez sur EXIT à tout moment.",
     detectBtn: "📍 Détecter",
     safePeople: "Mes personnes de confiance",
-    talkZoe: "Parler à Zoe et Journal Sécurisé",
+    talkZoe: "Compagnon Calme et Journal Sécurisé",
     secNow: "J'ai besoin d'aide tout de suite",
     secMedical: "Après une agression (Soins médicaux et preuves)",
     secLocator: "Lieux d'aide proches et Localisation",
@@ -750,7 +841,7 @@ const I18N = {
     sub: "Wähle, was du brauchst. Tippe jederzeit auf EXIT.",
     detectBtn: "📍 Erkennen",
     safePeople: "Meine Vertrauenspersonen",
-    talkZoe: "Mit Zoe sprechen & Sicherheitslog",
+    talkZoe: "Ruhe-Begleiter & Sicherheitslog",
     secNow: "Ich brauche sofort Hilfe",
     secMedical: "Nach einem Übergriff (Medizinische Hilfe & Spurensicherung)",
     secLocator: "Hilfsorte in der Nähe & Standort",
@@ -773,7 +864,7 @@ const I18N = {
     sub: "Escolha o que precisar. Toque em EXIT a qualquer momento.",
     detectBtn: "📍 Detectar",
     safePeople: "Minhas pessoas seguras",
-    talkZoe: "Falar com a Zoe e Registro Seguro",
+    talkZoe: "Companheiro de Calma e Registro Seguro",
     secNow: "Preciso de ajuda agora mesmo",
     secMedical: "Após uma agressão (Cuidado médico e provas)",
     secLocator: "Locais de ajuda próximos e Localizador",
@@ -816,19 +907,19 @@ const REGIONS = {
       { text: "Text 988", sub: "Confidential crisis text support, 24/7.", href: "sms:988" },
       { text: "Call 911", sub: "If you or your children are in immediate danger.", href: "tel:911" }
     ],
-    schoolAdults: "You can tell a teacher, school counselor, school nurse, coach, or any grown-up you trust. They will NOT get you in trouble — their job is to keep you safe.",
+    schoolAdults: "You can tell a teacher, school counselor, school nurse, coach, or any grown-up you trust. They will NOT get you in trouble - their job is to keep you safe.",
     kidEmergencyLine: "If someone is hurting you right now, go to a neighbor or call 911.",
     medicalNote: "Under U.S. law (VAWA), you can ask an emergency room for a free forensic medical exam (SANE nurse / rape kit) and safe evidence storage WITHOUT having to file a police report right away.",
     shelterLinkText: "Confidential Shelter Finder (DomesticShelters.org)",
     shelterLinkHref: "https://www.domesticshelters.org",
     legalNotes: [
       "You can ask for a protection order (restraining order) for free. You do not need to hire a lawyer first.",
-      "Visit your local courthouse clerk or victim advocate — there are staff whose job is to help with forms.",
+      "Visit your local courthouse clerk or victim advocate - there are staff whose job is to help with forms.",
       "When safe, save evidence: dated notes, screenshots, photos, and call logs somewhere they cannot reach.",
       "Your immigration status does not matter. You are protected by law."
     ],
     legalLinkText: "Read legal-help information from LawHelp",
-    legalLinkSub: "Opens lawhelp.org externally — open only if this is a safe time and device.",
+    legalLinkSub: "Opens lawhelp.org externally - open only if this is a safe time and device.",
     legalLinkHref: "https://lawhelp.org",
     supportGroups: [
       { text: "The Hotline Live Chat (Moderated)", sub: "1-on-1 trained advocates online · Opens externally in browser.", href: "https://www.thehotline.org" },
@@ -866,26 +957,26 @@ const REGIONS = {
       { text: "Call 116 111 (Child & Youth Helpline)", sub: "Free, confidential support for children & teens across Europe.", href: "tel:116111" },
       { text: "Germany: 116 016 (Hilfetelefon)", sub: "24/7 multilingual violence against women helpline (18+ languages).", href: "tel:116016" },
       { text: "France: 3919 (Violences Femmes Info)", sub: "Free, anonymous national domestic violence helpline.", href: "tel:3919" },
-      { text: "Spain: 016 (Atención a Víctimas)", sub: "24/7 free helpline — does not appear on phone bills (clear call log).", href: "tel:016" }
+      { text: "Spain: 016 (Atención a Víctimas)", sub: "24/7 free helpline - does not appear on phone bills (clear call log).", href: "tel:016" }
     ],
-    schoolAdults: "Many European schools do not have dedicated school counselors. You can tell a teacher, class tutor, school nurse, school social worker, youth worker, or family doctor — you will NOT get in trouble for asking for help.",
+    schoolAdults: "Many European schools do not have dedicated school counselors. You can tell a teacher, class tutor, school nurse, school social worker, youth worker, or family doctor - you will NOT get in trouble for asking for help.",
     kidEmergencyLine: "If someone is hurting you right now, go to a trusted neighbor or dial 112 (works across all of Europe).",
     medicalNote: "Go to a hospital emergency department or Sexual Assault Care Centre (e.g., Centrum Seksueel Geweld / ZSG / Rechtsmedizin). Many EU hospitals offer free confidential forensic evidence preservation ('anonymous trace securing') even if you have not decided about police yet.",
-    shelterLinkText: "WAVE Network — Confidential European Shelters",
+    shelterLinkText: "WAVE Network - Confidential European Shelters",
     shelterLinkHref: "https://wave-network.org",
     legalNotes: [
-      "Across the EU, you can apply for a national protection order AND a European Protection Order (EPO — Directive 2011/99/EU & Regulation 606/2013) that stays valid if you move between EU Member States.",
+      "Across the EU, you can apply for a national protection order AND a European Protection Order (EPO - Directive 2011/99/EU & Regulation 606/2013) that stays valid if you move between EU Member States.",
       "Under the EU Victims' Rights Directive, you have the right to free victim support, interpretation, and protection regardless of residence status.",
       "Contact your national Victim Support office (116 006) or municipal social services for free legal aid forms.",
       "When safe, keep dated notes, photos, and messages in your private Safety Log above."
     ],
-    legalLinkText: "Victim Support Europe — Legal & Rights Directory",
-    legalLinkSub: "Opens victim-support.eu externally — use private browsing if unsafe.",
+    legalLinkText: "Victim Support Europe - Legal & Rights Directory",
+    legalLinkSub: "Opens victim-support.eu externally - use private browsing if unsafe.",
     legalLinkHref: "https://victim-support.eu",
     supportGroups: [
       { text: "Victim Support Europe Directory", sub: "Verified national victim support organizations across Europe.", href: "https://victim-support.eu" },
       { text: "WAVE Network (Women Against Violence Europe)", sub: "Verified feminist & survivor-led support services across 46 countries.", href: "https://wave-network.org" },
-      { text: "Find A Helpline — Europe Chats", sub: "Verified local phone & text crisis chats by country.", href: "https://findahelpline.com" }
+      { text: "Find A Helpline - Europe Chats", sub: "Verified local phone & text crisis chats by country.", href: "https://findahelpline.com" }
     ],
     moreNumbers: [
       { text: "EU Emergency: 112", sub: "Police, fire, ambulance anywhere in Europe.", href: "tel:112" },
@@ -912,16 +1003,16 @@ const REGIONS = {
     assaultCallSub: "Free 24/7 support across England & Wales; ask about local NHS SARC centres.",
     assaultCallHref: "tel:08085002222",
     crisisRightNow: [
-      { text: "Call 999 (or 112) — UK Emergency", sub: "Immediate danger. Silent Solution: dial 999, stay quiet, then press 55 when prompted. (Note: 111 is NHS non-emergency medical advice only.)", href: "tel:999" },
+      { text: "Call 999 (or 112) - UK Emergency", sub: "Immediate danger. Silent Solution: dial 999, stay quiet, then press 55 when prompted. (Note: 111 is NHS non-emergency medical advice only.)", href: "tel:999" },
       { text: "Call Refuge: 0808 2000 247", sub: "National Domestic Abuse Helpline. Free, confidential, 24/7.", href: "tel:08082000247" },
       { text: "Text SHOUT to 85258", sub: "Free, 24/7 confidential crisis text support across the UK.", href: "sms:85258?body=SHOUT" },
       { text: "Call Childline: 0800 1111", sub: "Free, confidential helpline for kids and teens.", href: "tel:08001111" },
       { text: "Call Samaritans: 116 123", sub: "Free 24/7 listening support from any phone.", href: "tel:116123" }
     ],
-    schoolAdults: "Every UK school has a Designated Safeguarding Lead (DSL). You can tell any teacher, pastoral staff member, school nurse, or headteacher — you will NOT get in trouble.",
+    schoolAdults: "Every UK school has a Designated Safeguarding Lead (DSL). You can tell any teacher, pastoral staff member, school nurse, or headteacher - you will NOT get in trouble.",
     kidEmergencyLine: "If someone is hurting you right now, go to a trusted neighbor or call 999 (or 0800 1111 for Childline).",
     medicalNote: "You can self-refer directly to an NHS SARC (Sexual Assault Referral Centre) or A&E for free medical care and confidential forensic evidence collection & storage without reporting to police.",
-    shelterLinkText: "Women's Aid — Confidential Refuge & Support",
+    shelterLinkText: "Women's Aid - Confidential Refuge & Support",
     shelterLinkHref: "https://www.womensaid.org.uk",
     legalNotes: [
       "Under the Family Law Act 1996, you can apply for a Non-Molestation Order or Occupation Order through the Family Court (often eligible for Legal Aid).",
@@ -929,8 +1020,8 @@ const REGIONS = {
       "Citizens Advice, Rights of Women, and local IDVAs (Independent Domestic Violence Advisors) can help you with court forms for free.",
       "Keep dated evidence safely in your private Safety Log above."
     ],
-    legalLinkText: "Citizens Advice — UK Domestic Abuse Legal Help",
-    legalLinkSub: "Opens citizensadvice.org.uk externally — use private browsing if unsafe.",
+    legalLinkText: "Citizens Advice - UK Domestic Abuse Legal Help",
+    legalLinkSub: "Opens citizensadvice.org.uk externally - use private browsing if unsafe.",
     legalLinkHref: "https://www.citizensadvice.org.uk",
     supportGroups: [
       { text: "Women's Aid Live Chat & Survivors' Forum", sub: "Moderated UK survivor community & live support · Opens externally.", href: "https://chat.womensaid.org.uk" },
@@ -962,7 +1053,7 @@ const REGIONS = {
     assaultCallHref: "https://sheltersafe.ca",
     crisisRightNow: [
       { text: "Call 911", sub: "Immediate police, ambulance, or fire danger anywhere in Canada.", href: "tel:911" },
-      { text: "Call or Text 988", sub: "Canada Suicide Crisis Helpline — free, 24/7, English & French.", href: "tel:988" },
+      { text: "Call or Text 988", sub: "Canada Suicide Crisis Helpline - free, 24/7, English & French.", href: "tel:988" },
       { text: "Call Kids Help Phone: 1-800-668-6868", sub: "24/7 youth support · Or text CONNECT to 686868.", href: "tel:18006686868" },
       { text: "Hope for Wellness: 1-855-242-3310", sub: "24/7 support for Indigenous peoples across Canada.", href: "tel:18552423310" },
       { text: "ShelterSafe.ca (Local 24/7 Shelters)", sub: "Find your nearest provincial domestic violence line.", href: "https://sheltersafe.ca" }
@@ -970,15 +1061,15 @@ const REGIONS = {
     schoolAdults: "You can tell a teacher, guidance counselor, school nurse, principal, or trusted adult. You are NOT in trouble.",
     kidEmergencyLine: "If someone is hurting you right now, go to a neighbor or call 911.",
     medicalNote: "Hospital emergency rooms and Sexual Assault Nurse Examiner (SANE) clinics across Canada provide free medical care and optional forensic evidence storage without requiring a police report first.",
-    shelterLinkText: "ShelterSafe.ca — Confidential Canadian Shelters",
+    shelterLinkText: "ShelterSafe.ca - Confidential Canadian Shelters",
     shelterLinkHref: "https://sheltersafe.ca",
     legalNotes: [
       "You can apply for a Criminal Code Section 810 Peace Bond or a provincial Emergency Protection Order (EPO) / Restraining Order.",
       "Provincial Legal Aid offices and courthouse Victim Services offer free help with safety applications.",
       "Save dated proof in your private Safety Log above when safe."
     ],
-    legalLinkText: "Department of Justice Canada — Family Violence Help",
-    legalLinkSub: "Opens justice.gc.ca externally — open only when safe.",
+    legalLinkText: "Department of Justice Canada - Family Violence Help",
+    legalLinkSub: "Opens justice.gc.ca externally - open only when safe.",
     legalLinkHref: "https://www.justice.gc.ca",
     supportGroups: [
       { text: "ShelterSafe Canada Directory", sub: "Verified confidential transition houses & crisis chats.", href: "https://sheltersafe.ca" },
@@ -1015,7 +1106,7 @@ const REGIONS = {
     schoolAdults: "You can tell a teacher, school wellbeing officer, school counselor, nurse, or principal. You are NOT in trouble.",
     kidEmergencyLine: "If someone is hurting you right now, go to a trusted neighbor or call 000.",
     medicalNote: "Go to a public hospital Emergency Department or state Sexual Assault Service (e.g., CASA / NSW Health SAS) for free medical care and optional forensic exam without immediate police reporting.",
-    shelterLinkText: "1800RESPECT — Confidential Refuge & Planning",
+    shelterLinkText: "1800RESPECT - Confidential Refuge & Planning",
     shelterLinkHref: "https://www.1800respect.org.au",
     legalNotes: [
       "You can apply for a free state violence protection order (AVO in NSW, IVO in VIC, DVO in QLD, FVO/VRO in other states).",
@@ -1023,7 +1114,7 @@ const REGIONS = {
       "Save dated evidence safely in your private Safety Log above."
     ],
     legalLinkText: "National Legal Aid Australia",
-    legalLinkSub: "Opens nationallegalaid.org externally — open only when safe.",
+    legalLinkSub: "Opens nationallegalaid.org externally - open only when safe.",
     legalLinkHref: "https://www.nationallegalaid.org",
     supportGroups: [
       { text: "1800RESPECT Online Chat", sub: "24/7 trained counsellors · Opens externally.", href: "https://www.1800respect.org.au" },
@@ -1066,12 +1157,12 @@ const REGIONS = {
       "Los Centros de Justicia para las Mujeres y fiscalías especializadas brindan asesoría legal gratuita.",
       "Guarda pruebas con fecha en tu Registro Seguro privado arriba."
     ],
-    legalLinkText: "INMUJERES — Orientación Legal y Centros de Justicia",
-    legalLinkSub: "Abre gob.mx/inmujeres externamente — solo si es seguro.",
+    legalLinkText: "INMUJERES - Orientación Legal y Centros de Justicia",
+    legalLinkSub: "Abre gob.mx/inmujeres externamente - solo si es seguro.",
     legalLinkHref: "https://www.gob.mx/inmujeres",
     supportGroups: [
       { text: "Red Nacional de Refugios", sub: "Acompañamiento profesional y seguro · Abre externamente.", href: "https://rednacionalderefugios.org.mx" },
-      { text: "Find A Helpline — Latinoamérica", sub: "Líneas y chats verificados por país.", href: "https://findahelpline.com" }
+      { text: "Find A Helpline - Latinoamérica", sub: "Líneas y chats verificados por país.", href: "https://findahelpline.com" }
     ],
     moreNumbers: [
       { text: "Emergencias: 911", sub: "Peligro inmediato.", href: "tel:911" },
@@ -1103,18 +1194,18 @@ const REGIONS = {
     schoolAdults: "You can tell a teacher, school counselor, principal, doctor, or trusted family adult. You will NOT get in trouble.",
     kidEmergencyLine: "If someone is hurting you right now, go to a trusted neighbor or call 1098 or 112.",
     medicalNote: "All public and private hospitals in India are legally required to provide immediate free first-aid and medical care to assault survivors, and Sakhi One Stop Centres coordinate confidential medical and legal help.",
-    shelterLinkText: "Find A Helpline — India Verified Services",
+    shelterLinkText: "Find A Helpline - India Verified Services",
     shelterLinkHref: "https://findahelpline.com",
     legalNotes: [
       "Under the Protection of Women from Domestic Violence Act (PWDVA 2005), you can request a Protection Order and Residence Order through a Protection Officer or Magistrate.",
       "NALSA (National Legal Services Authority) provides free legal aid to all women and children across India.",
       "Save dated notes and evidence safely in your private Safety Log above."
     ],
-    legalLinkText: "NALSA — Free Legal Aid India",
-    legalLinkSub: "Opens nalsa.gov.in externally — open only when safe.",
+    legalLinkText: "NALSA - Free Legal Aid India",
+    legalLinkSub: "Opens nalsa.gov.in externally - open only when safe.",
     legalLinkHref: "https://nalsa.gov.in",
     supportGroups: [
-      { text: "Find A Helpline — Verified India Chats", sub: "Confidential crisis & survivor services · Opens externally.", href: "https://findahelpline.com" },
+      { text: "Find A Helpline - Verified India Chats", sub: "Confidential crisis & survivor services · Opens externally.", href: "https://findahelpline.com" },
       { text: "NALSA Legal Aid Portal", sub: "Free legal assistance directory · Opens externally.", href: "https://nalsa.gov.in" }
     ],
     moreNumbers: [
@@ -1135,7 +1226,7 @@ const REGIONS = {
     childCallText: "Child Helpline International Directory",
     childCallSub: "Verified free child helplines in 140+ countries.",
     childCallHref: "https://childhelplineinternational.org",
-    assaultCallText: "Hot Peach Pages — 100+ Languages",
+    assaultCallText: "Hot Peach Pages - 100+ Languages",
     assaultCallSub: "Global directory of domestic & sexual violence agencies.",
     assaultCallHref: "https://www.hotpeachpages.net",
     crisisRightNow: [
@@ -1147,7 +1238,7 @@ const REGIONS = {
     schoolAdults: "You can tell a teacher, school nurse, social worker, doctor, coach, or any safe adult you trust. You are NOT in trouble.",
     kidEmergencyLine: "If someone is hurting you right now, go to a trusted neighbor or call your local emergency number (112 or 911).",
     medicalNote: "Go to the nearest hospital emergency department or medical clinic as soon as you can. Ask for private medical care and confidential injury/forensic documentation.",
-    shelterLinkText: "Hot Peach Pages — Confidential International Shelters",
+    shelterLinkText: "Hot Peach Pages - Confidential International Shelters",
     shelterLinkHref: "https://www.hotpeachpages.net",
     legalNotes: [
       "Most countries provide civil protection orders or restraining orders through local family courts, magistrates, or police victim units.",
@@ -1155,7 +1246,7 @@ const REGIONS = {
       "Keep dated evidence safely in your private Safety Log above."
     ],
     legalLinkText: "Hot Peach Pages & Global Legal Resources",
-    legalLinkSub: "Opens externally — use private browsing if unsafe.",
+    legalLinkSub: "Opens externally - use private browsing if unsafe.",
     legalLinkHref: "https://www.hotpeachpages.net",
     supportGroups: [
       { text: "FindAHelpline.com (Moderated Local Chats)", sub: "Verified free confidential support in 130+ countries.", href: "https://findahelpline.com" },
@@ -1176,7 +1267,7 @@ const CALM_STORIES = [
   },
   {
     title: "Little Moss and the Slow Cloud",
-    text: "In a quiet pine forest, a tiny patch of soft green moss lived on top of a sun-warmed rock. Above the trees, a big fluffy cloud drifted across the blue sky — never hurrying, never rushing.\n\n\"How do you stay so peaceful?\" asked Little Moss.\n\n\"I just let heavy things drift past,\" whispered the cloud. \"I hold onto the light, and let the wind carry the rest away.\"\n\nLittle Moss felt the warm sunlight on its leaves and listened to the gentle hush of the pine needles. Nothing needed to be solved right that second. Just warm sun, soft green moss, and slow, quiet breaths."
+    text: "In a quiet pine forest, a tiny patch of soft green moss lived on top of a sun-warmed rock. Above the trees, a big fluffy cloud drifted across the blue sky - never hurrying, never rushing.\n\n\"How do you stay so peaceful?\" asked Little Moss.\n\n\"I just let heavy things drift past,\" whispered the cloud. \"I hold onto the light, and let the wind carry the rest away.\"\n\nLittle Moss felt the warm sunlight on its leaves and listened to the gentle hush of the pine needles. Nothing needed to be solved right that second. Just warm sun, soft green moss, and slow, quiet breaths."
   },
   {
     title: "The Lantern Garden",
@@ -1195,6 +1286,8 @@ const fromSelect = $("from");
 const toSelect = $("to");
 const resultEl = $("result");
 const resultUnitEl = $("resultUnit");
+const resultNoteEl = $("resultNote");
+const copyResultBtn = $("copyResultBtn");
 
 const helpHeading = $("helpHeading");
 const helpSubheading = $("helpSubheading");
@@ -1265,11 +1358,17 @@ const vaultUnlockInput = $("vaultUnlockInput");
 const vaultLockError = $("vaultLockError");
 const vaultUnlockBtn = $("vaultUnlockBtn");
 const evidenceList = $("evidenceList");
+const downloadLogBtn = $("downloadLogBtn");
 const shareAllLogBtn = $("shareAllLogBtn");
 const shareAllConfirm = $("shareAllConfirm");
+const fileHashBox = $("fileHashBox");
+const fileHashInput = $("fileHashInput");
+const fileHashResult = $("fileHashResult");
+const fileHashSaveBtn = $("fileHashSaveBtn");
 const wipeLogZone = $("wipeLogZone");
 const wipeLogAskBtn = $("wipeLogAsk");
 const wipeLogConfirm = $("wipeLogConfirm");
+const webCryptoNotice = $("webCryptoNotice");
 const vaultPassSection = $("vaultPassSection");
 const vaultPassToggle = $("vaultPassToggle");
 const vaultLockNowBtn = $("vaultLockNowBtn");
@@ -1299,6 +1398,11 @@ let playingAudioId = "";
 let pendingDeleteEvId = "";
 let pendingShareEvId = "";
 let passPanelOpen = false;
+let webVaultKey = null;
+let webVaultSaltB64 = "";
+let webVaultUnlocked = false;
+let lastFileStamp = null;
+let copyResetTimer = null;
 
 let artColor = "#7DD3FC";
 let artWide = false;
@@ -1376,7 +1480,7 @@ function applyLocaleChrome() {
   helpSubheading.textContent = tr("sub");
   detectRegionBtn.textContent = tr("detectBtn");
   regionBadge.textContent = "Active region: " + pack.name + " · Emergency: " + pack.emergencyNum
-    + " (100% offline database)";
+    + " (local database)";
   renderContactsAccordion();
   renderZoeAccordion();
   renderHelpSections();
@@ -1412,14 +1516,213 @@ function hasPasscodeLockBridge() {
     && typeof window.SafeStore.isVaultUnlocked === "function");
 }
 
+function hasWebCryptoSubtle() {
+  return !!(window.crypto
+    && window.crypto.subtle
+    && typeof window.crypto.subtle.digest === "function"
+    && typeof window.crypto.subtle.importKey === "function"
+    && typeof window.crypto.subtle.deriveKey === "function"
+    && typeof window.crypto.subtle.encrypt === "function"
+    && typeof window.crypto.subtle.decrypt === "function"
+    && typeof window.crypto.getRandomValues === "function");
+}
+
+function hasWebVaultPayload() {
+  try {
+    const raw = localStorage.getItem(VAULT_KEY);
+    if (!raw) return false;
+    const p = JSON.parse(raw);
+    return !!(p && p.v === 2 && p.saltB64 && p.ivB64 && p.ctB64);
+  } catch (ignored) {
+    return false;
+  }
+}
+
+function hasPasscodeLockSupport() {
+  return hasPasscodeLockBridge() || hasWebCryptoSubtle();
+}
+
 function vaultHasPasscode() {
-  if (!hasPasscodeLockBridge()) return false;
-  try { return !!window.SafeStore.hasVaultPasscode(); } catch (ignored) { return false; }
+  if (hasPasscodeLockBridge()) {
+    try { return !!window.SafeStore.hasVaultPasscode(); } catch (ignored) { return false; }
+  }
+  return hasWebVaultPayload();
 }
 
 function vaultIsUnlocked() {
-  if (!hasPasscodeLockBridge()) return true;
-  try { return !!window.SafeStore.isVaultUnlocked(); } catch (ignored) { return true; }
+  if (hasPasscodeLockBridge()) {
+    try { return !!window.SafeStore.isVaultUnlocked(); } catch (ignored) { return true; }
+  }
+  if (!hasWebVaultPayload()) return true;
+  return !!(webVaultUnlocked && webVaultKey);
+}
+
+function encodeUtf8(str) {
+  if (typeof TextEncoder !== "undefined") {
+    return new TextEncoder().encode(String(str || ""));
+  }
+  const s = unescape(encodeURIComponent(String(str || "")));
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+function bytesToHex(bytes) {
+  let hex = "";
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, "0");
+  }
+  return hex;
+}
+
+function bytesToB64(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function sha256BytesPureJs(data) {
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+  const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+  const msg = data instanceof Uint8Array ? data : encodeUtf8(data);
+  const len = msg.length;
+  const bitLen = len * 8;
+  const paddedLen = Math.ceil((len + 9) / 64) * 64;
+  const buf = new Uint8Array(paddedLen);
+  buf.set(msg);
+  buf[len] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+  const w = new Uint32Array(64);
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(offset + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(7, w[i - 15]) ^ rotr(18, w[i - 15]) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(17, w[i - 2]) ^ rotr(19, w[i - 2]) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+      const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + temp1) >>> 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+  }
+  const out = new Uint8Array(32);
+  const outView = new DataView(out.buffer);
+  [h0, h1, h2, h3, h4, h5, h6, h7].forEach((val, idx) => outView.setUint32(idx * 4, val, false));
+  return bytesToHex(out);
+}
+
+async function computeSha256Hex(data) {
+  const bytes = data instanceof Uint8Array ? data : encodeUtf8(data);
+  if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === "function") {
+    try {
+      const digest = await window.crypto.subtle.digest("SHA-256", bytes);
+      return bytesToHex(new Uint8Array(digest));
+    } catch (ignored) {}
+  }
+  return sha256BytesPureJs(bytes);
+}
+
+async function deriveWebVaultKey(passcode, saltBytes) {
+  const baseKey = await window.crypto.subtle.importKey(
+    "raw", encodeUtf8(passcode), "PBKDF2", false, ["deriveKey"]
+  );
+  return window.crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: saltBytes, iterations: 200000, hash: "SHA-256" },
+    baseKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function encryptWebVault(entries, key, saltB64) {
+  const iv = window.crypto.getRandomValues(new Uint8Array(12));
+  const plain = encodeUtf8(JSON.stringify(entries || []));
+  const ct = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plain);
+  const payload = {
+    v: 2,
+    kdf: "PBKDF2-SHA256",
+    iter: 200000,
+    saltB64,
+    ivB64: bytesToB64(iv),
+    ctB64: bytesToB64(new Uint8Array(ct))
+  };
+  localStorage.setItem(VAULT_KEY, JSON.stringify(payload));
+  localStorage.removeItem(LOG_KEY);
+}
+
+async function decryptWebVault(passcode) {
+  const raw = localStorage.getItem(VAULT_KEY) || "";
+  const payload = JSON.parse(raw);
+  if (!payload || payload.v !== 2 || !payload.saltB64 || !payload.ivB64 || !payload.ctB64) {
+    throw new Error("Invalid vault payload");
+  }
+  const key = await deriveWebVaultKey(passcode, b64ToBytes(payload.saltB64));
+  const pt = await window.crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: b64ToBytes(payload.ivB64) },
+    key,
+    b64ToBytes(payload.ctB64)
+  );
+  const decoded = new TextDecoder().decode(new Uint8Array(pt));
+  const parsed = JSON.parse(decoded);
+  return {
+    key,
+    saltB64: payload.saltB64,
+    entries: Array.isArray(parsed) ? parsed : []
+  };
+}
+
+function lockWebVault() {
+  webVaultKey = null;
+  webVaultSaltB64 = "";
+  if (hasWebVaultPayload()) {
+    webVaultUnlocked = false;
+    evidence = [];
+  }
+}
+
+async function persistWebEvidence(keyOverride, saltOverride, entriesOverride) {
+  if (hasMediaVault()) return;
+  const k = keyOverride || webVaultKey;
+  const s = saltOverride || webVaultSaltB64;
+  const list = entriesOverride || evidence;
+  if (hasWebVaultPayload()) {
+    if (k && s) {
+      await encryptWebVault(list, k, s);
+    }
+    return;
+  }
+  try { localStorage.setItem(LOG_KEY, JSON.stringify(list)); } catch (ignored) {}
 }
 
 function isAudioRecordingActive() {
@@ -1482,6 +1785,9 @@ function loadEvidence() {
       return;
     } catch (ignored) {}
   }
+  if (hasWebVaultPayload()) {
+    return;
+  }
   try {
     const parsed = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
     evidence = Array.isArray(parsed) ? parsed : [];
@@ -1501,21 +1807,36 @@ function addTextNoteToVault(noteText) {
       return true;
     } catch (ignored) {}
   }
+  if (!hasPasscodeLockBridge() && hasWebVaultPayload() && !vaultIsUnlocked()) {
+    setFieldError(logError, "Unlock your private Safety Log below first so your note can be encrypted.");
+    return false;
+  }
+  const ts = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const digestPayload = ts + "\n" + clean;
+  const syncHash = sha256BytesPureJs(encodeUtf8(digestPayload));
   const entry = {
     id: Math.random().toString(36).slice(2, 12),
     type: "text",
-    timestampUtc: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+    timestampUtc: ts,
     note: clean,
     fileName: "",
     mimeType: "text/plain",
-    sizeBytes: clean.length,
+    sizeBytes: encodeUtf8(clean).length,
     durationSec: 0,
-    sha256: ""
+    sha256: syncHash
   };
   evidence.unshift(entry);
   evidence = evidence.slice(0, 50);
-  try { localStorage.setItem(LOG_KEY, JSON.stringify(evidence)); } catch (ignored) {}
+  const keySnap = webVaultKey;
+  const saltSnap = webVaultSaltB64;
+  const entriesSnap = evidence.slice();
   renderZoeAccordion();
+  computeSha256Hex(digestPayload).then(asyncHash => {
+    entry.sha256 = asyncHash || syncHash;
+    return persistWebEvidence(keySnap, saltSnap, entriesSnap);
+  }).then(() => {
+    if (zoeOpen) renderZoeAccordion();
+  }).catch(() => {});
   return true;
 }
 
@@ -1533,10 +1854,13 @@ function deleteEvidenceById(id) {
     } catch (ignored) {}
   }
   evidence = evidence.filter(item => item.id !== id);
-  try { localStorage.setItem(LOG_KEY, JSON.stringify(evidence)); } catch (ignored) {}
+  const keySnap = webVaultKey;
+  const saltSnap = webVaultSaltB64;
+  const entriesSnap = evidence.slice();
   pendingDeleteEvId = "";
   pendingShareEvId = "";
   renderZoeAccordion();
+  persistWebEvidence(keySnap, saltSnap, entriesSnap).catch(() => {});
 }
 
 function clearAllEvidenceVault() {
@@ -1549,6 +1873,9 @@ function clearAllEvidenceVault() {
   pendingDeleteEvId = "";
   pendingShareEvId = "";
   try { localStorage.removeItem(LOG_KEY); } catch (ignored) {}
+  if (!hasMediaVault() && hasWebVaultPayload()) {
+    persistWebEvidence(webVaultKey, webVaultSaltB64, []).catch(() => {});
+  }
   renderZoeAccordion();
 }
 
@@ -1629,8 +1956,27 @@ function onCategoryChanged() {
 }
 
 function formatNumber(n, decimals) {
+  if (!Number.isFinite(n)) return "-";
   if (Math.abs(n) < 1e-12) return "0";
-  return n.toFixed(decimals).replace(/\.?0+$/, "");
+  if (decimals !== undefined && decimals !== null) {
+    return n.toFixed(decimals).replace(/\.?0+$/, "");
+  }
+  const abs = Math.abs(n);
+  const d = abs >= 100 ? 2 : abs >= 1 ? 4 : abs >= 0.01 ? 5 : 8;
+  let out = n.toFixed(d).replace(/\.?0+$/, "");
+  if (out === "0" && abs > 0) {
+    out = n.toPrecision(4).replace(/\.?0+$/, "");
+  }
+  return out;
+}
+
+function resetCopyButtonState() {
+  if (copyResetTimer !== null) {
+    clearTimeout(copyResetTimer);
+    copyResetTimer = null;
+  }
+  copyResultBtn.classList.remove("copied");
+  copyResultBtn.textContent = "Copy result";
 }
 
 function convert() {
@@ -1638,31 +1984,55 @@ function convert() {
     showHelp();
     return;
   }
+  resetCopyButtonState();
   const raw = valueInput.value.trim();
   const n = Number(raw);
   if (raw === "" || !Number.isFinite(n)) {
-    resultEl.textContent = "—";
+    resultEl.textContent = "-";
     resultUnitEl.textContent = "";
+    resultNoteEl.textContent = "";
+    resultNoteEl.classList.add("hidden");
+    copyResultBtn.classList.add("hidden");
     return;
   }
   const cat = catSelect.value;
   let answer;
+  resultNoteEl.textContent = "";
+  resultNoteEl.classList.add("hidden");
   if (cat === "Temperature") {
-    answer = fromSelect.value === toSelect.value
-      ? n
-      : fromSelect.value === "Fahrenheit"
-        ? (n - 32) * 5 / 9
-        : n * 9 / 5 + 32;
-    resultEl.textContent = formatNumber(answer, 1);
+    const fromU = fromSelect.value;
+    const toU = toSelect.value;
+    let celsius = fromU === "Fahrenheit"
+      ? (n - 32) * 5 / 9
+      : fromU === "Kelvin"
+        ? n - 273.15
+        : n;
+    let kelvinVal = celsius + 273.15;
+    if (kelvinVal < 0) {
+      kelvinVal = 0;
+      celsius = -273.15;
+      resultNoteEl.textContent = "Clamped to absolute zero (0 K / -273.15 °C).";
+      resultNoteEl.classList.remove("hidden");
+    } else if (kelvinVal <= 1e-12) {
+      resultNoteEl.textContent = "Absolute zero (0 K / -273.15 °C minimum).";
+      resultNoteEl.classList.remove("hidden");
+    }
+    answer = toU === "Fahrenheit"
+      ? celsius * 9 / 5 + 32
+      : toU === "Kelvin"
+        ? kelvinVal
+        : celsius;
+    resultEl.textContent = formatNumber(answer, 2);
   } else {
     const f = CATS[cat].factors;
     answer = (n * f[fromSelect.value]) / f[toSelect.value];
-    resultEl.textContent = formatNumber(answer, 2);
+    resultEl.textContent = formatNumber(answer, null);
   }
   resultUnitEl.textContent = toSelect.value;
+  copyResultBtn.classList.remove("hidden");
 }
 
-/* --- Calm Art Pad, Easy Math & Zoe Story Voice --- */
+/* --- Calm Art Pad, Easy Math & Calm Story Voice --- */
 function clearCalmCanvas() {
   const ctx = calmCanvas.getContext("2d");
   if (!ctx) return;
@@ -1743,7 +2113,7 @@ function nextCalmMathPuzzle() {
         b.classList.add("good");
         mathFeedback.textContent = "Nice and steady ✓ (" + answer + "). Take one calm breath.";
       } else {
-        mathFeedback.textContent = "Good try — take your time and try another number.";
+        mathFeedback.textContent = "Good try - take your time and try another number.";
       }
     };
     mathOpts.appendChild(b);
@@ -1759,8 +2129,8 @@ function stopCalmVoice() {
   if (window.SafeStore && typeof window.SafeStore.stopCalmSpeech === "function") {
     try { window.SafeStore.stopCalmSpeech(); } catch (ignored) {}
   }
-  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.zoeSafeSpeech) {
-    try { window.webkit.messageHandlers.zoeSafeSpeech.postMessage({ action: "stop" }); } catch (ignored) {}
+  if (window.webkit && window.webkit.messageHandlers && (window.webkit.messageHandlers.safeConvertSpeech || window.webkit.messageHandlers.zoeSafeSpeech)) {
+    try { (window.webkit.messageHandlers.safeConvertSpeech || window.webkit.messageHandlers.zoeSafeSpeech).postMessage({ action: "stop" }); } catch (ignored) {}
   }
   if ("speechSynthesis" in window) {
     try { window.speechSynthesis.cancel(); } catch (ignored) {}
@@ -1772,13 +2142,13 @@ function speakApprovedCalmText(text) {
   speakingCalm = true;
   storySoundGate.classList.add("hidden");
   storyStopBtn.classList.remove("hidden");
-  storyTtsStatus.textContent = "Zoe is reading softly… Tap Stop or ✕ EXIT anytime.";
+  storyTtsStatus.textContent = "Reading softly… Tap Stop or ✕ EXIT anytime.";
   if (window.SafeStore && typeof window.SafeStore.speakCalmText === "function") {
     try { window.SafeStore.speakCalmText(text, currentLang); return; } catch (ignored) {}
   }
-  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.zoeSafeSpeech) {
+  if (window.webkit && window.webkit.messageHandlers && (window.webkit.messageHandlers.safeConvertSpeech || window.webkit.messageHandlers.zoeSafeSpeech)) {
     try {
-      window.webkit.messageHandlers.zoeSafeSpeech.postMessage({ action: "speak", text, lang: currentLang });
+      (window.webkit.messageHandlers.safeConvertSpeech || window.webkit.messageHandlers.zoeSafeSpeech).postMessage({ action: "speak", text, lang: currentLang });
       return;
     } catch (ignored) {}
   }
@@ -1883,8 +2253,12 @@ function requestSafeLocationFix(updateRegionOnFix) {
 /* --- Show / Exit Layer 2 --- */
 function showHelp() {
   valueInput.value = "";
-  resultEl.textContent = "—";
+  resultEl.textContent = "-";
   resultUnitEl.textContent = "";
+  resultNoteEl.textContent = "";
+  resultNoteEl.classList.add("hidden");
+  copyResultBtn.classList.add("hidden");
+  resetCopyButtonState();
   converterEl.classList.add("hidden");
   helpEl.classList.remove("hidden");
   helpEl.hidden = false;
@@ -1945,9 +2319,15 @@ function exitHelp() {
   showAdultCardOpen = false;
   lastLocationFix = null;
   locationStatusMsg = "";
+  lastFileStamp = null;
+  if (fileHashInput) fileHashInput.value = "";
+  fileHashResult.textContent = "";
+  fileHashResult.classList.add("hidden");
+  fileHashSaveBtn.classList.add("hidden");
   if (window.SafeStore && typeof window.SafeStore.lockVaultNow === "function") {
     try { window.SafeStore.lockVaultNow(); } catch (ignored) {}
   }
+  lockWebVault();
   notifyHelpVisibility(false);
   helpEl.classList.add("hidden");
   helpEl.hidden = true;
@@ -1979,8 +2359,12 @@ function exitHelp() {
   wipeLogConfirm.classList.add("hidden");
   wipeLogAskBtn.classList.remove("hidden");
   valueInput.value = "";
-  resultEl.textContent = "—";
+  resultEl.textContent = "-";
   resultUnitEl.textContent = "";
+  resultNoteEl.textContent = "";
+  resultNoteEl.classList.add("hidden");
+  copyResultBtn.classList.add("hidden");
+  resetCopyButtonState();
   window.scrollTo(0, 0);
   valueInput.focus();
 }
@@ -1999,7 +2383,7 @@ function renderContactsAccordion() {
   contactsBody.classList.toggle("hidden", !contactsOpen);
   if (!contactsOpen) return;
 
-  contactsIntro.textContent = "Save up to five numbers you cannot keep in your regular contacts. Add a code word or distress message — one tap sends it."
+  contactsIntro.textContent = "Save up to five numbers you cannot keep in your regular contacts. Add a code word or distress message - one tap sends it."
     + (contacts.length > 0 ? "" : " Tap below to add someone.");
   contactsList.replaceChildren();
   contacts.forEach((c, idx) => {
@@ -2071,7 +2455,7 @@ function zoeReplyFor(raw) {
   if (/end my life|kill myself|suicide|die|self[- ]harm|don't want to live|dont want to live|can't go on|cant go on/.test(t)) {
     const crisis = pack.crisisRightNow.slice(0, 3).map(c => ({ text: c.text, href: c.href }));
     return {
-      text: "I'm glad you told me instead of holding that alone. Please talk to someone trained who cares right now — free, confidential, 24/7:",
+      text: "I'm glad you told me instead of holding that alone. Please talk to someone trained who cares right now - free, confidential, 24/7:",
       links: crisis
     };
   }
@@ -2089,13 +2473,13 @@ function zoeReplyFor(raw) {
   }
   if (/sad|cry|lonely|alone|tired|exhaust|broken|hurt|miss|hopeless|overwhelm/.test(t)) {
     return {
-      text: "I'm right here with you. You don't have to fix everything tonight — let's just take one slow breath together. Try Breathe (4-4-6), Calm Art, or a Zoe Story above, or write whatever you feel.",
+      text: "I'm right here with you. You don't have to fix everything tonight - let's just take one slow breath together. Try Breathe (4-4-6), Calm Art, or a Calm Story above, or write whatever you feel.",
       links: []
     };
   }
   if (/scared|afraid|panic|shake|shaking|heart|anxious|nervous|calm|breathe/.test(t)) {
     return {
-      text: "Take one slow breath with me: in for 4 seconds, hold for 4, out slowly for 6. Feel your feet on the floor. Tap Breathe (4-4-6), Easy Math, or Zoe Stories above whenever you want gentle grounding.",
+      text: "Take one slow breath with me: in for 4 seconds, hold for 4, out slowly for 6. Feel your feet on the floor. Tap Breathe (4-4-6), Easy Math, or Calm Stories above whenever you want gentle grounding.",
       links: []
     };
   }
@@ -2127,7 +2511,7 @@ function appendZoeChatExchange(userText) {
 
   const reply = zoeReplyFor(clean);
   const zoeCard = el("div", "chat-bubble chat-zoe");
-  zoeCard.appendChild(el("div", "chat-role", "Zoe · Private Offline Companion"));
+  zoeCard.appendChild(el("div", "chat-role", "Calm Companion"));
   zoeCard.appendChild(el("div", null, reply.text));
   reply.links.forEach(item => {
     const link = el("a", "item-phone tone-0");
@@ -2191,9 +2575,12 @@ function renderZoeAccordion() {
   evidenceList.classList.toggle("hidden", locked);
 
   if (locked) {
+    downloadLogBtn.classList.add("hidden");
     shareAllLogBtn.classList.add("hidden");
     shareAllConfirm.classList.add("hidden");
+    fileHashBox.classList.add("hidden");
     wipeLogZone.classList.add("hidden");
+    webCryptoNotice.classList.add("hidden");
     vaultPassSection.classList.add("hidden");
     return;
   }
@@ -2213,7 +2600,7 @@ function renderZoeAccordion() {
         item.fileName + " · " + (item.durationSec || 0) + "s · " + (item.sizeBytes || 0) + " bytes"));
     }
     if (item.sha256) {
-      card.appendChild(el("div", "ev-hash", "SHA-256: " + item.sha256.slice(0, 20) + "…"));
+      card.appendChild(el("div", "ev-hash", "SHA-256: " + item.sha256));
     }
 
     const row = el("div", "btn-row");
@@ -2272,7 +2659,7 @@ function renderZoeAccordion() {
 
     if (pendingShareEvId === item.id && hasMediaVault()) {
       const perm = el("div", "perm-box");
-      perm.appendChild(el("div", null, "Grant permission to share this private proof outside Zoe?"));
+      perm.appendChild(el("div", null, "Grant permission to share this private proof outside SafeConvert?"));
       const permRow = el("div", "btn-row");
       const grantBtn = el("button", "btn btn-zoe", "Grant permission & share");
       grantBtn.type = "button";
@@ -2295,17 +2682,22 @@ function renderZoeAccordion() {
     evidenceList.appendChild(card);
   });
 
+  const canDownloadJson = evidence.length > 0;
+  downloadLogBtn.classList.toggle("hidden", !canDownloadJson);
   const canExportAll = hasMediaVault() && evidence.length > 0;
   shareAllLogBtn.classList.toggle("hidden", !canExportAll);
   if (!canExportAll) shareAllConfirm.classList.add("hidden");
+  fileHashBox.classList.toggle("hidden", hasMediaVault());
   wipeLogZone.classList.toggle("hidden", evidence.length === 0);
   if (evidence.length === 0) {
     wipeLogConfirm.classList.add("hidden");
     wipeLogAskBtn.classList.remove("hidden");
   }
 
-  vaultPassSection.classList.toggle("hidden", !hasPasscodeLockBridge());
-  if (hasPasscodeLockBridge()) {
+  const canLock = hasPasscodeLockSupport();
+  webCryptoNotice.classList.toggle("hidden", canLock);
+  vaultPassSection.classList.toggle("hidden", !canLock);
+  if (canLock) {
     const hasPass = vaultHasPasscode();
     vaultPassToggle.textContent = hasPass ? "Remove passcode" : "Set private passcode";
     vaultLockNowBtn.classList.toggle("hidden", !hasPass);
@@ -2370,9 +2762,9 @@ function buildHelpSectionsModel() {
         body.appendChild(el("div", "item-big tone-0", "You are safe here. What happened is not your fault."));
         appendStep(body, 1, "Get to a safe place first (a trusted person, hospital emergency room, clinic, or police station).");
         appendStep(body, 2, "If you can, before showering, bathing, brushing teeth, washing hands, or changing clothes: medical staff can collect forensic evidence (a rape kit / SANE / SARC exam).");
-        appendStep(body, 3, "If you already showered or changed clothes — that is completely okay. Put each item of clothing in a separate clean PAPER bag (not plastic, which traps moisture).");
+        appendStep(body, 3, "If you already showered or changed clothes - that is completely okay. Put each item of clothing in a separate clean PAPER bag (not plastic, which traps moisture).");
         appendStep(body, 4, pack.medicalNote);
-        appendStep(body, 5, "When safe, take photos of injuries, torn clothes, or threats — or write dated notes in your private SHA-256 Safety Log above.");
+        appendStep(body, 5, "When safe, take photos of injuries, torn clothes, or threats - or write dated notes in your private SHA-256 Safety Log above.");
         appendPhoneLink(body, "tone-0", pack.assaultCallText, pack.assaultCallSub, pack.assaultCallHref);
         appendPhoneLink(body, "tone-2", "🏥 Open Nearest Hospital / Emergency Room", "Opens Maps externally for emergency medical care.", "geo:0,0?q=emergency+room+hospital");
         const jumpBtn = el("button", "btn btn-zoe-soft", "🔒 Open Private Safety Log (SHA-256 Proof)");
@@ -2397,11 +2789,11 @@ function buildHelpSectionsModel() {
         shelterBox.appendChild(el("div", null, "For survivor safety, real domestic violence shelters keep their street addresses secret and are never plotted on public maps. Call the 24/7 confidential intake line to get safe shelter placement:"));
         body.appendChild(shelterBox);
         appendPhoneLink(body, "tone-1", pack.dvCallText, "24/7 confidential shelter & safe-house intake.", pack.dvCallHref);
-        appendPhoneLink(body, "tone-2", pack.shelterLinkText, "Opens externally — use private browsing if unsafe.", pack.shelterLinkHref);
+        appendPhoneLink(body, "tone-2", pack.shelterLinkText, "Opens externally - use private browsing if unsafe.", pack.shelterLinkHref);
 
         const locCard = el("div", "callout-card");
         locCard.appendChild(el("strong", null, "📍 Safe One-Shot GPS Locator"));
-        locCard.appendChild(el("div", null, "Reads your GPS ONCE only when you tap below — never tracks you in the background."));
+        locCard.appendChild(el("div", null, "Reads your GPS ONCE only when you tap below - never tracks you in the background."));
         const locBtn = el("button", "btn btn-call", "Get my exact location once");
         locBtn.id = "locateMeBtn";
         locBtn.type = "button";
@@ -2517,7 +2909,7 @@ function buildHelpSectionsModel() {
       tone: "tone-3",
       render: body => {
         const notes = [
-          "If you can, use a different device — a library computer, a friend's phone, or a phone at work.",
+          "If you can, use a different device - a library computer, a friend's phone, or a phone at work.",
           "Use private browsing (incognito mode) for anything related to safety or leaving.",
           "Look for apps on your phone you do not recognize. Tracking tools can disguise themselves as battery or system apps.",
           "Check Google Location Sharing, shared accounts, and Settings → Safety & emergency → Unknown tracker alerts when safe.",
@@ -2583,7 +2975,7 @@ function buildHelpSectionsModel() {
 
         const scopeNote = el("div", "callout-card warn");
         scopeNote.appendChild(el("strong", null, "Honest offline scope & anti-stalkerware protection"));
-        scopeNote.appendChild(el("div", null, "Uses Bluetooth Low Energy (~30–80 m between Zoe phones, zero cell signal or Wi-Fi required — not Apple's global Find My satellite/iPhone network). Never runs silently in the background: auto-stops after 30 minutes OR instantly when you tap ✕ EXIT."));
+        scopeNote.appendChild(el("div", null, "Uses Bluetooth Low Energy (~30–80 m between SafeConvert phones, no cell signal or Wi-Fi required (not Apple's global Find My satellite/iPhone network). Never runs silently in the background: auto-stops after 30 minutes OR instantly when you tap ✕ EXIT."));
         body.appendChild(scopeNote);
 
         const modeRow = el("div", "btn-row");
@@ -2594,7 +2986,7 @@ function buildHelpSectionsModel() {
           if (hasBeaconBridge()) {
             window.SafeStore.startBlindRelayBeacon();
           } else {
-            beaconState.message = "Offline BLE hardware advertising runs inside the native Zoe mobile app.";
+            beaconState.message = "Offline BLE hardware advertising runs inside the native SafeConvert mobile app.";
             renderHelpSections();
           }
         };
@@ -2605,7 +2997,7 @@ function buildHelpSectionsModel() {
           if (hasBeaconBridge()) {
             window.SafeStore.startLocalSosBeacon();
           } else {
-            beaconState.message = "Offline BLE Local SOS advertising runs inside the native Zoe mobile app.";
+            beaconState.message = "Offline BLE Local SOS advertising runs inside the native SafeConvert mobile app.";
             renderHelpSections();
           }
         };
@@ -2625,12 +3017,12 @@ function buildHelpSectionsModel() {
         }
 
         const scanRow = el("div", "btn-row");
-        const scanBtn = el("button", "btn btn-vid", beaconState.scanning ? "■ Stop Scanning Nearby" : "🔍 Scan Nearby Zoe Beacons");
+        const scanBtn = el("button", "btn btn-vid", beaconState.scanning ? "■ Stop Scanning Nearby" : "🔍 Scan Nearby Beacons");
         scanBtn.id = "beaconScanBtn";
         scanBtn.type = "button";
         scanBtn.onclick = () => {
           if (!hasBeaconBridge()) {
-            beaconState.message = "Offline BLE scanning runs inside the native Zoe mobile app.";
+            beaconState.message = "Offline BLE scanning runs inside the native SafeConvert mobile app.";
             renderHelpSections();
             return;
           }
@@ -2648,16 +3040,16 @@ function buildHelpSectionsModel() {
         if (beaconSightings.length > 0) {
           beaconSightings.forEach(s => {
             const row = el("div", "sighting-row" + (s.isSos ? " sos" : ""));
-            row.appendChild(el("strong", null, s.isSos ? "🆘 NEARBY LOCAL SOS ALERT" : "📡 Blind Encrypted Zoe Beacon"));
+            row.appendChild(el("strong", null, s.isSos ? "🆘 NEARBY LOCAL SOS ALERT" : "📡 Blind Encrypted Beacon"));
             const dist = s.approxMeters > 0 ? "~" + s.approxMeters + " m" : "nearby";
             row.appendChild(el("div", "ev-hash", "Tag: " + s.tag + " · " + dist + " (" + s.rssi + " dBm)"));
             if (s.isSos) {
-              row.appendChild(el("div", "vault-status", "Someone nearby with Zoe requested help. Only assist if safe — call " + pack.emergencyNum + " if needed."));
+              row.appendChild(el("div", "vault-status", "Someone nearby with SafeConvert requested help. Only assist if safe - call " + pack.emergencyNum + " if needed."));
             }
             sightingsWrap.appendChild(row);
           });
         } else if (beaconState.scanning) {
-          sightingsWrap.appendChild(el("div", "vault-status", "Listening offline over Bluetooth LE… No nearby Zoe beacons detected yet."));
+          sightingsWrap.appendChild(el("div", "vault-status", "Listening offline over Bluetooth LE… No nearby SafeConvert beacons detected yet."));
         }
         body.appendChild(sightingsWrap);
 
@@ -2735,7 +3127,7 @@ window.onSafeMediaEvent = (eventType, statusText) => {
   if (eventType === "tts_started") {
     speakingCalm = true;
     storyStopBtn.classList.remove("hidden");
-    storyTtsStatus.textContent = statusText || "Zoe is reading softly…";
+    storyTtsStatus.textContent = statusText || "Reading softly…";
     return;
   }
   if (eventType === "tts_stopped" || eventType === "tts_error") {
@@ -2835,12 +3227,62 @@ $("swap").onclick = () => {
   toSelect.value = prev;
   convert();
 };
+copyResultBtn.onclick = () => {
+  const val = (resultEl.textContent || "").trim();
+  if (!val || val === "-") return;
+  const textToCopy = resultUnitEl.textContent ? val + " " + resultUnitEl.textContent : val;
+  const markCopied = () => {
+    if (copyResetTimer !== null) clearTimeout(copyResetTimer);
+    copyResultBtn.classList.add("copied");
+    copyResultBtn.textContent = "Copied ✓";
+    copyResetTimer = setTimeout(() => {
+      copyResultBtn.classList.remove("copied");
+      copyResultBtn.textContent = "Copy result";
+      copyResetTimer = null;
+    }, 1500);
+  };
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    navigator.clipboard.writeText(textToCopy).then(markCopied).catch(() => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = textToCopy;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        markCopied();
+      } catch (ignored) {}
+    });
+  } else {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = textToCopy;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      markCopied();
+    } catch (ignored) {}
+  }
+};
 exitBtn.onclick = exitHelp;
 $("topBar").onclick = () => {
   if (!helpEl.classList.contains("hidden")) exitHelp();
 };
 document.addEventListener("keydown", ev => {
   if (ev.key === "Escape" && !helpEl.classList.contains("hidden")) exitHelp();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && !hasPasscodeLockBridge() && hasWebVaultPayload() && vaultIsUnlocked()) {
+    lockWebVault();
+    if (zoeOpen) renderZoeAccordion();
+  }
 });
 ["pointerdown", "touchstart", "keydown", "scroll"].forEach(ev => {
   document.addEventListener(ev, resetIdleTimer, { passive: true });
@@ -3022,16 +3464,30 @@ logSaveBtn.onclick = () => {
   }
 };
 vaultUnlockBtn.onclick = () => {
-  if (!hasPasscodeLockBridge()) return;
   const code = vaultUnlockInput.value;
-  if (window.SafeStore.unlockVault(code)) {
+  if (hasPasscodeLockBridge()) {
+    if (window.SafeStore.unlockVault(code)) {
+      vaultUnlockInput.value = "";
+      setFieldError(vaultLockError, "");
+      loadEvidence();
+      renderZoeAccordion();
+    } else {
+      setFieldError(vaultLockError, "Incorrect passcode. Emergency hotlines remain open below.");
+    }
+    return;
+  }
+  if (!hasWebCryptoSubtle() || !hasWebVaultPayload()) return;
+  decryptWebVault(code).then(res => {
+    webVaultKey = res.key;
+    webVaultSaltB64 = res.saltB64;
+    webVaultUnlocked = true;
+    evidence = res.entries;
     vaultUnlockInput.value = "";
     setFieldError(vaultLockError, "");
-    loadEvidence();
     renderZoeAccordion();
-  } else {
+  }).catch(() => {
     setFieldError(vaultLockError, "Incorrect passcode. Emergency hotlines remain open below.");
-  }
+  });
 };
 vaultPassToggle.onclick = () => {
   passPanelOpen = !passPanelOpen;
@@ -3045,6 +3501,12 @@ vaultLockNowBtn.onclick = () => {
     passPanelOpen = false;
     evidence = [];
     renderZoeAccordion();
+    return;
+  }
+  if (hasWebVaultPayload()) {
+    lockWebVault();
+    passPanelOpen = false;
+    renderZoeAccordion();
   }
 };
 vaultPassCancelBtn.onclick = () => {
@@ -3054,29 +3516,145 @@ vaultPassCancelBtn.onclick = () => {
   renderZoeAccordion();
 };
 vaultPassSaveBtn.onclick = () => {
-  if (!hasPasscodeLockBridge()) return;
   const code = vaultPassInput.value;
+  if (hasPasscodeLockBridge()) {
+    if (vaultHasPasscode()) {
+      if (window.SafeStore.removeVaultPasscode(code)) {
+        vaultPassInput.value = "";
+        passPanelOpen = false;
+        setFieldError(vaultPassError, "");
+        vaultStatus.textContent = "Vault passcode removed.";
+        loadEvidence();
+        renderZoeAccordion();
+      } else {
+        setFieldError(vaultPassError, "Current passcode did not match.");
+      }
+    } else {
+      if (window.SafeStore.setVaultPasscode(code)) {
+        vaultPassInput.value = "";
+        passPanelOpen = false;
+        setFieldError(vaultPassError, "");
+        vaultStatus.textContent = "Private Safety Log passcode enabled. It locks automatically when you exit.";
+        renderZoeAccordion();
+      } else {
+        setFieldError(vaultPassError, "Enter a passcode between 4 and 32 characters.");
+      }
+    }
+    return;
+  }
+  if (!hasWebCryptoSubtle()) return;
   if (vaultHasPasscode()) {
-    if (window.SafeStore.removeVaultPasscode(code)) {
+    decryptWebVault(code).then(res => {
+      evidence = res.entries;
+      webVaultKey = null;
+      webVaultSaltB64 = "";
+      webVaultUnlocked = true;
+      localStorage.removeItem(VAULT_KEY);
+      if (evidence.length > 0) {
+        try { localStorage.setItem(LOG_KEY, JSON.stringify(evidence)); } catch (ignored) {}
+      }
       vaultPassInput.value = "";
       passPanelOpen = false;
       setFieldError(vaultPassError, "");
       vaultStatus.textContent = "Vault passcode removed.";
-      loadEvidence();
       renderZoeAccordion();
-    } else {
+    }).catch(() => {
       setFieldError(vaultPassError, "Current passcode did not match.");
-    }
+    });
   } else {
-    if (window.SafeStore.setVaultPasscode(code)) {
+    if (!code || code.length < 4 || code.length > 32) {
+      setFieldError(vaultPassError, "Enter a passcode between 4 and 32 characters.");
+      return;
+    }
+    const salt = window.crypto.getRandomValues(new Uint8Array(16));
+    const saltB64 = bytesToB64(salt);
+    deriveWebVaultKey(code, salt).then(key => {
+      return encryptWebVault(evidence, key, saltB64).then(() => key);
+    }).then(key => {
+      webVaultKey = key;
+      webVaultSaltB64 = saltB64;
+      webVaultUnlocked = true;
       vaultPassInput.value = "";
       passPanelOpen = false;
       setFieldError(vaultPassError, "");
-      vaultStatus.textContent = "Private Safety Log passcode enabled. It locks automatically when you exit.";
+      vaultStatus.textContent = "Private Safety Log passcode enabled (AES-GCM + PBKDF2). It locks automatically when you exit.";
       renderZoeAccordion();
-    } else {
-      setFieldError(vaultPassError, "Enter a passcode between 4 and 32 characters.");
-    }
+    }).catch(() => {
+      setFieldError(vaultPassError, "Could not initialize browser encryption on this device.");
+    });
+  }
+};
+
+downloadLogBtn.onclick = () => {
+  if (!vaultIsUnlocked() || evidence.length === 0) return;
+  const exportedUtc = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const entriesSnapshot = evidence.slice();
+  computeSha256Hex(JSON.stringify(entriesSnapshot)).then(manifestSha256 => {
+    const receipt = {
+      app: "SafeConvert",
+      formatVersion: 2,
+      exportedUtc,
+      entryCount: entriesSnapshot.length,
+      manifestSha256,
+      entries: entriesSnapshot
+    };
+    const jsonStr = JSON.stringify(receipt, null, 2);
+    const blob = new Blob([jsonStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "safeconvert-safety-log-" + exportedUtc.slice(0, 10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    vaultStatus.textContent = "Downloaded Safety Log JSON receipt (SHA-256 verified).";
+  }).catch(() => {});
+};
+
+fileHashInput.onchange = () => {
+  const file = fileHashInput.files && fileHashInput.files[0];
+  if (!file) {
+    lastFileStamp = null;
+    fileHashResult.textContent = "";
+    fileHashResult.classList.add("hidden");
+    fileHashSaveBtn.classList.add("hidden");
+    return;
+  }
+  const readBuf = typeof file.arrayBuffer === "function"
+    ? file.arrayBuffer()
+    : new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => reject(fr.error);
+      fr.readAsArrayBuffer(file);
+    });
+  readBuf.then(buf => computeSha256Hex(new Uint8Array(buf))).then(digest => {
+    const ts = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+    lastFileStamp = {
+      name: file.name || "file",
+      size: file.size || 0,
+      timestampUtc: ts,
+      sha256: digest
+    };
+    fileHashResult.textContent = "File: " + lastFileStamp.name + " (" + lastFileStamp.size + " bytes) | UTC: "
+      + ts + " | SHA-256: " + digest;
+    fileHashResult.classList.remove("hidden");
+    fileHashSaveBtn.classList.remove("hidden");
+  }).catch(() => {
+    lastFileStamp = null;
+    fileHashResult.textContent = "Could not read selected file locally.";
+    fileHashResult.classList.remove("hidden");
+    fileHashSaveBtn.classList.add("hidden");
+  });
+};
+
+fileHashSaveBtn.onclick = () => {
+  if (!lastFileStamp) return;
+  const note = "Local File Stamp: " + lastFileStamp.name + " (" + lastFileStamp.size + " bytes) at "
+    + lastFileStamp.timestampUtc + " | File SHA-256: " + lastFileStamp.sha256;
+  if (addTextNoteToVault(note)) {
+    vaultStatus.textContent = "Saved local file SHA-256 stamp to Safety Log.";
   }
 };
 

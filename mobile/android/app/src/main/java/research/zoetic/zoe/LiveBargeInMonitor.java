@@ -132,9 +132,17 @@ final class LiveBargeInMonitor {
 
     synchronized void stop() {
         active.set(false);
-        if (monitorThread != null) {
-            monitorThread.interrupt();
-            monitorThread = null;
+        Thread t = monitorThread;
+        monitorThread = null;
+        if (t != null) {
+            t.interrupt();
+            if (Thread.currentThread() != t) {
+                try {
+                    t.join(350L);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
+            }
         }
     }
 

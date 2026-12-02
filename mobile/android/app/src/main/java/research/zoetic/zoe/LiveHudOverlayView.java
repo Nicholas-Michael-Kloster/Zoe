@@ -9,6 +9,7 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
@@ -89,7 +90,7 @@ final class LiveHudOverlayView extends FrameLayout {
     enum HudAction {
         BACK, RETAKE_OR_RECENTER, HUD_PILL_TAP, TOGGLE_TOOLS,
         QUICK_PHOTO, QUICK_GALLERY, QUICK_TEACH, ORB_TAP,
-        DOCK_CAMERA, DOCK_TALK, DOCK_PAUSE_SIGHT, DOCK_FLIP, DOCK_FOCUS, DOCK_END,
+        DOCK_CAMERA, DOCK_TALK, DOCK_PAUSE_SIGHT, DOCK_FLIP, DOCK_FOCUS, DOCK_SCREENSHARE, DOCK_END,
         SUBMIT_TYPED, TOGGLE_KID_MODE, TOGGLE_FIELD, TOGGLE_AR_ROAM,
         LOOK_NOW, TRIGGER_QUEST, TOGGLE_HI_ZOE, TOGGLE_WEB,
         TOGGLE_TYPE_BAR, TOGGLE_VOICE_ENGINE, TOGGLE_BIG_CAPTIONS, TOGGLE_HAPTICS,
@@ -138,12 +139,14 @@ final class LiveHudOverlayView extends FrameLayout {
     final EditText typeInput;
     final Button typeSendBtn;
 
-    // 6-Button Persistent Bottom Call Dock
+    // Persistent Bottom Call Dock
+    final LinearLayout bottomStack;
     final Button dockCameraBtn;
     final Button listenBtn;
     final Button dockPauseSightBtn;
     final Button dockFlipBtn;
     final Button arToggleBtn;
+    final Button dockScreenShareBtn;
     final Button stopBtn;
 
     // Tools & Accessibility Sheet (ScrollView)
@@ -155,6 +158,7 @@ final class LiveHudOverlayView extends FrameLayout {
     final Button a11yKidBtn;
     final TextView a11ySummaryView;
     final Button cameraToggleBtn;
+    final Button screenShareToggleBtn;
     final Button fieldToggleBtn;
     final Button arRoamBtn;
     final Button lookNowBtn;
@@ -180,6 +184,7 @@ final class LiveHudOverlayView extends FrameLayout {
     private final Object frozenFrameLock = new Object();
     private Bitmap frozenFocusBitmap;
     private boolean frozenFrameIsPreviewSpace;
+    private boolean frozenFrameIsScreenshare;
     private boolean pendingFreezeOnNextFrame;
 
     LiveHudOverlayView(Context context, Actions actions) {
@@ -210,18 +215,9 @@ final class LiveHudOverlayView extends FrameLayout {
         fullScreenMediaLayer.addView(frozenFrameView, new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        observationBoxView = new ZoeObservationBoxView(context, new ZoeObservationBoxView.Listener() {
-            @Override
-            public void onObservationBoxSettled(float leftU, float topV, float rightU, float bottomV, boolean wasTap) {
-                actions.onObservationBoxSettled(leftU, topV, rightU, bottomV, wasTap);
-            }
-            @Override public void onZoeEmblemTapped() { actions.onHudAction(HudAction.ORB_TAP); }
-            @Override public void onBoxDoubleTap() { actions.onObservationBoxGesture(false); }
-            @Override public void onBoxLongPress() { actions.onObservationBoxGesture(true); }
-        });
-        observationBoxView.setVisibility(View.GONE);
-        observationBoxView.setContentDescription("Zoe quiet observation box");
-        fullScreenMediaLayer.addView(observationBoxView, new LayoutParams(
+        arSurfaceHost = new FrameLayout(context);
+        arSurfaceHost.setVisibility(View.GONE);
+        fullScreenMediaLayer.addView(arSurfaceHost, new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         spatialOverlayView = new ZoeSpatialOverlayView(context, new ZoeSpatialOverlayView.Listener() {
@@ -241,9 +237,18 @@ final class LiveHudOverlayView extends FrameLayout {
         fullScreenMediaLayer.addView(spatialOverlayView, new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        arSurfaceHost = new FrameLayout(context);
-        arSurfaceHost.setVisibility(View.GONE);
-        fullScreenMediaLayer.addView(arSurfaceHost, new LayoutParams(
+        observationBoxView = new ZoeObservationBoxView(context, new ZoeObservationBoxView.Listener() {
+            @Override
+            public void onObservationBoxSettled(float leftU, float topV, float rightU, float bottomV, boolean wasTap) {
+                actions.onObservationBoxSettled(leftU, topV, rightU, bottomV, wasTap);
+            }
+            @Override public void onZoeEmblemTapped() { actions.onHudAction(HudAction.ORB_TAP); }
+            @Override public void onBoxDoubleTap() { actions.onObservationBoxGesture(false); }
+            @Override public void onBoxLongPress() { actions.onObservationBoxGesture(true); }
+        });
+        observationBoxView.setVisibility(View.GONE);
+        observationBoxView.setContentDescription("Zoe quiet observation box");
+        fullScreenMediaLayer.addView(observationBoxView, new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         View topScrim = new View(context);
@@ -394,9 +399,13 @@ final class LiveHudOverlayView extends FrameLayout {
         idleCenterHost.addView(center);
         foregroundRoot.addView(idleCenterHost, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Bottom Stack: Caption + Type Bar + Persistent 6-Button Call Dock
-        LinearLayout bottomStack = Ui.vertical(context);
+        // Bottom Stack: Caption + Type Bar + Persistent Call Dock
+        bottomStack = Ui.vertical(context);
         bottomStack.setPadding(Ui.dp(context, 10), Ui.dp(context, 4), Ui.dp(context, 10), Ui.dp(context, 12));
+        bottomStack.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int padBottom = Math.max(0, (b - t) + foregroundRoot.getPaddingBottom());
+            observationBoxView.setBottomSafeInsetPx(padBottom);
+        });
 
         captionView = Ui.text(context, "Hi, I'm Zoe. Tap Talk or Camera.", 15f, Color.WHITE);
         captionView.setId(R.id.live_caption_view);
@@ -479,15 +488,18 @@ final class LiveHudOverlayView extends FrameLayout {
             arToggleBtn.setCompoundDrawablePadding(Ui.dp(context, 2));
         }
 
+        dockScreenShareBtn = dockButton(context, "Screen", "Share screen with Zoe", Ui.CYAN, v -> actions.onHudAction(HudAction.DOCK_SCREENSHARE));
+        dockScreenShareBtn.setId(View.generateViewId());
+
         stopBtn = dockButton(context, "End", "Stop camera, microphone, and all sensors", Ui.RUBY, v -> actions.onHudAction(HudAction.DOCK_END));
         stopBtn.setId(R.id.live_stop_button);
 
-        Button[] dockBtns = {dockCameraBtn, listenBtn, dockPauseSightBtn, dockFlipBtn, arToggleBtn, stopBtn};
+        Button[] dockBtns = {dockCameraBtn, listenBtn, dockPauseSightBtn, dockFlipBtn, arToggleBtn, dockScreenShareBtn, stopBtn};
         for (int i = 0; i < dockBtns.length; i++) {
-            float weight = (i == 1 || i == 4) ? 1.15f : 0.92f;
+            float weight = (i == 1 || i == 4) ? 1.12f : 0.90f;
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, Ui.dp(context, 48), weight);
             if (i < dockBtns.length - 1) {
-                dlp.setMargins(0, 0, Ui.dp(context, 4), 0);
+                dlp.setMargins(0, 0, Ui.dp(context, 3), 0);
             }
             dock.addView(dockBtns[i], dlp);
         }
@@ -559,16 +571,30 @@ final class LiveHudOverlayView extends FrameLayout {
         addEvenRow(context, expRow1, cameraToggleBtn, fieldToggleBtn);
         inner.addView(expRow1);
 
-        LinearLayout expRow2 = new LinearLayout(context);
-        expRow2.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout expRow1b = new LinearLayout(context);
+        expRow1b.setOrientation(LinearLayout.HORIZONTAL);
+        screenShareToggleBtn = sheetPill(context, "Screenshare: Off", v -> {
+            actions.onHudAction(HudAction.TOGGLE_TOOLS);
+            actions.onHudAction(HudAction.DOCK_SCREENSHARE);
+        });
+        screenShareToggleBtn.setId(View.generateViewId());
         arRoamBtn = sheetPill(context, "Glide: On", v -> actions.onHudAction(HudAction.TOGGLE_AR_ROAM));
         arRoamBtn.setId(R.id.live_ar_roam_toggle);
+        addEvenRow(context, expRow1b, screenShareToggleBtn, arRoamBtn);
+        inner.addView(expRow1b);
+
+        LinearLayout expRow2 = new LinearLayout(context);
+        expRow2.setOrientation(LinearLayout.HORIZONTAL);
         lookNowBtn = sheetPill(context, "Look Now", v -> {
             actions.onHudAction(HudAction.TOGGLE_TOOLS);
             actions.onHudAction(HudAction.LOOK_NOW);
         });
         lookNowBtn.setId(R.id.live_look_button);
-        addEvenRow(context, expRow2, arRoamBtn, lookNowBtn);
+        Button questBtn = sheetPill(context, "Quest", v -> {
+            actions.onHudAction(HudAction.TOGGLE_TOOLS);
+            actions.onHudAction(HudAction.TRIGGER_QUEST);
+        });
+        addEvenRow(context, expRow2, lookNowBtn, questBtn);
         inner.addView(expRow2);
 
         LinearLayout expRow3 = new LinearLayout(context);
@@ -577,11 +603,7 @@ final class LiveHudOverlayView extends FrameLayout {
             actions.onHudAction(HudAction.TOGGLE_TOOLS);
             actions.onHudAction(HudAction.QUICK_TEACH);
         });
-        Button questBtn = sheetPill(context, "Quest", v -> {
-            actions.onHudAction(HudAction.TOGGLE_TOOLS);
-            actions.onHudAction(HudAction.TRIGGER_QUEST);
-        });
-        addEvenRow(context, expRow3, learnSpotBtn, questBtn);
+        addEvenRow(context, expRow3, learnSpotBtn);
         inner.addView(expRow3);
 
         inner.addView(sheetSectionLabel(context, "Voice & Input"));
@@ -844,6 +866,11 @@ final class LiveHudOverlayView extends FrameLayout {
         private final Paint haloPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint gemBitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final RectF gemDst = new RectF();
+        private final Matrix haloMatrix = new Matrix();
+        private final RadialGradient[] moodHaloShaders = new RadialGradient[4];
+        private int lastHaloIdx = -1;
+        private int customHaloColor = -1;
+        private RadialGradient customHaloShader;
         private final ValueAnimator animator;
         private float phase;
         private float targetLevel;
@@ -851,12 +878,19 @@ final class LiveHudOverlayView extends FrameLayout {
         private boolean speakingPulse;
         private OrbState state = OrbState.IDLE;
         private int accentColorOverride;
-        private int cachedGradColor = -1;
-        private float cachedGradRadius = -1f;
 
         LiveOrbView(Context context) {
             super(context);
             zoeGemBitmap = ZoeSpatialOverlayView.renderZoeGemBitmap(context, 320);
+            int[] baseColors = {
+                    Color.rgb(236, 84, 118),
+                    Color.rgb(88, 228, 182),
+                    Color.rgb(252, 206, 112),
+                    Color.rgb(248, 96, 134)
+            };
+            for (int i = 0; i < baseColors.length; i++) {
+                moodHaloShaders[i] = createUnitHaloShader(baseColors[i]);
+            }
             animator = ValueAnimator.ofFloat(0f, 1f);
             animator.setDuration(4200L);
             animator.setRepeatCount(ValueAnimator.INFINITE);
@@ -872,9 +906,22 @@ final class LiveHudOverlayView extends FrameLayout {
             animator.start();
         }
 
+        private static RadialGradient createUnitHaloShader(int glowColor) {
+            return new RadialGradient(0f, 0f, 1f,
+                    new int[]{
+                            Color.argb(145, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
+                            Color.argb(52, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
+                            Color.TRANSPARENT},
+                    new float[]{0.18f, 0.56f, 1.0f}, Shader.TileMode.CLAMP);
+        }
+
         void setAccentColorOverride(int color) {
             this.accentColorOverride = color;
-            this.cachedGradColor = -1;
+            this.lastHaloIdx = -1;
+            if (color != 0 && customHaloColor != color) {
+                customHaloColor = color;
+                customHaloShader = createUnitHaloShader(color);
+            }
             invalidate();
         }
 
@@ -913,23 +960,27 @@ final class LiveHudOverlayView extends FrameLayout {
             float maxR = Math.min(cx, cy) * 0.92f;
             if (maxR <= 0f) return;
             float breathe = (float) Math.sin(phase * Math.PI * 2.0);
-            int idleOrSpeak = accentColorOverride != 0
-                    ? accentColorOverride
-                    : (state == OrbState.SPEAKING ? Color.rgb(248, 96, 134) : Color.rgb(236, 84, 118));
-            int glowColor = switch (state) {
-                case LISTENING -> Color.rgb(88, 228, 182);
-                case THINKING -> Color.rgb(252, 206, 112);
-                default -> idleOrSpeak;
+            int idx = switch (state) {
+                case LISTENING -> 1;
+                case THINKING -> 2;
+                case SPEAKING -> 3;
+                default -> 0;
             };
-            if (cachedGradColor != glowColor || Math.abs(cachedGradRadius - maxR) > 1f) {
-                cachedGradColor = glowColor;
-                cachedGradRadius = maxR;
-                haloPaint.setShader(new RadialGradient(cx, cy, maxR,
-                        new int[]{
-                                Color.argb(145, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
-                                Color.argb(52, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
-                                Color.TRANSPARENT},
-                        new float[]{0.18f, 0.56f, 1.0f}, Shader.TileMode.CLAMP));
+            RadialGradient shader;
+            int cacheKey;
+            if (accentColorOverride != 0 && (state == OrbState.IDLE || state == OrbState.SPEAKING) && customHaloShader != null) {
+                shader = customHaloShader;
+                cacheKey = 100 + idx;
+            } else {
+                shader = moodHaloShaders[idx];
+                cacheKey = idx;
+            }
+            haloMatrix.setScale(maxR, maxR);
+            haloMatrix.postTranslate(cx, cy);
+            shader.setLocalMatrix(haloMatrix);
+            if (lastHaloIdx != cacheKey) {
+                lastHaloIdx = cacheKey;
+                haloPaint.setShader(shader);
             }
             canvas.drawCircle(cx, cy, maxR * (0.88f + 0.04f * breathe + 0.08f * smoothLevel), haloPaint);
             float bobOffset = breathe * maxR * 0.035f;
@@ -974,25 +1025,52 @@ final class LiveHudOverlayView extends FrameLayout {
                           boolean sightPaused, boolean callActive, boolean micMuted,
                           OrbState orbState, String activeSisterKey, String liveTierBadge,
                           boolean largeCaptions, LiveVisionStreamEngine visionStream) {
+        updateVisualMode(cameraOn, false, arModeOn, useHeavyArCore6Dof, sightPaused,
+                callActive, micMuted, orbState, activeSisterKey, liveTierBadge, largeCaptions, visionStream);
+    }
+
+    void updateVisualMode(boolean cameraOn, boolean screenShareOn, boolean arModeOn, boolean useHeavyArCore6Dof,
+                          boolean sightPaused, boolean callActive, boolean micMuted,
+                          OrbState orbState, String activeSisterKey, String liveTierBadge,
+                          boolean largeCaptions, LiveVisionStreamEngine visionStream) {
         Context ctx = getContext();
-        boolean fullScreen = cameraOn || arModeOn;
+        boolean fullScreen = cameraOn || arModeOn || screenShareOn;
         idleBackdrop.setVisibility(fullScreen ? View.GONE : View.VISIBLE);
         fullScreenMediaLayer.setVisibility(fullScreen ? View.VISIBLE : View.GONE);
         idleCenterHost.setVisibility(fullScreen ? View.GONE : View.VISIBLE);
         fullScreenSpacer.setVisibility(fullScreen ? View.VISIBLE : View.GONE);
         orbView.setAnimationRunning(!fullScreen);
 
+        if (screenShareOn) {
+            cameraPreview.setVisibility(View.GONE);
+            frozenFrameView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        } else {
+            frozenFrameView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            if (cameraOn && !(arModeOn && !useHeavyArCore6Dof && isFocusFrameFrozen()) && !(arModeOn && useHeavyArCore6Dof)) {
+                cameraPreview.setVisibility(View.VISIBLE);
+            }
+        }
+
         boolean frozenBoxActive = arModeOn && !useHeavyArCore6Dof && isFocusFrameFrozen();
         recenterBtn.setText(arModeOn && !useHeavyArCore6Dof ? "↻" : "◎");
         recenterBtn.setVisibility(arModeOn && !useHeavyArCore6Dof ? View.VISIBLE : View.GONE);
 
-        dockCameraBtn.setText(fullScreen ? "Cam On" : "Cam");
+        dockCameraBtn.setText(cameraOn || arModeOn ? "Cam On" : "Cam");
         dockPauseSightBtn.setText(sightPaused ? "Resume" : "Pause");
         dockPauseSightBtn.setEnabled(fullScreen);
+
+        dockScreenShareBtn.setText(screenShareOn ? "Sharing" : "Screen");
+        int cyan = Ui.resolveColor(ctx, Ui.CYAN);
+        dockScreenShareBtn.setTextColor(screenShareOn ? Color.rgb(12, 16, 22) : Color.WHITE);
+        dockScreenShareBtn.setBackground(Ui.tonalPillDrawable(ctx,
+                screenShareOn ? cyan : Color.argb(185, 20, 24, 36), cyan, 20));
 
         SisterRegistry.SisterSpec activeSpec = SisterRegistry.resolveOrDefault(activeSisterKey);
         if (!fullScreen) {
             liveHudPill.setText("zoe".equals(activeSpec.key) ? "zoe explore" : activeSpec.displayLabel());
+        } else if (screenShareOn) {
+            liveHudPill.setText(visionStream.buildLiveHudSummary(
+                    "SCREENSHARE", activeSpec.name, System.currentTimeMillis()));
         } else if (arModeOn) {
             liveHudPill.setText(frozenBoxActive ? "● box · frozen" : "● box");
         } else {
@@ -1027,6 +1105,14 @@ final class LiveHudOverlayView extends FrameLayout {
                             boolean useHeavyArCore6Dof, boolean arRoamEnabled, boolean spatialFieldOn,
                             boolean hiZoeWakeMode, boolean webOn, boolean useNativeVoice,
                             String activeSisterKey, boolean claraCheckEnabled) {
+        styleDrawerButtons(a11y, cameraOn, false, arModeOn, useHeavyArCore6Dof, arRoamEnabled,
+                spatialFieldOn, hiZoeWakeMode, webOn, useNativeVoice, activeSisterKey, claraCheckEnabled);
+    }
+
+    void styleDrawerButtons(ExploreAccessibility.Settings a11y, boolean cameraOn, boolean screenShareOn,
+                            boolean arModeOn, boolean useHeavyArCore6Dof, boolean arRoamEnabled,
+                            boolean spatialFieldOn, boolean hiZoeWakeMode, boolean webOn,
+                            boolean useNativeVoice, String activeSisterKey, boolean claraCheckEnabled) {
         styleSheetToggle(a11yStandardBtn, a11y.profile == ExploreAccessibility.Profile.STANDARD, Ui.COBALT);
         styleSheetToggle(a11yDeafBtn, a11y.profile == ExploreAccessibility.Profile.DEAF_HOH, Ui.CYAN);
         styleSheetToggle(a11yBlindBtn, a11y.profile == ExploreAccessibility.Profile.BLIND_LOW_VISION, Ui.GOLD);
@@ -1040,6 +1126,8 @@ final class LiveHudOverlayView extends FrameLayout {
 
         cameraToggleBtn.setText(arModeOn ? "Camera: AR" : (cameraOn ? "Camera: On" : "Camera: Off"));
         styleSheetToggle(cameraToggleBtn, cameraOn || arModeOn, Ui.GREEN);
+        screenShareToggleBtn.setText(screenShareOn ? "Screenshare: On" : "Screenshare: Off");
+        styleSheetToggle(screenShareToggleBtn, screenShareOn, Ui.CYAN);
         arModeBtn.setText(useHeavyArCore6Dof ? "Engine: 6DoF" : "Engine: Gyro 60");
         styleSheetToggle(arModeBtn, useHeavyArCore6Dof, Ui.COBALT);
         arRoamBtn.setText(arRoamEnabled ? "Glide: On" : "Glide: Off");
@@ -1093,13 +1181,30 @@ final class LiveHudOverlayView extends FrameLayout {
             old = frozenFocusBitmap;
             frozenFocusBitmap = snap;
             frozenFrameIsPreviewSpace = fromPreview;
+            frozenFrameIsScreenshare = false;
         }
         pendingFreezeOnNextFrame = false;
+        frozenFrameView.setScaleType(ImageView.ScaleType.CENTER_CROP);
         frozenFrameView.setImageBitmap(snap);
         frozenFrameView.setVisibility(View.VISIBLE);
         cameraPreview.setVisibility(View.INVISIBLE);
         if (old != null && old != snap && !old.isRecycled()) old.recycle();
         return true;
+    }
+
+    void updateScreensharePreview(Bitmap frameCopy) {
+        if (frameCopy == null || frameCopy.isRecycled()) return;
+        Bitmap old;
+        synchronized (frozenFrameLock) {
+            old = frozenFocusBitmap;
+            frozenFocusBitmap = frameCopy;
+            frozenFrameIsPreviewSpace = false;
+            frozenFrameIsScreenshare = true;
+        }
+        frozenFrameView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        frozenFrameView.setImageBitmap(frameCopy);
+        frozenFrameView.setVisibility(View.VISIBLE);
+        if (old != null && old != frameCopy && !old.isRecycled()) old.recycle();
     }
 
     void clearFrozenFrame() {
@@ -1111,13 +1216,14 @@ final class LiveHudOverlayView extends FrameLayout {
             toRecycle = frozenFocusBitmap;
             frozenFocusBitmap = null;
             frozenFrameIsPreviewSpace = false;
+            frozenFrameIsScreenshare = false;
         }
         if (toRecycle != null && !toRecycle.isRecycled()) toRecycle.recycle();
     }
 
     boolean isFocusFrameFrozen() {
         synchronized (frozenFrameLock) {
-            return frozenFocusBitmap != null && !frozenFocusBitmap.isRecycled();
+            return frozenFocusBitmap != null && !frozenFocusBitmap.isRecycled() && !frozenFrameIsScreenshare;
         }
     }
 
@@ -1125,24 +1231,23 @@ final class LiveHudOverlayView extends FrameLayout {
                             float leftU, float topV, float rightU, float bottomV) {
         Bitmap copy = null;
         boolean previewSpace = false;
+        boolean screenshareSpace = false;
         synchronized (frozenFrameLock) {
             if (frozenFocusBitmap != null && !frozenFocusBitmap.isRecycled()) {
                 copy = frozenFocusBitmap.copy(Bitmap.Config.ARGB_8888, false);
                 previewSpace = frozenFrameIsPreviewSpace;
+                screenshareSpace = frozenFrameIsScreenshare;
             }
         }
+        int viewW = cameraPreview.getWidth() > 0 ? cameraPreview.getWidth() : fullScreenMediaLayer.getWidth();
+        int viewH = cameraPreview.getHeight() > 0 ? cameraPreview.getHeight() : fullScreenMediaLayer.getHeight();
         if (copy != null) {
             try {
-                if (previewSpace) {
-                    int w = copy.getWidth(), h = copy.getHeight();
-                    int x0 = Math.max(0, Math.min(w - 2, Math.round(Math.min(leftU, rightU) * w)));
-                    int y0 = Math.max(0, Math.min(h - 2, Math.round(Math.min(topV, bottomV) * h)));
-                    int x1 = Math.max(x0 + 2, Math.min(w, Math.round(Math.max(leftU, rightU) * w)));
-                    int y1 = Math.max(y0 + 2, Math.min(h, Math.round(Math.max(topV, bottomV) * h)));
-                    return Bitmap.createBitmap(copy, x0, y0, x1 - x0, y1 - y0);
-                }
+                // previewSpace comes from PreviewView.getBitmap() which is already mirrored for front camera;
+                // framePool bitmaps are unmirrored sensor space so front camera needs mirroredFront = useFrontCamera.
+                boolean mirror = !previewSpace && !screenshareSpace && useFrontCamera;
                 return MediaChatHelper.cropRectRegion(copy, leftU, topV, rightU, bottomV,
-                        cameraPreview.getWidth(), cameraPreview.getHeight(), false);
+                        viewW, viewH, mirror);
             } finally {
                 if (!copy.isRecycled()) copy.recycle();
             }
@@ -1151,7 +1256,7 @@ final class LiveHudOverlayView extends FrameLayout {
         if (live == null) return null;
         try {
             return MediaChatHelper.cropRectRegion(live, leftU, topV, rightU, bottomV,
-                    cameraPreview.getWidth(), cameraPreview.getHeight(), useFrontCamera);
+                    viewW, viewH, useFrontCamera);
         } finally {
             if (!live.isRecycled()) live.recycle();
         }
@@ -1239,13 +1344,17 @@ final class LiveHudOverlayView extends FrameLayout {
         ProcessCameraProvider cameraProvider;
         Preview activePreview;
         ImageAnalysis activeAnalysis;
+        PreviewView boundPreviewView;
         final AtomicInteger dualCamWarmupFrames = new AtomicInteger(0);
+        final AtomicInteger freezeWarmupFrames = new AtomicInteger(0);
         final AtomicBoolean keyframeBusy = new AtomicBoolean(false);
         volatile long lastBitmapMs;
 
         void bind(Context ctx, LifecycleOwner owner, PreviewView previewView,
                   ExecutorService analysisExec, int displayRot, boolean frontCam,
                   CameraFrameBufferPool pool, SpatialTelemetryCollector telemetry, FrameHooks hooks) {
+            boundPreviewView = previewView;
+            freezeWarmupFrames.set(0);
             ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(ctx);
             future.addListener(() -> {
                 if (!hooks.isSessionActive()) return;
@@ -1265,6 +1374,7 @@ final class LiveHudOverlayView extends FrameLayout {
                     CameraSelector sel = frontCam ? CameraSelector.DEFAULT_FRONT_CAMERA : CameraSelector.DEFAULT_BACK_CAMERA;
                     cameraProvider.bindToLifecycle(owner, sel, preview, analysis);
                     dualCamWarmupFrames.set(0);
+                    freezeWarmupFrames.set(0);
                 } catch (Exception err) {
                     hooks.onCameraError("Camera unavailable: " + err.getMessage());
                 }
@@ -1295,7 +1405,17 @@ final class LiveHudOverlayView extends FrameLayout {
                         else telemetry.sampleRearBitmap(pf.bitmap);
                     }
                     hooks.onFrameSampled(pf.bitmap, pf.lumaThumb8x8, now);
-                    if (hooks.isFrozenBoxWaiting()) hooks.onFrozenFrameReady();
+                    if (hooks.isFrozenBoxWaiting()) {
+                        int count = freezeWarmupFrames.incrementAndGet();
+                        PreviewView pv = boundPreviewView;
+                        boolean previewStreaming = pv != null
+                                && pv.getPreviewStreamState().getValue() == PreviewView.StreamState.STREAMING;
+                        if ((previewStreaming && count >= 2) || count >= 5) {
+                            hooks.onFrozenFrameReady();
+                        }
+                    } else {
+                        freezeWarmupFrames.set(0);
+                    }
                 }
             } catch (Throwable ignored) {
             } finally {
@@ -1402,7 +1522,7 @@ final class LiveHudOverlayView extends FrameLayout {
             void onStreamingDelta(long turnId, String fullSoFar, int[] spokenOffset, String sisterKey);
             void onSentenceReady(long turnId, String sentence, String sisterKey);
             void onSimpleReply(long turnId, String reply);
-            void onGeminiTurnSend(long turnId, String prompt, byte[] jpeg);
+            boolean onGeminiTurnSend(long turnId, String prompt, byte[] jpeg);
             void onPipelinedFinal(long turnId, String fullText, int spokenOffset, String sisterKey);
         }
 
@@ -1436,8 +1556,9 @@ final class LiveHudOverlayView extends FrameLayout {
                 for (ConversationTurnRouter.RouteTarget target : decision.fallbackChain) {
                     if (!cb.isTurnActive(myTurn)) return;
                     if (target == ConversationTurnRouter.RouteTarget.GEMINI_LIVE) {
-                        cb.onGeminiTurnSend(myTurn, LiveSessionLogic.buildLiveVoicePrompt(spoken, camReport) + styleGuide, camJpeg);
-                        return;
+                        if (cb.onGeminiTurnSend(myTurn, LiveSessionLogic.buildLiveVoicePrompt(spoken, camReport) + styleGuide, camJpeg)) {
+                            return;
+                        }
                     } else if (target == ConversationTurnRouter.RouteTarget.CLOUD_VISION) {
                         try {
                             String key = MultiAiClient.savedKey(ctx, MultiAiClient.Provider.GEMINI);
@@ -1758,26 +1879,48 @@ final class LiveHudOverlayView extends FrameLayout {
     }
 
     void setArObservationVisible(boolean visible, boolean soundRadar) {
-        arSurfaceHost.setVisibility(View.GONE);
-        spatialOverlayView.setActive(false);
-        spatialOverlayView.setVisibility(View.GONE);
+        setArObservationVisible(visible, soundRadar, false);
+    }
+
+    void setArObservationVisible(boolean visible, boolean soundRadar, boolean heavyArCore6Dof) {
         if (visible) {
-            cameraPreview.setVisibility(View.VISIBLE);
-            observationBoxView.setVisibility(View.VISIBLE);
-            observationBoxView.setVisualSoundRadarEnabled(soundRadar);
-            observationBoxView.setActive(true);
+            if (heavyArCore6Dof) {
+                cameraPreview.setVisibility(View.GONE);
+                clearFrozenFrame();
+                observationBoxView.setActive(false);
+                observationBoxView.setVisibility(View.GONE);
+                spatialOverlayView.setActive(false);
+                spatialOverlayView.setVisibility(View.GONE);
+                arSurfaceHost.setVisibility(View.VISIBLE);
+            } else {
+                arSurfaceHost.setVisibility(View.GONE);
+                arSurfaceHost.removeAllViews();
+                cameraPreview.setVisibility(View.VISIBLE);
+                spatialOverlayView.setVisualSoundRadarEnabled(soundRadar);
+                spatialOverlayView.setVisibility(View.VISIBLE);
+                spatialOverlayView.setActive(true);
+                observationBoxView.setVisibility(View.VISIBLE);
+                observationBoxView.setVisualSoundRadarEnabled(soundRadar);
+                observationBoxView.setActive(true);
+            }
         } else {
+            arSurfaceHost.setVisibility(View.GONE);
+            arSurfaceHost.removeAllViews();
+            spatialOverlayView.setActive(false);
+            spatialOverlayView.setVisibility(View.GONE);
             clearFrozenFrame();
             observationBoxView.setActive(false);
             observationBoxView.setVisibility(View.GONE);
-            arSurfaceHost.removeAllViews();
         }
     }
 
     static final class BridgeState {
+        private static final String DEFAULT_LLAMA_SERVER_ENDPOINT = "http://127.0.0.1:8080";
         volatile boolean workstationReachable;
+        volatile boolean talkBridgeReachable;
         volatile boolean kokoroReachable;
         volatile boolean romeReachable;
+        volatile boolean llamaServerReachable;
         volatile boolean geminiLiveActive;
         volatile long geminiLiveTurnId = -1L;
         final StringBuilder geminiBuffer = new StringBuilder();
@@ -1785,14 +1928,23 @@ final class LiveHudOverlayView extends FrameLayout {
 
         void probe(Context ctx, ElizaGemClient studioClient) {
             kokoroReachable = studioClient.isLoopbackReachable(ElizaGemClient.DEFAULT_KOKORO_ENDPOINT, "/api/status");
+            talkBridgeReachable = studioClient.isLoopbackReachable(ElizaGemClient.DEFAULT_TALK_BRIDGE_ENDPOINT, "/api/status");
             romeReachable = studioClient.isLoopbackReachable(ElizaGemClient.DEFAULT_ROME_ENDPOINT, "/api/rome/zoeverse");
-            try { studioClient.fetchStatusQuick(ElizaGemClient.savedEndpoint(ctx)); workstationReachable = true; }
-            catch (Exception ignored) { workstationReachable = false; }
+            llamaServerReachable = studioClient.isLoopbackReachable(DEFAULT_LLAMA_SERVER_ENDPOINT, "/health");
+            boolean studioOk;
+            try {
+                studioClient.fetchStatusQuick(ElizaGemClient.savedEndpoint(ctx));
+                studioOk = true;
+            } catch (Exception ignored) {
+                studioOk = false;
+            }
+            workstationReachable = studioOk || talkBridgeReachable;
         }
 
         String badge(GeminiLiveClient geminiClient, boolean spatialFieldOn) {
             if (geminiLiveActive && geminiClient.isSetupReady()) return "LIVE · GEMINI WS";
             if (workstationReachable) return kokoroReachable ? "LIVE · KOKORO :8766" : "LIVE · VISION";
+            if (llamaServerReachable) return "LIVE · LOCAL :8080";
             boolean hwAec = false;
             try { hwAec = AcousticEchoCanceler.isAvailable() && NoiseSuppressor.isAvailable(); } catch (Throwable ignored) {}
             if (spatialFieldOn) return "LIVE · FIELD";
@@ -1810,18 +1962,41 @@ final class LiveHudOverlayView extends FrameLayout {
                             @Override public void onTextDelta(String delta) {
                                 long t = geminiLiveTurnId;
                                 if (t > 0 && cb.isTurnActive(t)) {
-                                    synchronized (geminiBuffer) { geminiBuffer.append(delta); }
-                                    cb.onStreamingDelta(t, geminiBuffer.toString(), geminiOffset, sisterKey);
+                                    String snapshot;
+                                    synchronized (geminiBuffer) {
+                                        geminiBuffer.append(delta);
+                                        snapshot = geminiBuffer.toString();
+                                    }
+                                    cb.onStreamingDelta(t, snapshot, geminiOffset, sisterKey);
                                 }
                             }
                             @Override public void onTurnComplete() {
                                 long t = geminiLiveTurnId;
+                                geminiLiveTurnId = -1L;
+                                String finalText;
+                                int startOffset;
+                                synchronized (geminiBuffer) {
+                                    finalText = geminiBuffer.toString();
+                                    startOffset = geminiOffset[0];
+                                    geminiBuffer.setLength(0);
+                                    geminiOffset[0] = 0;
+                                }
                                 if (t > 0 && cb.isTurnActive(t)) {
-                                    cb.onPipelinedFinal(t, geminiBuffer.toString(), geminiOffset[0], sisterKey);
+                                    cb.onPipelinedFinal(t, finalText, startOffset, sisterKey);
                                 }
                             }
-                            @Override public void onInterrupted() { onInterruptedUi.run(); }
-                            @Override public void onClosed(String reason) { geminiLiveActive = false; }
+                            @Override public void onInterrupted() {
+                                geminiLiveTurnId = -1L;
+                                synchronized (geminiBuffer) {
+                                    geminiBuffer.setLength(0);
+                                    geminiOffset[0] = 0;
+                                }
+                                onInterruptedUi.run();
+                            }
+                            @Override public void onClosed(String reason) {
+                                geminiLiveActive = false;
+                                geminiLiveTurnId = -1L;
+                            }
                         });
             } catch (Exception ignored) { geminiLiveActive = false; }
         }
