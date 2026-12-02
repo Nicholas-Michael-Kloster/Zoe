@@ -9,29 +9,34 @@ import android.graphics.Typeface;
 import android.view.View;
 
 /**
- * Minimal, zero-clutter Artificial Horizon & Gyroscope Stability Reticle for Zoe Guided Vision.
+ * Unobtrusive peripheral Artificial Horizon & Gyroscope Stability Gauge for Zoe Guided Vision.
  *
- * Renders whisper-fine burnished gold / emerald level ticks rotating smoothly with camera roll
- * and pitching subtly with vertical tilt, plus a compact status chip. Automatically respects
- * Reduce Motion via {@link Ui#isComfortMotionReduced()} and uses zero per-frame allocations.
+ * Renders a compact translucent level badge with a miniature burnished gold / emerald horizon
+ * indicator in the upper-center peripheral zone below the top HUD bar, leaving the central
+ * camera subject 100% unobstructed. Skips {@code invalidate()} when hidden or when roll/pitch/state
+ * deltas are below {@code 0.15 deg}, respects Reduce Motion, and performs zero allocations in {@code onDraw}.
  */
 final class ZoeGyroscopeHorizonView extends View {
+    static final float REDRAW_EPSILON_DEG = 0.15f;
+
     private static final int COLOR_GOLD = Color.rgb(228, 185, 86);
     private static final int COLOR_EMERALD = Color.rgb(52, 211, 153);
     private static final int COLOR_ROSE = Color.rgb(244, 63, 94);
-    private static final int COLOR_IVORY = Color.argb(215, 250, 246, 240);
-    private static final int COLOR_PILL_BG = Color.argb(150, 18, 12, 20);
+    private static final int COLOR_IVORY = Color.argb(200, 250, 246, 240);
+    private static final int COLOR_PILL_BG = Color.argb(132, 14, 12, 20);
 
     private final Paint wingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint centerTickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pillBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint pillBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pillTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF pillRect = new RectF();
 
     private ZoeGyroscopeEngine.Snapshot snapshot = ZoeGyroscopeEngine.Snapshot.neutral();
     private float drawnRollDeg;
     private float drawnPitchDeg;
+    private boolean hasDrawnSnapshot;
 
     ZoeGyroscopeHorizonView(Context context) {
         super(context);
@@ -41,28 +46,63 @@ final class ZoeGyroscopeHorizonView extends View {
 
         wingPaint.setStyle(Paint.Style.STROKE);
         wingPaint.setStrokeCap(Paint.Cap.ROUND);
-        wingPaint.setStrokeWidth(Ui.strokePx(context, 1.8f));
+        wingPaint.setStrokeWidth(Ui.strokePx(context, 1.5f));
 
         centerTickPaint.setStyle(Paint.Style.STROKE);
         centerTickPaint.setStrokeCap(Paint.Cap.ROUND);
-        centerTickPaint.setStrokeWidth(Ui.strokePx(context, 1.5f));
+        centerTickPaint.setStrokeWidth(Ui.strokePx(context, 1.1f));
         centerTickPaint.setColor(COLOR_IVORY);
 
         ringPaint.setStyle(Paint.Style.STROKE);
-        ringPaint.setStrokeWidth(Ui.strokePx(context, 1.0f));
-        ringPaint.setColor(Color.argb(95, 228, 185, 86));
+        ringPaint.setStrokeWidth(Ui.strokePx(context, 0.9f));
+        ringPaint.setColor(Color.argb(85, 228, 185, 86));
 
         pillBgPaint.setStyle(Paint.Style.FILL);
         pillBgPaint.setColor(COLOR_PILL_BG);
 
+        pillBorderPaint.setStyle(Paint.Style.STROKE);
+        pillBorderPaint.setStrokeWidth(Ui.strokePx(context, 0.9f));
+        pillBorderPaint.setColor(Color.argb(72, 255, 255, 255));
+
         pillTextPaint.setColor(Color.WHITE);
-        pillTextPaint.setTextAlign(Paint.Align.CENTER);
-        pillTextPaint.setTextSize(Ui.dp(context, 11));
+        pillTextPaint.setTextAlign(Paint.Align.LEFT);
+        pillTextPaint.setTextSize(10.5f * context.getResources().getDisplayMetrics().density);
         pillTextPaint.setTypeface(Typeface.MONOSPACE);
+    }
+
+    static boolean shouldRedraw(
+            ZoeGyroscopeEngine.Snapshot prev,
+            float drawnRollDeg,
+            float drawnPitchDeg,
+            boolean hasDrawn,
+            ZoeGyroscopeEngine.Snapshot next) {
+        if (next == null) {
+            return false;
+        }
+        if (!hasDrawn || prev == null) {
+            return true;
+        }
+        if (next.motionState != prev.motionState || next.horizonLevel != prev.horizonLevel) {
+            return true;
+        }
+        float rollDelta = Math.abs(ZoeGyroscopeEngine.shortestAngleDelta(drawnRollDeg, next.rollDeg));
+        float pitchDelta = Math.abs(next.pitchDeg - drawnPitchDeg);
+        return rollDelta >= REDRAW_EPSILON_DEG || pitchDelta >= REDRAW_EPSILON_DEG;
     }
 
     void updateSnapshot(ZoeGyroscopeEngine.Snapshot snap) {
         if (snap == null) {
+            return;
+        }
+        if (getVisibility() != VISIBLE) {
+            this.snapshot = snap;
+            this.drawnRollDeg = snap.rollDeg;
+            this.drawnPitchDeg = snap.pitchDeg;
+            this.hasDrawnSnapshot = false;
+            return;
+        }
+        if (!shouldRedraw(this.snapshot, drawnRollDeg, drawnPitchDeg, hasDrawnSnapshot, snap)) {
+            this.snapshot = snap;
             return;
         }
         this.snapshot = snap;
@@ -70,10 +110,22 @@ final class ZoeGyroscopeHorizonView extends View {
             drawnRollDeg = snap.rollDeg;
             drawnPitchDeg = snap.pitchDeg;
         } else {
-            drawnRollDeg += 0.35f * ZoeGyroscopeEngine.shortestAngleDelta(drawnRollDeg, snap.rollDeg);
-            drawnPitchDeg += 0.35f * (snap.pitchDeg - drawnPitchDeg);
+            float dRoll = ZoeGyroscopeEngine.shortestAngleDelta(drawnRollDeg, snap.rollDeg);
+            float dPitch = snap.pitchDeg - drawnPitchDeg;
+            drawnRollDeg = Math.abs(dRoll) < REDRAW_EPSILON_DEG ? snap.rollDeg : (drawnRollDeg + 0.35f * dRoll);
+            drawnPitchDeg = Math.abs(dPitch) < REDRAW_EPSILON_DEG ? snap.pitchDeg : (drawnPitchDeg + 0.35f * dPitch);
         }
+        hasDrawnSnapshot = true;
         invalidate();
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (changedView == this && visibility == VISIBLE) {
+            hasDrawnSnapshot = false;
+            invalidate();
+        }
     }
 
     ZoeGyroscopeEngine.Snapshot getSnapshot() {
@@ -83,17 +135,21 @@ final class ZoeGyroscopeHorizonView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        if (getVisibility() != VISIBLE) {
+            return;
+        }
         int w = getWidth();
         int h = getHeight();
         if (w <= 0 || h <= 0) {
             return;
         }
 
+        Context ctx = getContext();
+        boolean landscape = w > h;
         float cx = w * 0.5f;
-        float cy = h * 0.44f;
-        float radius = Math.min(w, h) * 0.145f;
-        float innerGap = radius * 0.36f;
-        float pitchOffsetPx = Math.max(-radius * 0.48f, Math.min(radius * 0.48f, (drawnPitchDeg / 45f) * radius * 0.48f));
+        float gaugeCy = landscape
+                ? Math.min(h * 0.24f, Ui.dp(ctx, 128))
+                : Math.max(Ui.dp(ctx, 168), h * 0.195f);
 
         int accent;
         if (snapshot.motionState == ZoeGyroscopeEngine.MotionState.FAST_MOTION) {
@@ -105,40 +161,45 @@ final class ZoeGyroscopeHorizonView extends View {
         }
         boolean resting = snapshot.motionState == ZoeGyroscopeEngine.MotionState.TILTED_DOWN_REST;
         wingPaint.setColor(resting ? Ui.withAlpha(accent, 130) : accent);
+        ringPaint.setColor(Ui.withAlpha(accent, 88));
+        pillBorderPaint.setColor(Ui.withAlpha(accent, resting ? 55 : 92));
 
-        // Subtle outer compass/horizon reference ring
-        canvas.drawCircle(cx, cy, radius * 1.12f, ringPaint);
-
-        // Fixed reference reticle dot & center brackets
-        float bracket = radius * 0.14f;
-        canvas.drawLine(cx - bracket, cy, cx - bracket * 0.35f, cy, centerTickPaint);
-        canvas.drawLine(cx + bracket * 0.35f, cy, cx + bracket, cy, centerTickPaint);
-        canvas.drawCircle(cx, cy, Math.max(2f, radius * 0.032f), wingPaint);
-
-        // Rotating horizon wings compensating for roll & pitching vertically (cleanly inset inside ring)
-        float wingOuter = radius * 0.84f;
-        canvas.save();
-        canvas.rotate(-drawnRollDeg, cx, cy);
-        float hy = cy + pitchOffsetPx;
-        canvas.drawLine(cx - wingOuter, hy, cx - innerGap, hy, wingPaint);
-        canvas.drawLine(cx + innerGap, hy, cx + wingOuter, hy, wingPaint);
-        // Fine downward wingtips for aviation-style horizon readability
-        float tip = radius * 0.12f;
-        canvas.drawLine(cx - innerGap, hy, cx - innerGap, hy + tip, wingPaint);
-        canvas.drawLine(cx + innerGap, hy, cx + innerGap, hy + tip, wingPaint);
-        canvas.restore();
-
-        // Compact bottom micro-pill readout ("LEVEL +2° · STEADY")
         String label = snapshot.compactHudLabel();
         float textW = pillTextPaint.measureText(label);
-        float padH = Ui.dp(getContext(), 10);
-        float pillH = Ui.dp(getContext(), 22);
-        float pillTop = cy + radius * 1.32f;
-        pillRect.set(cx - textW * 0.5f - padH, pillTop, cx + textW * 0.5f + padH, pillTop + pillH);
+        float density = ctx.getResources().getDisplayMetrics().density;
+        float miniRadius = 8.5f * density;
+        float padH = Ui.dp(ctx, 10);
+        float gap = Ui.dp(ctx, 7);
+        float pillH = Ui.dp(ctx, 24);
+        float totalContentW = miniRadius * 2f + gap + textW;
+        float pillW = totalContentW + padH * 2f;
+
+        pillRect.set(cx - pillW * 0.5f, gaugeCy - pillH * 0.5f, cx + pillW * 0.5f, gaugeCy + pillH * 0.5f);
         canvas.drawRoundRect(pillRect, pillH * 0.5f, pillH * 0.5f, pillBgPaint);
+        canvas.drawRoundRect(pillRect, pillH * 0.5f, pillH * 0.5f, pillBorderPaint);
+
+        // Peripheral miniature horizon gauge on left side of translucent pill
+        float iconCx = pillRect.left + padH + miniRadius;
+        float iconCy = pillRect.centerY();
+        canvas.drawCircle(iconCx, iconCy, miniRadius, ringPaint);
+        float pitchOffsetPx = Math.max(-miniRadius * 0.42f, Math.min(miniRadius * 0.42f, (drawnPitchDeg / 45f) * miniRadius * 0.42f));
+        float bracket = miniRadius * 0.34f;
+        canvas.drawLine(iconCx - bracket, iconCy, iconCx + bracket, iconCy, centerTickPaint);
+
+        float wingOuter = miniRadius * 0.78f;
+        float innerGap = miniRadius * 0.24f;
+        canvas.save();
+        canvas.rotate(-drawnRollDeg, iconCx, iconCy);
+        float hy = iconCy + pitchOffsetPx;
+        canvas.drawLine(iconCx - wingOuter, hy, iconCx - innerGap, hy, wingPaint);
+        canvas.drawLine(iconCx + innerGap, hy, iconCx + wingOuter, hy, wingPaint);
+        canvas.restore();
+
+        // Compact readout text right next to the mini horizon gauge
         pillTextPaint.setColor(accent);
         Paint.FontMetrics fm = pillTextPaint.getFontMetrics();
         float textBaseline = pillRect.centerY() - (fm.ascent + fm.descent) * 0.5f;
-        canvas.drawText(label, cx, textBaseline, pillTextPaint);
+        float textX = iconCx + miniRadius + gap;
+        canvas.drawText(label, textX, textBaseline, pillTextPaint);
     }
 }

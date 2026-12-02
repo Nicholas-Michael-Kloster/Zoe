@@ -43,6 +43,7 @@ final class ZoeGyroscopeEngine implements SensorEventListener {
         final float stabilityScore;       // 0.0 (fast shake) .. 1.0 (rock steady)
         final boolean horizonLevel;       // |rollDeg| <= LEVEL_TOLERANCE_DEG
         final boolean frameSharpEnough;   // safe to analyze/stream without motion blur
+        public final boolean motionBlurRisk; // true only on FAST_MOTION (never on TILTED_DOWN_REST)
         final boolean justLeveled;        // rising edge into level + steady
         final MotionState motionState;
         final String guidanceCue;
@@ -68,6 +69,7 @@ final class ZoeGyroscopeEngine implements SensorEventListener {
             this.stabilityScore = stabilityScore;
             this.horizonLevel = horizonLevel;
             this.frameSharpEnough = frameSharpEnough;
+            this.motionBlurRisk = motionState == MotionState.FAST_MOTION;
             this.justLeveled = justLeveled;
             this.motionState = motionState;
             this.guidanceCue = guidanceCue == null ? "" : guidanceCue;
@@ -133,6 +135,12 @@ final class ZoeGyroscopeEngine implements SensorEventListener {
         private boolean inTiltDownRest;
         private boolean wasLevelSteady;
         private int displayRotation = Surface.ROTATION_0;
+        private final float[] lastRemappedRotMat = {
+                1f, 0f, 0f,
+                0f, 1f, 0f,
+                0f, 0f, 1f
+        };
+        private boolean hasRotMat;
 
         void reset() {
             initialized = false;
@@ -147,6 +155,18 @@ final class ZoeGyroscopeEngine implements SensorEventListener {
             tiltDownSinceMs = -1L;
             inTiltDownRest = false;
             wasLevelSteady = false;
+            hasRotMat = false;
+            lastRemappedRotMat[0] = 1f; lastRemappedRotMat[1] = 0f; lastRemappedRotMat[2] = 0f;
+            lastRemappedRotMat[3] = 0f; lastRemappedRotMat[4] = 1f; lastRemappedRotMat[5] = 0f;
+            lastRemappedRotMat[6] = 0f; lastRemappedRotMat[7] = 0f; lastRemappedRotMat[8] = 1f;
+        }
+
+        boolean copyLatestRotationMatrix(float[] dst9) {
+            if (dst9 == null || dst9.length < 9) {
+                return false;
+            }
+            System.arraycopy(lastRemappedRotMat, 0, dst9, 0, 9);
+            return hasRotMat;
         }
 
         void setDisplayRotation(int surfaceRotation) {
@@ -207,20 +227,33 @@ final class ZoeGyroscopeEngine implements SensorEventListener {
                 case Surface.ROTATION_90 -> {
                     rightWorldZ = -r21;
                     upWorldZ = r20;
+                    lastRemappedRotMat[0] = r01;  lastRemappedRotMat[1] = -r00; lastRemappedRotMat[2] = r02;
+                    lastRemappedRotMat[3] = r11;  lastRemappedRotMat[4] = -r10; lastRemappedRotMat[5] = r12;
+                    lastRemappedRotMat[6] = r21;  lastRemappedRotMat[7] = -r20; lastRemappedRotMat[8] = r22;
                 }
                 case Surface.ROTATION_180 -> {
                     rightWorldZ = -r20;
                     upWorldZ = -r21;
+                    lastRemappedRotMat[0] = -r00; lastRemappedRotMat[1] = -r01; lastRemappedRotMat[2] = r02;
+                    lastRemappedRotMat[3] = -r10; lastRemappedRotMat[4] = -r11; lastRemappedRotMat[5] = r12;
+                    lastRemappedRotMat[6] = -r20; lastRemappedRotMat[7] = -r21; lastRemappedRotMat[8] = r22;
                 }
                 case Surface.ROTATION_270 -> {
                     rightWorldZ = r21;
                     upWorldZ = -r20;
+                    lastRemappedRotMat[0] = -r01; lastRemappedRotMat[1] = r00;  lastRemappedRotMat[2] = r02;
+                    lastRemappedRotMat[3] = -r11; lastRemappedRotMat[4] = r10;  lastRemappedRotMat[5] = r12;
+                    lastRemappedRotMat[6] = -r21; lastRemappedRotMat[7] = r20;  lastRemappedRotMat[8] = r22;
                 }
                 default -> { // ROTATION_0 (portrait)
                     rightWorldZ = r20;
                     upWorldZ = r21;
+                    lastRemappedRotMat[0] = r00;  lastRemappedRotMat[1] = r01;  lastRemappedRotMat[2] = r02;
+                    lastRemappedRotMat[3] = r10;  lastRemappedRotMat[4] = r11;  lastRemappedRotMat[5] = r12;
+                    lastRemappedRotMat[6] = r20;  lastRemappedRotMat[7] = r21;  lastRemappedRotMat[8] = r22;
                 }
             }
+            hasRotMat = true;
 
             float pitchDeg = (float) Math.toDegrees(Math.asin(clamp(forwardWorldZ, -1f, 1f)));
             float rollMag = (float) Math.hypot(rightWorldZ, upWorldZ);
@@ -383,6 +416,16 @@ final class ZoeGyroscopeEngine implements SensorEventListener {
     private final AttitudeFilter filter = new AttitudeFilter();
     private final Listener listener;
 
+    private final Object rotMatLock = new Object();
+    private final float[] rawRotMat = new float[9];
+    private final float[] remappedRotMat = new float[9];
+    private final float[] latestRemappedRotMat = {
+            1f, 0f, 0f,
+            0f, 1f, 0f,
+            0f, 0f, 1f
+    };
+    private boolean hasRotationMatrix;
+
     private volatile Snapshot latestSnapshot = Snapshot.neutral();
     private boolean running;
     private long lastNotifyMs;
@@ -419,6 +462,21 @@ final class ZoeGyroscopeEngine implements SensorEventListener {
         return latestSnapshot;
     }
 
+    /**
+     * Copies the latest display-remapped 3x3 world rotation matrix into {@code dst9}
+     * (row-major, matching {@link SensorManager#remapCoordinateSystem}).
+     * Returns {@code true} if a fused rotation sample has arrived since {@link #start(int)}.
+     */
+    boolean copyLatestRotationMatrix(float[] dst9) {
+        if (dst9 == null || dst9.length < 9) {
+            return false;
+        }
+        synchronized (rotMatLock) {
+            System.arraycopy(latestRemappedRotMat, 0, dst9, 0, 9);
+            return hasRotationMatrix;
+        }
+    }
+
     boolean isRunning() {
         return running;
     }
@@ -433,6 +491,7 @@ final class ZoeGyroscopeEngine implements SensorEventListener {
             return;
         }
         filter.reset();
+        resetRotMat();
         lastNotifyMs = 0L;
         boolean anyRegistered = false;
         try {
@@ -462,7 +521,57 @@ final class ZoeGyroscopeEngine implements SensorEventListener {
             } catch (Throwable ignored) {}
         }
         filter.reset();
+        resetRotMat();
         latestSnapshot = Snapshot.neutral();
+    }
+
+    private void resetRotMat() {
+        synchronized (rotMatLock) {
+            hasRotationMatrix = false;
+            latestRemappedRotMat[0] = 1f; latestRemappedRotMat[1] = 0f; latestRemappedRotMat[2] = 0f;
+            latestRemappedRotMat[3] = 0f; latestRemappedRotMat[4] = 1f; latestRemappedRotMat[5] = 0f;
+            latestRemappedRotMat[6] = 0f; latestRemappedRotMat[7] = 0f; latestRemappedRotMat[8] = 1f;
+        }
+    }
+
+    private void updateRotationMatrixFromSensor(float[] values) {
+        try {
+            SensorManager.getRotationMatrixFromVector(rawRotMat, values);
+            int rot = filter.getDisplayRotation();
+            int axisX = SensorManager.AXIS_X;
+            int axisY = SensorManager.AXIS_Y;
+            switch (rot) {
+                case Surface.ROTATION_90 -> {
+                    axisX = SensorManager.AXIS_Y;
+                    axisY = SensorManager.AXIS_MINUS_X;
+                }
+                case Surface.ROTATION_180 -> {
+                    axisX = SensorManager.AXIS_MINUS_X;
+                    axisY = SensorManager.AXIS_MINUS_Y;
+                }
+                case Surface.ROTATION_270 -> {
+                    axisX = SensorManager.AXIS_MINUS_Y;
+                    axisY = SensorManager.AXIS_X;
+                }
+                default -> {
+                }
+            }
+            boolean ok = SensorManager.remapCoordinateSystem(rawRotMat, axisX, axisY, remappedRotMat);
+            synchronized (rotMatLock) {
+                if (ok) {
+                    System.arraycopy(remappedRotMat, 0, latestRemappedRotMat, 0, 9);
+                    hasRotationMatrix = true;
+                } else if (filter.copyLatestRotationMatrix(latestRemappedRotMat)) {
+                    hasRotationMatrix = true;
+                }
+            }
+        } catch (Throwable ignored) {
+            synchronized (rotMatLock) {
+                if (filter.copyLatestRotationMatrix(latestRemappedRotMat)) {
+                    hasRotationMatrix = true;
+                }
+            }
+        }
     }
 
     @Override
@@ -490,6 +599,7 @@ final class ZoeGyroscopeEngine implements SensorEventListener {
                 qw = sq > 0f ? (float) Math.sqrt(sq) : 0f;
             }
             snap = filter.ingestQuaternion(qx, qy, qz, qw, nowMs, rotationSourceName);
+            updateRotationMatrixFromSensor(event.values);
         } else if ((type == Sensor.TYPE_GRAVITY || type == Sensor.TYPE_ACCELEROMETER)
                 && event.values.length >= 3) {
             snap = filter.ingestGravityVector(event.values[0], event.values[1], event.values[2], nowMs, rotationSourceName);

@@ -12,7 +12,11 @@ import android.os.Looper;
 
 import androidx.core.content.ContextCompat;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Full-Duplex Voice Barge-In Monitor for Zoe Live Guided Vision.
@@ -30,9 +34,9 @@ final class LiveBargeInMonitor {
      * Pure-Java adaptive speech-onset detector for barge-in (unit-testable on JVM).
      */
     static final class BargeInDetector {
-        static final long STARTUP_GUARD_MS = 320L;
-        static final int REQUIRED_CONSECUTIVE_FRAMES = 4; // 80 ms sustained voice onset
-        static final double MIN_SPEECH_RMS = 0.055;       // normalized [0.0..1.0]
+        static final long STARTUP_GUARD_MS = 220L;
+        static final int REQUIRED_CONSECUTIVE_FRAMES = 3; // 60 ms sustained voice onset
+        static final double MIN_SPEECH_RMS = 0.048;       // normalized [0.0..1.0]
         static final double NOISE_MULTIPLIER = 2.6;
 
         private final long startedAtMs;
@@ -50,8 +54,8 @@ final class LiveBargeInMonitor {
             }
             double rms = Math.min(1.0, normalizedRms);
             if ((nowMs - startedAtMs) < STARTUP_GUARD_MS) {
-                // Calibrate initial speaker/room floor during startup guard
-                noiseFloor = 0.80 * noiseFloor + 0.20 * Math.min(rms, 0.10);
+                // Calibrate initial speaker/room floor during startup guard while capping transient TTS clicks
+                noiseFloor = 0.80 * noiseFloor + 0.20 * Math.min(rms, 0.030);
                 consecutiveSpeechFrames = 0;
                 return false;
             }
@@ -64,7 +68,7 @@ final class LiveBargeInMonitor {
                 }
             } else {
                 consecutiveSpeechFrames = 0;
-                noiseFloor = 0.92 * noiseFloor + 0.08 * Math.min(rms, 0.09);
+                noiseFloor = 0.92 * noiseFloor + 0.08 * Math.min(rms, 0.038);
             }
             return false;
         }
@@ -94,10 +98,36 @@ final class LiveBargeInMonitor {
     private final Context appContext;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final AtomicBoolean active = new AtomicBoolean(false);
+    private final AtomicLong sessionGen = new AtomicLong(0L);
+    private final AtomicReference<AudioRecord> activeRecordRef = new AtomicReference<>();
+    private final Object recordCloseLock = new Object();
+    private final ExecutorService stopExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "zoe-barge-in-stop");
+        t.setDaemon(true);
+        return t;
+    });
+    private volatile boolean hardwareAecVerified;
     private Thread monitorThread;
 
     LiveBargeInMonitor(Context context) {
-        this.appContext = context.getApplicationContext();
+        this.appContext = context == null ? null : context.getApplicationContext();
+    }
+
+    boolean isHardwareAecVerified() {
+        return hardwareAecVerified;
+    }
+
+    static boolean isAecReady(boolean available, boolean created, boolean enabled) {
+        return available && created && enabled;
+    }
+
+    private static boolean isMainThread() {
+        try {
+            Looper main = Looper.getMainLooper();
+            return main != null && Looper.myLooper() == main;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /**
@@ -105,8 +135,8 @@ final class LiveBargeInMonitor {
      * Gracefully no-ops if RECORD_AUDIO is not granted or hardware AEC is unavailable.
      */
     synchronized void start(Runnable onUserBargeIn) {
-        stop();
-        if (onUserBargeIn == null) {
+        Thread previousThread = stopInternalLocked();
+        if (onUserBargeIn == null || appContext == null) {
             return;
         }
         if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO)
@@ -124,29 +154,74 @@ final class LiveBargeInMonitor {
         if (!aecAvailable) {
             return;
         }
+        long myGen = sessionGen.incrementAndGet();
         active.set(true);
-        monitorThread = new Thread(() -> runLoop(onUserBargeIn), "zoe-barge-in");
+        monitorThread = new Thread(() -> runLoop(onUserBargeIn, myGen, previousThread), "zoe-barge-in");
         monitorThread.setDaemon(true);
         monitorThread.start();
     }
 
+    /**
+     * Non-blocking stop for UI-thread callers: immediately disarms detection and releases
+     * AudioRecord off the main thread without stalling on {@code Thread.join()}.
+     */
+    synchronized void stopAsync() {
+        stopInternalLocked();
+    }
+
     synchronized void stop() {
-        active.set(false);
-        Thread t = monitorThread;
-        monitorThread = null;
-        if (t != null) {
-            t.interrupt();
-            if (Thread.currentThread() != t) {
-                try {
-                    t.join(350L);
-                } catch (InterruptedException ignored) {
-                    Thread.currentThread().interrupt();
-                }
+        Thread t = stopInternalLocked();
+        if (t != null && Thread.currentThread() != t && !isMainThread()) {
+            try {
+                t.join(350L);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
             }
         }
     }
 
-    private void runLoop(Runnable onUserBargeIn) {
+    private Thread stopInternalLocked() {
+        sessionGen.incrementAndGet();
+        active.set(false);
+        hardwareAecVerified = false;
+        Thread t = monitorThread;
+        monitorThread = null;
+        if (t != null) {
+            t.interrupt();
+        }
+        AudioRecord rec = activeRecordRef.get();
+        if (rec != null) {
+            try {
+                stopExecutor.execute(() -> {
+                    synchronized (recordCloseLock) {
+                        if (activeRecordRef.get() == rec) {
+                            try {
+                                if (rec.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
+                                    rec.stop();
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
+                });
+            } catch (Throwable ignored) {
+            }
+        }
+        return t;
+    }
+
+    private void runLoop(Runnable onUserBargeIn, long myGen, Thread previousThread) {
+        if (previousThread != null && previousThread != Thread.currentThread()) {
+            try {
+                previousThread.join(400L);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+        if (!active.get() || sessionGen.get() != myGen || Thread.currentThread().isInterrupted()) {
+            return;
+        }
         AudioRecord record = null;
         AcousticEchoCanceler aec = null;
         try {
@@ -167,17 +242,27 @@ final class LiveBargeInMonitor {
             }
             try {
                 aec = AcousticEchoCanceler.create(record.getAudioSessionId());
-                if (aec != null) {
-                    aec.setEnabled(true);
+                if (aec == null) {
+                    return;
                 }
+                aec.setEnabled(true);
+                if (!isAecReady(true, true, aec.getEnabled())) {
+                    return;
+                }
+                hardwareAecVerified = true;
             } catch (Throwable ignored) {
-                // If AEC attachment fails, exit cleanly rather than risking speaker self-trigger
+                // Fail closed: if AEC attachment or enabling fails, exit cleanly rather than risking speaker self-trigger
+                hardwareAecVerified = false;
                 return;
             }
+            if (!active.get() || sessionGen.get() != myGen || Thread.currentThread().isInterrupted()) {
+                return;
+            }
+            activeRecordRef.set(record);
             record.startRecording();
             short[] frame = new short[FRAME_SAMPLES];
             BargeInDetector detector = new BargeInDetector(System.currentTimeMillis());
-            while (active.get() && !Thread.currentThread().isInterrupted()) {
+            while (active.get() && sessionGen.get() == myGen && !Thread.currentThread().isInterrupted()) {
                 int read = record.read(frame, 0, frame.length);
                 if (read <= 0) {
                     continue;
@@ -185,6 +270,7 @@ final class LiveBargeInMonitor {
                 double rms = BargeInDetector.computeNormalizedRms(frame, read);
                 if (detector.feedFrameRms(rms, System.currentTimeMillis())) {
                     active.set(false);
+                    hardwareAecVerified = false;
                     mainHandler.post(onUserBargeIn);
                     break;
                 }
@@ -192,6 +278,7 @@ final class LiveBargeInMonitor {
         } catch (Throwable ignored) {
             // Mic busy or revoked: fail quietly; user can still interrupt by tapping Talk/Orb.
         } finally {
+            hardwareAecVerified = false;
             if (aec != null) {
                 try {
                     aec.setEnabled(false);
@@ -200,15 +287,19 @@ final class LiveBargeInMonitor {
                 }
             }
             if (record != null) {
-                try {
-                    if (record.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
-                        record.stop();
+                final AudioRecord recToRelease = record;
+                synchronized (recordCloseLock) {
+                    activeRecordRef.compareAndSet(recToRelease, null);
+                    try {
+                        if (recToRelease.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
+                            recToRelease.stop();
+                        }
+                    } catch (Throwable ignored) {
                     }
-                } catch (Throwable ignored) {
-                }
-                try {
-                    record.release();
-                } catch (Throwable ignored) {
+                    try {
+                        recToRelease.release();
+                    } catch (Throwable ignored) {
+                    }
                 }
             }
         }

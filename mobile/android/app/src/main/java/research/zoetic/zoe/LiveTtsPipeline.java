@@ -1,5 +1,7 @@
 package research.zoetic.zoe;
 
+import android.os.Looper;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,6 +10,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingDeque;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -87,11 +90,14 @@ public final class LiveTtsPipeline {
     private final AtomicBoolean speaking = new AtomicBoolean(false);
     private final AtomicBoolean isShutDown = new AtomicBoolean(false);
     private final ExecutorService worker;
+    private final ExecutorService interruptExecutor;
 
     private volatile boolean kokoroEnabled = true;
+    private volatile boolean kokoroReachableHint = true;
     private volatile boolean preferNativeOnly = false;
     private volatile String kokoroEndpoint = ElizaGemClient.DEFAULT_KOKORO_ENDPOINT;
     private volatile long kokoroBackoffUntilMs = 0L;
+    private volatile long activePlayGen = 0L;
 
     public LiveTtsPipeline() {
         this(new DefaultKokoroFetcher(), new DefaultNativeSpeechPlayer());
@@ -100,6 +106,11 @@ public final class LiveTtsPipeline {
     public LiveTtsPipeline(KokoroFetcher kokoroFetcher, SpeechPlayer speechPlayer) {
         this.kokoroFetcher = kokoroFetcher == null ? new DefaultKokoroFetcher() : kokoroFetcher;
         this.speechPlayer = speechPlayer == null ? new DefaultNativeSpeechPlayer() : speechPlayer;
+        this.interruptExecutor = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "zoe-tts-interrupt");
+            t.setDaemon(true);
+            return t;
+        });
         this.worker = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "zoe-live-tts-pipeline");
             t.setDaemon(true);
@@ -116,12 +127,34 @@ public final class LiveTtsPipeline {
         this.fallbackSpeaker = fallbackSpeaker;
     }
 
+    public void setSharedNativeVoice(ZoeNativeVoice shared) {
+        if (speechPlayer instanceof DefaultNativeSpeechPlayer) {
+            ((DefaultNativeSpeechPlayer) speechPlayer).setSharedNativeVoice(shared);
+        }
+    }
+
+    boolean hasSharedNativeVoice() {
+        return speechPlayer instanceof DefaultNativeSpeechPlayer
+                && ((DefaultNativeSpeechPlayer) speechPlayer).hasSharedVoice();
+    }
+
     public void setKokoroEnabled(boolean enabled) {
         this.kokoroEnabled = enabled;
     }
 
     public boolean isKokoroEnabled() {
         return kokoroEnabled;
+    }
+
+    public void setKokoroReachable(boolean reachable) {
+        this.kokoroReachableHint = reachable;
+        if (reachable) {
+            this.kokoroBackoffUntilMs = 0L;
+        }
+    }
+
+    public boolean isKokoroReachableHint() {
+        return kokoroReachableHint;
     }
 
     public void setPreferNativeOnly(boolean preferNativeOnly) {
@@ -204,8 +237,8 @@ public final class LiveTtsPipeline {
     }
 
     /**
-     * Incrementally extracts completed sentences from a streaming response buffer starting at
-     * {@code consumedOffset[0]} and enqueues each completed sentence immediately.
+     * Incrementally extracts completed clauses/sentences from a streaming response buffer starting
+     * at {@code consumedOffset[0]} and enqueues each ready segment immediately for low-latency TTFA.
      */
     public int enqueueStreamingDelta(String accumulatedText, int[] consumedOffset, String sisterKey) {
         if (isShutDown.get() || accumulatedText == null || accumulatedText.isEmpty()
@@ -213,7 +246,7 @@ public final class LiveTtsPipeline {
             return 0;
         }
         LiveSessionLogic.SentenceBatch batch =
-                LiveSessionLogic.extractReadySentences(accumulatedText, consumedOffset[0]);
+                LiveSessionLogic.extractReadyClauses(accumulatedText, consumedOffset[0]);
         consumedOffset[0] = batch.nextOffset;
         int enqueued = 0;
         for (String sentence : batch.sentences) {
@@ -240,13 +273,45 @@ public final class LiveTtsPipeline {
         return queue.offer(new QueuedUtterance(clean, canonicalSister, gen));
     }
 
+    private static boolean isMainThread() {
+        try {
+            Looper main = Looper.getMainLooper();
+            return main != null && Looper.myLooper() == main;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     /**
      * Instant hardware AEC barge-in cancellation: bumps generation token, clears all queued
-     * sentences, and stops active AudioTrack / TTS playback immediately.
+     * sentences, and stops active AudioTrack / TTS playback immediately without blocking UI callers.
      */
     public void flushAndInterrupt() {
-        generation.incrementAndGet();
+        final long newGen = generation.incrementAndGet();
         queue.clear();
+        if (speaking.compareAndSet(true, false)) {
+            Listener l = listener;
+            if (l != null) {
+                l.onSpeakingFinished();
+            }
+        }
+        if (isMainThread() && !isShutDown.get()) {
+            try {
+                interruptExecutor.execute(() -> {
+                    long playingGen = activePlayGen;
+                    if (playingGen == 0L || playingGen >= newGen) {
+                        return;
+                    }
+                    stopPlayersQuietly();
+                });
+                return;
+            } catch (RejectedExecutionException ignored) {
+            }
+        }
+        stopPlayersQuietly();
+    }
+
+    private void stopPlayersQuietly() {
         try {
             speechPlayer.stop();
         } catch (Throwable ignored) {
@@ -256,12 +321,6 @@ public final class LiveTtsPipeline {
             try {
                 fb.stop();
             } catch (Throwable ignored) {
-            }
-        }
-        if (speaking.compareAndSet(true, false)) {
-            Listener l = listener;
-            if (l != null) {
-                l.onSpeakingFinished();
             }
         }
     }
@@ -274,6 +333,7 @@ public final class LiveTtsPipeline {
         if (isShutDown.compareAndSet(false, true)) {
             flushAndInterrupt();
             worker.shutdownNow();
+            interruptExecutor.shutdown();
             try {
                 speechPlayer.shutdown();
             } catch (Throwable ignored) {
@@ -337,38 +397,44 @@ public final class LiveTtsPipeline {
         String kokoroVoice = VisionChatClient.kokoroVoiceForSister(item.sisterKey);
         boolean tryKokoro = kokoroEnabled
                 && !preferNativeOnly
+                && kokoroReachableHint
                 && !"zoe-native".equals(kokoroVoice)
                 && System.currentTimeMillis() >= kokoroBackoffUntilMs;
 
-        if (tryKokoro) {
-            try {
-                byte[] wav = kokoroFetcher.fetchWav(kokoroEndpoint, item.text, kokoroVoice);
-                if (item.generationId != generation.get() || isShutDown.get()) {
-                    return;
+        activePlayGen = item.generationId;
+        try {
+            if (tryKokoro) {
+                try {
+                    byte[] wav = kokoroFetcher.fetchWav(kokoroEndpoint, item.text, kokoroVoice);
+                    if (item.generationId != generation.get() || isShutDown.get()) {
+                        return;
+                    }
+                    if (wav != null && wav.length >= 44) {
+                        speechPlayer.playWavBlocking(wav, item.generationId, generation);
+                        return;
+                    }
+                } catch (IOException ignored) {
+                    kokoroBackoffUntilMs = System.currentTimeMillis() + 10_000L;
                 }
-                if (wav != null && wav.length >= 44) {
-                    speechPlayer.playWavBlocking(wav, item.generationId, generation);
-                    return;
-                }
-            } catch (IOException ignored) {
-                kokoroBackoffUntilMs = System.currentTimeMillis() + 10_000L;
             }
-        }
 
-        if (item.generationId != generation.get() || isShutDown.get()) {
-            return;
-        }
-        FallbackSpeaker fb = fallbackSpeaker;
-        if (!preferNativeOnly && fb != null) {
-            if (fb.speakBlocking(item.text, item.sisterKey, item.generationId, generation)) {
+            if (item.generationId != generation.get() || isShutDown.get()) {
                 return;
             }
-        }
+            FallbackSpeaker fb = fallbackSpeaker;
+            if (!preferNativeOnly && fb != null) {
+                if (fb.speakBlocking(item.text, item.sisterKey, item.generationId, generation)) {
+                    return;
+                }
+            }
 
-        if (item.generationId != generation.get() || isShutDown.get()) {
-            return;
+            if (item.generationId != generation.get() || isShutDown.get()) {
+                return;
+            }
+            speechPlayer.playNativeBlocking(item.text, item.sisterKey, item.generationId, generation);
+        } finally {
+            activePlayGen = 0L;
         }
-        speechPlayer.playNativeBlocking(item.text, item.sisterKey, item.generationId, generation);
     }
 
     private static String cleanForSpeech(String raw) {
@@ -389,8 +455,36 @@ public final class LiveTtsPipeline {
     }
 
     private static final class DefaultNativeSpeechPlayer implements SpeechPlayer {
-        private final ZoeNativeVoice nativeVoice = new ZoeNativeVoice();
+        private volatile ZoeNativeVoice sharedVoice;
+        private ZoeNativeVoice ownedVoice;
+        private volatile boolean communicationMode;
         private volatile CountDownLatch activeLatch;
+
+        synchronized void setSharedNativeVoice(ZoeNativeVoice shared) {
+            this.sharedVoice = shared;
+            if (shared != null) {
+                shared.setCommunicationMode(communicationMode);
+                if (ownedVoice != null && ownedVoice != shared) {
+                    ownedVoice.close();
+                    ownedVoice = null;
+                }
+            }
+        }
+
+        boolean hasSharedVoice() {
+            return sharedVoice != null;
+        }
+
+        private synchronized ZoeNativeVoice voiceOrCreate() {
+            if (sharedVoice != null) {
+                return sharedVoice;
+            }
+            if (ownedVoice == null) {
+                ownedVoice = new ZoeNativeVoice();
+                ownedVoice.setCommunicationMode(communicationMode);
+            }
+            return ownedVoice;
+        }
 
         @Override
         public void playWavBlocking(byte[] wavBytes, long generationId, AtomicLong currentGeneration)
@@ -398,10 +492,11 @@ public final class LiveTtsPipeline {
             if (generationId != currentGeneration.get()) {
                 return;
             }
+            ZoeNativeVoice voice = voiceOrCreate();
             CountDownLatch latch = new CountDownLatch(1);
             activeLatch = latch;
-            nativeVoice.playWavBytes(wavBytes, latch::countDown);
-            awaitPlayback(latch, generationId, currentGeneration);
+            voice.playWavBytes(wavBytes, latch::countDown);
+            awaitPlayback(voice, latch, generationId, currentGeneration);
         }
 
         @Override
@@ -410,17 +505,18 @@ public final class LiveTtsPipeline {
             if (generationId != currentGeneration.get()) {
                 return;
             }
+            ZoeNativeVoice voice = voiceOrCreate();
             CountDownLatch latch = new CountDownLatch(1);
             activeLatch = latch;
-            nativeVoice.speak(text, sisterKey, latch::countDown);
-            awaitPlayback(latch, generationId, currentGeneration);
+            voice.speak(text, sisterKey, latch::countDown);
+            awaitPlayback(voice, latch, generationId, currentGeneration);
         }
 
-        private void awaitPlayback(CountDownLatch latch, long generationId, AtomicLong currentGeneration)
-                throws InterruptedException {
+        private void awaitPlayback(ZoeNativeVoice voice, CountDownLatch latch, long generationId,
+                                   AtomicLong currentGeneration) throws InterruptedException {
             while (!latch.await(60L, TimeUnit.MILLISECONDS)) {
                 if (generationId != currentGeneration.get()) {
-                    nativeVoice.stop();
+                    voice.stop();
                     latch.countDown();
                     break;
                 }
@@ -429,12 +525,27 @@ public final class LiveTtsPipeline {
 
         @Override
         public void setCommunicationMode(boolean enabled) {
-            nativeVoice.setCommunicationMode(enabled);
+            this.communicationMode = enabled;
+            ZoeNativeVoice shared = sharedVoice;
+            if (shared != null) {
+                shared.setCommunicationMode(enabled);
+            }
+            ZoeNativeVoice owned = ownedVoice;
+            if (owned != null) {
+                owned.setCommunicationMode(enabled);
+            }
         }
 
         @Override
         public void stop() {
-            nativeVoice.stop();
+            ZoeNativeVoice shared = sharedVoice;
+            if (shared != null) {
+                shared.stop();
+            }
+            ZoeNativeVoice owned = ownedVoice;
+            if (owned != null) {
+                owned.stop();
+            }
             CountDownLatch latch = activeLatch;
             if (latch != null) {
                 latch.countDown();
@@ -444,7 +555,12 @@ public final class LiveTtsPipeline {
         @Override
         public void shutdown() {
             stop();
-            nativeVoice.close();
+            synchronized (this) {
+                if (ownedVoice != null) {
+                    ownedVoice.close();
+                    ownedVoice = null;
+                }
+            }
         }
     }
 }

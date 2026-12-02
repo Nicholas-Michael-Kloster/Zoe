@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 import javax.net.ssl.SNIHostName;
 import javax.net.ssl.SSLParameters;
@@ -87,9 +88,19 @@ final class GeminiLiveClient {
         }
     }
 
+    static final double LIVE_TEMPERATURE = 0.55;
+    static final int LIVE_MAX_OUTPUT_TOKENS = 220;
+    private static final int MAX_CONTROL_PAYLOAD_BYTES = 125;
+
     private final Object writeLock = new Object();
     private final AtomicBoolean connected = new AtomicBoolean(false);
     private final AtomicBoolean setupReady = new AtomicBoolean(false);
+    private final AtomicBoolean pendingTurnActive = new AtomicBoolean(false);
+    private final AtomicBoolean awaitingFirstDelta = new AtomicBoolean(false);
+    private final AtomicLong lastConnectMs = new AtomicLong(-1L);
+    private final AtomicLong lastTurnSentMs = new AtomicLong(0L);
+    private final AtomicLong lastTurnTtftMs = new AtomicLong(-1L);
+    private final AtomicLong lastPongReceivedMs = new AtomicLong(0L);
     private final SecureRandom rng = new SecureRandom();
     private SSLSocket socket;
     private OutputStream outputStream;
@@ -101,6 +112,22 @@ final class GeminiLiveClient {
 
     boolean isSetupReady() {
         return connected.get() && setupReady.get();
+    }
+
+    boolean hasPendingTurn() {
+        return pendingTurnActive.get();
+    }
+
+    long getLastConnectMs() {
+        return lastConnectMs.get();
+    }
+
+    long getLastTurnTtftMs() {
+        return lastTurnTtftMs.get();
+    }
+
+    long getLastPongReceivedMs() {
+        return lastPongReceivedMs.get();
     }
 
     /**
@@ -161,6 +188,8 @@ final class GeminiLiveClient {
         modalities.add("TEXT");
         Map<String, Object> genCfg = new LinkedHashMap<>();
         genCfg.put("responseModalities", modalities);
+        genCfg.put("temperature", LIVE_TEMPERATURE);
+        genCfg.put("maxOutputTokens", LIVE_MAX_OUTPUT_TOKENS);
 
         Map<String, Object> setup = new LinkedHashMap<>();
         setup.put("model", safeModel);
@@ -349,6 +378,24 @@ final class GeminiLiveClient {
     }
 
     /**
+     * Parses RFC 6455 OPCODE_CLOSE payload (optional 2-byte big-endian status code + UTF-8 reason).
+     */
+    static String parseCloseReason(byte[] payload) {
+        if (payload == null || payload.length == 0) {
+            return "server_close";
+        }
+        if (payload.length == 1) {
+            return "close_code_truncated";
+        }
+        int code = ((payload[0] & 0xFF) << 8) | (payload[1] & 0xFF);
+        String detail = "";
+        if (payload.length > 2) {
+            detail = new String(payload, 2, payload.length - 2, StandardCharsets.UTF_8).trim();
+        }
+        return detail.isEmpty() ? ("close_" + code) : ("close_" + code + ": " + detail);
+    }
+
+    /**
      * Opens a TLS WebSocket session to the official Google AI Gemini Live endpoint and sends `setup`.
      */
     void connect(String apiKey, String model, String sisterSystemPrompt, Listener listener) throws IOException {
@@ -356,6 +403,7 @@ final class GeminiLiveClient {
         if (apiKey == null || apiKey.trim().isEmpty()) {
             throw new IOException("Gemini API key is required for Gemini Live WebSocket");
         }
+        long connectStart = System.currentTimeMillis();
         String safeModel = validateLiveModel(model);
         SSLSocketFactory factory = (SSLSocketFactory) SSLSocketFactory.getDefault();
         SSLSocket tls = (SSLSocket) factory.createSocket();
@@ -366,7 +414,10 @@ final class GeminiLiveClient {
             sni.add(new SNIHostName(OFFICIAL_HOST));
             params.setServerNames(sni);
             tls.setSSLParameters(params);
+            tls.setTcpNoDelay(true);
+            tls.setKeepAlive(true);
             tls.connect(new InetSocketAddress(OFFICIAL_HOST, OFFICIAL_PORT), 8_000);
+            tls.setTcpNoDelay(true);
             tls.setSoTimeout(30_000);
             tls.startHandshake();
 
@@ -414,13 +465,21 @@ final class GeminiLiveClient {
                 this.outputStream = out;
                 this.connected.set(true);
                 this.setupReady.set(false);
+                this.pendingTurnActive.set(false);
+                this.awaitingFirstDelta.set(false);
+                this.lastTurnSentMs.set(0L);
+                this.lastTurnTtftMs.set(-1L);
             }
             sendText(buildSetupMessage(safeModel, sisterSystemPrompt));
+            lastConnectMs.set(Math.max(0L, System.currentTimeMillis() - connectStart));
 
-            readerThread = new Thread(() -> runReadLoop(in, listener), "zoe-gemini-live-ws");
-            readerThread.setDaemon(true);
-            readerThread.start();
+            Thread t = new Thread(() -> runReadLoop(in, listener), "zoe-gemini-live-ws");
+            t.setDaemon(true);
+            readerThread = t;
+            t.start();
         } catch (IOException err) {
+            connected.set(false);
+            setupReady.set(false);
             try {
                 tls.close();
             } catch (IOException ignored) {
@@ -440,7 +499,41 @@ final class GeminiLiveClient {
         if (!isSetupReady()) {
             throw new IOException("Gemini Live session is not ready");
         }
-        sendText(buildUserTurnMessage(userText, optionalJpegBytes));
+        String payload = buildUserTurnMessage(userText, optionalJpegBytes);
+        lastTurnSentMs.set(System.currentTimeMillis());
+        awaitingFirstDelta.set(true);
+        pendingTurnActive.set(true);
+        try {
+            sendText(payload);
+        } catch (IOException err) {
+            pendingTurnActive.set(false);
+            awaitingFirstDelta.set(false);
+            throw err;
+        }
+    }
+
+    /**
+     * Resets ONLY local pending-turn state/buffers on barge-in.
+     * Never emits undocumented JSON root keys onto the BidiGenerateContent WebSocket.
+     */
+    void sendInterrupt() {
+        clearPendingTurn();
+    }
+
+    void clearPendingTurn() {
+        pendingTurnActive.set(false);
+        awaitingFirstDelta.set(false);
+        lastTurnSentMs.set(0L);
+    }
+
+    void sendPing(byte[] payload) throws IOException {
+        byte[] safe = payload == null ? new byte[0] : payload;
+        if (safe.length > MAX_CONTROL_PAYLOAD_BYTES) {
+            byte[] trimmed = new byte[MAX_CONTROL_PAYLOAD_BYTES];
+            System.arraycopy(safe, 0, trimmed, 0, MAX_CONTROL_PAYLOAD_BYTES);
+            safe = trimmed;
+        }
+        sendRawFrame(OPCODE_PING, safe);
     }
 
     void sendText(String json) throws IOException {
@@ -464,6 +557,7 @@ final class GeminiLiveClient {
     void close() {
         boolean wasConnected = connected.getAndSet(false);
         setupReady.set(false);
+        clearPendingTurn();
         synchronized (writeLock) {
             if (wasConnected && outputStream != null) {
                 try {
@@ -483,10 +577,20 @@ final class GeminiLiveClient {
             }
             outputStream = null;
         }
-        if (readerThread != null && readerThread != Thread.currentThread()) {
-            readerThread.interrupt();
-            readerThread = null;
+        Thread t = readerThread;
+        readerThread = null;
+        if (t != null && t != Thread.currentThread()) {
+            t.interrupt();
         }
+    }
+
+    void pumpFramesForTest(InputStream in, OutputStream out, Listener listener) {
+        synchronized (writeLock) {
+            this.outputStream = out;
+            this.connected.set(true);
+            this.setupReady.set(false);
+        }
+        runReadLoop(in, listener);
     }
 
     private void runReadLoop(InputStream in, Listener listener) {
@@ -497,27 +601,35 @@ final class GeminiLiveClient {
             while (connected.get()) {
                 WsFrame frame = decodeServerFrame(in);
                 if (frame.opcode == OPCODE_CLOSE) {
-                    closeReason = "server_close";
+                    closeReason = parseCloseReason(frame.payload);
                     break;
                 }
                 if (frame.opcode == OPCODE_PING) {
+                    byte[] pongPayload = frame.payload;
+                    if (pongPayload.length > MAX_CONTROL_PAYLOAD_BYTES) {
+                        byte[] trimmed = new byte[MAX_CONTROL_PAYLOAD_BYTES];
+                        System.arraycopy(pongPayload, 0, trimmed, 0, MAX_CONTROL_PAYLOAD_BYTES);
+                        pongPayload = trimmed;
+                    }
                     try {
-                        sendRawFrame(OPCODE_PONG, frame.payload);
+                        sendRawFrame(OPCODE_PONG, pongPayload);
                     } catch (IOException ignored) {
                     }
                     continue;
                 }
                 if (frame.opcode == OPCODE_PONG) {
+                    lastPongReceivedMs.set(System.currentTimeMillis());
                     continue;
                 }
                 byte[] messageBytes;
                 if (frame.opcode == OPCODE_TEXT || frame.opcode == OPCODE_BINARY) {
-                    if (frame.fin) {
-                        messageBytes = frame.payload;
+                    if (fragmentedOpcode != -1) {
                         fragmented.reset();
                         fragmentedOpcode = -1;
+                    }
+                    if (frame.fin) {
+                        messageBytes = frame.payload;
                     } else {
-                        fragmented.reset();
                         fragmented.write(frame.payload);
                         fragmentedOpcode = frame.opcode;
                         continue;
@@ -545,14 +657,29 @@ final class GeminiLiveClient {
                         setupReady.set(true);
                         if (listener != null) listener.onSetupComplete();
                     }
-                    if (ev.interrupted && listener != null) {
-                        listener.onInterrupted();
+                    if (ev.interrupted) {
+                        clearPendingTurn();
+                        if (listener != null) {
+                            listener.onInterrupted();
+                        }
                     }
-                    if (!ev.textDelta.isEmpty() && listener != null) {
-                        listener.onTextDelta(ev.textDelta);
+                    if (!ev.textDelta.isEmpty()) {
+                        if (awaitingFirstDelta.compareAndSet(true, false)) {
+                            long sent = lastTurnSentMs.get();
+                            if (sent > 0L) {
+                                lastTurnTtftMs.set(Math.max(0L, System.currentTimeMillis() - sent));
+                            }
+                        }
+                        if (listener != null) {
+                            listener.onTextDelta(ev.textDelta);
+                        }
                     }
-                    if (ev.turnComplete && listener != null) {
-                        listener.onTurnComplete();
+                    if (ev.turnComplete) {
+                        pendingTurnActive.set(false);
+                        awaitingFirstDelta.set(false);
+                        if (listener != null) {
+                            listener.onTurnComplete();
+                        }
                     }
                 } catch (IllegalArgumentException ignored) {
                 }

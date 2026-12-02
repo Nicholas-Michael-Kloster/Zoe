@@ -132,4 +132,126 @@ public final class ZoeGyroscopeEngineTest {
         assertTrue("Expected steep downward pitch", flat.pitchDeg < -85f);
         assertEquals("Roll should stay stabilized at 0 deg near gimbal pole", 0f, flat.rollDeg, 0.5f);
     }
+
+    @Test
+    public void motionBlurRiskDistinguishesFastMotionFromTiltedDownRest() {
+        ZoeGyroscopeEngine.AttitudeFilter filter = new ZoeGyroscopeEngine.AttitudeFilter();
+        ZoeGyroscopeEngine.Snapshot steady = filter.updateFromEuler(0f, 0f, 0f, 1000L, "game_rotation_vector");
+        assertEquals(ZoeGyroscopeEngine.MotionState.STEADY, steady.motionState);
+        assertTrue(steady.frameSharpEnough);
+        assertFalse(steady.motionBlurRisk);
+
+        // Sustained downward desk tilt enters TILTED_DOWN_REST:
+        // frameSharpEnough stays false (compat), while motionBlurRisk MUST be false
+        filter.reset();
+        filter.updateFromEuler(-70f, 0f, 0f, 1200L, "game_rotation_vector");
+        ZoeGyroscopeEngine.Snapshot deskTilt = filter.updateFromEuler(-70f, 0f, 0f, 2100L, "game_rotation_vector");
+        assertEquals(ZoeGyroscopeEngine.MotionState.TILTED_DOWN_REST, deskTilt.motionState);
+        assertFalse(deskTilt.frameSharpEnough);
+        assertFalse(deskTilt.motionBlurRisk);
+
+        // Fast shake when upright triggers both !frameSharpEnough and motionBlurRisk
+        filter.reset();
+        filter.updateFromEuler(0f, 0f, 0f, 3000L, "game_rotation_vector");
+        for (int i = 0; i < 6; i++) {
+            filter.ingestGyroRadPerSec(1.1f, 0.9f, 0.0f);
+        }
+        ZoeGyroscopeEngine.Snapshot shaking = filter.updateFromEuler(2f, 10f, 20f, 3060L, "game_rotation_vector");
+        assertEquals(ZoeGyroscopeEngine.MotionState.FAST_MOTION, shaking.motionState);
+        assertFalse(shaking.frameSharpEnough);
+        assertTrue(shaking.motionBlurRisk);
+    }
+
+    @Test
+    public void liveVisionStreamCapsBlurHoldForLiveStreamingAndAnalysis() {
+        assertEquals(850L, LiveVisionStreamEngine.MAX_BLUR_HOLD_MS);
+        assertEquals(1_200L, LiveVisionStreamEngine.MAX_ANALYZE_BLUR_HOLD_MS);
+
+        LiveVisionStreamEngine stream = new LiveVisionStreamEngine();
+        byte[] thumb1 = new byte[LiveVisionStreamEngine.THUMB_BYTES];
+        byte[] thumb2 = new byte[LiveVisionStreamEngine.THUMB_BYTES];
+        for (int i = 0; i < thumb2.length; i++) thumb2[i] = (byte) 190;
+
+        long t0 = 10_000L;
+        assertTrue(stream.evaluateLiveApiStreamGate(thumb1, t0).shouldEmit);
+        assertTrue(stream.evaluateAnalyzeGate(thumb1, t0).shouldEmit);
+
+        // Even while continuous fast panning is active, holds are capped cleanly
+        stream.setGyroMotionFast(true);
+
+        LiveVisionStreamEngine.GateDecision holdLive = stream.evaluateLiveApiStreamGate(thumb2, t0 + 700L);
+        assertFalse(holdLive.shouldEmit);
+        assertEquals("gyro_blur_hold", holdLive.reason);
+
+        LiveVisionStreamEngine.GateDecision emitLive = stream.evaluateLiveApiStreamGate(thumb2, t0 + 850L);
+        assertTrue(emitLive.shouldEmit);
+        assertEquals("motion_stream", emitLive.reason);
+
+        LiveVisionStreamEngine.GateDecision holdAnalyze = stream.evaluateAnalyzeGate(thumb2, t0 + 950L);
+        assertFalse(holdAnalyze.shouldEmit);
+        assertEquals("gyro_blur_hold", holdAnalyze.reason);
+
+        LiveVisionStreamEngine.GateDecision emitAnalyze = stream.evaluateAnalyzeGate(thumb2, t0 + 1_200L);
+        assertTrue(emitAnalyze.shouldEmit);
+        assertEquals("scene_motion", emitAnalyze.reason);
+    }
+
+    @Test
+    public void estimatedLiveFpsTracksAdaptiveAndStreamRatesAccurately() {
+        LiveVisionStreamEngine stream = new LiveVisionStreamEngine();
+        byte[] thumbA = new byte[LiveVisionStreamEngine.THUMB_BYTES];
+        byte[] thumbB = new byte[LiveVisionStreamEngine.THUMB_BYTES];
+        for (int i = 0; i < thumbB.length; i++) thumbB[i] = (byte) 200;
+
+        long t0 = 50_000L;
+        assertTrue(stream.evaluateLiveApiStreamGate(thumbA, t0).shouldEmit);
+        assertTrue(stream.evaluateLiveApiStreamGate(thumbB, t0 + 700L).shouldEmit);
+        assertTrue(stream.evaluateLiveApiStreamGate(thumbA, t0 + 1_400L).shouldEmit);
+        assertTrue(stream.evaluateLiveApiStreamGate(thumbB, t0 + 2_100L).shouldEmit);
+
+        double streamOnlyFps = stream.estimatedLiveFps(t0 + 2_100L);
+        assertEquals(1.4, streamOnlyFps, 0.2);
+
+        // Adaptive interval 400ms -> ~2.5 FPS without artificial 2.0 FPS ceiling
+        stream.reset();
+        stream.configureAdaptiveInterval(400L);
+        assertTrue(stream.evaluateAnalyzeGate(thumbA, t0).shouldEmit);
+        assertTrue(stream.evaluateAnalyzeGate(thumbB, t0 + 400L).shouldEmit);
+        assertTrue(stream.evaluateAnalyzeGate(thumbA, t0 + 800L).shouldEmit);
+        assertTrue(stream.evaluateAnalyzeGate(thumbB, t0 + 1_200L).shouldEmit);
+        assertEquals(2.5, stream.estimatedLiveFps(t0 + 1_200L), 0.15);
+    }
+
+    @Test
+    public void attitudeFilterStoresRemappedRotationMatrixAndHorizonViewSkipsSmallDeltas() {
+        ZoeGyroscopeEngine.AttitudeFilter filter = new ZoeGyroscopeEngine.AttitudeFilter();
+        float[] mat = new float[9];
+        assertFalse(filter.copyLatestRotationMatrix(mat));
+
+        float s = (float) Math.sin(Math.PI / 4.0);
+        float c = (float) Math.cos(Math.PI / 4.0);
+        filter.ingestQuaternion(s, 0f, 0f, c, 1000L, "game_rotation_vector");
+        assertTrue(filter.copyLatestRotationMatrix(mat));
+        // Determinant / unit row norm check
+        float row0NormSq = mat[0] * mat[0] + mat[1] * mat[1] + mat[2] * mat[2];
+        assertEquals(1.0f, row0NormSq, 1e-4f);
+
+        ZoeGyroscopeEngine.Snapshot base = new ZoeGyroscopeEngine.Snapshot(
+                1.0f, 2.0f, 0f, 2.0f, 0.95f, true, true, false,
+                ZoeGyroscopeEngine.MotionState.STEADY, "Level & steady", "game_rotation_vector", 1000L);
+        ZoeGyroscopeEngine.Snapshot tiny = new ZoeGyroscopeEngine.Snapshot(
+                1.08f, 2.10f, 0f, 2.0f, 0.95f, true, true, false,
+                ZoeGyroscopeEngine.MotionState.STEADY, "Level & steady", "game_rotation_vector", 1033L);
+        ZoeGyroscopeEngine.Snapshot moved = new ZoeGyroscopeEngine.Snapshot(
+                1.08f, 2.25f, 0f, 2.0f, 0.95f, true, true, false,
+                ZoeGyroscopeEngine.MotionState.STEADY, "Level & steady", "game_rotation_vector", 1066L);
+        ZoeGyroscopeEngine.Snapshot stateChanged = new ZoeGyroscopeEngine.Snapshot(
+                1.08f, 2.10f, 0f, 35.0f, 0.45f, true, false, false,
+                ZoeGyroscopeEngine.MotionState.FAST_MOTION, "Hold steady", "game_rotation_vector", 1100L);
+
+        assertTrue(ZoeGyroscopeHorizonView.shouldRedraw(null, 0f, 0f, false, base));
+        assertFalse(ZoeGyroscopeHorizonView.shouldRedraw(base, 2.0f, 1.0f, true, tiny));
+        assertTrue(ZoeGyroscopeHorizonView.shouldRedraw(base, 2.0f, 1.0f, true, moved));
+        assertTrue(ZoeGyroscopeHorizonView.shouldRedraw(base, 2.0f, 1.0f, true, stateChanged));
+    }
 }

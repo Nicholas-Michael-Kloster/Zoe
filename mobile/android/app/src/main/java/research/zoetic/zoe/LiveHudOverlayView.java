@@ -16,6 +16,10 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
+import android.hardware.camera2.CaptureRequest;
+import android.media.AudioAttributes;
 import android.media.audiofx.AcousticEchoCanceler;
 import android.media.audiofx.NoiseSuppressor;
 import android.net.Uri;
@@ -32,7 +36,9 @@ import android.text.TextUtils;
 import android.util.Size;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.animation.LinearInterpolator;
 import android.view.inputmethod.EditorInfo;
@@ -46,13 +52,23 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.OptIn;
+import androidx.camera.camera2.interop.Camera2Interop;
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop;
+import androidx.camera.core.Camera;
 import androidx.camera.core.CameraSelector;
+import androidx.camera.core.FocusMeteringAction;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageProxy;
+import androidx.camera.core.MeteringPoint;
 import androidx.camera.core.Preview;
+import androidx.camera.core.resolutionselector.AspectRatioStrategy;
+import androidx.camera.core.resolutionselector.ResolutionSelector;
+import androidx.camera.core.resolutionselector.ResolutionStrategy;
 import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.TextViewCompat;
 import androidx.lifecycle.LifecycleOwner;
 
 import com.google.common.util.concurrent.ListenableFuture;
@@ -108,6 +124,7 @@ final class LiveHudOverlayView extends FrameLayout {
         void onSpatialHudUpdate(float distanceMeters, String statusHint);
         void onSpatialArrived(ArExploreBrain.Vec3 worldPos, float distanceMeters, float tapU, float tapV, boolean userTapped);
         void onSpatialGesture(boolean isLongPress);
+        default void onCameraPreviewTapped(float x, float y) {}
     }
 
     interface TeachSubmit {
@@ -206,6 +223,27 @@ final class LiveHudOverlayView extends FrameLayout {
         cameraPreview = new PreviewView(context);
         cameraPreview.setImplementationMode(PreviewView.ImplementationMode.PERFORMANCE);
         cameraPreview.setScaleType(PreviewView.ScaleType.FILL_CENTER);
+        final int touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        final float[] downXy = new float[2];
+        cameraPreview.setOnTouchListener((v, ev) -> {
+            if (ev == null) return false;
+            if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                downXy[0] = ev.getX();
+                downXy[1] = ev.getY();
+                return true;
+            }
+            if (ev.getActionMasked() == MotionEvent.ACTION_UP) {
+                float dx = ev.getX() - downXy[0];
+                float dy = ev.getY() - downXy[1];
+                if (dx * dx + dy * dy <= touchSlop * touchSlop
+                        && (ev.getEventTime() - ev.getDownTime()) < 350L) {
+                    actions.onCameraPreviewTapped(ev.getX(), ev.getY());
+                    v.performClick();
+                }
+                return true;
+            }
+            return false;
+        });
         fullScreenMediaLayer.addView(cameraPreview, new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -460,11 +498,11 @@ final class LiveHudOverlayView extends FrameLayout {
         tbLp.setMargins(0, 0, 0, Ui.dp(context, 8));
         bottomStack.addView(typeBar, tbLp);
 
-        // Persistent Frosted 6-Button Floating Call Dock: [Cam] [Talk] [Pause] [Flip] [Focus] [End]
+        // Persistent Frosted 7-Button Floating Call Dock: [Cam] [Talk] [Pause] [Flip] [Focus] [Screen] [End]
         LinearLayout dock = new LinearLayout(context);
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER_VERTICAL);
-        dock.setPadding(Ui.dp(context, 6), Ui.dp(context, 6), Ui.dp(context, 6), Ui.dp(context, 6));
+        dock.setPadding(Ui.dp(context, 4), Ui.dp(context, 6), Ui.dp(context, 4), Ui.dp(context, 6));
         dock.setBackground(Ui.panelBackground(
                 context, Color.argb(215, 20, 18, 28), Color.argb(90, 255, 255, 255), 28));
 
@@ -474,10 +512,13 @@ final class LiveHudOverlayView extends FrameLayout {
         listenBtn = Ui.primaryButton(context, "Talk", Ui.COBALT, v -> actions.onHudAction(HudAction.DOCK_TALK));
         listenBtn.setId(R.id.live_talk_button);
         listenBtn.setContentDescription("Talk to Zoe or mute");
-        listenBtn.setTextSize(12f);
+        listenBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        listenBtn.setMaxLines(1);
         listenBtn.setMinWidth(0);
         listenBtn.setMinimumWidth(0);
-        listenBtn.setPadding(Ui.dp(context, 4), 0, Ui.dp(context, 4), 0);
+        listenBtn.setPadding(Ui.dp(context, 2), 0, Ui.dp(context, 2), 0);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                listenBtn, 8, 12, 1, TypedValue.COMPLEX_UNIT_SP);
 
         dockPauseSightBtn = dockButton(context, "Pause", "Pause or resume live camera sight", Ui.GOLD, v -> actions.onHudAction(HudAction.DOCK_PAUSE_SIGHT));
         dockPauseSightBtn.setId(R.id.live_dock_pause_sight_btn);
@@ -489,10 +530,10 @@ final class LiveHudOverlayView extends FrameLayout {
         arToggleBtn.setId(R.id.live_ar_toggle);
         Drawable gemIcon = ContextCompat.getDrawable(context, R.drawable.zoe_launcher_portrait_fg);
         if (gemIcon != null) {
-            int iconPx = Ui.dp(context, 14);
+            int iconPx = Ui.dp(context, 12);
             gemIcon.setBounds(0, 0, iconPx, iconPx);
             arToggleBtn.setCompoundDrawablesRelative(gemIcon, null, null, null);
-            arToggleBtn.setCompoundDrawablePadding(Ui.dp(context, 2));
+            arToggleBtn.setCompoundDrawablePadding(Ui.dp(context, 1));
         }
 
         dockScreenShareBtn = dockButton(context, "Screen", "Share screen with Zoe", Ui.CYAN, v -> actions.onHudAction(HudAction.DOCK_SCREENSHARE));
@@ -502,11 +543,11 @@ final class LiveHudOverlayView extends FrameLayout {
         stopBtn.setId(R.id.live_stop_button);
 
         Button[] dockBtns = {dockCameraBtn, listenBtn, dockPauseSightBtn, dockFlipBtn, arToggleBtn, dockScreenShareBtn, stopBtn};
+        float[] dockWeights = {0.96f, 1.15f, 0.98f, 0.80f, 1.15f, 1.04f, 0.78f};
         for (int i = 0; i < dockBtns.length; i++) {
-            float weight = (i == 1 || i == 4) ? 1.12f : 0.90f;
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, Ui.dp(context, 48), weight);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, Ui.dp(context, 48), dockWeights[i]);
             if (i < dockBtns.length - 1) {
-                dlp.setMargins(0, 0, Ui.dp(context, 3), 0);
+                dlp.setMargins(0, 0, Ui.dp(context, 2), 0);
             }
             dock.addView(dockBtns[i], dlp);
         }
@@ -764,16 +805,17 @@ final class LiveHudOverlayView extends FrameLayout {
         Button b = new Button(ctx);
         b.setText(label);
         b.setContentDescription(desc);
-        b.setTextSize(11.5f);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         b.setTypeface(Ui.SANS_MEDIUM);
         b.setAllCaps(false);
         b.setMaxLines(1);
-        b.setEllipsize(TextUtils.TruncateAt.END);
         b.setMinWidth(0);
         b.setMinimumWidth(0);
         b.setMinHeight(Ui.dp(ctx, 48));
         b.setMinimumHeight(Ui.dp(ctx, 48));
-        b.setPadding(Ui.dp(ctx, 4), 0, Ui.dp(ctx, 4), 0);
+        b.setPadding(Ui.dp(ctx, 2), 0, Ui.dp(ctx, 2), 0);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                b, 8, 12, 1, TypedValue.COMPLEX_UNIT_SP);
         b.setTextColor(Color.WHITE);
         b.setBackground(Ui.tonalPillDrawable(ctx, Color.argb(185, 20, 24, 36), Ui.resolveColor(ctx, accentRes), 20));
         b.setStateListAnimator(null);
@@ -1357,6 +1399,7 @@ final class LiveHudOverlayView extends FrameLayout {
         }
 
         ProcessCameraProvider cameraProvider;
+        Camera activeCamera;
         Preview activePreview;
         ImageAnalysis activeAnalysis;
         PreviewView boundPreviewView;
@@ -1365,6 +1408,7 @@ final class LiveHudOverlayView extends FrameLayout {
         final AtomicBoolean keyframeBusy = new AtomicBoolean(false);
         volatile long lastBitmapMs;
 
+        @OptIn(markerClass = ExperimentalCamera2Interop.class)
         void bind(Context ctx, LifecycleOwner owner, PreviewView previewView,
                   ExecutorService analysisExec, int displayRot, boolean frontCam,
                   CameraFrameBufferPool pool, SpatialTelemetryCollector telemetry, FrameHooks hooks) {
@@ -1376,24 +1420,106 @@ final class LiveHudOverlayView extends FrameLayout {
                 try {
                     cameraProvider = future.get();
                     cameraProvider.unbindAll();
-                    Preview preview = new Preview.Builder().setTargetRotation(displayRot).build();
+                    activeCamera = null;
+
+                    ResolutionSelector resolutionSelector = new ResolutionSelector.Builder()
+                            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                            .setResolutionStrategy(new ResolutionStrategy(
+                                    new Size(960, 720),
+                                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+                            .build();
+                    boolean[] caps = probeCamera2Capabilities(ctx, frontCam);
+
+                    Preview.Builder previewBuilder = new Preview.Builder()
+                            .setResolutionSelector(resolutionSelector)
+                            .setTargetRotation(displayRot);
+                    applyCamera2Options(new Camera2Interop.Extender<>(previewBuilder), caps[0], caps[1]);
+                    Preview preview = previewBuilder.build();
                     preview.setSurfaceProvider(previewView.getSurfaceProvider());
                     activePreview = preview;
-                    ImageAnalysis analysis = new ImageAnalysis.Builder()
-                            .setTargetResolution(new Size(640, 480))
+
+                    ImageAnalysis.Builder analysisBuilder = new ImageAnalysis.Builder()
+                            .setResolutionSelector(resolutionSelector)
                             .setTargetRotation(displayRot)
-                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                            .build();
+                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST);
+                    applyCamera2Options(new Camera2Interop.Extender<>(analysisBuilder), caps[0], caps[1]);
+                    ImageAnalysis analysis = analysisBuilder.build();
                     analysis.setAnalyzer(analysisExec, proxy -> handleProxy(proxy, pool, telemetry, hooks));
                     activeAnalysis = analysis;
+
                     CameraSelector sel = frontCam ? CameraSelector.DEFAULT_FRONT_CAMERA : CameraSelector.DEFAULT_BACK_CAMERA;
-                    cameraProvider.bindToLifecycle(owner, sel, preview, analysis);
+                    activeCamera = cameraProvider.bindToLifecycle(owner, sel, preview, analysis);
                     dualCamWarmupFrames.set(0);
                     freezeWarmupFrames.set(0);
                 } catch (Exception err) {
                     hooks.onCameraError("Camera unavailable: " + err.getMessage());
                 }
             }, ContextCompat.getMainExecutor(ctx));
+        }
+
+        @OptIn(markerClass = ExperimentalCamera2Interop.class)
+        private static void applyCamera2Options(
+                Camera2Interop.Extender<?> ext, boolean supportsContinuousVideoAf, boolean supportsOis) {
+            if (supportsContinuousVideoAf) {
+                ext.setCaptureRequestOption(
+                        CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO);
+            }
+            if (supportsOis) {
+                ext.setCaptureRequestOption(
+                        CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                        CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON);
+            }
+        }
+
+        private static boolean[] probeCamera2Capabilities(Context ctx, boolean frontCam) {
+            boolean continuousAf = false;
+            boolean ois = false;
+            try {
+                CameraManager cm = (CameraManager) ctx.getSystemService(Context.CAMERA_SERVICE);
+                if (cm == null) return new boolean[]{false, false};
+                int wantedFacing = frontCam
+                        ? CameraCharacteristics.LENS_FACING_FRONT
+                        : CameraCharacteristics.LENS_FACING_BACK;
+                for (String id : cm.getCameraIdList()) {
+                    CameraCharacteristics cc = cm.getCameraCharacteristics(id);
+                    Integer facing = cc.get(CameraCharacteristics.LENS_FACING);
+                    if (facing == null || facing != wantedFacing) continue;
+                    int[] afModes = cc.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);
+                    if (afModes != null) {
+                        for (int m : afModes) {
+                            if (m == CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO) {
+                                continuousAf = true;
+                                break;
+                            }
+                        }
+                    }
+                    int[] oisModes = cc.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION);
+                    if (oisModes != null) {
+                        for (int m : oisModes) {
+                            if (m == CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON) {
+                                ois = true;
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                }
+            } catch (Throwable ignored) {}
+            return new boolean[]{continuousAf, ois};
+        }
+
+        void triggerTapToFocus(float x, float y) {
+            Camera cam = activeCamera;
+            PreviewView pv = boundPreviewView;
+            if (cam == null || pv == null || pv.getWidth() <= 0 || pv.getHeight() <= 0) return;
+            try {
+                MeteringPoint pt = pv.getMeteringPointFactory().createPoint(x, y);
+                FocusMeteringAction action = new FocusMeteringAction.Builder(
+                        pt, FocusMeteringAction.FLAG_AF | FocusMeteringAction.FLAG_AE)
+                        .setAutoCancelDuration(3L, TimeUnit.SECONDS)
+                        .build();
+                cam.getCameraControl().startFocusAndMetering(action);
+            } catch (Throwable ignored) {}
         }
 
         private void handleProxy(@NonNull ImageProxy proxy, CameraFrameBufferPool pool,
@@ -1444,6 +1570,7 @@ final class LiveHudOverlayView extends FrameLayout {
         }
 
         void unbind() {
+            activeCamera = null;
             activeAnalysis = null;
             activePreview = null;
             if (cameraProvider != null) { try { cameraProvider.unbindAll(); } catch (Exception ignored) {} }
@@ -1510,8 +1637,8 @@ final class LiveHudOverlayView extends FrameLayout {
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
                     .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                    .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800)
-                    .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1400);
+                    .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 850)
+                    .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 650);
             try {
                 recognizer.startListening(intent);
                 return true;
@@ -1539,19 +1666,22 @@ final class LiveHudOverlayView extends FrameLayout {
             void onSimpleReply(long turnId, String reply);
             boolean onGeminiTurnSend(long turnId, String prompt, byte[] jpeg);
             void onPipelinedFinal(long turnId, String fullText, int spokenOffset, String sisterKey);
+            default void onGeminiFirstDelta(long turnId) {}
+            default void onGeminiWsClosed(long turnId, String partialText, int spokenOffset, String reason) {}
+            default void onTurnRouteTelemetry(long turnId, String route, String model, long ttftMs) {}
         }
 
         static void executeTurn(Context ctx, long myTurn, String spoken, boolean withCamera,
                                 Bitmap liveFrame, byte[] camJpeg, String camReport,
                                 String sisterKey, boolean claraCheck, boolean webOn, boolean kidFriendly,
-                                boolean geminiLiveReady, boolean workstationReachable, boolean romeReachable,
+                                boolean geminiLiveReady, boolean workstationReachable,
+                                boolean talkBridgeReachable, boolean romeReachable,
                                 float arDistMeters, float compassDeg,
+                                String ocrSnippet, String learnedPrior, String spatialTag, boolean screenShareOn,
                                 List<ChatHistoryStore.ChatMessage> sessionHistory,
                                 ConversationTurnRouter turnRouter, OnDeviceLlmEngine localLlm,
                                 ZoeBrainEngine brain, TurnCallbacks cb) {
             if (!cb.isTurnActive(myTurn)) return;
-            WebSearchClient.SearchResult webRes = webOn ? WebSearchClient.search(spoken) : null;
-            String webCtx = (webRes != null && webRes.hasSources()) ? webRes.formatContextForPrompt(700) : "";
             String sisterPrompt = ZoeBrainEngine.buildSisterSystemPrompt(sisterKey);
             String styleGuide = kidFriendly ? " Reply in one warm, super-clear kid-friendly sentence." : "";
 
@@ -1561,30 +1691,45 @@ final class LiveHudOverlayView extends FrameLayout {
                     .setHasGeminiApiKey(!MultiAiClient.savedKey(ctx, MultiAiClient.Provider.GEMINI).isEmpty())
                     .setHasActiveCloudKey(!MultiAiClient.savedKey(ctx, MultiAiClient.activeProvider(ctx)).isEmpty())
                     .setWorkstationReachable(workstationReachable)
-                    .setTalkBridgeReachable(true)
+                    .setTalkBridgeReachable(talkBridgeReachable)
                     .setRomeReachable(romeReachable)
                     .setOnDeviceLlmInstalled(OnDeviceLlmEngine.findInstalledModelFile(ctx, OnDeviceLlmEngine.selectedModel(ctx)) != null)
                     .build();
             ConversationTurnRouter.RouteDecision decision = ConversationTurnRouter.decideRoute(routeInput);
+            boolean allowWeb = webOn && (!withCamera || !LiveSessionLogic.isLikelyCameraQuestion(spoken));
+            String vlmTurnPrompt = LiveSessionLogic.buildLiveVlmTurnPrompt(
+                    spoken, ocrSnippet, learnedPrior, spatialTag, screenShareOn) + styleGuide;
 
             if (decision.isVisualTurn) {
                 for (ConversationTurnRouter.RouteTarget target : decision.fallbackChain) {
                     if (!cb.isTurnActive(myTurn)) return;
                     if (target == ConversationTurnRouter.RouteTarget.GEMINI_LIVE) {
-                        if (cb.onGeminiTurnSend(myTurn, LiveSessionLogic.buildLiveVoicePrompt(spoken, camReport) + styleGuide, camJpeg)) {
+                        if (cb.onGeminiTurnSend(myTurn, vlmTurnPrompt, camJpeg)) {
+                            cb.onTurnRouteTelemetry(myTurn, "GEMINI_LIVE", GeminiLiveClient.DEFAULT_LIVE_MODEL, -1L);
                             return;
                         }
                     } else if (target == ConversationTurnRouter.RouteTarget.CLOUD_VISION) {
                         try {
                             String key = MultiAiClient.savedKey(ctx, MultiAiClient.Provider.GEMINI);
-                            String model = MultiAiClient.savedModel(ctx, MultiAiClient.Provider.GEMINI);
-                            String safeReport = AblationDefensiveShield.sanitizeUntrustedVisionText(camReport)
-                                    .formatForPromptContext();
-                            String rawVp = sisterPrompt + "\n" + LiveSessionLogic.buildLiveVoicePrompt(spoken, safeReport) + styleGuide;
-                            String vp = AblationDefensiveShield.redactSecretsForEgress(rawVp).redactedText;
+                            String model = CloudVisionClient.resolveFastVisionModel(ctx);
+                            String safeSys = AblationDefensiveShield.redactSecretsForEgress(sisterPrompt).redactedText;
+                            String safeVp = AblationDefensiveShield.redactSecretsForEgress(vlmTurnPrompt).redactedText;
                             final int[] off = {0};
-                            String reply = CloudVisionClient.askVisionStreaming(key, model, vp, camJpeg,
-                                    partial -> streamOut(myTurn, partial, off, sisterKey, cb));
+                            final long startMs = System.currentTimeMillis();
+                            final long[] ttftMs = {-1L};
+                            String reply = CloudVisionClient.askVisionStreaming(
+                                    key, model, safeSys, safeVp, sessionHistory, camJpeg,
+                                    partial -> {
+                                        if (ttftMs[0] < 0L) {
+                                            ttftMs[0] = Math.max(0L, System.currentTimeMillis() - startMs);
+                                            cb.onTurnRouteTelemetry(myTurn, "CLOUD_VISION", model, ttftMs[0]);
+                                        }
+                                        streamOut(myTurn, partial, off, sisterKey, cb);
+                                    });
+                            if (ttftMs[0] < 0L) {
+                                cb.onTurnRouteTelemetry(myTurn, "CLOUD_VISION", model,
+                                        Math.max(0L, System.currentTimeMillis() - startMs));
+                            }
                             cb.onPipelinedFinal(myTurn, reply, off[0], sisterKey);
                             return;
                         } catch (Exception ignored) {}
@@ -1606,6 +1751,7 @@ final class LiveHudOverlayView extends FrameLayout {
                             }
                         });
                         if (cb.isTurnActive(myTurn) && !vRes.reply.trim().isEmpty()) {
+                            cb.onTurnRouteTelemetry(myTurn, vRes.routeUsed.name(), vRes.modelId, vRes.firstTokenMs);
                             if (sCount[0] == 0) cb.onSimpleReply(myTurn, vRes.reply);
                             else cb.onPipelinedFinal(myTurn, vRes.reply, vRes.reply.length(), sisterKey);
                             return;
@@ -1621,28 +1767,41 @@ final class LiveHudOverlayView extends FrameLayout {
                         .setRomeEndpoint(ElizaGemClient.DEFAULT_ROME_ENDPOINT).setRouteInput(routeInput).build();
                 ConversationTurnRouter.TurnResult tRes = turnRouter.executeWorkstationTextTurn(tReq);
                 if (cb.isTurnActive(myTurn) && !tRes.reply.trim().isEmpty()) {
+                    cb.onTurnRouteTelemetry(myTurn, tRes.routeUsed.name(), tRes.modelId, tRes.firstTokenMs);
                     cb.onSimpleReply(myTurn, tRes.reply);
                     return;
                 }
             }
 
             if (withCamera && LiveSessionLogic.isLikelyCameraQuestion(spoken)) {
+                cb.onTurnRouteTelemetry(myTurn, "ON_DEVICE_OFFLINE_VISION", "mlkit-grounded", 0L);
                 cb.onSimpleReply(myTurn, LiveViewErgonomics.buildGroundedVisualAnswer(camReport, arDistMeters, compassDeg, kidFriendly));
                 return;
             }
             File localModel = OnDeviceLlmEngine.findInstalledModelFile(ctx, OnDeviceLlmEngine.selectedModel(ctx));
             if (localModel != null) {
                 try {
+                    WebSearchClient.SearchResult webRes = allowWeb ? WebSearchClient.search(spoken) : null;
+                    String webCtx = (webRes != null && webRes.hasSources()) ? webRes.formatContextForPrompt(700) : "";
                     String chatMl = OnDeviceLlmEngine.buildChatMlPrompt(
                             LiveSessionLogic.buildLiveVoicePrompt(spoken, camReport), sessionHistory, "", webCtx, sisterPrompt);
                     final int[] off = {0};
+                    final long startMs = System.currentTimeMillis();
+                    final long[] ttftMs = {-1L};
                     String reply = localLlm.generateStreamingWithOptionalImage(localModel, chatMl, liveFrame,
-                            (partial, done) -> streamOut(myTurn, partial, off, sisterKey, cb));
+                            (partial, done) -> {
+                                if (ttftMs[0] < 0L) {
+                                    ttftMs[0] = Math.max(0L, System.currentTimeMillis() - startMs);
+                                    cb.onTurnRouteTelemetry(myTurn, "ON_DEVICE_LLM", localModel.getName(), ttftMs[0]);
+                                }
+                                streamOut(myTurn, partial, off, sisterKey, cb);
+                            });
                     cb.onPipelinedFinal(myTurn, reply, off[0], sisterKey);
                     return;
                 } catch (Exception ignored) {}
             }
             ZoeBrainEngine.BrainReply sysReply = brain.respondAsSister(sisterKey, spoken, claraCheck);
+            cb.onTurnRouteTelemetry(myTurn, "ON_DEVICE_STEM", "zoe-stem", 0L);
             String fallback = (withCamera && !camReport.isEmpty())
                     ? ("Here is what I see right now: " + camReport)
                     : (sysReply.claraNote.isEmpty() ? sysReply.reply : (sysReply.reply + " [" + sysReply.claraNote + "]"));
@@ -1668,19 +1827,29 @@ final class LiveHudOverlayView extends FrameLayout {
         private final Object latchLock = new Object();
         private volatile CountDownLatch activeLatch;
         private volatile String activeUttId = "";
+        private long lastSpeakGeneration = -1L;
+        private float lastAppliedPitch = Float.NaN;
+        private float lastAppliedRate = Float.NaN;
 
         void init(Context ctx, LiveTtsPipeline pipeline, String initialSisterKey, Host host) {
+            lastSpeakGeneration = -1L;
+            lastAppliedPitch = Float.NaN;
+            lastAppliedRate = Float.NaN;
             pipeline.setKokoroEndpoint(ElizaGemClient.DEFAULT_KOKORO_ENDPOINT);
-            pipeline.setKokoroEnabled(true);
+            pipeline.setKokoroEnabled(!host.useNativeVoice());
             pipeline.setFallbackSpeaker(new LiveTtsPipeline.FallbackSpeaker() {
                 @Override
                 public boolean speakBlocking(String text, String sisterKey, long generationId, AtomicLong currentGeneration) {
                     if (host.useNativeVoice() || !ttsReady || tts == null || generationId != currentGeneration.get()) return false;
                     applyVoice(SisterRegistry.resolveOrDefault(sisterKey), host.kidRateScale());
+                    int queueMode = (generationId != lastSpeakGeneration)
+                            ? TextToSpeech.QUEUE_FLUSH
+                            : TextToSpeech.QUEUE_ADD;
+                    lastSpeakGeneration = generationId;
                     CountDownLatch latch = new CountDownLatch(1);
                     String uttId = generationId + ":" + System.nanoTime();
                     synchronized (latchLock) { activeLatch = latch; activeUttId = uttId; }
-                    if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, uttId) != TextToSpeech.SUCCESS) {
+                    if (tts.speak(text, queueMode, null, uttId) != TextToSpeech.SUCCESS) {
                         latch.countDown();
                         return false;
                     }
@@ -1700,6 +1869,7 @@ final class LiveHudOverlayView extends FrameLayout {
                 }
                 @Override
                 public void stop() {
+                    lastSpeakGeneration = -1L;
                     if (tts != null) { try { tts.stop(); } catch (Exception ignored) {} }
                     CountDownLatch l = activeLatch;
                     if (l != null) l.countDown();
@@ -1716,12 +1886,19 @@ final class LiveHudOverlayView extends FrameLayout {
             tts = new TextToSpeech(ctx, st -> {
                 ttsReady = st == TextToSpeech.SUCCESS;
                 if (ttsReady && tts != null) {
+                    try {
+                        tts.setAudioAttributes(new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                .build());
+                    } catch (Exception ignored) {}
                     tts.setLanguage(Locale.US);
                     applyVoice(SisterRegistry.resolveOrDefault(initialSisterKey), host.kidRateScale());
                     tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                         @Override public void onStart(String id) {}
                         @Override public void onDone(String id) { release(id); }
                         @Override public void onError(String id) { release(id); }
+                        @Override public void onStop(String id, boolean interrupted) { release(id); }
                     });
                 }
             });
@@ -1735,13 +1912,24 @@ final class LiveHudOverlayView extends FrameLayout {
 
         void applyVoice(SisterRegistry.SisterSpec spec, float kidScale) {
             if (!ttsReady || tts == null || spec == null) return;
+            float targetPitch = ZoeNativeVoice.androidTtsPitch(spec);
+            float targetRate = ZoeNativeVoice.androidTtsRate(spec) * kidScale;
             try {
-                tts.setPitch(ZoeNativeVoice.androidTtsPitch(spec));
-                tts.setSpeechRate(ZoeNativeVoice.androidTtsRate(spec) * kidScale);
+                if (!Float.isFinite(lastAppliedPitch) || Math.abs(targetPitch - lastAppliedPitch) > 0.005f) {
+                    tts.setPitch(targetPitch);
+                    lastAppliedPitch = targetPitch;
+                }
+                if (!Float.isFinite(lastAppliedRate) || Math.abs(targetRate - lastAppliedRate) > 0.005f) {
+                    tts.setSpeechRate(targetRate);
+                    lastAppliedRate = targetRate;
+                }
             } catch (Exception ignored) {}
         }
 
         void shutdown() {
+            lastSpeakGeneration = -1L;
+            lastAppliedPitch = Float.NaN;
+            lastAppliedRate = Float.NaN;
             if (tts != null) { try { tts.shutdown(); } catch (Exception ignored) {} tts = null; }
             ttsReady = false;
         }
@@ -1752,6 +1940,7 @@ final class LiveHudOverlayView extends FrameLayout {
             boolean isTurnActive(long turn);
             void onVisualData(String report, byte[] jpeg);
             void onSimpleReply(long turn, String reply);
+            default void onVisualMeta(String ocrSnippet, String learnedHint) {}
         }
 
         private final Object lock = new Object();
@@ -1981,9 +2170,14 @@ final class LiveHudOverlayView extends FrameLayout {
                                 long t = geminiLiveTurnId;
                                 if (t > 0 && cb.isTurnActive(t)) {
                                     String snapshot;
+                                    boolean firstDelta;
                                     synchronized (geminiBuffer) {
+                                        firstDelta = geminiBuffer.length() == 0;
                                         geminiBuffer.append(delta);
                                         snapshot = geminiBuffer.toString();
+                                    }
+                                    if (firstDelta) {
+                                        cb.onGeminiFirstDelta(t);
                                     }
                                     cb.onStreamingDelta(t, snapshot, geminiOffset, sisterKey);
                                 }
@@ -2012,8 +2206,20 @@ final class LiveHudOverlayView extends FrameLayout {
                                 onInterruptedUi.run();
                             }
                             @Override public void onClosed(String reason) {
+                                long t = geminiLiveTurnId;
                                 geminiLiveActive = false;
                                 geminiLiveTurnId = -1L;
+                                String partial;
+                                int startOffset;
+                                synchronized (geminiBuffer) {
+                                    partial = geminiBuffer.toString();
+                                    startOffset = geminiOffset[0];
+                                    geminiBuffer.setLength(0);
+                                    geminiOffset[0] = 0;
+                                }
+                                if (t > 0 && cb.isTurnActive(t)) {
+                                    cb.onGeminiWsClosed(t, partial, startOffset, reason);
+                                }
                             }
                         });
             } catch (Exception ignored) { geminiLiveActive = false; }
@@ -2030,7 +2236,9 @@ final class LiveHudOverlayView extends FrameLayout {
                         .formatForPromptContext();
                 String safeOcr = AblationDefensiveShield.sanitizeUntrustedVisionText(
                         ArExploreBrain.extractOcrSnippet(base)).sanitizedText;
-                out.onVisualData(safeCombined, pool.encodeLatestJpeg(76));
+                String safeLearned = AblationDefensiveShield.sanitizeUntrustedVisionText(learned).sanitizedText;
+                out.onVisualData(safeCombined, pool.encodeLatestJpeg(78));
+                out.onVisualMeta(safeOcr, safeLearned);
                 visionStream.recordObservation(sampleMs, ArExploreBrain.extractPrimaryLabel(base),
                         safeOcr, "", learned, delta);
                 uiHudUpdate.run();

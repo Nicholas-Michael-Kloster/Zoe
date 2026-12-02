@@ -26,6 +26,8 @@ import java.util.Locale;
  */
 public final class ConversationTurnRouter {
 
+    public static final int LIVE_STREAM_READ_TIMEOUT_MS = 2_500;
+
     public enum PreferredMode {
         AUTO,
         STEM_ONLY,
@@ -295,6 +297,8 @@ public final class ConversationTurnRouter {
         public final String kokoroVoice;
         public final boolean offlineFallback;
         public final int latencyMs;
+        public final int firstTokenMs;
+        public final String modelId;
         public final boolean advisoryOnly;
         public final boolean clinicalActionAuthorized;
         public final boolean sentienceClaimed;
@@ -310,6 +314,22 @@ public final class ConversationTurnRouter {
                 String claraNote,
                 boolean offlineFallback,
                 int latencyMs) {
+            this(routeUsed, reply, providerBadge, glassBoxSummary, sisterKey, sisterName,
+                    claraNote, offlineFallback, latencyMs, -1, "");
+        }
+
+        public TurnResult(
+                RouteTarget routeUsed,
+                String reply,
+                String providerBadge,
+                String glassBoxSummary,
+                String sisterKey,
+                String sisterName,
+                String claraNote,
+                boolean offlineFallback,
+                int latencyMs,
+                int firstTokenMs,
+                String modelId) {
             SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(sisterKey);
             this.routeUsed = routeUsed;
             this.reply = VisionChatClient.sanitizeText(reply);
@@ -321,6 +341,8 @@ public final class ConversationTurnRouter {
             this.kokoroVoice = VisionChatClient.kokoroVoiceForSister(spec.key);
             this.offlineFallback = offlineFallback;
             this.latencyMs = Math.max(0, latencyMs);
+            this.firstTokenMs = firstTokenMs < 0 ? -1 : firstTokenMs;
+            this.modelId = modelId == null ? "" : modelId;
             this.advisoryOnly = true;
             this.clinicalActionAuthorized = false;
             this.sentienceClaimed = false;
@@ -454,6 +476,11 @@ public final class ConversationTurnRouter {
             return buildOfflineStemResult(spec, request.prompt, request.includeClaraCheck, t0,
                     "No image or scene context provided");
         }
+        if (request.routeInput != null
+                && (request.routeInput.preferredMode == PreferredMode.STEM_ONLY
+                        || (!request.routeInput.workstationReachable && !request.routeInput.talkBridgeReachable))) {
+            return buildOfflineVisionFallback(spec, request, t0, "Workstation bridge unreachable");
+        }
 
         VisionChatClient.VisionChatRequest vReq = new VisionChatClient.VisionChatRequest.Builder()
                 .setPrompt(request.prompt.isEmpty() ? "Describe clearly what you see right now." : request.prompt)
@@ -464,11 +491,60 @@ public final class ConversationTurnRouter {
                 .setHistory(request.history)
                 .setStream(request.streamVision)
                 .setAllowCloud(request.routeInput == null || request.routeInput.allowCloud)
+                .setReadTimeoutMs(request.streamVision
+                        ? LIVE_STREAM_READ_TIMEOUT_MS
+                        : VisionChatClient.DEFAULT_READ_TIMEOUT_MS)
                 .build();
+
+        final int[] firstTokenMs = {-1};
+        VisionChatClient.StreamListener wrappedListener = (!request.streamVision && streamListener == null)
+                ? null
+                : new VisionChatClient.StreamListener() {
+                    @Override
+                    public void onStart(String sKey, String provider, String model) {
+                        if (streamListener != null) {
+                            streamListener.onStart(sKey, provider, model);
+                        }
+                    }
+
+                    @Override
+                    public void onDelta(String deltaText, String accumulatedText) {
+                        if (firstTokenMs[0] < 0) {
+                            firstTokenMs[0] = (int) Math.max(0L, System.currentTimeMillis() - t0);
+                        }
+                        if (streamListener != null) {
+                            streamListener.onDelta(deltaText, accumulatedText);
+                        }
+                    }
+
+                    @Override
+                    public void onSentence(String sentence, int index, String kokoroVoice) {
+                        if (firstTokenMs[0] < 0) {
+                            firstTokenMs[0] = (int) Math.max(0L, System.currentTimeMillis() - t0);
+                        }
+                        if (streamListener != null) {
+                            streamListener.onSentence(sentence, index, kokoroVoice);
+                        }
+                    }
+
+                    @Override
+                    public void onDone(VisionChatClient.VisionChatResult result) {
+                        if (streamListener != null) {
+                            streamListener.onDone(result);
+                        }
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (streamListener != null) {
+                            streamListener.onError(message);
+                        }
+                    }
+                };
 
         try {
             VisionChatClient.VisionChatResult res = request.streamVision
-                    ? visionChatClient.chatVisionStreaming(vReq, streamListener)
+                    ? visionChatClient.chatVisionStreaming(vReq, wrappedListener)
                     : visionChatClient.chatVision(vReq);
             int dt = res.latencyMs > 0 ? res.latencyMs : (int) Math.max(0L, System.currentTimeMillis() - t0);
             String badge = res.offlineFallback
@@ -489,7 +565,9 @@ public final class ConversationTurnRouter {
                     res.sisterName,
                     claraNote,
                     res.offlineFallback,
-                    dt);
+                    dt,
+                    firstTokenMs[0],
+                    res.model);
         } catch (IOException fallback) {
             return buildOfflineVisionFallback(spec, request, t0, fallback.getMessage());
         }
@@ -598,7 +676,9 @@ public final class ConversationTurnRouter {
                 spec.name,
                 claraNote,
                 true,
-                dt);
+                dt,
+                -1,
+                "on-device-offline-vision");
     }
 
     private TurnResult buildOfflineStemResult(

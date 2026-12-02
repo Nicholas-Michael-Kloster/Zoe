@@ -211,11 +211,19 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
         boxAnimator.addUpdateListener(a -> {
             animPhase = (float) a.getAnimatedValue();
             // Smooth spring glide for Zoe strictly inside the Temporary Bounding Box
-            zoeCurU += (zoeTargetU - zoeCurU) * 0.11f;
-            zoeCurV += (zoeTargetV - zoeCurV) * 0.11f;
-            if (active) {
+            float du = zoeTargetU - zoeCurU;
+            float dv = zoeTargetV - zoeCurV;
+            if (Math.abs(du) > 0.002f || Math.abs(dv) > 0.002f) {
+                zoeCurU += du * 0.11f;
+                zoeCurV += dv * 0.11f;
+            } else {
+                zoeCurU = zoeTargetU;
+                zoeCurV = zoeTargetV;
+            }
+            if (active && getVisibility() == VISIBLE) {
                 invalidate();
             }
+            syncAnimatorState();
         });
 
         gestureDetector = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
@@ -266,6 +274,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
                 didDrag = true;
                 dragMode = DragMode.NONE;
                 boxArAnalysis = null;
+                syncAnimatorState();
                 return true;
             }
 
@@ -292,11 +301,50 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
             public void onScaleEnd(ScaleGestureDetector detector) {
                 if (scalingActive) {
                     scalingActive = false;
+                    syncAnimatorState();
                     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                     notifyBoxSettled(false);
                 }
             }
         });
+    }
+
+    private boolean shouldAnimate() {
+        if (!active || getVisibility() != VISIBLE) {
+            return false;
+        }
+        boolean gliding = Math.abs(zoeTargetU - zoeCurU) > 0.002f
+                || Math.abs(zoeTargetV - zoeCurV) > 0.002f;
+        boolean thinking = mood == ZoeArSurfaceView.VisualMood.THINKING;
+        boolean dragging = dragMode != DragMode.NONE || scalingActive;
+        boolean audioPulse = voiceLevel > 0.02f
+                || (visualSoundRadarEnabled && ambientSoundLevel > 0.08f);
+        return gliding || thinking || dragging || audioPulse;
+    }
+
+    private void syncAnimatorState() {
+        if (shouldAnimate()) {
+            if (!boxAnimator.isStarted()) {
+                boxAnimator.start();
+            } else if (boxAnimator.isPaused()) {
+                boxAnimator.resume();
+            }
+        } else {
+            if (boxAnimator.isRunning()) {
+                boxAnimator.pause();
+            }
+        }
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (changedView == this) {
+            syncAnimatorState();
+            if (active && visibility == VISIBLE) {
+                invalidate();
+            }
+        }
     }
 
     void setActive(boolean enabled) {
@@ -306,6 +354,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
         this.active = enabled;
         dragMode = DragMode.NONE;
         didDrag = false;
+        scalingActive = false;
         if (enabled) {
             boxArAnalysis = null;
             zoeTargetU = 0.74f;
@@ -318,11 +367,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
                 initialized = false;
             }
             registerTiltSensor(true);
-            if (!boxAnimator.isStarted()) {
-                boxAnimator.start();
-            } else if (boxAnimator.isPaused()) {
-                boxAnimator.resume();
-            }
+            syncAnimatorState();
         } else {
             registerTiltSensor(false);
             if (boxAnimator.isRunning()) {
@@ -338,6 +383,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
             this.zoeTargetU = Math.max(0.20f, Math.min(0.80f, analysis.zoePerchU));
             this.zoeTargetV = Math.max(0.20f, Math.min(0.80f, analysis.zoePerchV));
         }
+        syncAnimatorState();
         if (active) {
             invalidate();
         }
@@ -351,10 +397,12 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
         } else {
             initialized = false;
         }
+        syncAnimatorState();
     }
 
     void setVisualMood(ZoeArSurfaceView.VisualMood nextMood) {
         this.mood = nextMood == null ? ZoeArSurfaceView.VisualMood.EXPLORING : nextMood;
+        syncAnimatorState();
         if (active) {
             invalidate();
         }
@@ -362,6 +410,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
 
     void setVoiceLevel(float level) {
         this.voiceLevel = Math.max(0f, Math.min(1f, level));
+        syncAnimatorState();
         if (active) {
             invalidate();
         }
@@ -369,6 +418,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
 
     void setVisualSoundRadarEnabled(boolean enabled) {
         this.visualSoundRadarEnabled = enabled;
+        syncAnimatorState();
         if (active) {
             invalidate();
         }
@@ -376,6 +426,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
 
     void setAmbientSoundLevel(float level) {
         this.ambientSoundLevel = Math.max(0f, Math.min(1f, level));
+        syncAnimatorState();
         if (active && visualSoundRadarEnabled) {
             invalidate();
         }
@@ -439,14 +490,19 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
 
     @Override
     public void onSensorChanged(SensorEvent event) {
-        if (!active || event == null || event.values == null || event.values.length < 2) {
+        if (!active || getVisibility() != VISIBLE || event == null || event.values == null || event.values.length < 2) {
             return;
         }
         // Subtle 3D bounding-volume parallax ONLY inside the box as the phone tilts gently
         float gx = Math.max(-6f, Math.min(6f, event.values[0])) / 6f;
         float gy = Math.max(-6f, Math.min(6f, event.values[1] - 4.5f)) / 6f;
-        smoothTiltX += (gx - smoothTiltX) * 0.14f;
-        smoothTiltY += (gy - smoothTiltY) * 0.14f;
+        float dx = (gx - smoothTiltX) * 0.14f;
+        float dy = (gy - smoothTiltY) * 0.14f;
+        smoothTiltX += dx;
+        smoothTiltY += dy;
+        if (!boxAnimator.isRunning() && (Math.abs(dx) > 0.004f || Math.abs(dy) > 0.004f)) {
+            invalidate();
+        }
     }
 
     @Override
@@ -580,6 +636,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
             if (dragMode == DragMode.NONE && !onEmblem) {
                 return false;
             }
+            syncAnimatorState();
             performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             scaleGestureDetector.onTouchEvent(event);
             gestureDetector.onTouchEvent(event);
@@ -609,6 +666,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
             case MotionEvent.ACTION_UP -> {
                 boolean finishedFraming = didDrag && dragMode != DragMode.NONE;
                 dragMode = DragMode.NONE;
+                syncAnimatorState();
                 invalidate();
                 if (finishedFraming) {
                     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
@@ -621,6 +679,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
                 dragMode = DragMode.NONE;
                 didDrag = false;
                 scalingActive = false;
+                syncAnimatorState();
                 invalidate();
             }
             default -> {

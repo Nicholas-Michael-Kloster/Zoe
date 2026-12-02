@@ -133,6 +133,7 @@ public final class VisionChatClient {
         public final boolean speak;
         public final int maxSentences;
         public final boolean allowCloud;
+        public final int readTimeoutMs;
 
         private VisionChatRequest(Builder b) {
             this.prompt = b.prompt == null ? "" : b.prompt.trim();
@@ -146,6 +147,7 @@ public final class VisionChatClient {
             this.speak = b.speak;
             this.maxSentences = Math.max(1, Math.min(8, b.maxSentences));
             this.allowCloud = b.allowCloud;
+            this.readTimeoutMs = b.readTimeoutMs > 0 ? Math.max(500, b.readTimeoutMs) : DEFAULT_READ_TIMEOUT_MS;
         }
 
         public static final class Builder {
@@ -160,6 +162,7 @@ public final class VisionChatClient {
             private boolean speak = false;
             private int maxSentences = 3;
             private boolean allowCloud = true;
+            private int readTimeoutMs = DEFAULT_READ_TIMEOUT_MS;
 
             public Builder setPrompt(String prompt) {
                 this.prompt = prompt;
@@ -213,6 +216,11 @@ public final class VisionChatClient {
 
             public Builder setAllowCloud(boolean allowCloud) {
                 this.allowCloud = allowCloud;
+                return this;
+            }
+
+            public Builder setReadTimeoutMs(int readTimeoutMs) {
+                this.readTimeoutMs = readTimeoutMs;
                 return this;
             }
 
@@ -448,16 +456,17 @@ public final class VisionChatClient {
         VisionChatRequest streamReq = request.stream
                 ? request
                 : copyWithStream(request, true);
+        int readTimeoutMs = Math.max(500, streamReq.readTimeoutMs);
         String payload = buildRequestJson(streamReq);
         IOException lastErr = null;
         for (String endpoint : candidateEndpoints()) {
-            boolean anyEventEmitted = false;
+            StreamTrackingListener tracker = null;
             try (TransportResponse resp = transport.execute(
                     endpoint + VISION_CHAT_PATH,
                     payload,
                     "text/event-stream",
                     DEFAULT_CONNECT_TIMEOUT_MS,
-                    DEFAULT_READ_TIMEOUT_MS)) {
+                    readTimeoutMs)) {
                 if (resp.statusCode != 200) {
                     String errMsg = extractErrorMessage(resp.body, "HTTP " + resp.statusCode);
                     if (resp.statusCode >= 400 && resp.statusCode < 500 && resp.statusCode != 404) {
@@ -470,9 +479,11 @@ public final class VisionChatClient {
                     continue;
                 }
                 if (resp.stream != null) {
-                    StreamTrackingListener tracker = new StreamTrackingListener(listener);
+                    tracker = new StreamTrackingListener(listener);
                     VisionChatResult res = parseSseStream(resp.stream, streamReq.sisterKey, tracker);
-                    anyEventEmitted = tracker.anyEvent;
+                    if (!tracker.anyTextEmitted || res.reply.trim().isEmpty()) {
+                        throw new IOException("Workstation vision stream stalled before first token");
+                    }
                     return res;
                 }
                 // Server returned buffered JSON instead of an SSE stream
@@ -488,7 +499,18 @@ public final class VisionChatClient {
                 return fallbackJson;
             } catch (IOException err) {
                 lastErr = err;
-                if (anyEventEmitted) {
+                boolean isStall = err.getMessage() != null
+                        && err.getMessage().contains("stalled before first token");
+                if ((tracker != null && tracker.startReceived && !tracker.anyTextEmitted) || isStall) {
+                    IOException stallErr = isStall
+                            ? err
+                            : new IOException("Workstation vision stream stalled before first token", err);
+                    if (listener != null) {
+                        listener.onError(stallErr.getMessage());
+                    }
+                    throw stallErr;
+                }
+                if (tracker != null && tracker.anyTextEmitted) {
                     if (listener != null) {
                         listener.onError(err.getMessage() == null ? "Vision stream interrupted" : err.getMessage());
                     }
@@ -725,6 +747,7 @@ public final class VisionChatClient {
                 .setSpeak(src.speak)
                 .setMaxSentences(src.maxSentences)
                 .setAllowCloud(src.allowCloud)
+                .setReadTimeoutMs(src.readTimeoutMs)
                 .build();
     }
 
@@ -778,7 +801,8 @@ public final class VisionChatClient {
 
     private static final class StreamTrackingListener implements StreamListener {
         private final StreamListener delegate;
-        boolean anyEvent;
+        boolean startReceived;
+        boolean anyTextEmitted;
 
         StreamTrackingListener(StreamListener delegate) {
             this.delegate = delegate;
@@ -786,7 +810,7 @@ public final class VisionChatClient {
 
         @Override
         public void onStart(String sisterKey, String provider, String model) {
-            anyEvent = true;
+            startReceived = true;
             if (delegate != null) {
                 delegate.onStart(sisterKey, provider, model);
             }
@@ -794,7 +818,10 @@ public final class VisionChatClient {
 
         @Override
         public void onDelta(String deltaText, String accumulatedText) {
-            anyEvent = true;
+            if ((deltaText != null && !deltaText.isEmpty())
+                    || (accumulatedText != null && !accumulatedText.trim().isEmpty())) {
+                anyTextEmitted = true;
+            }
             if (delegate != null) {
                 delegate.onDelta(deltaText, accumulatedText);
             }
@@ -802,7 +829,9 @@ public final class VisionChatClient {
 
         @Override
         public void onSentence(String sentence, int index, String kokoroVoice) {
-            anyEvent = true;
+            if (sentence != null && !sentence.trim().isEmpty()) {
+                anyTextEmitted = true;
+            }
             if (delegate != null) {
                 delegate.onSentence(sentence, index, kokoroVoice);
             }
@@ -810,7 +839,9 @@ public final class VisionChatClient {
 
         @Override
         public void onDone(VisionChatResult result) {
-            anyEvent = true;
+            if (result != null && (!result.reply.trim().isEmpty() || !result.sentences.isEmpty())) {
+                anyTextEmitted = true;
+            }
             if (delegate != null) {
                 delegate.onDone(result);
             }

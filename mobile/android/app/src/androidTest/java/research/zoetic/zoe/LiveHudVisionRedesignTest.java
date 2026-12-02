@@ -16,9 +16,12 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 
 import android.Manifest;
+import android.text.Layout;
 import android.view.View;
 import android.view.ViewParent;
+import android.widget.Button;
 import android.widget.HorizontalScrollView;
+import android.widget.TextView;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.espresso.UiController;
@@ -26,7 +29,9 @@ import androidx.test.espresso.ViewAction;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.rule.GrantPermissionRule;
 
+import org.hamcrest.Description;
 import org.hamcrest.Matcher;
+import org.hamcrest.TypeSafeMatcher;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -105,6 +110,62 @@ public class LiveHudVisionRedesignTest {
             onView(withId(R.id.conversation_input)).check(matches(isDisplayed()));
             onView(withId(R.id.conversation_live_btn)).check(matches(isDisplayed()));
         }
+    }
+
+    @Test
+    public void bottomDockButtonsRenderWithoutTextEllipsisAndToolsSheetTogglesCleanly() {
+        try (ActivityScenario<ZoeLiveActivity> scenario = ActivityScenario.launch(ZoeLiveActivity.class)) {
+            int[] dockIds = {
+                    R.id.live_dock_camera_btn,
+                    R.id.live_talk_button,
+                    R.id.live_dock_pause_sight_btn,
+                    R.id.live_dock_flip_btn,
+                    R.id.live_ar_toggle,
+                    R.id.live_stop_button
+            };
+            for (int id : dockIds) {
+                onView(withId(id)).check(matches(allOf(isDisplayed(), hasNoEllipsis())));
+            }
+            onView(allOf(isDisplayed(), withText("Screen"))).check(matches(hasNoEllipsis()));
+
+            onView(withId(R.id.live_ar_toggle)).perform(click());
+            onView(withId(R.id.live_ar_toggle)).check(matches(allOf(isDisplayed(), withText("● Focus"), hasNoEllipsis())));
+            onView(withId(R.id.live_dock_pause_sight_btn)).check(matches(isEnabled()));
+
+            onView(withId(R.id.live_tools_button)).perform(click());
+            onView(withId(R.id.live_tools_sheet)).check(matches(isDisplayed()));
+            onView(withId(R.id.live_tools_button)).perform(click());
+
+            onView(withId(R.id.live_stop_button)).perform(click());
+            onView(withId(R.id.live_dock_camera_btn)).check(matches(withText("Cam")));
+            onView(withId(R.id.live_ar_toggle)).check(matches(withText("Focus")));
+            onView(withId(R.id.live_state_badge)).check(matches(withText(containsString("Mic & camera off"))));
+        }
+    }
+
+    private static Matcher<View> hasNoEllipsis() {
+        return new TypeSafeMatcher<>() {
+            @Override
+            public void describeTo(Description description) {
+                description.appendText("TextView/Button with zero ellipsized characters");
+            }
+
+            @Override
+            protected boolean matchesSafely(View item) {
+                if (!(item instanceof TextView)) {
+                    return false;
+                }
+                TextView tv = (TextView) item;
+                if (tv.getWidth() <= 0 || tv.getHeight() <= 0) {
+                    return false;
+                }
+                Layout layout = tv.getLayout();
+                if (layout == null || layout.getLineCount() <= 0) {
+                    return true;
+                }
+                return layout.getEllipsisCount(0) == 0;
+            }
+        };
     }
 
     private static ViewAction scrollHorizontalIntoView() {

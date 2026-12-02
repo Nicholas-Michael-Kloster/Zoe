@@ -12,6 +12,7 @@ import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -396,5 +397,158 @@ public final class VisionCoreModulesTest {
         assertEquals(ConversationTurnRouter.RouteTarget.ON_DEVICE_OFFLINE_VISION, offlineRes.routeUsed);
         assertTrue(offlineRes.offlineFallback);
         assertFalse(offlineRes.reply.trim().isEmpty());
+    }
+
+    @Test
+    public void cameraFrameBufferPoolScalesRationallyWithBilinearSamplingAndPreservesDefaultEdge() {
+        assertEquals(512, CameraFrameBufferPool.DEFAULT_MAX_LONG_EDGE);
+        CameraFrameBufferPool pool = new CameraFrameBufferPool(768);
+
+        // 960x720 with maxLongEdge=768 must rationally scale to 768x576 (never step==1 -> 960x720)
+        Yuv420Fixture f960 = new Yuv420Fixture(960, 720);
+        CameraFrameBufferPool.ProcessedFrame scaled0 = pool.convertYuvPlanesToArgb(
+                f960.y, f960.w, 1, f960.u, f960.w / 2, 1, f960.v, f960.w / 2, 1, f960.w, f960.h, 0);
+        assertNotNull(scaled0);
+        assertEquals(768, scaled0.width);
+        assertEquals(576, scaled0.height);
+        assertEquals(30, redChannel(scaled0.argbPixels[0]), 2);
+        assertEquals(100, redChannel(scaled0.argbPixels[scaled0.width - 1]), 2);
+        assertEquals(175, redChannel(scaled0.argbPixels[(scaled0.height - 1) * scaled0.width]), 2);
+        assertEquals(240, redChannel(scaled0.argbPixels[scaled0.height * scaled0.width - 1]), 2);
+
+        // 90 deg rotation swaps output axes cleanly to 576x768
+        CameraFrameBufferPool.ProcessedFrame scaled90 = pool.convertYuvPlanesToArgb(
+                f960.y, f960.w, 1, f960.u, f960.w / 2, 1, f960.v, f960.w / 2, 1, f960.w, f960.h, 90);
+        assertNotNull(scaled90);
+        assertEquals(576, scaled90.width);
+        assertEquals(768, scaled90.height);
+        assertEquals(175, redChannel(scaled90.argbPixels[0]), 2);
+        assertEquals(30, redChannel(scaled90.argbPixels[scaled90.width - 1]), 2);
+
+        // 1280x720 with maxLongEdge=768 scales cleanly to 768x432
+        Yuv420Fixture f1280 = new Yuv420Fixture(1280, 720);
+        CameraFrameBufferPool.ProcessedFrame hd = pool.convertYuvPlanesToArgb(
+                f1280.y, f1280.w, 1, f1280.u, f1280.w / 2, 1, f1280.v, f1280.w / 2, 1, f1280.w, f1280.h, 0);
+        assertNotNull(hd);
+        assertEquals(768, hd.width);
+        assertEquals(432, hd.height);
+    }
+
+    @Test
+    public void cameraFrameBufferPoolDirectByteBufferBulkCopyHandlesYuvAndRgbaPadding() {
+        CameraFrameBufferPool pool = new CameraFrameBufferPool(768);
+        int w = 960;
+        int h = 720;
+        int yRowStride = w + 32;
+        int uvRowStride = (w / 2) + 16;
+
+        ByteBuffer yDirect = ByteBuffer.allocateDirect(yRowStride * h);
+        ByteBuffer uDirect = ByteBuffer.allocateDirect(uvRowStride * (h / 2));
+        ByteBuffer vDirect = ByteBuffer.allocateDirect(uvRowStride * (h / 2));
+
+        for (int r = 0; r < h; r++) {
+            for (int c = 0; c < w; c++) {
+                int luma = (r < h / 2) ? (c < w / 2 ? 30 : 100) : (c < w / 2 ? 175 : 240);
+                yDirect.put(r * yRowStride + c, (byte) luma);
+            }
+        }
+        for (int r = 0; r < h / 2; r++) {
+            for (int c = 0; c < w / 2; c++) {
+                uDirect.put(r * uvRowStride + c, (byte) 128);
+                vDirect.put(r * uvRowStride + c, (byte) 128);
+            }
+        }
+        yDirect.position(17); // ensure caller position/limit are preserved untouched
+        int origYLimit = yDirect.limit();
+
+        CameraFrameBufferPool.ProcessedFrame pf1 = pool.convertYuvBuffersToArgb(
+                yDirect, yRowStride, 1, uDirect, uvRowStride, 1, vDirect, uvRowStride, 1, w, h, 0);
+        assertNotNull(pf1);
+        assertEquals(768, pf1.width);
+        assertEquals(576, pf1.height);
+        assertEquals(17, yDirect.position());
+        assertEquals(origYLimit, yDirect.limit());
+        assertEquals(30, redChannel(pf1.argbPixels[0]), 2);
+        assertEquals(240, redChannel(pf1.argbPixels[pf1.width * pf1.height - 1]), 2);
+
+        // Consecutive direct-buffer call reuses argbPixels & lumaThumb8x8
+        CameraFrameBufferPool.ProcessedFrame pf2 = pool.convertYuvBuffersToArgb(
+                yDirect, yRowStride, 1, uDirect, uvRowStride, 1, vDirect, uvRowStride, 1, w, h, 0);
+        assertSame(pf1.argbPixels, pf2.argbPixels);
+        assertSame(pf1.lumaThumb8x8, pf2.lumaThumb8x8);
+
+        // Direct ByteBuffer RGBA rational scaling with rowStride padding
+        CameraFrameBufferPool rgbaPool = new CameraFrameBufferPool(512);
+        int rw = 1000;
+        int rh = 500;
+        int rStride = rw * 4 + 32;
+        ByteBuffer rgbaDirect = ByteBuffer.allocateDirect(rStride * rh);
+        for (int r = 0; r < rh; r++) {
+            for (int c = 0; c < rw; c++) {
+                int off = r * rStride + c * 4;
+                rgbaDirect.put(off, (byte) (r < rh / 2 ? 0xEE : 0x10));
+                rgbaDirect.put(off + 1, (byte) 0x20);
+                rgbaDirect.put(off + 2, (byte) (r < rh / 2 ? 0x10 : 0xEE));
+                rgbaDirect.put(off + 3, (byte) 0xFF);
+            }
+        }
+        CameraFrameBufferPool.ProcessedFrame rgbaScaled = rgbaPool.processRgbaBuffer(
+                rgbaDirect, rw, rh, rStride, 4);
+        assertNotNull(rgbaScaled);
+        assertEquals(512, rgbaScaled.width);
+        assertEquals(256, rgbaScaled.height);
+        assertEquals(0xEE, redChannel(rgbaScaled.argbPixels[0]), 2);
+        assertEquals(0xEE, rgbaScaled.argbPixels[rgbaScaled.width * rgbaScaled.height - 1] & 0xFF, 2);
+    }
+
+    @Test
+    public void cameraFrameBufferPoolConcurrentConvertAndEncodeNeverDeadlock() throws Exception {
+        CameraFrameBufferPool pool = new CameraFrameBufferPool(768);
+        Yuv420Fixture fixture = new Yuv420Fixture(960, 720);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        CountDownLatch doneLatch = new CountDownLatch(2);
+        AtomicBoolean failed = new AtomicBoolean(false);
+
+        Thread converter = new Thread(() -> {
+            try {
+                startLatch.await(2, TimeUnit.SECONDS);
+                for (int i = 0; i < 120; i++) {
+                    CameraFrameBufferPool.ProcessedFrame pf = pool.convertYuvPlanesToArgb(
+                            fixture.y, fixture.w, 1,
+                            fixture.u, fixture.w / 2, 1,
+                            fixture.v, fixture.w / 2, 1,
+                            fixture.w, fixture.h, 0);
+                    if (pf == null || pf.width != 768 || pf.height != 576) {
+                        failed.set(true);
+                    }
+                }
+            } catch (Throwable t) {
+                failed.set(true);
+            } finally {
+                doneLatch.countDown();
+            }
+        });
+
+        Thread encoder = new Thread(() -> {
+            try {
+                startLatch.await(2, TimeUnit.SECONDS);
+                for (int i = 0; i < 120; i++) {
+                    // On pure JVM (Bitmap.createBitmap returns null), encodeLatestJpeg returns null safely without stalling converter
+                    pool.encodeLatestJpeg(80);
+                }
+            } catch (Throwable t) {
+                failed.set(true);
+            } finally {
+                doneLatch.countDown();
+            }
+        });
+
+        converter.start();
+        encoder.start();
+        startLatch.countDown();
+        assertTrue("Concurrent frame conversion and JPEG encoding timed out", doneLatch.await(5, TimeUnit.SECONDS));
+        assertFalse("Unexpected failure during concurrent conversion/encoding", failed.get());
+        pool.release();
+        assertNull(pool.getArgbBufferForTest());
     }
 }

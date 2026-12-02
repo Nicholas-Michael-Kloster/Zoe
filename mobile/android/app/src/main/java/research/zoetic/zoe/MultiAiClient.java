@@ -49,6 +49,7 @@ final class MultiAiClient {
 
     private static final String PREFS = "zoe_multi_ai_prefs_v1";
     private static final String KEY_PROVIDER = "active_provider";
+    private static final String KEY_LIVE_VISION_MODEL = "live_vision_model_gemini";
     private static final int MAX_RESPONSE_BYTES = 1_048_576;
 
     enum Provider {
@@ -162,11 +163,15 @@ final class MultiAiClient {
     }
 
     static String savedModel(Context ctx, Provider provider) {
-        if (ctx == null || provider == null) {
+        SharedPreferences prefs = ctx == null ? null : ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return savedModel(prefs, provider);
+    }
+
+    static String savedModel(SharedPreferences prefs, Provider provider) {
+        if (prefs == null || provider == null) {
             return provider == null ? Provider.GEMINI.defaultModel : provider.defaultModel;
         }
-        String stored = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getString("model_" + provider.id, "").trim();
+        String stored = prefs.getString("model_" + provider.id, "").trim();
         return stored.isEmpty() ? provider.defaultModel : stored;
     }
 
@@ -174,9 +179,56 @@ final class MultiAiClient {
         if (ctx == null || provider == null) {
             return;
         }
+        saveModel(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE), provider, model);
+    }
+
+    static void saveModel(SharedPreferences prefs, Provider provider, String model) {
+        if (prefs == null || provider == null) {
+            return;
+        }
         String clean = (model == null || model.trim().isEmpty()) ? provider.defaultModel : model.trim();
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putString("model_" + provider.id, clean).apply();
+        prefs.edit().putString("model_" + provider.id, clean).apply();
+    }
+
+    /**
+     * Returns the low-latency model for live Guided Vision turns (defaults to `gemini-2.5-flash`,
+     * never silently falling back to slow `gemini-2.5-pro`), leaving `savedModel(...)` unchanged
+     * for text chat compatibility.
+     */
+    static String savedLiveVisionModel(Context ctx) {
+        SharedPreferences prefs = ctx == null ? null : ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return savedLiveVisionModel(prefs);
+    }
+
+    static String savedLiveVisionModel(SharedPreferences prefs) {
+        if (prefs == null) {
+            return CloudVisionClient.DEFAULT_MODEL;
+        }
+        String stored = prefs.getString(KEY_LIVE_VISION_MODEL, "").trim();
+        if (!stored.isEmpty() && stored.toLowerCase(Locale.US).contains("flash")
+                && stored.matches("[a-zA-Z0-9._-]{3,64}")) {
+            return stored;
+        }
+        return CloudVisionClient.DEFAULT_MODEL;
+    }
+
+    static void saveLiveVisionModel(Context ctx, String model) {
+        if (ctx == null) {
+            return;
+        }
+        saveLiveVisionModel(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE), model);
+    }
+
+    static void saveLiveVisionModel(SharedPreferences prefs, String model) {
+        if (prefs == null) {
+            return;
+        }
+        String clean = model == null ? "" : model.trim();
+        if (!clean.toLowerCase(Locale.US).contains("flash")
+                || !clean.matches("[a-zA-Z0-9._-]{3,64}")) {
+            clean = CloudVisionClient.DEFAULT_MODEL;
+        }
+        prefs.edit().putString(KEY_LIVE_VISION_MODEL, clean).apply();
     }
 
     static String savedCustomEndpoint(Context ctx) {
@@ -458,6 +510,9 @@ final class MultiAiClient {
             StringBuilder out = new StringBuilder();
             for (Object p : parts) {
                 Map<String, Object> pm = MiniJson.asObject(p);
+                if (pm == null || Boolean.TRUE.equals(pm.get("thought"))) {
+                    continue;
+                }
                 out.append(MiniJson.asString(pm, "text", ""));
             }
             return out.toString();

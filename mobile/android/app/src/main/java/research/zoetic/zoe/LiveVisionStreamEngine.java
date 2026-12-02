@@ -25,10 +25,12 @@ final class LiveVisionStreamEngine {
 
     static final long MIN_ANALYZE_INTERVAL_MS = 550L;      // ~1.8 FPS peak on motion
     static final long ANALYZE_HEARTBEAT_MS = 3_500L;       // steady-scene refresh
+    static final long MAX_ANALYZE_BLUR_HOLD_MS = 1_200L;   // cap gyro_blur_hold on local analysis
     static final double ANALYZE_DELTA_THRESHOLD = 0.085;
 
     static final long MIN_STREAM_INTERVAL_MS = 680L;       // ~1.47 FPS peak for live API frames
     static final long STREAM_HEARTBEAT_MS = 2_200L;
+    static final long MAX_BLUR_HOLD_MS = 850L;             // cap gyro_blur_hold so panning never starves VLM
     static final double STREAM_DELTA_THRESHOLD = 0.055;
 
     static final class SceneKeyframe {
@@ -106,6 +108,7 @@ final class LiveVisionStreamEngine {
 
     private final Deque<SceneKeyframe> ring = new ArrayDeque<>();
     private final Deque<Long> recentSampleTimesMs = new ArrayDeque<>();
+    private final Deque<Long> recentStreamTimesMs = new ArrayDeque<>();
     private byte[] lastAnalyzedThumb;
     private long lastAnalyzedAtMs;
     private byte[] lastStreamedThumb;
@@ -117,6 +120,7 @@ final class LiveVisionStreamEngine {
     synchronized void reset() {
         ring.clear();
         recentSampleTimesMs.clear();
+        recentStreamTimesMs.clear();
         lastAnalyzedThumb = null;
         lastAnalyzedAtMs = 0L;
         lastStreamedThumb = null;
@@ -222,7 +226,7 @@ final class LiveVisionStreamEngine {
         if (elapsed < adaptiveAnalyzeIntervalMs) {
             return new GateDecision(false, 0.0, "throttled");
         }
-        if (gyroMotionFast && elapsed < ANALYZE_HEARTBEAT_MS) {
+        if (gyroMotionFast && elapsed < MAX_ANALYZE_BLUR_HOLD_MS) {
             return new GateDecision(false, 0.0, "gyro_blur_hold");
         }
         double delta = frameDelta(lastAnalyzedThumb, thumb);
@@ -254,24 +258,27 @@ final class LiveVisionStreamEngine {
         if (lastStreamedThumb == null || lastStreamedAtMs == 0L) {
             lastStreamedThumb = Arrays.copyOf(thumb, thumb.length);
             lastStreamedAtMs = nowMs;
+            recordStreamTimestamp(nowMs);
             return new GateDecision(true, 1.0, "first_frame");
         }
         long elapsed = nowMs - lastStreamedAtMs;
         if (elapsed < MIN_STREAM_INTERVAL_MS) {
             return new GateDecision(false, 0.0, "throttled");
         }
-        if (gyroMotionFast && elapsed < STREAM_HEARTBEAT_MS) {
+        if (gyroMotionFast && elapsed < MAX_BLUR_HOLD_MS) {
             return new GateDecision(false, 0.0, "gyro_blur_hold");
         }
         double delta = frameDelta(lastStreamedThumb, thumb);
         if (delta >= STREAM_DELTA_THRESHOLD) {
             lastStreamedThumb = Arrays.copyOf(thumb, thumb.length);
             lastStreamedAtMs = nowMs;
+            recordStreamTimestamp(nowMs);
             return new GateDecision(true, delta, "motion_stream");
         }
         if (elapsed >= STREAM_HEARTBEAT_MS) {
             lastStreamedThumb = Arrays.copyOf(thumb, thumb.length);
             lastStreamedAtMs = nowMs;
+            recordStreamTimestamp(nowMs);
             return new GateDecision(true, delta, "heartbeat_stream");
         }
         return new GateDecision(false, delta, "steady_skip");
@@ -331,13 +338,29 @@ final class LiveVisionStreamEngine {
         while (!recentSampleTimesMs.isEmpty() && (nowMs - recentSampleTimesMs.peekFirst()) > 6_000L) {
             recentSampleTimesMs.removeFirst();
         }
-        int n = recentSampleTimesMs.size();
+        while (!recentStreamTimesMs.isEmpty() && (nowMs - recentStreamTimesMs.peekFirst()) > 6_000L) {
+            recentStreamTimesMs.removeFirst();
+        }
+        Deque<Long> active = !recentSampleTimesMs.isEmpty() ? recentSampleTimesMs : recentStreamTimesMs;
+        return computeWindowFps(active, nowMs);
+    }
+
+    synchronized double estimatedStreamFps(long nowMs) {
+        while (!recentStreamTimesMs.isEmpty() && (nowMs - recentStreamTimesMs.peekFirst()) > 6_000L) {
+            recentStreamTimesMs.removeFirst();
+        }
+        return computeWindowFps(recentStreamTimesMs, nowMs);
+    }
+
+    private static double computeWindowFps(Deque<Long> times, long nowMs) {
+        int n = times.size();
         if (n < 2) {
             return n == 1 ? 0.5 : 0.0;
         }
-        long spanMs = Math.max(500L, recentSampleTimesMs.peekLast() - recentSampleTimesMs.peekFirst());
+        long endMs = Math.max(times.peekLast(), nowMs);
+        long spanMs = Math.max(500L, endMs - times.peekFirst());
         double fps = ((n - 1) * 1000.0) / spanMs;
-        return Math.min(2.0, Math.round(fps * 10.0) / 10.0);
+        return Math.min(5.0, Math.round(fps * 10.0) / 10.0);
     }
 
     /**
@@ -395,6 +418,13 @@ final class LiveVisionStreamEngine {
         recentSampleTimesMs.addLast(nowMs);
         while (recentSampleTimesMs.size() > 16) {
             recentSampleTimesMs.removeFirst();
+        }
+    }
+
+    private void recordStreamTimestamp(long nowMs) {
+        recentStreamTimesMs.addLast(nowMs);
+        while (recentStreamTimesMs.size() > 16) {
+            recentStreamTimesMs.removeFirst();
         }
     }
 

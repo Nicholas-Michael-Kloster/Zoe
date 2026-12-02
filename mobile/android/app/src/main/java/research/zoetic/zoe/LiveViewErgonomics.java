@@ -68,6 +68,7 @@ final class LiveViewErgonomics {
     static final float DEFAULT_STRIDE_METERS = 0.72f;
     static final float TILT_DOWN_ENTER_DEG = -58f;
     static final float TILT_UP_EXIT_DEG = -44f;
+    static final long PARTIAL_RESCUE_WINDOW_MS = 6_000L;
 
     private LiveViewErgonomics() {
     }
@@ -257,19 +258,42 @@ final class LiveViewErgonomics {
     /**
      * Decides whether a captured partial speech transcript should be rescued and sent to Zoe
      * when Android SpeechRecognizer fires ERROR_NO_MATCH or ERROR_SPEECH_TIMEOUT instead of onResults.
+     * Rescues meaningful >= 2-word or >= 5-char utterances within a 6,000 ms window.
      */
     static boolean shouldRescuePartialTranscript(String partial, long partialTimestampMs, long nowMs) {
         if (partial == null) return false;
+        if (nowMs < partialTimestampMs || (nowMs - partialTimestampMs) > PARTIAL_RESCUE_WINDOW_MS) return false;
         String clean = partial.trim();
         if (clean.length() < 3) return false;
-        if (nowMs - partialTimestampMs > 4_500L) return false;
-        String alpha = clean.toLowerCase(Locale.US).replaceAll("[^a-z]", "");
-        return alpha.length() >= 3 && !alpha.equals("hmm") && !alpha.equals("uhh");
+        String[] tokens = clean.toLowerCase(Locale.US).split("\\s+");
+        int meaningfulWords = 0;
+        int alnumLen = 0;
+        int letterCount = 0;
+        for (String tok : tokens) {
+            String alnum = tok.replaceAll("[^a-z0-9]", "");
+            if (alnum.isEmpty() || isSpeechFiller(alnum)) {
+                continue;
+            }
+            meaningfulWords++;
+            alnumLen += alnum.length();
+            for (int i = 0; i < alnum.length(); i++) {
+                char ch = alnum.charAt(i);
+                if (ch >= 'a' && ch <= 'z') {
+                    letterCount++;
+                }
+            }
+        }
+        return (meaningfulWords >= 2 && alnumLen >= 4)
+                || (meaningfulWords >= 1 && alnumLen >= 5 && letterCount >= 3);
+    }
+
+    private static boolean isSpeechFiller(String token) {
+        return token.matches("^(u+h+|u+m+|h+m+|m+h+m*|a+h+|e+r+m*|e+h+|m+m+)$");
     }
 
     /**
-     * Detects when a small on-device LLM erroneously claims it "cannot see" or gives a robotic
-     * generic greeting while Zoe's live camera IS actually active — so Zoe replaces it with real visual facts!
+     * Detects when a small on-device or cloud LLM erroneously claims it "cannot see" or gives a robotic
+     * generic greeting while Zoe's live camera IS actually active, so Zoe replaces it with real visual facts.
      */
     static boolean isBlindOrGenericHallucination(String llmReply, String userSpoken, boolean cameraActive) {
         if (!cameraActive || llmReply == null || llmReply.trim().isEmpty()) {
@@ -277,16 +301,36 @@ final class LiveViewErgonomics {
         }
         String r = llmReply.toLowerCase(Locale.US);
         boolean claimsBlind = r.contains("cannot see") || r.contains("can't see")
-                || r.contains("unable to see") || r.contains("don't have eyes")
-                || r.contains("no access to your camera") || r.contains("as a text-based")
-                || r.contains("as an ai language model") || r.contains("do not have visual");
+                || r.contains("unable to see") || r.contains("cannot view")
+                || r.contains("can't view") || r.contains("unable to view")
+                || r.contains("don't have eyes") || r.contains("do not have eyes")
+                || r.contains("no access to your camera") || r.contains("don't have access to your camera")
+                || r.contains("do not have access to your camera") || r.contains("don't have access to a camera")
+                || r.contains("cannot access your camera") || r.contains("can't access your camera")
+                || r.contains("no camera feed") || r.contains("no camera input")
+                || r.contains("no image was provided") || r.contains("no image provided")
+                || r.contains("no image attached") || r.contains("haven't received an image")
+                || r.contains("did not receive an image") || r.contains("didn't receive an image")
+                || r.contains("cannot process images") || r.contains("unable to process images")
+                || r.contains("as a text-based") || r.contains("text-only model")
+                || r.contains("text-only ai") || r.contains("as an ai language model")
+                || r.contains("as a language model") || r.contains("do not have visual")
+                || r.contains("don't have visual") || r.contains("no visual input")
+                || r.contains("don't have the ability to see") || r.contains("do not have the ability to see");
         if (claimsBlind) {
             return true;
         }
-        boolean askedToLook = LiveSessionLogic.isLikelyCameraQuestion(userSpoken);
-        boolean genericGreeting = r.contains("how can i assist you today")
-                || r.contains("how can i help you today")
-                || (r.contains("open-source software assistant") && askedToLook);
+        boolean askedToLook = LiveSessionLogic.isLikelyCameraQuestion(userSpoken)
+                || ExploreDecisionEngine.isDirectSightRequest(userSpoken);
+        boolean genericGreeting = r.contains("how can i assist you")
+                || r.contains("how may i assist you")
+                || r.contains("how can i help you")
+                || r.contains("how may i help you")
+                || r.contains("what can i help you with today")
+                || r.contains("what can i do for you today")
+                || r.contains("open-source software assistant")
+                || r.contains("i'm an ai assistant")
+                || r.contains("i am an ai assistant");
         return askedToLook && genericGreeting;
     }
 

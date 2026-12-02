@@ -6,6 +6,14 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+
 public class LiveSessionLogicTest {
     @Test
     public void silenceAndNoMatchSilentlyRearmWithoutKillingLiveCall() {
@@ -111,5 +119,138 @@ public class LiveSessionLogicTest {
         ZoeBrainEngine.BrainReply clk = brain.respond("What time is it?");
         assertEquals("local_clock", clk.mode);
         assertTrue(clk.reply.contains("local device clock"));
+    }
+
+    @Test
+    public void liveTtsPipelineStreamsClausesSkipsUnreachableKokoroAndSharesVoice() throws Exception {
+        AtomicInteger kokoroCalls = new AtomicInteger(0);
+        List<String> spoken = Collections.synchronizedList(new ArrayList<>());
+        CountDownLatch twoSegments = new CountDownLatch(2);
+
+        LiveTtsPipeline.KokoroFetcher countingKokoro = (endpoint, text, voice) -> {
+            kokoroCalls.incrementAndGet();
+            return null;
+        };
+        LiveTtsPipeline.SpeechPlayer recordingPlayer = new LiveTtsPipeline.SpeechPlayer() {
+            @Override
+            public void playWavBlocking(byte[] wavBytes, long generationId, AtomicLong currentGeneration) {
+            }
+
+            @Override
+            public void playNativeBlocking(String text, String sisterKey, long generationId, AtomicLong currentGeneration) {
+                spoken.add(text);
+                twoSegments.countDown();
+            }
+
+            @Override
+            public void stop() {
+            }
+        };
+
+        LiveTtsPipeline pipeline = new LiveTtsPipeline(countingKokoro, recordingPlayer);
+        try {
+            pipeline.setKokoroReachable(false);
+            assertFalse(pipeline.isKokoroReachableHint());
+
+            int[] offset = {0};
+            String chunk1 = "I can see the cobalt mug on the left side of your desk,";
+            int firstCount = pipeline.enqueueStreamingDelta(chunk1, offset, "lumen");
+            assertEquals(1, firstCount);
+            assertEquals(chunk1.length(), offset[0]);
+
+            String chunk2 = chunk1 + " and your notebook is right beside it.";
+            int secondCount = pipeline.enqueueStreamingDelta(chunk2, offset, "lumen");
+            assertEquals(1, secondCount);
+            assertEquals(chunk2.length(), offset[0]);
+
+            assertTrue(twoSegments.await(2, TimeUnit.SECONDS));
+            assertEquals(0, kokoroCalls.get());
+            assertEquals("I can see the cobalt mug on the left side of your desk,", spoken.get(0));
+            assertEquals("and your notebook is right beside it.", spoken.get(1));
+
+            pipeline.setKokoroReachable(true);
+            assertTrue(pipeline.isKokoroReachableHint());
+        } finally {
+            pipeline.shutdown();
+        }
+
+        LiveTtsPipeline defaultPipeline = new LiveTtsPipeline();
+        ZoeNativeVoice shared = new ZoeNativeVoice();
+        try {
+            defaultPipeline.setSharedNativeVoice(shared);
+            assertTrue(defaultPipeline.hasSharedNativeVoice());
+            defaultPipeline.setCommunicationMode(true);
+            assertTrue(shared.isCommunicationMode());
+            defaultPipeline.flushAndInterrupt();
+            assertEquals(0, defaultPipeline.getQueuedCount());
+        } finally {
+            defaultPipeline.shutdown();
+            shared.close();
+        }
+    }
+
+    @Test
+    public void nativeVoiceChunksFullSentencesWithoutTruncationAndStopsCleanly() throws Exception {
+        String longReply = "I see a bright blue ceramic mug on your wooden desk right next to the open notebook. "
+                + "The printed heading at the top of the page says Optical Calibration Notes, "
+                + "and there is a silver fountain pen resting parallel to the spine of the notebook.";
+        assertTrue(longReply.length() > 220);
+
+        List<String> chunks = ZoeNativeVoice.chunkTextForPlayback(longReply, ZoeNativeVoice.MAX_SPEECH_CHUNK_CHARS);
+        assertTrue(chunks.size() >= 3);
+        StringBuilder rejoined = new StringBuilder();
+        for (String c : chunks) {
+            assertFalse(c.isEmpty());
+            assertTrue(c.length() <= ZoeNativeVoice.MAX_SPEECH_CHUNK_CHARS);
+            if (rejoined.length() > 0) rejoined.append(' ');
+            rejoined.append(c);
+        }
+        assertEquals(longReply, rejoined.toString());
+
+        // Decimals stay intact when chunking
+        List<String> decimalChunks = ZoeNativeVoice.chunkTextForPlayback(
+                "Measured 3.14159 volts across the primary rail while holding steady on the bench.", 48);
+        boolean foundDecimal = false;
+        for (String c : decimalChunks) {
+            if (c.contains("3.14159")) {
+                foundDecimal = true;
+            }
+        }
+        assertTrue(foundDecimal);
+
+        ZoeNativeVoice voice = new ZoeNativeVoice();
+        CountDownLatch done = new CountDownLatch(1);
+        voice.speak(longReply, "zoe", done::countDown);
+        voice.stop();
+        assertTrue(done.await(3, TimeUnit.SECONDS));
+        voice.close();
+    }
+
+    @Test
+    public void liveViewErgonomicsRescuesExpandedPartialsAndCatchesBlindHallucinations() {
+        // 2-word and >= 5-char utterances rescued up to 6,000 ms window
+        assertTrue(LiveViewErgonomics.shouldRescuePartialTranscript("hi zoe", 1000L, 6500L));
+        assertTrue(LiveViewErgonomics.shouldRescuePartialTranscript("read this", 1000L, 7000L));
+        assertTrue(LiveViewErgonomics.shouldRescuePartialTranscript("hello", 1000L, 4000L));
+
+        // Reject fillers, single short noise words, and > 6,000 ms stale partials
+        assertFalse(LiveViewErgonomics.shouldRescuePartialTranscript("ummmm", 1000L, 2000L));
+        assertFalse(LiveViewErgonomics.shouldRescuePartialTranscript("uh hmm", 1000L, 2000L));
+        assertFalse(LiveViewErgonomics.shouldRescuePartialTranscript("the", 1000L, 2000L));
+        assertFalse(LiveViewErgonomics.shouldRescuePartialTranscript("read this", 1000L, 7001L));
+
+        // Tightened blind / generic hallucination detection
+        assertTrue(LiveViewErgonomics.isBlindOrGenericHallucination(
+                "I am unable to view images right now.", "what is on the table?", true));
+        assertTrue(LiveViewErgonomics.isBlindOrGenericHallucination(
+                "It looks like there is no image attached to your prompt.", "describe this", true));
+        assertTrue(LiveViewErgonomics.isBlindOrGenericHallucination(
+                "As a text-only model, I have no camera input.", "read that", true));
+        assertTrue(LiveViewErgonomics.isBlindOrGenericHallucination(
+                "Hello! How may I assist you today?", "identify this object", true));
+        assertFalse(LiveViewErgonomics.isBlindOrGenericHallucination(
+                "I see a silver pen next to your notebook.", "identify this object", true));
+        assertFalse(LiveViewErgonomics.isBlindOrGenericHallucination(
+                "I am unable to view images.", "what is on the table?", false));
     }
 }

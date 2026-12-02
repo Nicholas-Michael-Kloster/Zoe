@@ -82,30 +82,84 @@ public final class LiveGuidedVisionTest {
 
     @Test
     public void bargeInDetectorGuardsStartupAndRequiresSustainedSpeech() {
+        assertEquals(220L, LiveBargeInMonitor.BargeInDetector.STARTUP_GUARD_MS);
+        assertEquals(3, LiveBargeInMonitor.BargeInDetector.REQUIRED_CONSECUTIVE_FRAMES);
+        assertEquals(0.048, LiveBargeInMonitor.BargeInDetector.MIN_SPEECH_RMS, 1e-6);
+
         long t0 = 5_000L;
         LiveBargeInMonitor.BargeInDetector det = new LiveBargeInMonitor.BargeInDetector(t0);
-        // Loud spike during startup guard must NOT trigger
+        // Loud spike during 220 ms startup guard must NOT trigger
         for (int i = 0; i < 6; i++) {
-            assertFalse(det.feedFrameRms(0.25, t0 + 40L * i));
+            assertFalse(det.feedFrameRms(0.25, t0 + 35L * i));
         }
-        // 3 frames of click noise after guard must NOT trigger
-        assertFalse(det.feedFrameRms(0.18, t0 + 400L));
-        assertFalse(det.feedFrameRms(0.18, t0 + 420L));
-        assertFalse(det.feedFrameRms(0.18, t0 + 440L));
-        assertFalse(det.feedFrameRms(0.01, t0 + 460L)); // resets streak
+        // 2 frames of loud click noise (40 ms < 60 ms onset) after guard must NOT trigger
+        assertFalse(det.feedFrameRms(0.24, t0 + 400L));
+        assertFalse(det.feedFrameRms(0.24, t0 + 420L));
+        assertFalse(det.feedFrameRms(0.01, t0 + 440L)); // resets streak
 
-        // 4 consecutive speech frames DO trigger barge-in cleanly
-        assertFalse(det.feedFrameRms(0.20, t0 + 500L));
-        assertFalse(det.feedFrameRms(0.22, t0 + 520L));
-        assertFalse(det.feedFrameRms(0.21, t0 + 540L));
-        assertTrue(det.feedFrameRms(0.23, t0 + 560L));
+        // 3 consecutive speech frames (60 ms onset) above adaptive threshold DO trigger barge-in cleanly
+        assertFalse(det.feedFrameRms(0.22, t0 + 500L));
+        assertFalse(det.feedFrameRms(0.23, t0 + 520L));
+        assertTrue(det.feedFrameRms(0.24, t0 + 540L));
         assertTrue(det.isTriggered());
+
+        // Separate quiet-room detector verifies tuned MIN_SPEECH_RMS = 0.048 threshold
+        LiveBargeInMonitor.BargeInDetector quietDet = new LiveBargeInMonitor.BargeInDetector(t0);
+        for (int i = 0; i < 6; i++) {
+            assertFalse(quietDet.feedFrameRms(0.010, t0 + 35L * i));
+        }
+        assertFalse(quietDet.feedFrameRms(0.047, t0 + 300L));
+        assertFalse(quietDet.feedFrameRms(0.047, t0 + 320L));
+        assertFalse(quietDet.feedFrameRms(0.047, t0 + 340L));
+        assertFalse(quietDet.feedFrameRms(0.052, t0 + 400L));
+        assertFalse(quietDet.feedFrameRms(0.055, t0 + 420L));
+        assertTrue(quietDet.feedFrameRms(0.060, t0 + 440L));
+        assertTrue(quietDet.isTriggered());
+
+        // Hardware AEC verification must fail closed whenever unavailable, uncreated, or disabled
+        assertFalse(LiveBargeInMonitor.isAecReady(false, true, true));
+        assertFalse(LiveBargeInMonitor.isAecReady(true, false, true));
+        assertFalse(LiveBargeInMonitor.isAecReady(true, true, false));
+        assertTrue(LiveBargeInMonitor.isAecReady(true, true, true));
+
+        LiveBargeInMonitor monitor = new LiveBargeInMonitor(null);
+        assertFalse(monitor.isHardwareAecVerified());
+        monitor.start(() -> {});
+        assertFalse(monitor.isHardwareAecVerified());
+        monitor.stopAsync();
+        monitor.stop();
 
         short[] silence = new short[320];
         short[] loud = new short[320];
         Arrays.fill(loud, (short) 16384);
         assertEquals(0.0, LiveBargeInMonitor.BargeInDetector.computeNormalizedRms(silence, silence.length), 1e-6);
         assertEquals(0.5, LiveBargeInMonitor.BargeInDetector.computeNormalizedRms(loud, loud.length), 1e-3);
+    }
+
+    @Test
+    public void bargeInDetectorRecoversFromStartupTtsClickForModerateSpeech() {
+        long t0 = 20_000L;
+        LiveBargeInMonitor.BargeInDetector det = new LiveBargeInMonitor.BargeInDetector(t0);
+        for (int ms = 0; ms < 220; ms += 20) {
+            assertFalse(det.feedFrameRms(0.25, t0 + ms));
+        }
+        for (int ms = 220; ms < 720; ms += 20) {
+            assertFalse(det.feedFrameRms(0.025, t0 + ms));
+        }
+        assertFalse(det.feedFrameRms(0.08, t0 + 720L));
+        assertFalse(det.feedFrameRms(0.08, t0 + 740L));
+        assertTrue(det.feedFrameRms(0.08, t0 + 760L));
+        assertTrue(det.isTriggered());
+
+        // Immediate moderate 0.08 RMS speech right after 220 ms startup click guard also triggers cleanly
+        LiveBargeInMonitor.BargeInDetector immediateDet = new LiveBargeInMonitor.BargeInDetector(t0);
+        for (int ms = 0; ms < 220; ms += 20) {
+            assertFalse(immediateDet.feedFrameRms(0.25, t0 + ms));
+        }
+        assertFalse(immediateDet.feedFrameRms(0.08, t0 + 220L));
+        assertFalse(immediateDet.feedFrameRms(0.08, t0 + 240L));
+        assertTrue(immediateDet.feedFrameRms(0.08, t0 + 260L));
+        assertTrue(immediateDet.isTriggered());
     }
 
     @Test

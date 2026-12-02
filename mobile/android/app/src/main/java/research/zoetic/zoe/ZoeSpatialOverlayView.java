@@ -66,6 +66,10 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
     private boolean hasOrientation;
     private boolean needsInitialPlacement = true;
     private boolean active;
+    private boolean useExternalGyro;
+    private boolean sensorRegistered;
+    private boolean callbackPosted;
+    private boolean safetyRestDrawn;
     private boolean autonomousRoam = true;
     private boolean frontCameraMirrored;
     private boolean visualSoundRadarEnabled;
@@ -236,6 +240,7 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
             return;
         }
         this.active = enabled;
+        this.safetyRestDrawn = false;
         if (enabled) {
             hasOrientation = false;
             needsInitialPlacement = true;
@@ -248,18 +253,84 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
             lastFrameNs = 0L;
             zoePos = new ArExploreBrain.Vec3(0f, 0.04f, -preferredHoverDepthM);
             zoeTarget = zoePos;
-            if (sensorManager != null && rotationSensor != null) {
-                sensorManager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_GAME);
-            }
-            Choreographer.getInstance().removeFrameCallback(this);
-            Choreographer.getInstance().postFrameCallback(this);
+            syncInternalSensorRegistration();
+            ensureFrameLoopRunning();
         } else {
-            Choreographer.getInstance().removeFrameCallback(this);
-            if (sensorManager != null) {
-                sensorManager.unregisterListener(this);
-            }
+            stopFrameLoop();
+            unregisterInternalSensor();
         }
         invalidate();
+    }
+
+    /**
+     * Enables or disables external gyroscope attitude forwarding (e.g., from {@link ZoeGyroscopeEngine})
+     * so duplicate {@code TYPE_GAME_ROTATION_VECTOR} sensor listeners are never registered.
+     */
+    void setUseExternalGyro(boolean external) {
+        if (this.useExternalGyro == external) {
+            return;
+        }
+        this.useExternalGyro = external;
+        if (active) {
+            syncInternalSensorRegistration();
+        } else if (external) {
+            unregisterInternalSensor();
+        }
+    }
+
+    boolean isUsingExternalGyro() {
+        return useExternalGyro;
+    }
+
+    private void syncInternalSensorRegistration() {
+        if (useExternalGyro || !active) {
+            unregisterInternalSensor();
+            return;
+        }
+        if (!sensorRegistered && sensorManager != null && rotationSensor != null) {
+            try {
+                sensorRegistered = sensorManager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_GAME);
+            } catch (Throwable ignored) {
+                sensorRegistered = false;
+            }
+        }
+    }
+
+    private void unregisterInternalSensor() {
+        if (sensorRegistered && sensorManager != null) {
+            try {
+                sensorManager.unregisterListener(this);
+            } catch (Throwable ignored) {
+            }
+        }
+        sensorRegistered = false;
+    }
+
+    private void ensureFrameLoopRunning() {
+        if (active && getVisibility() == VISIBLE && !callbackPosted) {
+            callbackPosted = true;
+            Choreographer.getInstance().postFrameCallback(this);
+        }
+    }
+
+    private void stopFrameLoop() {
+        callbackPosted = false;
+        Choreographer.getInstance().removeFrameCallback(this);
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (changedView == this) {
+            if (active && visibility == VISIBLE) {
+                safetyRestDrawn = false;
+                lastFrameNs = 0L;
+                ensureFrameLoopRunning();
+                invalidate();
+            } else {
+                stopFrameLoop();
+            }
+        }
     }
 
     void setAutonomousRoam(boolean enabled) {
@@ -282,7 +353,17 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
     }
 
     void setPosture(LiveViewErgonomics.Posture next) {
-        this.posture = next == null ? LiveViewErgonomics.Posture.ACTIVE_AR : next;
+        LiveViewErgonomics.Posture resolved = next == null ? LiveViewErgonomics.Posture.ACTIVE_AR : next;
+        if (this.posture != resolved) {
+            this.posture = resolved;
+            this.safetyRestDrawn = false;
+            if (active && getVisibility() == VISIBLE) {
+                if (resolved != LiveViewErgonomics.Posture.SAFETY_REST) {
+                    ensureFrameLoopRunning();
+                }
+                invalidate();
+            }
+        }
     }
 
     void setGuidanceBearing(float targetBearingDeg, String label) {
@@ -338,18 +419,66 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
         }
     }
 
+    /**
+     * Receives display-remapped 3x3 rotation matrix and stability score from {@link ZoeGyroscopeEngine},
+     * allowing {@link ZoeSpatialOverlayView} to stay 100% locked to world attitude without registering
+     * a duplicate hardware rotation vector sensor listener.
+     */
+    void setExternalAttitude(float[] rotMat3x3, float stability) {
+        setExternalGyroStability(stability);
+        if (rotMat3x3 != null && rotMat3x3.length >= 9) {
+            float delta = 0f;
+            for (int i = 0; i < 9; i++) {
+                delta += Math.abs(rotMat3x3[i] - activeRotMat[i]);
+            }
+            System.arraycopy(rotMat3x3, 0, activeRotMat, 0, 9);
+            if (!hasOrientation) {
+                hasOrientation = true;
+                if (getWidth() > 1 && getHeight() > 1) {
+                    placeInCenterNow(getWidth(), getHeight());
+                } else {
+                    needsInitialPlacement = true;
+                }
+                if (active && getVisibility() == VISIBLE) {
+                    ensureFrameLoopRunning();
+                    invalidate();
+                }
+            } else if (delta > 0.002f && active && getVisibility() == VISIBLE
+                    && posture != LiveViewErgonomics.Posture.SAFETY_REST) {
+                ensureFrameLoopRunning();
+                if (Ui.isComfortMotionReduced()) {
+                    invalidate();
+                }
+            }
+        }
+    }
+
     void setVisualMood(ZoeArSurfaceView.VisualMood nextMood) {
-        this.mood = nextMood == null ? ZoeArSurfaceView.VisualMood.EXPLORING : nextMood;
+        ZoeArSurfaceView.VisualMood resolved = nextMood == null ? ZoeArSurfaceView.VisualMood.EXPLORING : nextMood;
+        if (this.mood != resolved) {
+            this.mood = resolved;
+            if (active && getVisibility() == VISIBLE) {
+                ensureFrameLoopRunning();
+                invalidate();
+            }
+        }
     }
 
     void setVoiceLevel(float level) {
         float clamped = Math.max(0f, Math.min(1f, level));
         this.targetVoiceLevel = clamped;
         this.targetAmbientSoundLevel = Math.max(this.targetAmbientSoundLevel * 0.85f, clamped);
+        if (active && getVisibility() == VISIBLE && clamped > 0.01f) {
+            ensureFrameLoopRunning();
+        }
     }
 
     void setAmbientSoundLevel(float level) {
-        this.targetAmbientSoundLevel = Math.max(0f, Math.min(1f, level));
+        float clamped = Math.max(0f, Math.min(1f, level));
+        this.targetAmbientSoundLevel = clamped;
+        if (active && getVisibility() == VISIBLE && visualSoundRadarEnabled && clamped > 0.08f) {
+            ensureFrameLoopRunning();
+        }
     }
 
     void recenterInFrontOfUser() {
@@ -363,6 +492,10 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
                 getWidth() * 0.5f, getHeight() * 0.44f,
                 getWidth(), getHeight(),
                 verticalFovRad, activeRotMat, preferredHoverDepthM);
+        if (active && getVisibility() == VISIBLE) {
+            ensureFrameLoopRunning();
+            invalidate();
+        }
     }
 
     /**
@@ -388,6 +521,9 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
         userPinnedTarget = false;
         pendingAutoInspection = true;
         autoFlightElapsedSec = 0f;
+        if (getVisibility() == VISIBLE) {
+            ensureFrameLoopRunning();
+        }
     }
 
     ArExploreBrain.Vec3 getCurrentWorldPos() {
@@ -491,10 +627,13 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
         focusRippleAge = 0f;
         userPinnedTarget = true;
         pendingAutoInspection = false;
+        ensureFrameLoopRunning();
+        invalidate();
         performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
         performClick();
         if (listener != null) {
-            float dist = Math.max(0.35f, zoeTarget.distanceTo(new ArExploreBrain.Vec3(0f, 0f, 0f)));
+            float dist = Math.max(0.35f, (float) Math.sqrt(
+                    zoeTarget.x * zoeTarget.x + zoeTarget.y * zoeTarget.y + zoeTarget.z * zoeTarget.z));
             listener.onSpatialArrived(zoeTarget, dist, tapU, tapV, true);
         }
     }
@@ -514,9 +653,18 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
 
     @Override
     public void doFrame(long frameTimeNanos) {
-        if (!active) {
+        callbackPosted = false;
+        if (!active || getVisibility() != VISIBLE) {
             return;
         }
+        if (posture == LiveViewErgonomics.Posture.SAFETY_REST) {
+            if (!safetyRestDrawn) {
+                safetyRestDrawn = true;
+                invalidate();
+            }
+            return;
+        }
+        safetyRestDrawn = false;
         float dt = lastFrameNs == 0L ? (1f / 90f) : Math.max(0.001f, Math.min(0.08f, (frameTimeNanos - lastFrameNs) / 1_000_000_000f));
         lastFrameNs = frameTimeNanos;
         lastDtSec = dt;
@@ -528,7 +676,8 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
 
         // Smooth 60/90fps critically-damped 3D spring flight
         zoePos = ArExploreBrain.stepGlide(zoePos, zoeTarget, dt, 3.4f);
-        float dist = Math.max(0.35f, zoePos.distanceTo(new ArExploreBrain.Vec3(0f, 0f, 0f)));
+        float dist = Math.max(0.35f, (float) Math.sqrt(
+                zoePos.x * zoePos.x + zoePos.y * zoePos.y + zoePos.z * zoePos.z));
 
         if (pendingAutoInspection) {
             autoFlightElapsedSec += dt;
@@ -552,7 +701,19 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
         }
 
         invalidate();
-        Choreographer.getInstance().postFrameCallback(this);
+
+        // Pause redundant Choreographer redraws when Reduce Motion is enabled and companion is idle
+        boolean settledReduced = Ui.isComfortMotionReduced()
+                && !pendingAutoInspection
+                && zoePos.distanceTo(zoeTarget) < 0.006f
+                && focusRippleAge >= 0.85f
+                && smoothVoiceLevel < 0.01f
+                && (!visualSoundRadarEnabled || smoothAmbientSoundLevel < 0.02f)
+                && !Float.isFinite(guideTargetBearingDeg);
+        if (!settledReduced) {
+            callbackPosted = true;
+            Choreographer.getInstance().postFrameCallback(this);
+        }
     }
 
     @Override

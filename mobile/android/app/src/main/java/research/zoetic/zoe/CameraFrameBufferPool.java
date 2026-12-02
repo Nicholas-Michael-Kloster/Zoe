@@ -71,12 +71,25 @@ public final class CameraFrameBufferPool {
     }
 
     private final Object poolLock = new Object();
+    private final Object jpegLock = new Object();
     private final int maxLongEdge;
     private final byte[] lumaThumbBuffer = new byte[LUMA_THUMB_BYTES];
     private final ReusableByteArrayOutputStream jpegStream = new ReusableByteArrayOutputStream(65_536);
 
     private int[] argbBuffer;
     private Bitmap uprightBitmap;
+    private int[] jpegArgbSnapshot;
+    private Bitmap jpegBitmapSnapshot;
+    private byte[] yScratch;
+    private byte[] uScratch;
+    private byte[] vScratch;
+    private byte[] rgbaScratch;
+    private int[] scaleX0;
+    private int[] scaleX1;
+    private int[] scaleWx;
+    private int[] scaleY0;
+    private int[] scaleY1;
+    private int[] scaleWy;
     private int latestWidth;
     private int latestHeight;
     private int latestRotationDegrees;
@@ -125,29 +138,82 @@ public final class CameraFrameBufferPool {
         if (rgbaBuf == null || srcWidth <= 0 || srcHeight <= 0 || pixelStride <= 0) {
             return null;
         }
-        int step = Math.max(1, Math.max(srcWidth, srcHeight) / maxLongEdge);
-        int outW = Math.max(1, srcWidth / step);
-        int outH = Math.max(1, srcHeight / step);
+        int longSide = Math.max(srcWidth, srcHeight);
+        boolean needsScale = longSide > maxLongEdge;
+        int outW;
+        int outH;
+        if (needsScale) {
+            if (srcWidth >= srcHeight) {
+                outW = maxLongEdge;
+                outH = Math.max(1, (int) Math.round(srcHeight * (double) maxLongEdge / srcWidth));
+            } else {
+                outH = maxLongEdge;
+                outW = Math.max(1, (int) Math.round(srcWidth * (double) maxLongEdge / srcHeight));
+            }
+        } else {
+            outW = srcWidth;
+            outH = srcHeight;
+        }
         int effectiveRowStride = Math.max(rowStride, srcWidth * pixelStride);
         int limit = rgbaBuf.limit();
 
         synchronized (poolLock) {
             ensureBuffersLocked(outW, outH);
+            byte[] rgbaBytes;
+            if (rgbaBuf.hasArray() && rgbaBuf.arrayOffset() == 0) {
+                rgbaBytes = rgbaBuf.array();
+            } else {
+                rgbaScratch = copyDirectBufferLocked(rgbaBuf, rgbaScratch, limit);
+                rgbaBytes = rgbaScratch;
+            }
             int dst = 0;
-            for (int dstY = 0; dstY < outH; dstY++) {
-                int srcY = Math.min(srcHeight - 1, dstY * step);
-                int rowOff = srcY * effectiveRowStride;
-                for (int dstX = 0; dstX < outW; dstX++) {
-                    int srcX = Math.min(srcWidth - 1, dstX * step);
-                    int off = rowOff + srcX * pixelStride;
-                    if (off >= 0 && off + 3 < limit) {
-                        int r = rgbaBuf.get(off) & 0xFF;
-                        int g = rgbaBuf.get(off + 1) & 0xFF;
-                        int b = rgbaBuf.get(off + 2) & 0xFF;
-                        int a = rgbaBuf.get(off + 3) & 0xFF;
+            if (!needsScale) {
+                for (int dstY = 0; dstY < outH; dstY++) {
+                    int rowOff = dstY * effectiveRowStride;
+                    for (int dstX = 0; dstX < outW; dstX++) {
+                        int off = rowOff + dstX * pixelStride;
+                        if (off >= 0 && off + 3 < limit) {
+                            int r = rgbaBytes[off] & 0xFF;
+                            int g = rgbaBytes[off + 1] & 0xFF;
+                            int b = rgbaBytes[off + 2] & 0xFF;
+                            int a = rgbaBytes[off + 3] & 0xFF;
+                            argbBuffer[dst++] = (a << 24) | (r << 16) | (g << 8) | b;
+                        } else {
+                            argbBuffer[dst++] = 0xFF000000;
+                        }
+                    }
+                }
+            } else {
+                prepareScaleTablesLocked(srcWidth, srcHeight, outW, outH);
+                for (int dstY = 0; dstY < outH; dstY++) {
+                    int row0 = scaleY0[dstY] * effectiveRowStride;
+                    int row1 = scaleY1[dstY] * effectiveRowStride;
+                    int wy = scaleWy[dstY];
+                    for (int dstX = 0; dstX < outW; dstX++) {
+                        int x0Off = scaleX0[dstX] * pixelStride;
+                        int x1Off = scaleX1[dstX] * pixelStride;
+                        int wx = scaleWx[dstX];
+                        int o00 = row0 + x0Off;
+                        int o10 = row0 + x1Off;
+                        int o01 = row1 + x0Off;
+                        int o11 = row1 + x1Off;
+                        if (o00 < 0 || o00 + 3 >= limit) {
+                            argbBuffer[dst++] = 0xFF000000;
+                            continue;
+                        }
+                        if (o10 < 0 || o10 + 3 >= limit) o10 = o00;
+                        if (o01 < 0 || o01 + 3 >= limit) o01 = o00;
+                        if (o11 < 0 || o11 + 3 >= limit) o11 = o10;
+
+                        int r = bilerpChannel(rgbaBytes[o00] & 0xFF, rgbaBytes[o10] & 0xFF,
+                                rgbaBytes[o01] & 0xFF, rgbaBytes[o11] & 0xFF, wx, wy);
+                        int g = bilerpChannel(rgbaBytes[o00 + 1] & 0xFF, rgbaBytes[o10 + 1] & 0xFF,
+                                rgbaBytes[o01 + 1] & 0xFF, rgbaBytes[o11 + 1] & 0xFF, wx, wy);
+                        int b = bilerpChannel(rgbaBytes[o00 + 2] & 0xFF, rgbaBytes[o10 + 2] & 0xFF,
+                                rgbaBytes[o01 + 2] & 0xFF, rgbaBytes[o11 + 2] & 0xFF, wx, wy);
+                        int a = bilerpChannel(rgbaBytes[o00 + 3] & 0xFF, rgbaBytes[o10 + 3] & 0xFF,
+                                rgbaBytes[o01 + 3] & 0xFF, rgbaBytes[o11 + 3] & 0xFF, wx, wy);
                         argbBuffer[dst++] = (a << 24) | (r << 16) | (g << 8) | b;
-                    } else {
-                        argbBuffer[dst++] = 0xFF000000;
                     }
                 }
             }
@@ -180,60 +246,18 @@ public final class CameraFrameBufferPool {
             return null;
         }
         int rot = normalizeRotation(rotationDegrees);
-        int step = Math.max(1, Math.max(srcWidth, srcHeight) / maxLongEdge);
-        int sampleW = Math.max(1, srcWidth / step);
-        int sampleH = Math.max(1, srcHeight / step);
-        boolean swapAxes = (rot == 90 || rot == 270);
-        int outW = swapAxes ? sampleH : sampleW;
-        int outH = swapAxes ? sampleW : sampleH;
-
         synchronized (poolLock) {
-            ensureBuffersLocked(outW, outH);
-            int yLim = yPlane.length;
-            int uLim = uPlane.length;
-            int vLim = vPlane.length;
-
-            int dst = 0;
-            for (int dstY = 0; dstY < outH; dstY++) {
-                for (int dstX = 0; dstX < outW; dstX++) {
-                    int sxIdx;
-                    int syIdx;
-                    if (rot == 90) {
-                        sxIdx = dstY;
-                        syIdx = (sampleH - 1) - dstX;
-                    } else if (rot == 180) {
-                        sxIdx = (sampleW - 1) - dstX;
-                        syIdx = (sampleH - 1) - dstY;
-                    } else if (rot == 270) {
-                        sxIdx = (sampleW - 1) - dstY;
-                        syIdx = dstX;
-                    } else {
-                        sxIdx = dstX;
-                        syIdx = dstY;
-                    }
-                    int srcX = Math.min(srcWidth - 1, sxIdx * step);
-                    int srcY = Math.min(srcHeight - 1, syIdx * step);
-
-                    int yo = srcY * yRowStride + srcX * yPixelStride;
-                    int uvX = srcX >> 1;
-                    int uvY = srcY >> 1;
-                    int uo = uvY * uRowStride + uvX * uPixelStride;
-                    int vo = uvY * vRowStride + uvX * vPixelStride;
-
-                    int yVal = (yo >= 0 && yo < yLim) ? (yPlane[yo] & 0xFF) : 0;
-                    int uVal = (uo >= 0 && uo < uLim) ? ((uPlane[uo] & 0xFF) - 128) : 0;
-                    int vVal = (vo >= 0 && vo < vLim) ? ((vPlane[vo] & 0xFF) - 128) : 0;
-
-                    argbBuffer[dst++] = yuvToArgb(yVal, uVal, vVal);
-                }
-            }
-            return finalizeFrameLocked(outW, outH, rot);
+            return convertYuvArraysLocked(
+                    yPlane, yPlane.length, yRowStride, yPixelStride,
+                    uPlane, uPlane.length, uRowStride, uPixelStride,
+                    vPlane, vPlane.length, vRowStride, vPixelStride,
+                    srcWidth, srcHeight, rot, false);
         }
     }
 
     /**
-     * Direct {@link ByteBuffer} YUV_420_888 conversion used by CameraX {@link ImageProxy}
-     * without copying plane ByteBuffers to intermediate byte arrays.
+     * Bulk-buffered {@link ByteBuffer} YUV_420_888 conversion used by CameraX {@link ImageProxy}.
+     * Copies direct plane buffers via reusable scratch byte arrays to eliminate per-pixel JNI overhead.
      */
     public ProcessedFrame convertYuvBuffersToArgb(
             ByteBuffer yBuf, int yRowStride, int yPixelStride,
@@ -256,61 +280,143 @@ public final class CameraFrameBufferPool {
             return null;
         }
         int rot = normalizeRotation(rotationDegrees);
-        int step = Math.max(1, Math.max(srcWidth, srcHeight) / maxLongEdge);
-        int sampleW = Math.max(1, srcWidth / step);
-        int sampleH = Math.max(1, srcHeight / step);
+        int yLim = yBuf.limit();
+        int uLim = uBuf.limit();
+        int vLim = vBuf.limit();
+
+        synchronized (poolLock) {
+            byte[] yPlane;
+            if (yBuf.hasArray() && yBuf.arrayOffset() == 0) {
+                yPlane = yBuf.array();
+            } else {
+                yScratch = copyDirectBufferLocked(yBuf, yScratch, yLim);
+                yPlane = yScratch;
+            }
+            byte[] uPlane;
+            if (uBuf.hasArray() && uBuf.arrayOffset() == 0) {
+                uPlane = uBuf.array();
+            } else {
+                uScratch = copyDirectBufferLocked(uBuf, uScratch, uLim);
+                uPlane = uScratch;
+            }
+            byte[] vPlane;
+            if (vBuf.hasArray() && vBuf.arrayOffset() == 0) {
+                vPlane = vBuf.array();
+            } else {
+                vScratch = copyDirectBufferLocked(vBuf, vScratch, vLim);
+                vPlane = vScratch;
+            }
+            return convertYuvArraysLocked(
+                    yPlane, yLim, yRowStride, yPixelStride,
+                    uPlane, uLim, uRowStride, uPixelStride,
+                    vPlane, vLim, vRowStride, vPixelStride,
+                    srcWidth, srcHeight, rot, mirrorHorizontal);
+        }
+    }
+
+    private ProcessedFrame convertYuvArraysLocked(
+            byte[] yPlane, int yLim, int yRowStride, int yPixelStride,
+            byte[] uPlane, int uLim, int uRowStride, int uPixelStride,
+            byte[] vPlane, int vLim, int vRowStride, int vPixelStride,
+            int srcWidth, int srcHeight, int rot, boolean mirrorHorizontal) {
+        int longSide = Math.max(srcWidth, srcHeight);
+        boolean needsScale = longSide > maxLongEdge;
+        int sampleW;
+        int sampleH;
+        if (needsScale) {
+            if (srcWidth >= srcHeight) {
+                sampleW = maxLongEdge;
+                sampleH = Math.max(1, (int) Math.round(srcHeight * (double) maxLongEdge / srcWidth));
+            } else {
+                sampleH = maxLongEdge;
+                sampleW = Math.max(1, (int) Math.round(srcWidth * (double) maxLongEdge / srcHeight));
+            }
+        } else {
+            sampleW = srcWidth;
+            sampleH = srcHeight;
+        }
         boolean swapAxes = (rot == 90 || rot == 270);
         int outW = swapAxes ? sampleH : sampleW;
         int outH = swapAxes ? sampleW : sampleH;
 
-        synchronized (poolLock) {
-            ensureBuffersLocked(outW, outH);
-            int yLim = yBuf.limit();
-            int uLim = uBuf.limit();
-            int vLim = vBuf.limit();
+        ensureBuffersLocked(outW, outH);
+        if (needsScale) {
+            prepareScaleTablesLocked(srcWidth, srcHeight, sampleW, sampleH);
+        }
 
-            int dst = 0;
-            for (int dstY = 0; dstY < outH; dstY++) {
-                for (int dstX = 0; dstX < outW; dstX++) {
-                    int logicalX = mirrorHorizontal ? ((outW - 1) - dstX) : dstX;
-                    int sxIdx;
-                    int syIdx;
-                    if (rot == 90) {
-                        sxIdx = dstY;
-                        syIdx = (sampleH - 1) - logicalX;
-                    } else if (rot == 180) {
-                        sxIdx = (sampleW - 1) - logicalX;
-                        syIdx = (sampleH - 1) - dstY;
-                    } else if (rot == 270) {
-                        sxIdx = (sampleW - 1) - dstY;
-                        syIdx = logicalX;
-                    } else {
-                        sxIdx = logicalX;
-                        syIdx = dstY;
-                    }
-                    int srcX = Math.min(srcWidth - 1, sxIdx * step);
-                    int srcY = Math.min(srcHeight - 1, syIdx * step);
+        int dst = 0;
+        for (int dstY = 0; dstY < outH; dstY++) {
+            for (int dstX = 0; dstX < outW; dstX++) {
+                int logicalX = mirrorHorizontal ? ((outW - 1) - dstX) : dstX;
+                int sxIdx;
+                int syIdx;
+                if (rot == 90) {
+                    sxIdx = dstY;
+                    syIdx = (sampleH - 1) - logicalX;
+                } else if (rot == 180) {
+                    sxIdx = (sampleW - 1) - logicalX;
+                    syIdx = (sampleH - 1) - dstY;
+                } else if (rot == 270) {
+                    sxIdx = (sampleW - 1) - dstY;
+                    syIdx = logicalX;
+                } else {
+                    sxIdx = logicalX;
+                    syIdx = dstY;
+                }
 
+                int yVal;
+                int uVal;
+                int vVal;
+                if (!needsScale) {
+                    int srcX = sxIdx;
+                    int srcY = syIdx;
                     int yo = srcY * yRowStride + srcX * yPixelStride;
                     int uvX = srcX >> 1;
                     int uvY = srcY >> 1;
                     int uo = uvY * uRowStride + uvX * uPixelStride;
                     int vo = uvY * vRowStride + uvX * vPixelStride;
 
-                    int yVal = (yo >= 0 && yo < yLim) ? (yBuf.get(yo) & 0xFF) : 0;
-                    int uVal = (uo >= 0 && uo < uLim) ? ((uBuf.get(uo) & 0xFF) - 128) : 0;
-                    int vVal = (vo >= 0 && vo < vLim) ? ((vBuf.get(vo) & 0xFF) - 128) : 0;
+                    yVal = (yo >= 0 && yo < yLim) ? (yPlane[yo] & 0xFF) : 0;
+                    uVal = (uo >= 0 && uo < uLim) ? ((uPlane[uo] & 0xFF) - 128) : 0;
+                    vVal = (vo >= 0 && vo < vLim) ? ((vPlane[vo] & 0xFF) - 128) : 0;
+                } else {
+                    int x0 = scaleX0[sxIdx];
+                    int x1 = scaleX1[sxIdx];
+                    int wx = scaleWx[sxIdx];
+                    int y0 = scaleY0[syIdx];
+                    int y1 = scaleY1[syIdx];
+                    int wy = scaleWy[syIdx];
 
-                    argbBuffer[dst++] = yuvToArgb(yVal, uVal, vVal);
+                    int rowY0 = y0 * yRowStride;
+                    int rowY1 = y1 * yRowStride;
+                    int o00 = rowY0 + x0 * yPixelStride;
+                    int o10 = rowY0 + x1 * yPixelStride;
+                    int o01 = rowY1 + x0 * yPixelStride;
+                    int o11 = rowY1 + x1 * yPixelStride;
+
+                    int y00 = (o00 >= 0 && o00 < yLim) ? (yPlane[o00] & 0xFF) : 0;
+                    int y10 = (o10 >= 0 && o10 < yLim) ? (yPlane[o10] & 0xFF) : y00;
+                    int y01 = (o01 >= 0 && o01 < yLim) ? (yPlane[o01] & 0xFF) : y00;
+                    int y11 = (o11 >= 0 && o11 < yLim) ? (yPlane[o11] & 0xFF) : y10;
+                    yVal = bilerpChannel(y00, y10, y01, y11, wx, wy);
+
+                    int uvX = (wx >= 128 ? x1 : x0) >> 1;
+                    int uvY = (wy >= 128 ? y1 : y0) >> 1;
+                    int uo = uvY * uRowStride + uvX * uPixelStride;
+                    int vo = uvY * vRowStride + uvX * vPixelStride;
+                    uVal = (uo >= 0 && uo < uLim) ? ((uPlane[uo] & 0xFF) - 128) : 0;
+                    vVal = (vo >= 0 && vo < vLim) ? ((vPlane[vo] & 0xFF) - 128) : 0;
                 }
+
+                argbBuffer[dst++] = yuvToArgb(yVal, uVal, vVal);
             }
-            return finalizeFrameLocked(outW, outH, rot);
         }
+        return finalizeFrameLocked(outW, outH, rot);
     }
 
     /**
-     * Compresses the latest pooled upright Bitmap into JPEG using the reusable
-     * {@link ReusableByteArrayOutputStream} buffer. Returns {@code null} if no Bitmap exists.
+     * Compresses the latest pooled upright frame into JPEG on a dedicated {@code jpegLock} using
+     * a reusable snapshot buffer/Bitmap so {@code ImageAnalysis} never stalls behind compression.
      */
     public byte[] encodeLatestJpeg() {
         return encodeLatestJpeg(DEFAULT_JPEG_QUALITY);
@@ -318,12 +424,31 @@ public final class CameraFrameBufferPool {
 
     public byte[] encodeLatestJpeg(int quality) {
         int clampedQuality = Math.max(30, Math.min(100, quality));
-        synchronized (poolLock) {
-            if (uprightBitmap == null || uprightBitmap.isRecycled()) {
+        synchronized (jpegLock) {
+            int w;
+            int h;
+            synchronized (poolLock) {
+                if (latestWidth <= 0 || latestHeight <= 0 || argbBuffer == null) {
+                    return null;
+                }
+                int needed = latestWidth * latestHeight;
+                if (argbBuffer.length < needed) {
+                    return null;
+                }
+                w = latestWidth;
+                h = latestHeight;
+                if (jpegArgbSnapshot == null || jpegArgbSnapshot.length != needed) {
+                    jpegArgbSnapshot = new int[needed];
+                }
+                System.arraycopy(argbBuffer, 0, jpegArgbSnapshot, 0, needed);
+            }
+            ensureJpegBitmapLocked(w, h);
+            if (jpegBitmapSnapshot == null || jpegBitmapSnapshot.isRecycled()) {
                 return null;
             }
+            jpegBitmapSnapshot.setPixels(jpegArgbSnapshot, 0, w, 0, 0, w, h);
             jpegStream.reset();
-            boolean ok = uprightBitmap.compress(Bitmap.CompressFormat.JPEG, clampedQuality, jpegStream);
+            boolean ok = jpegBitmapSnapshot.compress(Bitmap.CompressFormat.JPEG, clampedQuality, jpegStream);
             if (!ok || jpegStream.size() == 0) {
                 return null;
             }
@@ -375,17 +500,34 @@ public final class CameraFrameBufferPool {
      * Releases pooled Bitmap and clears pixel/JPEG buffers. Safe to call repeatedly from {@code onDestroy()}.
      */
     public void release() {
-        synchronized (poolLock) {
-            if (uprightBitmap != null && !uprightBitmap.isRecycled()) {
-                uprightBitmap.recycle();
+        synchronized (jpegLock) {
+            if (jpegBitmapSnapshot != null && !jpegBitmapSnapshot.isRecycled()) {
+                jpegBitmapSnapshot.recycle();
             }
-            uprightBitmap = null;
-            argbBuffer = null;
-            Arrays.fill(lumaThumbBuffer, (byte) 0);
+            jpegBitmapSnapshot = null;
+            jpegArgbSnapshot = null;
             jpegStream.reset();
-            latestWidth = 0;
-            latestHeight = 0;
-            latestRotationDegrees = 0;
+            synchronized (poolLock) {
+                if (uprightBitmap != null && !uprightBitmap.isRecycled()) {
+                    uprightBitmap.recycle();
+                }
+                uprightBitmap = null;
+                argbBuffer = null;
+                yScratch = null;
+                uScratch = null;
+                vScratch = null;
+                rgbaScratch = null;
+                scaleX0 = null;
+                scaleX1 = null;
+                scaleWx = null;
+                scaleY0 = null;
+                scaleY1 = null;
+                scaleWy = null;
+                Arrays.fill(lumaThumbBuffer, (byte) 0);
+                latestWidth = 0;
+                latestHeight = 0;
+                latestRotationDegrees = 0;
+            }
         }
     }
 
@@ -408,7 +550,7 @@ public final class CameraFrameBufferPool {
     }
 
     ReusableByteArrayOutputStream getJpegStreamForTest() {
-        synchronized (poolLock) {
+        synchronized (jpegLock) {
             return jpegStream;
         }
     }
@@ -428,6 +570,72 @@ public final class CameraFrameBufferPool {
             }
             uprightBitmap = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888);
         }
+    }
+
+    private void ensureJpegBitmapLocked(int outW, int outH) {
+        boolean bitmapMismatch = jpegBitmapSnapshot == null
+                || jpegBitmapSnapshot.isRecycled()
+                || jpegBitmapSnapshot.getWidth() != outW
+                || jpegBitmapSnapshot.getHeight() != outH;
+        if (bitmapMismatch) {
+            if (jpegBitmapSnapshot != null && !jpegBitmapSnapshot.isRecycled()) {
+                jpegBitmapSnapshot.recycle();
+            }
+            jpegBitmapSnapshot = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888);
+        }
+    }
+
+    private void prepareScaleTablesLocked(int srcW, int srcH, int dstW, int dstH) {
+        if (scaleX0 == null || scaleX0.length < dstW) {
+            scaleX0 = new int[dstW];
+            scaleX1 = new int[dstW];
+            scaleWx = new int[dstW];
+        }
+        if (scaleY0 == null || scaleY0.length < dstH) {
+            scaleY0 = new int[dstH];
+            scaleY1 = new int[dstH];
+            scaleWy = new int[dstH];
+        }
+        for (int x = 0; x < dstW; x++) {
+            float fx = ((x + 0.5f) * srcW) / (float) dstW - 0.5f;
+            if (fx < 0f) fx = 0f;
+            else if (fx > srcW - 1f) fx = srcW - 1f;
+            int x0 = (int) fx;
+            scaleX0[x] = x0;
+            scaleX1[x] = Math.min(srcW - 1, x0 + 1);
+            scaleWx[x] = Math.round((fx - x0) * 256f);
+        }
+        for (int y = 0; y < dstH; y++) {
+            float fy = ((y + 0.5f) * srcH) / (float) dstH - 0.5f;
+            if (fy < 0f) fy = 0f;
+            else if (fy > srcH - 1f) fy = srcH - 1f;
+            int y0 = (int) fy;
+            scaleY0[y] = y0;
+            scaleY1[y] = Math.min(srcH - 1, y0 + 1);
+            scaleWy[y] = Math.round((fy - y0) * 256f);
+        }
+    }
+
+    private static byte[] copyDirectBufferLocked(ByteBuffer buf, byte[] scratch, int limit) {
+        if (scratch == null || scratch.length < limit) {
+            scratch = new byte[limit];
+        }
+        if (limit > 0) {
+            ByteBuffer dup = buf.duplicate();
+            dup.clear();
+            dup.limit(limit);
+            dup.get(scratch, 0, limit);
+        }
+        return scratch;
+    }
+
+    private static int bilerpChannel(int c00, int c10, int c01, int c11, int wx, int wy) {
+        int top = c00 + (((c10 - c00) * wx) >> 8);
+        int bot = c01 + (((c11 - c01) * wx) >> 8);
+        int val = top + (((bot - top) * wy) >> 8);
+        if (val < 0) return 0;
+        if (val > 255) return 255;
+        return val;
     }
 
     private ProcessedFrame finalizeFrameLocked(int outW, int outH, int rot) {

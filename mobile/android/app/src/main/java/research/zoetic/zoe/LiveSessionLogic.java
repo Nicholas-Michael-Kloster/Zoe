@@ -49,6 +49,10 @@ final class LiveSessionLogic {
         }
     }
 
+    static final int MIN_TRAILING_CLAUSE_CHARS = 12;
+    static final int MIN_FIRST_CLAUSE_CHARS = 42;
+    static final long INLINE_JPEG_SKIP_WINDOW_MS = 300L;
+
     // Android SpeechRecognizer error constants (duplicated here so pure JVM unit tests run without Android framework stubs)
     static final int ERR_NETWORK_TIMEOUT = 1;
     static final int ERR_NETWORK = 2;
@@ -163,14 +167,76 @@ final class LiveSessionLogic {
         return new SentenceBatch(ready, start);
     }
 
+    /**
+     * Incrementally extracts completed sentences and first-clause boundaries from a live-streaming
+     * text buffer so TTS starts on the first completed clause without waiting for Sentence 2.
+     * Enforces decimal/digit and abbreviation guards even at the current buffer end.
+     */
+    static SentenceBatch extractReadyClauses(String streamedSoFar, int consumedOffset) {
+        List<String> ready = new ArrayList<>();
+        if (streamedSoFar == null || streamedSoFar.isEmpty()) {
+            return new SentenceBatch(ready, Math.max(0, consumedOffset));
+        }
+        int start = Math.max(0, Math.min(consumedOffset, streamedSoFar.length()));
+        int len = streamedSoFar.length();
+        boolean allowFirstClause = (start == 0);
+        int scan = start;
+        while (scan < len) {
+            char ch = streamedSoFar.charAt(scan);
+            boolean atBufferEnd = (scan + 1 >= len);
+            char next = atBufferEnd ? '\0' : streamedSoFar.charAt(scan + 1);
+            boolean prevDigit = scan > start && Character.isDigit(streamedSoFar.charAt(scan - 1));
+            boolean nextDigit = !atBufferEnd && Character.isDigit(next);
+            boolean boundary = false;
+
+            if (ch == '\n') {
+                boundary = true;
+            } else if (ch == '.' || ch == '!' || ch == '?') {
+                boolean guarded = (ch == '.')
+                        && ((prevDigit && (atBufferEnd || nextDigit))
+                                || endsWithAbbreviation(streamedSoFar, start, scan));
+                if (!guarded) {
+                    if (!atBufferEnd && Character.isWhitespace(next)) {
+                        boundary = true;
+                    } else if (atBufferEnd) {
+                        String candidate = sanitizeForSpeech(streamedSoFar.substring(start, scan + 1));
+                        if (candidate.length() >= MIN_TRAILING_CLAUSE_CHARS) {
+                            boundary = true;
+                        }
+                    }
+                }
+            } else if ((ch == ',' || ch == ';' || ch == ':') && allowFirstClause && ready.isEmpty()) {
+                boolean numericGuard = (ch == ',' || ch == ':') && prevDigit && (atBufferEnd || nextDigit);
+                if (!numericGuard && (atBufferEnd || Character.isWhitespace(next))) {
+                    String candidate = sanitizeForSpeech(streamedSoFar.substring(start, scan + 1));
+                    if (candidate.length() >= MIN_FIRST_CLAUSE_CHARS) {
+                        boundary = true;
+                    }
+                }
+            }
+
+            if (boundary) {
+                String rawSegment = streamedSoFar.substring(start, scan + 1).trim();
+                String spoken = sanitizeForSpeech(rawSegment);
+                if (spoken.length() >= 4) {
+                    ready.add(spoken);
+                    start = scan + 1;
+                    allowFirstClause = false;
+                }
+            }
+            scan++;
+        }
+        return new SentenceBatch(ready, start);
+    }
+
     private static boolean endsWithAbbreviation(String text, int start, int dotIdx) {
         int wordStart = dotIdx;
         while (wordStart > start && Character.isLetter(text.charAt(wordStart - 1))) {
             wordStart--;
         }
         String w = text.substring(wordStart, dotIdx).toLowerCase(Locale.US);
-        if (w.length() == 1 && (wordStart == start || text.charAt(wordStart - 1) == '.')) {
-            return true; // e.g., "U.S.", "e.g.", "i.e."
+        if (w.length() == 1 && (wordStart == start || !Character.isLetterOrDigit(text.charAt(wordStart - 1)))) {
+            return true; // e.g., "U.S.", "e.g.", "i.e.", "Look at the U.", "A. I."
         }
         return w.equals("dr") || w.equals("mr") || w.equals("ms") || w.equals("mrs")
                 || w.equals("prof") || w.equals("st") || w.equals("vs") || w.equals("fig")
@@ -210,6 +276,58 @@ final class LiveSessionLogic {
         }
         sb.append("\nUser said: ").append(cleanUser);
         return sb.toString();
+    }
+
+    /**
+     * High-signal multimodal VLM turn prompt that omits noisy ML Kit texture labels when live
+     * camera or screenshare pixels are attached.
+     */
+    static String buildLiveVlmTurnPrompt(
+            String userSpoken,
+            String ocrSnippet,
+            String learnedPrior,
+            String spatialTag,
+            boolean screenShareOn) {
+        String cleanUser = userSpoken == null ? "" : userSpoken.trim();
+        StringBuilder sb = new StringBuilder();
+        sb.append(screenShareOn ? "Live screenshare session." : "Live real-time vision call.")
+                .append(" Ground your reply directly in the attached live visual frames. ")
+                .append("Reply warmly and naturally in 1 to 3 short spoken sentences, ")
+                .append("plain speech only with no markdown, lists, asterisks, or em dashes.");
+        String cleanOcr = sanitizePromptField(ocrSnippet);
+        if (!cleanOcr.isEmpty()) {
+            sb.append("\nVisible text in frame: ").append(cleanOcr);
+        }
+        String cleanPrior = sanitizePromptField(learnedPrior);
+        if (!cleanPrior.isEmpty()) {
+            sb.append("\nRecognized user memory: ").append(cleanPrior);
+        }
+        if (spatialTag != null && !spatialTag.trim().isEmpty()) {
+            sb.append("\nSpatial attitude: ").append(spatialTag.trim());
+        }
+        sb.append("\nUser said: ").append(cleanUser);
+        return sb.toString();
+    }
+
+    private static String sanitizePromptField(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        return raw.replace("\u2014", " - ")
+                .replace('\r', ' ')
+                .replace('\n', ' ')
+                .trim();
+    }
+
+    /**
+     * Returns true when a live WebSocket video frame was already streamed recently enough that
+     * sending a duplicate inline JPEG on `clientContent` can be skipped.
+     */
+    static boolean shouldSkipInlineJpegWhenStreaming(long lastStreamedAtMs, long nowMs) {
+        if (lastStreamedAtMs <= 0L || nowMs < lastStreamedAtMs) {
+            return false;
+        }
+        return (nowMs - lastStreamedAtMs) < INLINE_JPEG_SKIP_WINDOW_MS;
     }
 
     /**

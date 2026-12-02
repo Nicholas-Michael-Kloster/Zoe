@@ -1,6 +1,7 @@
 package research.zoetic.zoe;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -10,13 +11,17 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 final class CloudVisionClient {
     static final String DEFAULT_MODEL = "gemini-2.5-flash";
     static final String[] SUPPORTED_MODELS = {"gemini-2.5-flash", "gemini-2.5-pro"};
+    static final double LIVE_TEMPERATURE = 0.55;
+    static final int LIVE_MAX_OUTPUT_TOKENS = 220;
     private static final String PREFS = "zoe_cloud_prefs";
     private static final String KEY_API = "gemini_api_key";
     private static final String KEY_MODEL = "gemini_model";
@@ -64,6 +69,32 @@ final class CloudVisionClient {
         return model;
     }
 
+    /**
+     * Resolves a low-latency Flash model for live Guided Vision turns.
+     * Never silently falls back to slow `gemini-2.5-pro` in real-time camera streaming.
+     */
+    static String resolveFastVisionModel(Context ctx) {
+        if (ctx == null) {
+            return DEFAULT_MODEL;
+        }
+        String live = MultiAiClient.savedLiveVisionModel(ctx);
+        if (live != null && live.toLowerCase(Locale.US).contains("flash")) {
+            return validateModel(live);
+        }
+        return DEFAULT_MODEL;
+    }
+
+    static String resolveFastVisionModel(SharedPreferences prefs) {
+        if (prefs == null) {
+            return DEFAULT_MODEL;
+        }
+        String live = MultiAiClient.savedLiveVisionModel(prefs);
+        if (live != null && live.toLowerCase(Locale.US).contains("flash")) {
+            return validateModel(live);
+        }
+        return DEFAULT_MODEL;
+    }
+
     static String buildRequestJson(String prompt, String optionalBase64Jpeg) {
         if (prompt == null || prompt.isBlank()) {
             throw new IllegalArgumentException("Prompt is required");
@@ -89,33 +120,131 @@ final class CloudVisionClient {
         return MiniJson.stringify(root);
     }
 
+    /**
+     * Builds a low-latency multi-turn Gemini vision/text request payload with `systemInstruction`,
+     * bounded `history`, `maxOutputTokens: 220`, `temperature: 0.55`, and `thinkingConfig.thinkingBudget: 0`
+     * applied strictly when `safeModel.startsWith("gemini-2.5-flash")`.
+     */
+    static String buildRequestJson(
+            String model,
+            String systemInstruction,
+            String prompt,
+            List<ChatHistoryStore.ChatMessage> history,
+            String optionalBase64Jpeg) {
+        if (prompt == null || prompt.isBlank()) {
+            throw new IllegalArgumentException("Prompt is required");
+        }
+        String safeModel = validateModel(
+                model == null || model.trim().isEmpty() ? DEFAULT_MODEL : model.trim());
+        String trimmedPrompt = prompt.trim();
+
+        List<Object> contents = new ArrayList<>();
+        if (history != null && !history.isEmpty()) {
+            int end = history.size();
+            ChatHistoryStore.ChatMessage tail = history.get(end - 1);
+            if (tail != null && "user".equals(tail.role) && tail.text != null
+                    && tail.text.trim().equals(trimmedPrompt)) {
+                end--;
+            }
+            int start = Math.max(0, end - 10);
+            for (int i = start; i < end; i++) {
+                ChatHistoryStore.ChatMessage msg = history.get(i);
+                if (msg == null || msg.text == null || msg.text.trim().isEmpty()) {
+                    continue;
+                }
+                String clean = msg.text.trim();
+                if (clean.length() > 1200) {
+                    clean = clean.substring(0, 1200) + "...";
+                }
+                Map<String, Object> histPart = new LinkedHashMap<>();
+                histPart.put("text", clean);
+                Map<String, Object> histTurn = new LinkedHashMap<>();
+                histTurn.put("role", "user".equals(msg.role) ? "user" : "model");
+                histTurn.put("parts", Collections.singletonList(histPart));
+                contents.add(histTurn);
+            }
+        }
+
+        List<Object> parts = new ArrayList<>();
+        Map<String, Object> textPart = new LinkedHashMap<>();
+        textPart.put("text", trimmedPrompt);
+        parts.add(textPart);
+        if (optionalBase64Jpeg != null && !optionalBase64Jpeg.isBlank()) {
+            Map<String, Object> inlineData = new LinkedHashMap<>();
+            inlineData.put("mime_type", "image/jpeg");
+            inlineData.put("data", optionalBase64Jpeg);
+            Map<String, Object> imagePart = new LinkedHashMap<>();
+            imagePart.put("inline_data", inlineData);
+            parts.add(imagePart);
+        }
+        Map<String, Object> userTurn = new LinkedHashMap<>();
+        userTurn.put("role", "user");
+        userTurn.put("parts", parts);
+        contents.add(userTurn);
+
+        Map<String, Object> genCfg = new LinkedHashMap<>();
+        genCfg.put("temperature", LIVE_TEMPERATURE);
+        genCfg.put("maxOutputTokens", LIVE_MAX_OUTPUT_TOKENS);
+        if (safeModel.startsWith("gemini-2.5-flash")) {
+            Map<String, Object> thinkingCfg = new LinkedHashMap<>();
+            thinkingCfg.put("thinkingBudget", 0);
+            genCfg.put("thinkingConfig", thinkingCfg);
+        }
+
+        Map<String, Object> root = new LinkedHashMap<>();
+        if (systemInstruction != null && !systemInstruction.trim().isEmpty()) {
+            Map<String, Object> sysPart = new LinkedHashMap<>();
+            sysPart.put("text", systemInstruction.trim());
+            Map<String, Object> sysInstr = new LinkedHashMap<>();
+            sysInstr.put("parts", Collections.singletonList(sysPart));
+            root.put("systemInstruction", sysInstr);
+        }
+        root.put("contents", contents);
+        root.put("generationConfig", genCfg);
+        return MiniJson.stringify(root);
+    }
+
     static String parseResponseText(String responseJson) {
+        String extracted = extractCandidateText(responseJson, true);
+        if (extracted.isEmpty()) {
+            throw new IllegalArgumentException("Candidate contained no text");
+        }
+        return extracted;
+    }
+
+    private static String extractCandidateText(String responseJson, boolean strictAndTrim) {
         Map<String, Object> root = MiniJson.parseObject(responseJson);
         List<Object> candidates = MiniJson.asArray(root.get("candidates"));
         if (candidates == null || candidates.isEmpty()) {
-            throw new IllegalArgumentException("No candidates returned by Gemini API");
+            if (strictAndTrim) {
+                throw new IllegalArgumentException("No candidates returned by Gemini API");
+            }
+            return "";
         }
         Map<String, Object> first = MiniJson.asObject(candidates.get(0));
         Map<String, Object> content = MiniJson.asObject(first == null ? null : first.get("content"));
         List<Object> parts = MiniJson.asArray(content == null ? null : content.get("parts"));
         if (parts == null || parts.isEmpty()) {
-            throw new IllegalArgumentException("Empty candidate response");
+            if (strictAndTrim) {
+                throw new IllegalArgumentException("Empty candidate response");
+            }
+            return "";
         }
         StringBuilder out = new StringBuilder();
         for (Object part : parts) {
             Map<String, Object> partMap = MiniJson.asObject(part);
+            if (partMap == null || Boolean.TRUE.equals(partMap.get("thought"))) {
+                continue;
+            }
             String text = MiniJson.asString(partMap, "text", "");
             if (!text.isEmpty()) {
-                if (out.length() > 0) {
+                if (strictAndTrim && out.length() > 0) {
                     out.append('\n');
                 }
                 out.append(text);
             }
         }
-        if (out.length() == 0) {
-            throw new IllegalArgumentException("Candidate contained no text");
-        }
-        return out.toString().trim();
+        return strictAndTrim ? out.toString().trim() : out.toString();
     }
 
     interface StreamListener {
@@ -135,7 +264,7 @@ final class CloudVisionClient {
             return "";
         }
         try {
-            return parseResponseText(json);
+            return extractCandidateText(json, false);
         } catch (IllegalArgumentException ignored) {
             return "";
         }
@@ -155,6 +284,12 @@ final class CloudVisionClient {
 
     static String askVisionStreaming(String apiKey, String model, String prompt,
                                      byte[] jpegBytes, StreamListener listener) throws IOException {
+        return askVisionStreaming(apiKey, model, null, prompt, null, jpegBytes, listener);
+    }
+
+    static String askVisionStreaming(String apiKey, String model, String systemInstruction,
+                                     String prompt, List<ChatHistoryStore.ChatMessage> history,
+                                     byte[] jpegBytes, StreamListener listener) throws IOException {
         if (jpegBytes == null || jpegBytes.length == 0) {
             throw new IOException("No captured frame is ready to send");
         }
@@ -163,7 +298,7 @@ final class CloudVisionClient {
         }
         String safeModel = validateModel(model == null || model.isEmpty() ? DEFAULT_MODEL : model);
         String base64 = Base64.getEncoder().encodeToString(jpegBytes);
-        String jsonBody = buildRequestJson(prompt, base64);
+        String jsonBody = buildRequestJson(safeModel, systemInstruction, prompt, history, base64);
         URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models/"
                 + safeModel + ":streamGenerateContent?alt=sse");
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
@@ -195,33 +330,40 @@ final class CloudVisionClient {
                 }
                 throw new IOException(message);
             }
-            StringBuilder acc = new StringBuilder();
-            try (java.io.BufferedReader reader = new java.io.BufferedReader(
-                    new java.io.InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
-                String line;
-                int totalChars = 0;
-                while ((line = reader.readLine()) != null) {
-                    totalChars += line.length();
-                    if (totalChars > MAX_RESPONSE_BYTES) {
-                        break;
-                    }
-                    String delta = parseSseDataLine(line);
-                    if (!delta.isEmpty()) {
-                        acc.append(delta);
-                        if (listener != null) {
-                            listener.onPartial(acc.toString());
-                        }
-                    }
-                }
-            }
-            String finalText = acc.toString().trim();
-            if (finalText.isEmpty()) {
-                throw new IOException("Empty streaming response from Cloud Gemini");
-            }
-            return finalText;
+            return consumeSseStream(connection.getInputStream(), listener);
         } finally {
             connection.disconnect();
         }
+    }
+
+    static String consumeSseStream(InputStream stream, StreamListener listener) throws IOException {
+        if (stream == null) {
+            throw new IOException("Empty streaming response from Cloud Gemini");
+        }
+        StringBuilder acc = new StringBuilder();
+        try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                new java.io.InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            String line;
+            int totalChars = 0;
+            while ((line = reader.readLine()) != null) {
+                totalChars += line.length();
+                if (totalChars > MAX_RESPONSE_BYTES) {
+                    break;
+                }
+                String delta = parseSseDataLine(line);
+                if (!delta.isEmpty()) {
+                    acc.append(delta);
+                    if (listener != null) {
+                        listener.onPartial(acc.toString());
+                    }
+                }
+            }
+        }
+        String finalText = acc.toString().trim();
+        if (finalText.isEmpty()) {
+            throw new IOException("Empty streaming response from Cloud Gemini");
+        }
+        return finalText;
     }
 
     private static String invoke(String apiKey, String model, String jsonBody) throws IOException {

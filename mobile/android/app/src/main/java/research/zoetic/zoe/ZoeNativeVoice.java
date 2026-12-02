@@ -3,17 +3,21 @@ package research.zoetic.zoe;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.os.Looper;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Zoe & 9 Sisters (+ Clara) First-Principles On-Device Native Voice Synthesizer
@@ -88,11 +92,23 @@ final class ZoeNativeVoice {
         }
     }
 
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private final Object lock = new Object();
+    static final int MAX_SPEECH_CHUNK_CHARS = 110;
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "zoe-native-voice");
+        t.setDaemon(true);
+        return t;
+    });
+    private final ExecutorService stopExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "zoe-native-voice-stop");
+        t.setDaemon(true);
+        return t;
+    });
     private final AtomicLong speechGen = new AtomicLong(0L);
+    private final AtomicBoolean closed = new AtomicBoolean(false);
+    private final AtomicReference<AudioTrack> activeTrackRef = new AtomicReference<>();
+    private final AtomicReference<CountDownLatch> activeWaitLatchRef = new AtomicReference<>();
     private volatile boolean communicationMode;
-    private AudioTrack activeTrack;
 
     void setCommunicationMode(boolean enabled) {
         this.communicationMode = enabled;
@@ -152,45 +168,135 @@ final class ZoeNativeVoice {
 
     void speak(String text, SisterVoiceProfile profile, Runnable onDone) {
         final String clean = text == null ? "" : text.trim();
-        if (clean.isEmpty()) {
+        if (clean.isEmpty() || closed.get()) {
             runOnDone(onDone);
             return;
         }
         final SisterVoiceProfile activeProfile = profile == null ? profileFor("zoe") : profile;
+        final List<String> chunks = chunkTextForPlayback(clean, MAX_SPEECH_CHUNK_CHARS);
+        if (chunks.isEmpty()) {
+            runOnDone(onDone);
+            return;
+        }
         final long myGen = nextGeneration();
         try {
             executor.execute(() -> {
-                if (myGen != speechGen.get()) {
+                try {
+                    for (String chunk : chunks) {
+                        if (closed.get() || myGen != speechGen.get() || Thread.currentThread().isInterrupted()) {
+                            return;
+                        }
+                        short[] pcm = synthesizeSpeech(chunk, activeProfile);
+                        if (closed.get() || myGen != speechGen.get() || Thread.currentThread().isInterrupted()) {
+                            return;
+                        }
+                        playPcmChunk(pcm, SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, myGen);
+                    }
+                } finally {
                     runOnDone(onDone);
-                    return;
                 }
-                String snippet = clean.length() > 140 ? clean.substring(0, 140) : clean;
-                short[] pcm = synthesizeSpeech(snippet, activeProfile);
-                if (myGen != speechGen.get()) {
-                    runOnDone(onDone);
-                    return;
-                }
-                playPcm(pcm, SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, onDone, myGen);
             });
         } catch (RejectedExecutionException ignored) {
             runOnDone(onDone);
         }
     }
 
+    static List<String> chunkTextForPlayback(String text, int maxChunkChars) {
+        List<String> out = new ArrayList<>();
+        if (text == null) {
+            return out;
+        }
+        String clean = text.trim().replaceAll("\\s+", " ");
+        if (clean.isEmpty()) {
+            return out;
+        }
+        int limit = Math.max(24, maxChunkChars);
+        int len = clean.length();
+        int offset = 0;
+        int minSplit = Math.min(20, limit / 3);
+        while (offset < len) {
+            while (offset < len && clean.charAt(offset) == ' ') {
+                offset++;
+            }
+            if (offset >= len) {
+                break;
+            }
+            int remaining = len - offset;
+            if (remaining <= limit) {
+                out.add(clean.substring(offset).trim());
+                break;
+            }
+            int windowEnd = offset + limit;
+            int splitAt = -1;
+            // 1. Prefer sentence boundary
+            for (int i = windowEnd - 1; i >= offset + minSplit; i--) {
+                char c = clean.charAt(i);
+                if (c == '.' || c == '!' || c == '?') {
+                    boolean nextSpaceOrEnd = (i + 1 >= len) || Character.isWhitespace(clean.charAt(i + 1));
+                    boolean decimal = c == '.' && i > offset && Character.isDigit(clean.charAt(i - 1))
+                            && i + 1 < len && Character.isDigit(clean.charAt(i + 1));
+                    if (nextSpaceOrEnd && !decimal) {
+                        splitAt = i + 1;
+                        break;
+                    }
+                }
+            }
+            // 2. Fallback to clause boundary
+            if (splitAt < 0) {
+                for (int i = windowEnd - 1; i >= offset + minSplit; i--) {
+                    char c = clean.charAt(i);
+                    if (c == ',' || c == ';' || c == ':') {
+                        boolean numericComma = c == ',' && i > offset && Character.isDigit(clean.charAt(i - 1))
+                                && i + 1 < len && Character.isDigit(clean.charAt(i + 1));
+                        if (!numericComma) {
+                            splitAt = i + 1;
+                            break;
+                        }
+                    }
+                }
+            }
+            // 3. Fallback to word boundary
+            if (splitAt < 0) {
+                for (int i = windowEnd; i > offset; i--) {
+                    if (i < len && Character.isWhitespace(clean.charAt(i))) {
+                        splitAt = i;
+                        break;
+                    }
+                }
+            }
+            // 4. Hard cut only if a single word exceeds limit
+            if (splitAt <= offset) {
+                splitAt = windowEnd;
+            }
+            String piece = clean.substring(offset, splitAt).trim();
+            if (!piece.isEmpty()) {
+                out.add(piece);
+            }
+            offset = splitAt;
+        }
+        return out;
+    }
+
     void singZoe(Runnable onDone) {
+        if (closed.get()) {
+            runOnDone(onDone);
+            return;
+        }
         final long myGen = nextGeneration();
         try {
             executor.execute(() -> {
-                if (myGen != speechGen.get()) {
+                try {
+                    if (closed.get() || myGen != speechGen.get()) {
+                        return;
+                    }
+                    short[] pcm = synthesizeZoeSong();
+                    if (closed.get() || myGen != speechGen.get()) {
+                        return;
+                    }
+                    playPcmChunk(pcm, SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, myGen);
+                } finally {
                     runOnDone(onDone);
-                    return;
                 }
-                short[] pcm = synthesizeZoeSong();
-                if (myGen != speechGen.get()) {
-                    runOnDone(onDone);
-                    return;
-                }
-                playPcm(pcm, SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, onDone, myGen);
             });
         } catch (RejectedExecutionException ignored) {
             runOnDone(onDone);
@@ -257,28 +363,27 @@ final class ZoeNativeVoice {
     }
 
     void playWavBytes(byte[] wavBytes, Runnable onDone) {
-        if (wavBytes == null || wavBytes.length < 44) {
+        if (wavBytes == null || wavBytes.length < 44 || closed.get()) {
             runOnDone(onDone);
             return;
         }
         final long myGen = nextGeneration();
         try {
             executor.execute(() -> {
-                if (myGen != speechGen.get()) {
-                    runOnDone(onDone);
-                    return;
-                }
                 try {
+                    if (closed.get() || myGen != speechGen.get()) {
+                        return;
+                    }
                     DecodedWav decoded = decodeWav(wavBytes);
-                    if (decoded == null || myGen != speechGen.get()) {
-                        runOnDone(onDone);
+                    if (decoded == null || closed.get() || myGen != speechGen.get()) {
                         return;
                     }
                     int mask = decoded.channels == 2
                             ? AudioFormat.CHANNEL_OUT_STEREO
                             : AudioFormat.CHANNEL_OUT_MONO;
-                    playPcm(decoded.pcm, decoded.sampleRate, mask, onDone, myGen);
-                } catch (RuntimeException error) {
+                    playPcmChunk(decoded.pcm, decoded.sampleRate, mask, myGen);
+                } catch (RuntimeException ignored) {
+                } finally {
                     runOnDone(onDone);
                 }
             });
@@ -324,7 +429,7 @@ final class ZoeNativeVoice {
     private static List<FormantFrame> textToFrames(String text, SisterVoiceProfile profile) {
         List<FormantFrame> out = new ArrayList<>();
         String low = text.toLowerCase(Locale.ROOT);
-        int len = Math.min(low.length(), 120);
+        int len = Math.min(low.length(), 1200);
         double f0Center = profile.baseF0 + profile.pitchHz * 2.5;
         double durScale = 1.0 / Math.max(0.70, Math.min(1.35, 1.0 + (profile.ratePct / 100.0)));
         for (int i = 0; i < len; i++) {
@@ -513,10 +618,24 @@ final class ZoeNativeVoice {
         return -1;
     }
 
+    private static boolean isMainThread() {
+        try {
+            Looper main = Looper.getMainLooper();
+            return main != null && Looper.myLooper() == main;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private long nextGeneration() {
         long gen = speechGen.incrementAndGet();
-        synchronized (lock) {
-            lock.notifyAll();
+        CountDownLatch wl = activeWaitLatchRef.getAndSet(null);
+        if (wl != null) {
+            wl.countDown();
+        }
+        AudioTrack old = activeTrackRef.getAndSet(null);
+        if (old != null) {
+            releaseTrackOffMainThread(old);
         }
         return gen;
     }
@@ -527,13 +646,13 @@ final class ZoeNativeVoice {
         }
     }
 
-    private void playPcm(short[] samples, int sampleRate, int channelMask, Runnable onDone, long myGen) {
-        if (samples == null || samples.length == 0 || myGen != speechGen.get()) {
-            runOnDone(onDone);
+    private void playPcmChunk(short[] samples, int sampleRate, int channelMask, long myGen) {
+        if (samples == null || samples.length == 0 || closed.get() || myGen != speechGen.get()) {
             return;
         }
         AudioTrack track = null;
-        final AtomicBoolean finished = new AtomicBoolean(false);
+        boolean registered = false;
+        final CountDownLatch waitLatch = new CountDownLatch(1);
         final int channels = channelMask == AudioFormat.CHANNEL_OUT_STEREO ? 2 : 1;
         final int frameCount = Math.max(1, samples.length / channels);
         final long expectedMs = Math.max(40L, (frameCount * 1000L) / Math.max(8000, sampleRate));
@@ -557,10 +676,7 @@ final class ZoeNativeVoice {
             track.setPlaybackPositionUpdateListener(new AudioTrack.OnPlaybackPositionUpdateListener() {
                 @Override
                 public void onMarkerReached(AudioTrack t) {
-                    finished.set(true);
-                    synchronized (lock) {
-                        lock.notifyAll();
-                    }
+                    waitLatch.countDown();
                 }
 
                 @Override
@@ -568,82 +684,103 @@ final class ZoeNativeVoice {
                 }
             });
 
-            synchronized (lock) {
-                if (myGen != speechGen.get()) {
-                    try {
-                        track.release();
-                    } catch (RuntimeException ignored) {
-                    }
-                    return;
-                }
-                stopLocked();
-                activeTrack = track;
-                track.play();
+            releaseTrack(activeTrackRef.getAndSet(null));
+            if (closed.get() || myGen != speechGen.get()) {
+                releaseTrack(track);
+                return;
             }
+            activeWaitLatchRef.set(waitLatch);
+            activeTrackRef.set(track);
+            registered = true;
+            if (closed.get() || myGen != speechGen.get()) {
+                activeWaitLatchRef.compareAndSet(waitLatch, null);
+                if (activeTrackRef.compareAndSet(track, null)) {
+                    releaseTrack(track);
+                }
+                return;
+            }
+            track.play();
 
             long deadline = System.currentTimeMillis() + expectedMs + 250L;
-            synchronized (lock) {
-                while (!finished.get() && activeTrack == track && myGen == speechGen.get()) {
-                    long remaining = deadline - System.currentTimeMillis();
-                    if (remaining <= 0L) {
-                        break;
-                    }
-                    try {
-                        if (track.getPlaybackHeadPosition() >= frameCount) {
-                            break;
-                        }
-                    } catch (IllegalStateException ignored) {
-                        break;
-                    }
-                    try {
-                        lock.wait(Math.min(remaining, 60L));
-                    } catch (InterruptedException ignored) {
-                        Thread.currentThread().interrupt();
-                        break;
-                    }
+            while (waitLatch.getCount() > 0 && activeTrackRef.get() == track
+                    && !closed.get() && myGen == speechGen.get()) {
+                long remaining = deadline - System.currentTimeMillis();
+                if (remaining <= 0L) {
+                    break;
                 }
-                if (activeTrack == track) {
-                    stopLocked();
-                }
-            }
-        } catch (RuntimeException error) {
-            if (track != null) {
                 try {
-                    track.release();
+                    if (track.getPlaybackHeadPosition() >= frameCount) {
+                        break;
+                    }
                 } catch (RuntimeException ignored) {
+                    break;
+                }
+                try {
+                    waitLatch.await(Math.min(remaining, 60L), TimeUnit.MILLISECONDS);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                    break;
                 }
             }
+        } catch (RuntimeException ignored) {
         } finally {
-            runOnDone(onDone);
+            activeWaitLatchRef.compareAndSet(waitLatch, null);
+            if (track != null && (!registered || activeTrackRef.compareAndSet(track, null))) {
+                releaseTrack(track);
+            }
         }
     }
 
+    /**
+     * Stops any active synthesis/playback immediately without blocking the UI thread.
+     */
     void stop() {
         speechGen.incrementAndGet();
-        synchronized (lock) {
-            stopLocked();
-            lock.notifyAll();
+        CountDownLatch wl = activeWaitLatchRef.getAndSet(null);
+        if (wl != null) {
+            wl.countDown();
+        }
+        AudioTrack old = activeTrackRef.getAndSet(null);
+        if (old != null) {
+            releaseTrackOffMainThread(old);
         }
     }
 
-    private void stopLocked() {
-        if (activeTrack != null) {
-            try {
-                if (activeTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) {
-                    activeTrack.stop();
-                }
-            } catch (IllegalStateException ignored) {
+    private void releaseTrackOffMainThread(AudioTrack track) {
+        if (track == null) {
+            return;
+        }
+        if (!isMainThread() || closed.get()) {
+            releaseTrack(track);
+            return;
+        }
+        try {
+            stopExecutor.execute(() -> releaseTrack(track));
+        } catch (RejectedExecutionException ignored) {
+            releaseTrack(track);
+        }
+    }
+
+    private static void releaseTrack(AudioTrack track) {
+        if (track == null) {
+            return;
+        }
+        try {
+            if (track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) {
+                track.stop();
             }
-            try {
-                activeTrack.release();
-            } catch (RuntimeException ignored) {
-            }
-            activeTrack = null;
+        } catch (RuntimeException ignored) {
+        }
+        try {
+            track.release();
+        } catch (RuntimeException ignored) {
         }
     }
 
     void close() {
+        closed.set(true);
         stop();
         executor.shutdownNow();
+        stopExecutor.shutdown();
     }
 }
