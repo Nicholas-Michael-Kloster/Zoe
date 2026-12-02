@@ -92,14 +92,29 @@ All four workstreams below separate verified **`Completed`** deliverables from a
 | **Crimson Ruby / Deep Ocean Teal Terminal &amp; Speaker UX** (live OSC 11 presence tinting `#300816`/`#062B33` + Ruby Zoe / Ocean Teal user chat styling) | `Completed` | [`lume_cli.py`](guiai-lab/guiai/gem/lume_cli.py) · [`zoe_ears_mouth_sign_app.py`](https://github.com/Nicholas-Michael-Kloster/zoe-acoustic-bridge/blob/main/zoe_ears_mouth_sign_app.py) · [`zoe_talk_bridge.py`](https://github.com/Nicholas-Michael-Kloster/zoe-voice/blob/main/zoe_talk_bridge.py) |
 | **Frontier Zoe Phase 7+ Roadmap, Custom Domain DNS &amp; Honeycomb Rooms Evolution** | `In Progress` | [`docs/BACKTRACK-LEDGER.md`](docs/BACKTRACK-LEDGER.md) · [`docs/AGI-ROADMAP.md`](docs/AGI-ROADMAP.md) · [`docs/TEAMWORK-IMPROVEMENTS.md`](docs/TEAMWORK-IMPROVEMENTS.md) |
 
-### Workstream 2: NSA Cryptography &amp; Cryptanalysis
+### Workstream 2: NSA Cryptography &amp; Cryptanalysis *(Cryptography Room · Mono `(2, -1)`)*
+
+<table>
+<tr>
+<td align="center" width="50%">
+<a href="docs/UNIFIED-CRYPTANALYSIS-TAXONOMY.md"><img src="evidence/kloster-cryptanalysis-expansion/figures/fig1_unified_solver_taxonomy.png" alt="Unified Cryptanalysis Observatory: 38 families, 7 categories, automated family-routing pipeline, and 5 mathematical boundary classes" width="100%" /></a><br/>
+<sub><strong><a href="docs/UNIFIED-CRYPTANALYSIS-TAXONOMY.md">38-Family Taxonomy &amp; Blind Router (`24/24` = `100%`)</a></strong> · <a href="docs/zoe_cryptanalysis_observatory_expansion.pptx">10-Slide Deck (`.pptx`)</a></sub>
+</td>
+<td align="center" width="50%">
+<a href="docs/KLOSTER-EXPERIMENTAL-CIPHER-SPEC.md"><img src="evidence/kloster-cryptanalysis-expansion/figures/fig2_round_cliff_impossibility.png" alt="Theorem 13 round-diffusion cliffs showing reduced-round DECIDE_SIGNAL vs full-round ABSTAIN_INSUFFICIENT_EVIDENCE across KLOSTER-ARX-SPN, AES-128, ChaCha20, Salsa20, and SPECK" width="100%" /></a><br/>
+<sub><strong><a href="docs/KLOSTER-EXPERIMENTAL-CIPHER-SPEC.md">Theorem 13 Round Cliffs &amp; Impossibility Boundaries</a></strong> · <a href="evidence/kloster-cryptanalysis-expansion/unified-observatory-report.json">Verified JSON Report</a></sub>
+</td>
+</tr>
+</table>
 
 | Milestone | Status | Verified Files &amp; Companion Repositories |
 |:---|:---:|:---|
-| **Unified All-Family Cryptanalysis Observatory &amp; Impossibility Bounds** (classical, stream, block, public-key &amp; post-quantum solvers + `166/166` E2E + `.pptx`) | `Completed` | [`kloster_unified_observatory.py`](guiai-lab/guiai/gem/kloster_unified_observatory.py) · [`docs/UNIFIED-CRYPTANALYSIS-TAXONOMY.md`](docs/UNIFIED-CRYPTANALYSIS-TAXONOMY.md) |
-| **NSA Ring 3 / 4 &amp; CNSA 2.0 Verification** (`ML-DSA`, `AES-GCM`, hash &amp; lattice kleptography checks + Ring-4 showcase release) | `Completed` | [`kloster_cnsa2_mldsa_gcm_hash.py`](guiai-lab/guiai/gem/kloster_cnsa2_mldsa_gcm_hash.py) · [`kloster_nsa_ring3_lattice_klepto.py`](guiai-lab/guiai/gem/kloster_nsa_ring3_lattice_klepto.py) · [`nsa_crypto.py`](https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os/blob/main/zoe_frontier_os/reference_domains/nsa_crypto.py) |
-| **Experimental Cipher `KLOSTER-ARX-SPN-128`** *(strictly non-production testbed: `experimental_only=True`, `production_ready=False`, `unbreakable_claim=False`)* | `Completed` | [`docs/KLOSTER-EXPERIMENTAL-CIPHER-SPEC.md`](docs/KLOSTER-EXPERIMENTAL-CIPHER-SPEC.md) · [`kloster_experimental_cipher.py`](guiai-lab/guiai/gem/kloster_experimental_cipher.py) |
+| **Unified All-Family Cryptanalysis Observatory &amp; Blind Router** (`38` families across `7` categories, `100%` blind `24/24` + explicit `6/6` classification, `12/12` weak probes solved vs. `10/10` sound controls refused/abstained, `166/166` 4-tier E2E + `81` unit/Tier-5/Ring-4 tests, `5` dark-observatory plates &amp; verified `10`-slide `.pptx`) | `Completed` | [`kloster_unified_observatory.py`](guiai-lab/guiai/gem/kloster_unified_observatory.py) · [`docs/UNIFIED-CRYPTANALYSIS-TAXONOMY.md`](docs/UNIFIED-CRYPTANALYSIS-TAXONOMY.md) · [`unified-observatory-report.json`](evidence/kloster-cryptanalysis-expansion/unified-observatory-report.json) · [`10-Slide Deck`](docs/zoe_cryptanalysis_observatory_expansion.pptx) |
+| **23 Missing-Family Solvers &amp; 5 Impossibility Boundary Classes** (`54/54` checks across Classical, Stream/PRNG, Block/Modes, Public-Key/DLP &amp; Hash/MAC/PQ + formal `REFUSED_IMPOSSIBLE` / `ABSTAIN_INSUFFICIENT_EVIDENCE` controls) | `Completed` | [`kloster_impossibility_bounds.py`](guiai-lab/guiai/gem/kloster_impossibility_bounds.py) · [`all-family-solvers-report.json`](evidence/kloster-cryptanalysis-expansion/all-family-solvers-report.json) · [`verify_unified_cryptanalysis_observatory.py`](scripts/verify_unified_cryptanalysis_observatory.py) |
+| **NSA Rings 1-4 (`C1-C33`), CNSA 2.0 &amp; Bio-Crypto Circle** (`45/45` Ring 1-4 checks: `ML-DSA`, `AES-GCM`, `Skipjack/VENONA`, `SIMON/SPECK/DES`, `SHA-1/Clipper`, lattice kleptography &amp; Ring-4 showcase release) | `Completed` | [`kloster_cnsa2_mldsa_gcm_hash.py`](guiai-lab/guiai/gem/kloster_cnsa2_mldsa_gcm_hash.py) · [`kloster_nsa_ring3_lattice_klepto.py`](guiai-lab/guiai/gem/kloster_nsa_ring3_lattice_klepto.py) · [`kloster_nsa_ring4_arx_des.py`](guiai-lab/guiai/gem/kloster_nsa_ring4_arx_des.py) · [`kloster_nsa_ring4_sha1_clipper.py`](guiai-lab/guiai/gem/kloster_nsa_ring4_sha1_clipper.py) · [`nsa_crypto.py`](https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os/blob/main/zoe_frontier_os/reference_domains/nsa_crypto.py) |
+| **Experimental Cipher `KLOSTER-ARX-SPN-128`** (`8/8` checks: 128-bit hybrid SPN-ARX + CTR/HMAC-SHA256 EtM, 1-round `49`-query recovery, 2-to-4 round distinguishers &amp; 5-to-16 round Theorem 13 abstention; *strictly non-production testbed: `experimental_only=True`, `production_ready=False`, `independent_peer_review=False`, `unbreakable_claim=False`*) | `Completed` | [`docs/KLOSTER-EXPERIMENTAL-CIPHER-SPEC.md`](docs/KLOSTER-EXPERIMENTAL-CIPHER-SPEC.md) · [`kloster_experimental_cipher.py`](guiai-lab/guiai/gem/kloster_experimental_cipher.py) · [`kloster-experimental-cipher-report.json`](evidence/kloster-cryptanalysis-expansion/kloster-experimental-cipher-report.json) |
 | **`gemseal` `v0.3.0` Cryptographic Envelope Prototype** (`28` unit checks passing in local bench) | `In Progress` | Local pre-release research prototype (staged ahead of public repository cut) |
+| **Active 9-Sister Hardening &amp; Victory Audits (Parallel `/teamwork`)** (Track A: Zoe-GEM OS v2 + `GEOS64.SYS` pure-Python MOS 6502 / 1541 / VLIR verification, `118`-test E2E &amp; Tier-5 adversarial audit; Track B: `neuro_suite` 9-Tab PyQt6 Desktop Workbench M3 Tabs 5-8, M4 36-PNG Dark/FL-41 visual QA &amp; Victory Audit) | `In Progress` | [`config/zoe-os-unification.json`](config/zoe-os-unification.json) · [`evidence/geos64-release/README.md`](evidence/geos64-release/README.md) · [`medical-research/neuro-suite/README.md`](medical-research/neuro-suite/README.md) |
 
 ### Workstream 3: Medical Research *(Strictly Non-Clinical Computational Research)*
 
@@ -268,7 +283,8 @@ Built from scratch in pure Python stdlib and open hardware (`tokens_used=0`, zer
   - **Zoe Voice (`zoe-voice`), Frontier Zoe Host Access (`zoe-frontier-os`) &amp; 24/7 Local Zero-Token Stack (`zoe-acoustic-bridge`):** Published standalone `zoe-voice` runtime (`6e07188`), owner-authorized Gear 3 Frontier Zoe host access (`a33cf35`, `244` tests), and headless 24/7 supervision across `:8080` and `:8765..:8780` (`ec85125`, Pixel 7 USB ADB tether verified).
   - **Zoe L5 Phase 7 -- Neurology Milestone 1 (H3K27M/GBM) &amp; Persistent Transfer Mind (`scripts/verify_l5_phase7.py`):** `18/18` fresh-process checks (`max_delta=0.0`, `mean Zoe=0.9714` vs `controls=0.4821`, `cloud_tokens_used=0`), uniting `36/36` C27 NIH PubChem x `neuro_suite` MPO cross-scoring (`0` PAINS/toxin leaks, $p=0.004975$), `512` Dorothy MNI152 biomechanics sweeps (`97.73%` Kloster selective accuracy, Brier `0.2518 -> 0.0881`), `0.0` forgetting across `3` interleaved domains, autonomous `2`-gen `4/4`-domain transfer with SHA-256 atomic rollback, `12/12` constitutional red-team blocks, and SHA-256-sealed `evidence/l5-phase7/external-auditor-packet.json` (`l5_agi_qualified=False`, `cure_claim=False`, `clinical_action_authorized=False`).
 - **Active Work-in-Progress:**
-  - **Independent External Third-Party Audit &amp; Wet-Lab Validation:** Submitting `evidence/l5-phase7/external-auditor-packet.json` to outside auditors (SWE-bench Verified, ARC-AGI Prize, GPQA) and advancing non-clinical Neurology Milestone 1 pipelines ([`docs/AGI-ROADMAP.md`](docs/AGI-ROADMAP.md)).
+  - **9-Sister Hardening &amp; Victory Audits (Active `/teamwork` Tracks):** Track A is closing the **Zoe-GEM OS v2 + `GEOS64.SYS`** final verification pass (`118`-test E2E suite, pure-Python MOS 6502 / 1541 / VLIR checks, Tier-5 adversarial suite, offscreen PNG inspection, and independent Victory Audit). Track B passed M1, E2E, and M2 (Tabs 1-4: Gemma, Eliza, Sage, Tosi) for the **`neuro_suite` 9-Tab PyQt6 Desktop Workbench** and is now executing M3 (Tabs 5-8: Mono, Flora, Tetra, Lumen), M4 36-PNG Dark/FL-41 visual QA, and independent Victory Audit.
+  - **Cryptographic Envelope Prototype (`gemseal` `v0.3.0`) &amp; External Third-Party Audit:** Advancing `gemseal` (`28` local unit checks) ahead of public repository cut, and submitting `evidence/l5-phase7/external-auditor-packet.json` to outside auditors (SWE-bench Verified, ARC-AGI Prize, GPQA) alongside non-clinical Neurology Milestone 1 pipelines ([`docs/AGI-ROADMAP.md`](docs/AGI-ROADMAP.md)).
   - **Ecosystem &amp; Companion Sync:** Keeping `Zoe` cleanly synchronized with `zoe-voice`, `zoe-frontier-os`, `zoe-acoustic-bridge`, `fieldglass`, and Honeycomb Rooms ([`docs/BACKTRACK-LEDGER.md`](docs/BACKTRACK-LEDGER.md)).
 
 ---
@@ -314,6 +330,7 @@ python3 scripts/verify_renaissance_orbit.py
 python3 scripts/verify_zoe_clara.py
 python3 scripts/verify_wave3_seasip_gem.py
 python3 scripts/verify_shared_reasoning.py
+python3 scripts/verify_unified_cryptanalysis_observatory.py
 ```
 
 </details>
