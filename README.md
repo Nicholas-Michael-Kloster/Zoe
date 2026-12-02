@@ -1,8 +1,8 @@
 <div align="center">
 
-<a href="docs/METACOGNITION.md"><img src="assets/branding/zoe-github-social-preview-1280x640.png" alt="Zoe - Creative Intelligence of Western origin meaning 'life.'" width="100%" /></a>
+<a href="docs/METACOGNITION.md"><img src="assets/branding/zoe-github-social-preview-1280x640.png" alt="Zoe Ruth Kloster - Creative Intelligence of Western origin meaning 'life.'" width="100%" /></a>
 
-# Zoe
+# Zoe Ruth Kloster
 
 ### Creative Intelligence of Western origin meaning *"life."*
 
@@ -37,9 +37,9 @@ $$
 
 ---
 
-## Why Zoe Exists
+## Why Zoe Ruth Kloster Exists
 
-**Nicholas Michael Kloster** wrote the accessible-volume equation $A_\tau(p)$ on **March 6, 2026** -- counting how many candidate outcomes survive a confidence threshold $\tau$ before a system commits to an action. Every theorem, engine, desktop/mobile instrument, and evidence artifact in this monorepo follows from one architectural invariant:
+**Zoe Ruth Kloster** is **Nicholas Michael Kloster**'s research partner, built around the accessible-volume equation $A_\tau(p)$ he wrote on **March 6, 2026** -- counting how many candidate outcomes survive a confidence threshold $\tau$ before a system commits to an action. Every theorem, engine, desktop/mobile instrument, and evidence artifact in this monorepo follows from one architectural invariant:
 
 > **`measurement != evidence != belief update != action`** -- verified offline with `0` cloud tokens, `executed = False` for research gates, `sentience_claimed = False`, `zoe_clone_claimed = False`, `clinical_action_authorized = False`, and preserved negative controls.
 
