@@ -14,7 +14,8 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 /**
- * Deterministic JVM unit tests for ZoeStorageOptimizer & SHA-256 verified ZOEZ1 bit-packing.
+ * Deterministic JVM unit tests for ZoeStorageOptimizer, ZOEZ2 CNSA 2.0 SHA-384/SHA-512
+ * bit-packed archives, legacy ZOEZ1 backwards compatibility, and 64-bit crypto benchmark.
  */
 public final class ZoeStorageOptimizerTest {
 
@@ -38,7 +39,7 @@ public final class ZoeStorageOptimizerTest {
     }
 
     @Test
-    public void bitPackedArchiveCompressesLosslesslyWithSignificantSavings() {
+    public void zoez2Sha384CompressesLosslesslyWithSignificantSavings() {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < 120; i++) {
             sb.append("{\"sister\":\"zoe\",\"coords\":[0,0],\"mode\":\"offline_local\",\"turn\":")
@@ -47,6 +48,9 @@ public final class ZoeStorageOptimizerTest {
         }
         byte[] raw = sb.toString().getBytes(StandardCharsets.UTF_8);
         byte[] packed = ZoeStorageOptimizer.BitPackedArchive.compressVerified(raw);
+        assertEquals('Z', packed[0]);
+        assertEquals('2', packed[4]);
+        assertEquals((byte) 0x38, packed[5]); // SHA-384 CNSA 2.0 default
         assertTrue("Expected >50% compression savings on JSONL archive", packed.length < raw.length / 2);
 
         byte[] restored = ZoeStorageOptimizer.BitPackedArchive.decompressVerified(packed);
@@ -54,12 +58,40 @@ public final class ZoeStorageOptimizerTest {
     }
 
     @Test
-    public void singleFlippedBitIsDetectedAndRejected() {
+    public void zoez2Sha512RoundTripAndBitFlipDetectionWork() {
+        byte[] raw = ("Zoe 64-bit SHA-512 integrity payload repeated ".repeat(40))
+                .getBytes(StandardCharsets.UTF_8);
+        byte[] packed = ZoeStorageOptimizer.BitPackedArchive.compressVerified(
+                raw, ZoeStorageOptimizer.DigestAlg.SHA_512);
+        assertEquals((byte) 0x52, packed[5]);
+        assertArrayEquals(raw, ZoeStorageOptimizer.BitPackedArchive.decompressVerified(packed));
+
+        // Flip 1 bit inside the 64-byte SHA-512 digest header
+        byte[] flippedDigest = packed.clone();
+        flippedDigest[20] ^= 0x01;
+        try {
+            ZoeStorageOptimizer.BitPackedArchive.decompressVerified(flippedDigest);
+            fail("Expected SecurityException on SHA-512 digest bit flip");
+        } catch (SecurityException expected) {
+            assertTrue(expected.getMessage().contains("SHA-512"));
+        }
+    }
+
+    @Test
+    public void legacyZoez1RemainsFullyReadable() {
+        byte[] raw = ("Legacy ZOEZ1 SHA-256 archive compatibility payload ".repeat(15))
+                .getBytes(StandardCharsets.UTF_8);
+        byte[] v1 = ZoeStorageOptimizer.BitPackedArchive.compressLegacyV1(raw);
+        assertEquals('1', v1[4]);
+        assertArrayEquals(raw, ZoeStorageOptimizer.BitPackedArchive.decompressVerified(v1));
+    }
+
+    @Test
+    public void singleFlippedBitInCompressedStreamIsRejected() {
         byte[] raw = ("Zoe deterministic integrity check payload repeated ".repeat(20))
                 .getBytes(StandardCharsets.UTF_8);
         byte[] packed = ZoeStorageOptimizer.BitPackedArchive.compressVerified(raw);
 
-        // Flip a single bit inside the compressed bitstream
         byte[] corrupted = packed.clone();
         corrupted[corrupted.length - 5] ^= 0x01;
 
@@ -74,7 +106,7 @@ public final class ZoeStorageOptimizerTest {
     }
 
     @Test
-    public void compactsColdJsonLogsIntoVerifiedZoezContainers() throws Exception {
+    public void compactsColdJsonLogsIntoVerifiedZoez2Sha384Containers() throws Exception {
         File dir = Files.createTempDirectory("zoe_storage_opt_test").toFile();
         try {
             File logFile = new File(dir, "session_2026_12_02.jsonl");
@@ -92,6 +124,7 @@ public final class ZoeStorageOptimizerTest {
             File packedFile = new File(dir, "session_2026_12_02.jsonl.zoez");
             assertTrue(packedFile.exists());
             byte[] packedBytes = Files.readAllBytes(packedFile.toPath());
+            assertEquals('2', packedBytes[4]);
             assertArrayEquals(original, ZoeStorageOptimizer.BitPackedArchive.decompressVerified(packedBytes));
         } finally {
             File[] children = dir.listFiles();
@@ -114,5 +147,17 @@ public final class ZoeStorageOptimizerTest {
         byte[] emptyRoundTrip = ZoeStorageOptimizer.BitPackedArchive.decompressVerified(
                 ZoeStorageOptimizer.BitPackedArchive.compressVerified(new byte[0]));
         assertEquals(0, emptyRoundTrip.length);
+    }
+
+    @Test
+    public void cryptoBenchReportsPositiveThroughputAcrossSha256Sha384Sha512() {
+        ZoeStorageOptimizer.CryptoBenchResult bench = ZoeStorageOptimizer.benchmark64BitCrypto(4);
+        assertEquals(4, bench.payloadMb);
+        assertTrue("Expected positive SHA-256 MB/s", bench.sha256MbPerSec > 0.0);
+        assertTrue("Expected positive SHA-384 MB/s", bench.sha384MbPerSec > 0.0);
+        assertTrue("Expected positive SHA-512 MB/s", bench.sha512MbPerSec > 0.0);
+        assertEquals(16, bench.sha512PrefixHex.length());
+        assertTrue(bench.formatSummary().contains("SHA-512"));
+        assertTrue(bench.formatSummary().contains("SHA-384"));
     }
 }

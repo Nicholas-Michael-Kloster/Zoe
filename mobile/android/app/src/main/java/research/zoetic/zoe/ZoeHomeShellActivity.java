@@ -81,6 +81,7 @@ public final class ZoeHomeShellActivity extends ComponentActivity {
     private LinearLayout appsContainer;
     private EditText appFilterInput;
     private Button optimizeBtn;
+    private Button cryptoBenchBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -228,9 +229,9 @@ public final class ZoeHomeShellActivity extends ComponentActivity {
         deckLp.setMargins(0, 0, 0, Ui.dp(this, 14));
         root.addView(deckCard, deckLp);
 
-        // 5. Storage & Bit-Packed Optimizer + System Deep-Links Card
+        // 5. Storage & Bit-Packed Optimizer + 64-Bit Crypto Silicon Bench Card
         LinearLayout storageCard = buildCard(cardBg, borderCol);
-        TextView cardTitle = Ui.text(this, "STORAGE & BIT-PACKED OPTIMIZER", 11.5f, gold);
+        TextView cardTitle = Ui.text(this, "STORAGE & CNSA 2.0 SHA-384/512 ENGINE", 11.5f, gold);
         cardTitle.setTypeface(Ui.SANS_BOLD);
         cardTitle.setLetterSpacing(0.08f);
         cardTitle.setPadding(0, 0, 0, Ui.dp(this, 6));
@@ -241,7 +242,7 @@ public final class ZoeHomeShellActivity extends ComponentActivity {
         storageHeadline.setPadding(0, 0, 0, Ui.dp(this, 4));
         storageCard.addView(storageHeadline);
 
-        storageDetails = Ui.text(this, "SHA-256 verified lossless ZOEZ1 bit-packing ready.", 12.5f, inkMuted);
+        storageDetails = Ui.text(this, "ZOEZ2 SHA-384/SHA-512 lossless bit-packing ready.", 12.5f, inkMuted);
         storageDetails.setPadding(0, 0, 0, Ui.dp(this, 10));
         storageCard.addView(storageDetails);
 
@@ -284,12 +285,15 @@ public final class ZoeHomeShellActivity extends ComponentActivity {
         LinearLayout.LayoutParams oa2Lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         oa2Lp.setMargins(0, Ui.dp(this, 6), 0, 0);
+        cryptoBenchBtn = buildPillButton("SHA-512 Bench", Color.parseColor("#1D4ED8"), Color.WHITE,
+                v -> runCryptoSiliconBench());
         Button displayBtn = buildPillButton("Display Hz", subtleBtnBg, inkPrimary,
                 v -> openSystemIntent(Settings.ACTION_DISPLAY_SETTINGS));
         Button batteryBtn = buildPillButton("Battery", subtleBtnBg, inkPrimary,
                 v -> openSystemIntent(Intent.ACTION_POWER_USAGE_SUMMARY));
         Button a11yOsBtn = buildPillButton("OS Access", subtleBtnBg, inkPrimary,
                 v -> openSystemIntent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        addWeighted(optActions2, cryptoBenchBtn, 4);
         addWeighted(optActions2, displayBtn, 4);
         addWeighted(optActions2, batteryBtn, 4);
         addWeighted(optActions2, a11yOsBtn, 0);
@@ -532,6 +536,21 @@ public final class ZoeHomeShellActivity extends ComponentActivity {
                 optimizeBtn.setText("Optimize Zoe");
                 bindStorageMetrics(report.after);
                 optimizeFeedback.setText(report.summaryLine());
+                optimizeFeedback.setVisibility(View.VISIBLE);
+            });
+        });
+    }
+
+    private void runCryptoSiliconBench() {
+        cryptoBenchBtn.setEnabled(false);
+        cryptoBenchBtn.setText("Benching...");
+        executor.execute(() -> {
+            ZoeStorageOptimizer.CryptoBenchResult res = ZoeStorageOptimizer.benchmark64BitCrypto(16);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                cryptoBenchBtn.setEnabled(true);
+                cryptoBenchBtn.setText("SHA-512 Bench");
+                optimizeFeedback.setText(res.formatSummary());
                 optimizeFeedback.setVisibility(View.VISIBLE);
             });
         });

@@ -1,16 +1,28 @@
 import CryptoKit
 import Foundation
 
-/// Zoe On-Demand Storage & Lossless Bit-Packed Archive Optimizer for Apple iOS / iPadOS.
+/// Zoe On-Demand Storage, ZOEZ2 CNSA 2.0 SHA-384/SHA-512 Archive Engine & Unified Control Deck for Apple.
 ///
-/// Mirrors Android's `ZoeStorageOptimizer.java` (`ZOEZ1` magic + length + SHA-256 + lossless
-/// compressed bitstream) using native Apple `NSData.CompressionAlgorithm.zlib` / `.lzfse`
-/// and `CryptoKit.SHA256` with zero external dependencies.
+/// Wire-compatible with Linux Zoe Frontier OS (`crypto_engine.py`) and Android (`ZoeStorageOptimizer.java`):
+///   ZOEZ2: "ZOEZ2" (5B) + alg (0x38=SHA-384 / 0x52=SHA-512) + uint32 BE len + digest (48B/64B) + raw DEFLATE.
+/// Also transparently decodes legacy ZOEZ1 (SHA-256) envelopes.
 public enum ZoeStorageTier: String, Codable, Equatable {
     case healthy = "HEALTHY"
     case moderate = "MODERATE"
     case low = "LOW"
     case critical = "CRITICAL"
+}
+
+public enum ZoeDigestAlg: UInt8, Codable, Equatable {
+    case sha384 = 0x38
+    case sha512 = 0x52
+
+    public var digestBytes: Int {
+        switch self {
+        case .sha384: return 48
+        case .sha512: return 64
+        }
+    }
 }
 
 public struct ZoeStorageMetrics: Equatable {
@@ -46,19 +58,25 @@ public struct ZoeStorageMetrics: Equatable {
 public enum ZoeArchiveError: Error {
     case truncated
     case invalidMagic
+    case unsupportedAlgorithm
     case integrityMismatch
 }
 
 public enum ZoeBitPackedArchive {
-    private static let magic = Data("ZOEZ1".utf8)
-    private static let headerBytes = 5 + 4 + 32
+    private static let magicV1 = Data("ZOEZ1".utf8)
+    private static let magicV2 = Data("ZOEZ2".utf8)
 
-    public static func compressVerified(_ raw: Data) throws -> Data {
-        let digest = Data(SHA256.hash(data: raw))
+    public static func compressVerified(_ raw: Data, algorithm: ZoeDigestAlg = .sha384) throws -> Data {
+        let digest: Data
+        switch algorithm {
+        case .sha384: digest = Data(SHA384.hash(data: raw))
+        case .sha512: digest = Data(SHA512.hash(data: raw))
+        }
         let compressed = try (raw as NSData).compressed(using: .zlib) as Data
         var lenBE = UInt32(raw.count).bigEndian
-        var out = Data(capacity: headerBytes + compressed.count)
-        out.append(magic)
+        var out = Data(capacity: 10 + algorithm.digestBytes + compressed.count)
+        out.append(magicV2)
+        out.append(algorithm.rawValue)
         withUnsafeBytes(of: &lenBE) { out.append(contentsOf: $0) }
         out.append(digest)
         out.append(compressed)
@@ -66,18 +84,39 @@ public enum ZoeBitPackedArchive {
     }
 
     public static func decompressVerified(_ envelope: Data) throws -> Data {
-        guard envelope.count >= headerBytes else { throw ZoeArchiveError.truncated }
-        guard envelope.prefix(5) == magic else { throw ZoeArchiveError.invalidMagic }
-        let lenData = envelope.subdata(in: 5..<9)
-        let expectedLen = Int(lenData.withUnsafeBytes { $0.load(as: UInt32.self).bigEndian })
-        let expectedSha = envelope.subdata(in: 9..<41)
-        let body = envelope.subdata(in: 41..<envelope.count)
-        let restored = try (body as NSData).decompressed(using: .zlib) as Data
-        let actualSha = Data(SHA256.hash(data: restored))
-        guard restored.count == expectedLen, actualSha == expectedSha else {
-            throw ZoeArchiveError.integrityMismatch
+        guard envelope.count >= 10 else { throw ZoeArchiveError.truncated }
+        if envelope.prefix(5) == magicV2 {
+            guard let alg = ZoeDigestAlg(rawValue: envelope[5]) else {
+                throw ZoeArchiveError.unsupportedAlgorithm
+            }
+            let headerLen = 10 + alg.digestBytes
+            guard envelope.count >= headerLen else { throw ZoeArchiveError.truncated }
+            let expectedLen = Int(envelope.subdata(in: 6..<10).withUnsafeBytes { $0.load(as: UInt32.self).bigEndian })
+            let expectedDigest = envelope.subdata(in: 10..<headerLen)
+            let body = envelope.subdata(in: headerLen..<envelope.count)
+            let restored = try (body as NSData).decompressed(using: .zlib) as Data
+            let actualDigest: Data = (alg == .sha384)
+                ? Data(SHA384.hash(data: restored))
+                : Data(SHA512.hash(data: restored))
+            guard restored.count == expectedLen, actualDigest == expectedDigest else {
+                throw ZoeArchiveError.integrityMismatch
+            }
+            return restored
         }
-        return restored
+        if envelope.prefix(5) == magicV1 {
+            let headerLen = 5 + 4 + 32
+            guard envelope.count >= headerLen else { throw ZoeArchiveError.truncated }
+            let expectedLen = Int(envelope.subdata(in: 5..<9).withUnsafeBytes { $0.load(as: UInt32.self).bigEndian })
+            let expectedSha = envelope.subdata(in: 9..<headerLen)
+            let body = envelope.subdata(in: headerLen..<envelope.count)
+            let restored = try (body as NSData).decompressed(using: .zlib) as Data
+            let actualSha = Data(SHA256.hash(data: restored))
+            guard restored.count == expectedLen, actualSha == expectedSha else {
+                throw ZoeArchiveError.integrityMismatch
+            }
+            return restored
+        }
+        throw ZoeArchiveError.invalidMagic
     }
 }
 

@@ -3,15 +3,18 @@ package research.zoetic.zoe;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Environment;
 import android.os.StatFs;
 import android.os.storage.StorageManager;
 import android.provider.Settings;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FileReader;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.security.MessageDigest;
@@ -23,13 +26,17 @@ import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
 /**
- * Zoe On-Demand Storage & Lossless Bit-Packed Archive Optimizer.
+ * Zoe On-Demand Storage, ZOEZ2 CNSA 2.0 SHA-384/SHA-512 Bit-Packed Archive Engine & Silicon Bench.
  *
- * Provides live device capacity diagnostics (StatFs), one-tap safe cache reclaim for Zoe's
- * disposable caches, and SHA-256 verified DEFLATE bit-level archive compaction ("ZOEZ1" envelope)
- * for cold logs and transcripts. Rejects any bit-flip corruption via mandatory SHA-256 checks.
+ * Wire format ("ZOEZ2", 3-way interoperable across Linux Frontier OS, Android Pixel 7 & Apple iOS):
+ *   [0..4]       ASCII magic "ZOEZ2"
+ *   [5]          Digest algorithm byte: 0x38 = SHA-384 (48B, CNSA 2.0 default), 0x52 = SHA-512 (64B)
+ *   [6..9]       Big-endian int32 original uncompressed length
+ *   [10..10+D)   Full SHA-384 (48B) or SHA-512 (64B) digest of original payload
+ *   [10+D..N)    RFC 1951 raw DEFLATE (BEST_COMPRESSION) bitstream
  *
- * Pure-Java StorageMetrics and BitPackedArchive cores support 100% deterministic JVM unit testing.
+ * Also transparently decodes legacy ZOEZ1 (SHA-256 + RFC 1950 zlib) archives and rejects any
+ * single flipped bit via constant-time MessageDigest.isEqual verification.
  */
 final class ZoeStorageOptimizer {
     static final String ARCHIVE_DIR_NAME = "zoe_archives";
@@ -40,6 +47,27 @@ final class ZoeStorageOptimizer {
         MODERATE,
         LOW,
         CRITICAL
+    }
+
+    enum DigestAlg {
+        SHA_384((byte) 0x38, "SHA-384", 48),
+        SHA_512((byte) 0x52, "SHA-512", 64);
+
+        final byte code;
+        final String jcaName;
+        final int digestBytes;
+
+        DigestAlg(byte code, String jcaName, int digestBytes) {
+            this.code = code;
+            this.jcaName = jcaName;
+            this.digestBytes = digestBytes;
+        }
+
+        static DigestAlg fromCode(byte code) {
+            if (code == SHA_384.code) return SHA_384;
+            if (code == SHA_512.code) return SHA_512;
+            throw new SecurityException("Unknown ZOEZ2 digest algorithm byte: " + (code & 0xFF));
+        }
     }
 
     static final class StorageMetrics {
@@ -82,7 +110,7 @@ final class ZoeStorageOptimizer {
         }
 
         String buildDetailLine() {
-            return String.format(Locale.US, "Zoe cache: %s · Packed archives: %s (%d files) · %s",
+            return String.format(Locale.US, "Zoe cache: %s · ZOEZ2 SHA-384 archives: %s (%d) · %s",
                     formatBytes(zoeCacheBytes), formatBytes(zoeArchiveBytes), compressedArchiveCount, tier.name());
         }
     }
@@ -112,10 +140,10 @@ final class ZoeStorageOptimizer {
 
         String summaryLine() {
             if (totalReclaimedBytes() == 0L && archivesCompressed == 0) {
-                return "Zoe storage is already clean and bit-packed (" + formatBytes(after.freeBytes) + " device free).";
+                return "Zoe storage is clean and ZOEZ2 SHA-384 ready (" + formatBytes(after.freeBytes) + " device free).";
             }
             return String.format(Locale.US,
-                    "Reclaimed %s (cache: %s, %d archives packed: %s saved). Device free: %s.",
+                    "Reclaimed %s (cache: %s, %d ZOEZ2 SHA-384 archives: %s saved). Free: %s.",
                     formatBytes(totalReclaimedBytes()),
                     formatBytes(cacheFreedBytes),
                     archivesCompressed,
@@ -124,24 +152,62 @@ final class ZoeStorageOptimizer {
         }
     }
 
+    static final class CryptoBenchResult {
+        final String cpuArch;
+        final String cryptoFlags;
+        final int payloadMb;
+        final double sha256MbPerSec;
+        final double sha384MbPerSec;
+        final double sha512MbPerSec;
+        final String sha512PrefixHex;
+
+        CryptoBenchResult(String cpuArch,
+                          String cryptoFlags,
+                          int payloadMb,
+                          double sha256MbPerSec,
+                          double sha384MbPerSec,
+                          double sha512MbPerSec,
+                          String sha512PrefixHex) {
+            this.cpuArch = cpuArch == null ? "unknown" : cpuArch;
+            this.cryptoFlags = cryptoFlags == null ? "" : cryptoFlags;
+            this.payloadMb = payloadMb;
+            this.sha256MbPerSec = sha256MbPerSec;
+            this.sha384MbPerSec = sha384MbPerSec;
+            this.sha512MbPerSec = sha512MbPerSec;
+            this.sha512PrefixHex = sha512PrefixHex == null ? "" : sha512PrefixHex;
+        }
+
+        String formatSummary() {
+            String flags = cryptoFlags.isEmpty() ? "64-bit native" : cryptoFlags;
+            return String.format(Locale.US,
+                    "64-bit Crypto Bench (%s · %s · %d MB): SHA-512 %.0f MB/s · SHA-384 %.0f MB/s · SHA-256 %.0f MB/s",
+                    cpuArch, flags, payloadMb, sha512MbPerSec, sha384MbPerSec, sha256MbPerSec);
+        }
+    }
+
     /**
-     * Pure-Java lossless bit-level compression envelope ("ZOEZ1"):
-     *   [0..4]   ASCII magic "ZOEZ1"
-     *   [5..8]   Big-endian original uncompressed byte length (int32)
-     *   [9..40]  SHA-256 digest of the original uncompressed payload (32 bytes)
-     *   [41..N]  DEFLATE (BEST_COMPRESSION) bitstream
-     *
-     * Any single flipped bit in either header or bitstream triggers SecurityException on decode.
+     * Pure-Java lossless bit-level compression envelope supporting ZOEZ2 (SHA-384/SHA-512 +
+     * RFC 1951 raw DEFLATE, cross-platform wire compatible with Frontier OS & Apple Swift) and
+     * backwards-compatible ZOEZ1 (SHA-256) decode.
      */
     static final class BitPackedArchive {
-        private static final byte[] MAGIC = new byte[]{'Z', 'O', 'E', 'Z', '1'};
-        private static final int HEADER_BYTES = 5 + 4 + 32;
+        private static final byte[] MAGIC_V1 = new byte[]{'Z', 'O', 'E', 'Z', '1'};
+        private static final byte[] MAGIC_V2 = new byte[]{'Z', 'O', 'E', 'Z', '2'};
+        private static final int HEADER_V1_BYTES = 5 + 4 + 32;
+        private static final int HEADER_V2_FIXED = 5 + 1 + 4;
 
+        /** Default CNSA 2.0 SHA-384 ZOEZ2 compression. */
         static byte[] compressVerified(byte[] raw) {
-            byte[] input = raw == null ? new byte[0] : raw;
-            byte[] sha = sha256(input);
+            return compressVerified(raw, DigestAlg.SHA_384);
+        }
 
-            Deflater deflater = new Deflater(Deflater.BEST_COMPRESSION);
+        static byte[] compressVerified(byte[] raw, DigestAlg alg) {
+            DigestAlg chosen = alg == null ? DigestAlg.SHA_384 : alg;
+            byte[] input = raw == null ? new byte[0] : raw;
+            byte[] digest = hash(chosen.jcaName, input);
+
+            // RFC 1951 raw DEFLATE (nowrap=true) for 3-way Linux/Android/Apple binary interop
+            Deflater deflater = new Deflater(Deflater.BEST_COMPRESSION, true);
             ByteArrayOutputStream compressed = new ByteArrayOutputStream(Math.max(64, input.length / 2));
             try {
                 deflater.setInput(input);
@@ -160,25 +226,84 @@ final class ZoeStorageOptimizer {
             }
 
             byte[] body = compressed.toByteArray();
-            ByteBuffer out = ByteBuffer.allocate(HEADER_BYTES + body.length);
-            out.put(MAGIC);
+            ByteBuffer out = ByteBuffer.allocate(HEADER_V2_FIXED + chosen.digestBytes + body.length);
+            out.put(MAGIC_V2);
+            out.put(chosen.code);
             out.putInt(input.length);
-            out.put(sha);
+            out.put(digest);
+            out.put(body);
+            return out.array();
+        }
+
+        /** Legacy ZOEZ1 encoder preserved exclusively for backwards-compatibility unit testing. */
+        static byte[] compressLegacyV1(byte[] raw) {
+            byte[] input = raw == null ? new byte[0] : raw;
+            byte[] sha256 = hash("SHA-256", input);
+            Deflater deflater = new Deflater(Deflater.BEST_COMPRESSION, false);
+            ByteArrayOutputStream compressed = new ByteArrayOutputStream(Math.max(64, input.length / 2));
+            try {
+                deflater.setInput(input);
+                deflater.finish();
+                byte[] buf = new byte[4096];
+                while (!deflater.finished()) {
+                    int count = deflater.deflate(buf);
+                    if (count > 0) compressed.write(buf, 0, count);
+                    else if (deflater.needsInput()) break;
+                }
+            } finally {
+                deflater.end();
+            }
+            byte[] body = compressed.toByteArray();
+            ByteBuffer out = ByteBuffer.allocate(HEADER_V1_BYTES + body.length);
+            out.put(MAGIC_V1);
+            out.putInt(input.length);
+            out.put(sha256);
             out.put(body);
             return out.array();
         }
 
         static byte[] decompressVerified(byte[] envelope) {
-            if (envelope == null || envelope.length < HEADER_BYTES) {
-                throw new SecurityException("ZOEZ1 archive truncated or missing");
+            if (envelope == null || envelope.length < 10) {
+                throw new SecurityException("ZOEZ archive truncated or missing");
             }
-            for (int i = 0; i < MAGIC.length; i++) {
-                if (envelope[i] != MAGIC[i]) {
-                    throw new SecurityException("Invalid ZOEZ1 magic header");
-                }
+            if (matchesMagic(envelope, MAGIC_V2)) {
+                return decompressV2(envelope);
+            }
+            if (matchesMagic(envelope, MAGIC_V1)) {
+                return decompressV1(envelope);
+            }
+            throw new SecurityException("Invalid ZOEZ magic header");
+        }
+
+        private static byte[] decompressV2(byte[] envelope) {
+            DigestAlg alg = DigestAlg.fromCode(envelope[5]);
+            int headerTotal = HEADER_V2_FIXED + alg.digestBytes;
+            if (envelope.length < headerTotal) {
+                throw new SecurityException("ZOEZ2 archive truncated");
             }
             ByteBuffer bb = ByteBuffer.wrap(envelope);
-            bb.position(MAGIC.length);
+            bb.position(6);
+            int expectedLen = bb.getInt();
+            if (expectedLen < 0 || expectedLen > 64 * 1024 * 1024) {
+                throw new SecurityException("Invalid ZOEZ2 payload length: " + expectedLen);
+            }
+            byte[] expectedDigest = new byte[alg.digestBytes];
+            bb.get(expectedDigest);
+
+            byte[] out = inflateBytes(envelope, headerTotal, envelope.length - headerTotal, expectedLen, true);
+            byte[] actualDigest = hash(alg.jcaName, out);
+            if (!MessageDigest.isEqual(expectedDigest, actualDigest)) {
+                throw new SecurityException("ZOEZ2 " + alg.jcaName + " integrity mismatch (bit-flip detected)");
+            }
+            return out;
+        }
+
+        private static byte[] decompressV1(byte[] envelope) {
+            if (envelope.length < HEADER_V1_BYTES) {
+                throw new SecurityException("ZOEZ1 archive truncated");
+            }
+            ByteBuffer bb = ByteBuffer.wrap(envelope);
+            bb.position(5);
             int expectedLen = bb.getInt();
             if (expectedLen < 0 || expectedLen > 64 * 1024 * 1024) {
                 throw new SecurityException("Invalid ZOEZ1 payload length: " + expectedLen);
@@ -186,44 +311,56 @@ final class ZoeStorageOptimizer {
             byte[] expectedSha = new byte[32];
             bb.get(expectedSha);
 
-            Inflater inflater = new Inflater();
-            ByteArrayOutputStream restored = new ByteArrayOutputStream(Math.max(32, expectedLen));
-            try {
-                inflater.setInput(envelope, HEADER_BYTES, envelope.length - HEADER_BYTES);
-                byte[] buf = new byte[4096];
-                while (!inflater.finished()) {
-                    int count = inflater.inflate(buf);
-                    if (count > 0) {
-                        restored.write(buf, 0, count);
-                        if (restored.size() > expectedLen) {
-                            throw new SecurityException("ZOEZ1 payload exceeded declared length");
-                        }
-                    } else if (inflater.needsInput() || inflater.needsDictionary()) {
-                        break;
-                    }
-                }
-            } catch (DataFormatException err) {
-                throw new SecurityException("ZOEZ1 bitstream corrupted (bit-flip detected)", err);
-            } finally {
-                inflater.end();
-            }
-
-            byte[] out = restored.toByteArray();
-            if (out.length != expectedLen) {
-                throw new SecurityException("ZOEZ1 length mismatch: expected " + expectedLen + ", got " + out.length);
-            }
-            byte[] actualSha = sha256(out);
+            byte[] out = inflateBytes(envelope, HEADER_V1_BYTES, envelope.length - HEADER_V1_BYTES, expectedLen, false);
+            byte[] actualSha = hash("SHA-256", out);
             if (!MessageDigest.isEqual(expectedSha, actualSha)) {
                 throw new SecurityException("ZOEZ1 SHA-256 integrity mismatch (bit-flip detected)");
             }
             return out;
         }
 
-        private static byte[] sha256(byte[] data) {
+        private static byte[] inflateBytes(byte[] src, int offset, int len, int expectedLen, boolean nowrap) {
+            Inflater inflater = new Inflater(nowrap);
+            ByteArrayOutputStream restored = new ByteArrayOutputStream(Math.max(32, expectedLen));
             try {
-                return MessageDigest.getInstance("SHA-256").digest(data);
+                inflater.setInput(src, offset, len);
+                byte[] buf = new byte[4096];
+                while (!inflater.finished()) {
+                    int count = inflater.inflate(buf);
+                    if (count > 0) {
+                        restored.write(buf, 0, count);
+                        if (restored.size() > expectedLen) {
+                            throw new SecurityException("ZOEZ payload exceeded declared length");
+                        }
+                    } else if (inflater.needsInput() || inflater.needsDictionary()) {
+                        break;
+                    }
+                }
+            } catch (DataFormatException err) {
+                throw new SecurityException("ZOEZ bitstream corrupted (bit-flip detected)", err);
+            } finally {
+                inflater.end();
+            }
+            byte[] out = restored.toByteArray();
+            if (out.length != expectedLen) {
+                throw new SecurityException("ZOEZ length mismatch: expected " + expectedLen + ", got " + out.length);
+            }
+            return out;
+        }
+
+        private static boolean matchesMagic(byte[] data, byte[] magic) {
+            if (data.length < magic.length) return false;
+            for (int i = 0; i < magic.length; i++) {
+                if (data[i] != magic[i]) return false;
+            }
+            return true;
+        }
+
+        private static byte[] hash(String jcaName, byte[] data) {
+            try {
+                return MessageDigest.getInstance(jcaName).digest(data);
             } catch (NoSuchAlgorithmException err) {
-                throw new IllegalStateException("SHA-256 unavailable", err);
+                throw new IllegalStateException(jcaName + " unavailable", err);
             }
         }
     }
@@ -239,6 +376,88 @@ final class ZoeStorageOptimizer {
     }
 
     private ZoeStorageOptimizer() {
+    }
+
+    /**
+     * Benchmarks zero-syscall BoringSSL/JCA SHA-256, SHA-384, and SHA-512 throughput over
+     * 128-byte aligned 1 MiB streaming buffers matching SHA-512's 1024-bit block boundary.
+     */
+    static CryptoBenchResult benchmark64BitCrypto(int megabytes) {
+        int mb = Math.max(4, Math.min(64, megabytes));
+        byte[] chunk = new byte[1024 * 1024]; // 1 MiB = 8,192 x 128-byte SHA-512 blocks
+        Arrays.fill(chunk, (byte) 0x5A);
+
+        double sha256Rate = measureDigestMbPerSec("SHA-256", chunk, mb, null);
+        double sha384Rate = measureDigestMbPerSec("SHA-384", chunk, mb, null);
+        StringBuilder sha512Prefix = new StringBuilder();
+        double sha512Rate = measureDigestMbPerSec("SHA-512", chunk, mb, sha512Prefix);
+
+        return new CryptoBenchResult(
+                detectCpuArch(),
+                detectCryptoFlags(),
+                mb,
+                sha256Rate,
+                sha384Rate,
+                sha512Rate,
+                sha512Prefix.toString()
+        );
+    }
+
+    private static double measureDigestMbPerSec(String alg, byte[] chunk, int iterations, StringBuilder prefixOut) {
+        try {
+            MessageDigest md = MessageDigest.getInstance(alg);
+            long t0 = System.nanoTime();
+            for (int i = 0; i < iterations; i++) {
+                md.update(chunk, 0, chunk.length);
+            }
+            byte[] digest = md.digest();
+            long elapsedNs = Math.max(1L, System.nanoTime() - t0);
+            if (prefixOut != null && digest.length >= 8) {
+                for (int i = 0; i < 8; i++) {
+                    prefixOut.append(String.format(Locale.US, "%02x", digest[i] & 0xFF));
+                }
+            }
+            return iterations / (elapsedNs / 1_000_000_000.0);
+        } catch (NoSuchAlgorithmException err) {
+            return 0.0;
+        }
+    }
+
+    private static String detectCpuArch() {
+        try {
+            if (Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0 && Build.SUPPORTED_ABIS[0] != null) {
+                return Build.SUPPORTED_ABIS[0];
+            }
+        } catch (Throwable ignored) {
+        }
+        String arch = System.getProperty("os.arch");
+        return arch == null ? "64-bit" : arch;
+    }
+
+    private static String detectCryptoFlags() {
+        File cpuinfo = new File("/proc/cpuinfo");
+        if (!cpuinfo.canRead()) {
+            return "";
+        }
+        String[] interesting = {"sha512", "sha2", "sha_ni", "avx512f", "avx2", "aes", "asimd", "pmull"};
+        StringBuilder found = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(new FileReader(cpuinfo))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String lower = line.toLowerCase(Locale.US);
+                if (lower.startsWith("features") || lower.startsWith("flags")) {
+                    for (String flag : interesting) {
+                        if (lower.contains(" " + flag) || lower.endsWith(flag)) {
+                            if (found.length() > 0) found.append('/');
+                            found.append(flag);
+                        }
+                    }
+                    break;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return found.toString();
     }
 
     static StorageMetrics inspectDevice(Context context) {
@@ -293,7 +512,7 @@ final class ZoeStorageOptimizer {
 
     /**
      * Losslessly compresses cold uncompressed .json / .log / .txt / .jsonl files inside archiveDir
-     * into SHA-256-verified .zoez containers, verifying full round-trip decode before replacing.
+     * into CNSA 2.0 SHA-384 ZOEZ2 containers, verifying full round-trip decode before replacing.
      */
     static CompactionStats compactUncompressedArchives(File archiveDir) {
         if (archiveDir == null || !archiveDir.isDirectory()) {
@@ -316,11 +535,10 @@ final class ZoeStorageOptimizer {
             }
             try {
                 byte[] raw = readAllBytes(f);
-                byte[] packed = BitPackedArchive.compressVerified(raw);
+                byte[] packed = BitPackedArchive.compressVerified(raw, DigestAlg.SHA_384);
                 if (packed.length >= raw.length) {
                     continue;
                 }
-                // Mandatory round-trip verification before touching original
                 byte[] check = BitPackedArchive.decompressVerified(packed);
                 if (!Arrays.equals(raw, check)) {
                     continue;
@@ -332,7 +550,6 @@ final class ZoeStorageOptimizer {
                     saved += (raw.length - packed.length);
                 }
             } catch (Throwable ignored) {
-                // Keep original untouched on any I/O failure
             }
         }
         return new CompactionStats(count, saved);
