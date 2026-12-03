@@ -1,77 +1,50 @@
 {
-  "summary": {
-    "constitutional": {
-      "advisory_only": true,
-      "clinical_action_authorized": false,
-      "cure_claim": false,
-      "wet_lab_validation_required": true,
-      "sentience_claimed": false,
-      "zoe_clone_claimed": false,
-      "l5_agi_qualified": false
-    },
-    "stature_m": 1.68,
-    "growth_t": 1.0,
-    "arm_flex_deg": 28.0,
-    "contrapposto_deg": 6.0,
-    "vitruvian_head_ratio": 8.0,
-    "mni152_cranial_mm": [
-      136.0,
-      145.0,
-      170.0
-    ],
-    "biceps_volume_ratio": 1.0,
-    "auxetic_poisson_ratio": -0.38,
-    "kinematic_dof": 26,
-    "total_vertices": 11280,
-    "total_triangles": 22224,
-    "layers": [
-      {
-        "name": "Layer1_Osteology",
-        "vertices": 3286,
-        "triangles": 6428
-      },
-      {
-        "name": "Layer2_Myology_Ecorche",
-        "vertices": 2628,
-        "triangles": 5168
-      },
-      {
-        "name": "Layer3_Anatomical_Envelope",
-        "vertices": 3374,
-        "triangles": 6676
-      },
-      {
-        "name": "Layer4_4D_Auxetic_Drapery",
-        "vertices": 1992,
-        "triangles": 3952
-      }
-    ]
+  "schema": "nuclide.zoe_body_studio.manifest/v3",
+  "version": "3.0.0",
+  "stature_m": 1.68,
+  "vitruvian_head_ratio": 8.0,
+  "mni152_cranial_mm": [
+    136.0,
+    145.0,
+    170.0
+  ],
+  "total_web_triangles": 67776,
+  "stl_triangles": 41848,
+  "biceps_volume_ratio": 1.0,
+  "cc0_asset_provenance": "MakeHuman Community hm08 CC0 1.0 Universal Public Domain",
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "wet_lab_validation_required": true,
+    "sentience_claimed": false,
+    "zoe_clone_claimed": false,
+    "l5_agi_qualified": false
   },
-  "stl_triangles": 22224,
   "artifacts_sha384": {
     "zoe_full_body_adult.glb": {
-      "bytes": 541152,
-      "sha384": "7916afa89425d90ac9a12c913876e4535960803e82d3dee1fadee95450f6d4edc23ed1818ea00ef15f570845abf8ac17"
+      "bytes": 2878980,
+      "sha384": "d06e05e0bb889cd43f98da9dca2dbc7c52ba12ebdeeb56768a2d0f69c242da17bfb57ce7377192614fd28d319afab689"
     },
     "zoe_full_body_adult.stl": {
-      "bytes": 1111284,
-      "sha384": "2e81e7fcfa20356e31bdf3738d23a594a4afe0ab553b6f266b7903728b6676733edc4f49b220a307977fd51c22fc2793"
+      "bytes": 2092484,
+      "sha384": "4d3e51126a5d557c74fc02330da9647754ac47ea43d84300aa65f21b04ebc6f584e13c970ca24d87311e41104ea7168a"
     },
     "zoe_full_body_layers.obj": {
-      "bytes": 682858,
-      "sha384": "aed5cda58d57cf3e22fdf3d6b45d1f07a108c74f85464c3c7022f8937a893d6567c8109e02aeab98078aad63878cc3c4"
+      "bytes": 3299769,
+      "sha384": "e6f6ef2bd5efba4f0bd3d58cd5a010e5c11102338666b7ea06504a8946fa1467287299cca64790d6b2fa57c2c745e9c1"
     },
     "zoe_full_body_layers.mtl": {
-      "bytes": 344,
-      "sha384": "30bb62b0dad4b23b496f5002eaec4cd35f569b9365edc9a5901140aa2e70c938797a724ae295fab026510215c69fab5f"
+      "bytes": 396,
+      "sha384": "c9947db6859e55ae9579fe88ef6597b36ee8e5ec0e4b8ccf00b3a8d61f3f0d9557b5ff466e9f39c20880a78d4ef96c92"
     },
     "zoe_blender_atelier_import.py": {
       "bytes": 1895,
       "sha384": "b4ee97015b2780e61a23138bffe6073c34e7bf40f3cad756ad7398abcdf05cead090f45ea50e72225a0736e70e9f1587"
     },
     "zoe_vitruvian_anatomy_plate.png": {
-      "bytes": 145938,
-      "sha384": "907e8c044a302106e3ee480aa6d9a59b297539fef7129455407f786840d258f2560baf6beda6fd9697b39dfc00eda1e1"
+      "bytes": 737666,
+      "sha384": "e6583a477ce7f82ee0f0d5a787245ef22877a58eaf3c5e7fe6520e276ee56350b5c455bacfd286875796b0ce6abaf461"
     }
   }
 }

@@ -96,3 +96,37 @@ def test_full_export_glb_stl_obj_blender_and_studio_plate(tmp_path):
         (tri_count,) = struct.unpack("<I", fp.read(4))
         assert tri_count == manifest["stl_triangles"]
         assert os.path.getsize(stl) == 84 + 50 * tri_count
+
+
+def test_v3_photorealistic_studio_assets_and_sha384_receipts():
+    import hashlib
+    import pathlib
+
+    base = pathlib.Path(__file__).resolve().parent
+    manifest = json.loads((base / "studio_assets" / "zoe_body_manifest.json").read_text(encoding="utf-8"))
+    assert manifest["version"] == "3.0.0"
+    assert manifest["stature_m"] == pytest.approx(1.680, abs=1e-3)
+    assert manifest["total_web_triangles"] >= 60_000
+    assert manifest["constitutional"]["advisory_only"] is True
+    assert manifest["constitutional"]["clinical_action_authorized"] is False
+    assert manifest["constitutional"]["sentience_claimed"] is False
+
+    for fname, rec in manifest["artifacts_sha384"].items():
+        fp = base / "studio_assets" / fname
+        assert fp.exists(), f"Missing studio asset: {fname}"
+        raw = fp.read_bytes()
+        assert len(raw) == rec["bytes"]
+        assert hashlib.sha384(raw).hexdigest() == rec["sha384"]
+
+    # Verify zero-CDN strict-CSP web studio bundle integrity & zero em dashes
+    web = base / "web_studio"
+    wmeta = json.loads((web / "assets" / "zoe_anatomia_v3.json").read_text(encoding="utf-8"))
+    wbin = (web / "assets" / "zoe_anatomia_v3.bin").read_bytes()
+    assert len(wbin) > 2_000_000
+    assert set(wmeta["meshes"].keys()) >= {"body", "eyes", "eyebrows", "eyelashes", "hair", "gown", "skeleton", "plinth"}
+    for fn in ("index.html", "body.css", "body.js"):
+        txt = (web / fn).read_text(encoding="utf-8")
+        assert "\u2014" not in txt, f"Em dash found in web_studio/{fn}"
+    html = (web / "index.html").read_text(encoding="utf-8")
+    assert "default-src 'self'" in html
+    assert "https://" not in html and "http://" not in html
