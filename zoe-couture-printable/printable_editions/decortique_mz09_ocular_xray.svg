@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Orthographic Exploded CAD Diagram of MZ-09 3D/4D Couture Ocular Prosthesis, Photo-Responsive LCE Iris, MRI-Safe Gold LC Core, and Smart-Glasses Orbital Bridge">
+  <title>Orthographic Exploded CAD Diagram of MZ-09 3D/4D Couture Ocular Prosthesis, Photo-Responsive LCE Iris, MRI-Safe Gold LC Core, and Smart-Glasses Orbital Bridge</title>
+  <rect width="1200" height="800" fill="#F5F5F5"/>
+  <style>
+    .t-idx { font: 400 11px "JetBrains Mono", "IBM Plex Mono", monospace; fill: #595959; letter-spacing: 0.08em; }
+    .t-hed { font: 400 18px "Inter", "Helvetica Neue", Arial, sans-serif; fill: #0D0D0D; letter-spacing: -0.01em; }
+    .t-lbl { font: 400 10.5px "JetBrains Mono", "IBM Plex Mono", monospace; fill: #0D0D0D; letter-spacing: 0.05em; }
+    .t-sub { font: 400 10px "JetBrains Mono", "IBM Plex Mono", monospace; fill: #595959; }
+    .ln-part { fill: #FFFFFF; stroke: #0D0D0D; stroke-width: 1.1; }
+    .ln-wear { fill: #EAEAE6; stroke: #0D0D0D; stroke-width: 1.2; }
+    .ln-core { fill: #D8D6CE; stroke: #0D0D0D; stroke-width: 1.2; }
+    .ln-lead { fill: none; stroke: #0D0D0D; stroke-width: 0.65; }
+    .ln-dash { fill: none; stroke: #595959; stroke-width: 0.7; stroke-dasharray: 4 3; }
+    .ln-grid { fill: none; stroke: #E2E0DA; stroke-width: 0.6; }
+  </style>
+
+  <line x1="40" y1="68" x2="1160" y2="68" stroke="#D8D5CE" stroke-width="1"/>
+  <text x="40" y="46" class="t-idx">INDEX: 00  01  02  03  04  05  06  07  08  (09)  //  EDITION 09 OCULAR DECORTIQUE</text>
+  <text x="1160" y="46" text-anchor="end" class="t-idx">MASS: 1.841 G (&lt; 2.1 G) // SG: 1.041</text>
+  <text x="40" y="106" class="t-hed">MZ-09 BIDIRECTIONAL 3D/4D COUTURE OCULAR PROSTHESIS &amp; ORBITAL EYEWIRE BRIDGE</text>
+
+  <line x1="120" y1="430" x2="1060" y2="430" class="ln-dash"/>
+  <!-- Layer 4: Optical PMMA + 25 um PMPC Zwitterionic Dome -->
+  <path d="M210,335 C135,355 135,505 210,525 C185,485 185,375 210,335 Z" class="ln-part"/>
+  <line x1="175" y1="355" x2="115" y2="235" class="ln-lead"/><circle cx="175" cy="355" r="2" fill="#0D0D0D"/>
+  <text x="70" y="212" class="t-lbl">LAYER 4: OPTICAL PMMA + 25 UM PMPC HYDROGEL</text>
+  <text x="70" y="228" class="t-sub">Ra &lt; 15 nm polish, &gt;65% blink friction reduction</text>
+
+  <!-- Layer 2: 4D Photo-Responsive LCE Radial Iris -->
+  <circle cx="355" cy="430" r="76" class="ln-wear"/>
+  <circle cx="355" cy="430" r="28" fill="#0D0D0D"/>
+  <line x1="355" y1="506" x2="310" y2="635" class="ln-lead"/><circle cx="355" cy="506" r="2" fill="#0D0D0D"/>
+  <text x="200" y="656" class="t-lbl">LAYER 2: 4D AZOBENZENE/SPIROPYRAN LCE IRIS</text>
+  <text x="200" y="672" class="t-sub">Zero-power optical reflex: 2.35 mm daylight &lt;-&gt; 6.35 mm dim (1.68 s)</text>
+
+  <!-- Layer 3: OCU-CORE-MRI (18.5 MHz Gold LC) / OCU-CORE-MAG -->
+  <circle cx="515" cy="430" r="42" class="ln-core"/>
+  <circle cx="515" cy="430" r="28" fill="none" stroke="#0D0D0D" stroke-width="1"/>
+  <circle cx="515" cy="430" r="16" fill="none" stroke="#0D0D0D" stroke-width="1"/>
+  <line x1="515" y1="388" x2="515" y2="235" class="ln-lead"/><circle cx="515" cy="388" r="2" fill="#0D0D0D"/>
+  <text x="415" y="212" class="t-lbl">LAYER 3: OCU-CORE-MRI (18.5 MHZ GOLD LC)</text>
+  <text x="415" y="228" class="t-sub">Zero ferromagnetic torque at 3.0T (0.0000 N*m) | Optional OCU-CORE-MAG</text>
+
+  <!-- Layer 1: Voxel PolyJet Hollow Buoyancy Vault -->
+  <path d="M640,320 C745,320 765,540 640,540 C685,495 685,365 640,320 Z" class="ln-part"/>
+  <line x1="715" y1="505" x2="680" y2="635" class="ln-lead"/><circle cx="715" cy="505" r="2" fill="#0D0D0D"/>
+  <text x="595" y="656" class="t-lbl">LAYER 1: OCT VOXEL SHELL (MZ-09-FULL / SHELL)</text>
+  <text x="595" y="672" class="t-sub">Nitrogen hollow vault matching natural globe SG 1.041 g/cm3</text>
+
+  <!-- Smart-Glasses Orbital Eyewire Reader -->
+  <rect x="845" y="305" width="245" height="190" fill="none" stroke="#0D0D0D" stroke-width="4"/>
+  <rect x="855" y="315" width="225" height="170" fill="none" stroke="#595959" stroke-width="1.2" stroke-dasharray="6 3"/>
+  <line x1="965" y1="305" x2="965" y2="235" class="ln-lead"/><circle cx="965" cy="305" r="2" fill="#0D0D0D"/>
+  <text x="815" y="212" class="t-lbl">OCU-RIM-01 SMART-GLASSES ORBITAL BRIDGE (&lt; 3.2 G)</text>
+  <text x="815" y="228" class="t-sub">250 Hz conjugate gaze + 940 nm blink drag + 35 deg blind-side ToF radar</text>
+</svg>

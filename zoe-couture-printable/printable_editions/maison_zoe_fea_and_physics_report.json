@@ -1,0 +1,125 @@
+{
+  "schema": "nuclide.maison_zoe_fea_engineering/v5",
+  "license_access": "100% Free Open Release (No Price)",
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "wet_lab_validation_required": true,
+    "sentience_claimed": false
+  },
+  "em": {
+    "dipole_moment_am2": 0.002081,
+    "snr_vs_distance": [
+      {
+        "distance_mm": 40,
+        "b_field_rms_nT": 6026.04,
+        "tmr_noise_rms_nT": 1.96,
+        "snr_db": 69.76
+      },
+      {
+        "distance_mm": 50,
+        "b_field_rms_nT": 3738.98,
+        "tmr_noise_rms_nT": 1.96,
+        "snr_db": 65.61
+      },
+      {
+        "distance_mm": 65,
+        "b_field_rms_nT": 1884.75,
+        "tmr_noise_rms_nT": 1.96,
+        "snr_db": 59.66
+      },
+      {
+        "distance_mm": 80,
+        "b_field_rms_nT": 1027.73,
+        "tmr_noise_rms_nT": 1.96,
+        "snr_db": 54.39
+      },
+      {
+        "distance_mm": 95,
+        "b_field_rms_nT": 608.09,
+        "tmr_noise_rms_nT": 1.96,
+        "snr_db": 49.84
+      },
+      {
+        "distance_mm": 100,
+        "b_field_rms_nT": 518.75,
+        "tmr_noise_rms_nT": 1.96,
+        "snr_db": 48.46
+      },
+      {
+        "distance_mm": 110,
+        "b_field_rms_nT": 385.5,
+        "tmr_noise_rms_nT": 1.96,
+        "snr_db": 45.88
+      }
+    ],
+    "snr_at_65mm_db": 59.66,
+    "snr_at_100mm_db": 48.46,
+    "snr_pass_gt_25db": true,
+    "ekf_400hz_rms_pierced_mm": 0.2763,
+    "ekf_400hz_rms_cuff_mm": 0.3638,
+    "tracking_pass_le_0p4mm": true
+  },
+  "thermal": {
+    "rim_coil_avg_power_mw": 9.14,
+    "rim_steady_temp_c": 34.94,
+    "rim_temp_pass_lt_38c": true,
+    "mae_haptic_deflection_um": 95.6,
+    "mae_deflection_in_50_150um": true,
+    "smp_lce_tg_c": 34.5,
+    "smp_95pct_recovery_sec": 13.2,
+    "cuff_sizing_fea": [
+      {
+        "sku": "CUFF-S",
+        "wrap_depth_mm": 7.5,
+        "spine_thickness_mm": 1.32,
+        "clamp_force_mn": 33.23,
+        "clamping_pressure_kpa": 2.007,
+        "capillary_safe_lt_2p5kpa": true,
+        "wet_shear_retention_n": 1.021,
+        "shear_pass_gt_0p9n": true
+      },
+      {
+        "sku": "CUFF-M",
+        "wrap_depth_mm": 10.0,
+        "spine_thickness_mm": 1.74,
+        "clamp_force_mn": 32.11,
+        "clamping_pressure_kpa": 1.94,
+        "capillary_safe_lt_2p5kpa": true,
+        "wet_shear_retention_n": 1.019,
+        "shear_pass_gt_0p9n": true
+      },
+      {
+        "sku": "CUFF-L",
+        "wrap_depth_mm": 12.5,
+        "spine_thickness_mm": 2.16,
+        "clamp_force_mn": 31.45,
+        "clamping_pressure_kpa": 1.9,
+        "capillary_safe_lt_2p5kpa": true,
+        "wet_shear_retention_n": 1.018,
+        "shear_pass_gt_0p9n": true
+      }
+    ]
+  },
+  "ocular": {
+    "mz09_full_mass_g": 1.841,
+    "mz09_mass_pass_lt_2p1g": true,
+    "specific_gravity_g_cm3": 1.041,
+    "photo_lce_pupil_daylight_mm": 2.35,
+    "photo_lce_pupil_dim_mm": 6.35,
+    "photo_lce_constriction_sec": 1.68,
+    "ocu_core_mri_lc_freq_mhz": 18.5,
+    "ocu_core_mri_3t_ferro_torque_nm": 0.0,
+    "ocu_core_mri_conditional_safe": true,
+    "ocu_core_mag_3t_torque_mnm": 1.011,
+    "ocu_core_mag_interlock": "MANDATORY_SUCTION_CUP_REMOVAL_INTO_ENGRAVED_TI_VESSEL_PRIOR_TO_MRI"
+  },
+  "decortique_svgs": [
+    "decortique_ucc01_perioral_xray.svg",
+    "decortique_mz09_ocular_xray.svg",
+    "decortique_dmanus5_haath_phool_xray.svg",
+    "decortique_mz01_mz05_spinal_xray.svg",
+    "electronics_flex_pcb_schematic.svg"
+  ]
+}

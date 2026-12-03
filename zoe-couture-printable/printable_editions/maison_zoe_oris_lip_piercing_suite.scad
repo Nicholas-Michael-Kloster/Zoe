@@ -1,10 +1,10 @@
 // ============================================================================
-// Maison Zoe Sculptor 3D/4D CAD Source v3.0 - MZ-07-ORIS-PIERCINGS (maison_zoe_oris_lip_piercing_suite)
+// Maison Zoe Sculptor 3D/4D CAD Source v3.0 - PRL-01-PERIORAL-SUITE (maison_zoe_oris_lip_piercing_suite)
 // Designer: Nicholas Michael Kloster - NuClide Research / Maison Zoe
-// Process : CNC / DMLS ASTM F136 Implant-Grade Ti-6Al-4V ELI + 18k Champagne-Gold PVD Bezels
-// Pairing : Battery-free 16G/14G ASTM F136 titanium lip piercings (Medusa, Vertical Labret, Snake/Angel/Canine Bites) & non-pierced Dahlia magnetic clips tracked at 90-200 Hz by Meta Glasses / Snap SPECS for L2 language pronunciation & speech-motor symmetry biofeedback
-// Topology: Watertight 2-Manifold | 26952 tris (20464 body + 6488 wearable) | 0 open edges
-// Envelope: 116.00 x 80.76 x 115.90 mm | Min Wall >= 1.2 mm
+// Process : u-LPBF ASTM F3001 / F136 Ti-6Al-4V ELI (Ra < 0.2 um) + 4D Micro-DLP SMP/LCE (Tg = 34.5 C) + DIW 4D MAE
+// Pairing : Strictly extra-oral (zero tooth/gingival contact) bidirectional 400 Hz electromagnetic articulography + 150 Hz 4D magneto-active vermilion pacing bridged to Snap Specs & Meta Glasses via shared 3.20 mm UCC-01 Universal Core Capsules
+// Topology: Watertight 2-Manifold | 26120 tris (20688 body + 5432 wearable) | 0 open edges
+// Envelope: 116.00 x 80.76 x 115.85 mm | Min Wall >= 0.45 mm
 // Framing : advisory_only=True, clinical_action_authorized=False, cure_claim=False
 // ============================================================================
 

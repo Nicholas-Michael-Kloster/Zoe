@@ -1,0 +1,15 @@
+(kicad_sch (version 20231120) (generator "maison_zoe_carbon_v5")
+  (uuid "46571d3e-f758-423c-bc76-c34c89044adc")
+  (paper "A4")
+  (title_block
+    (title "GLASS-POD-01 Smart-Glasses 400Hz TMR & Planar Rim-Coil Bridge")
+    (date "2026-12-03")
+    (rev "5.0")
+    (company "NuClide Research / Maison Zoe - 100% Free Open Hardware")
+    (comment 1 "Non-clinical computational & assistive wearable prototype (advisory_only=True)")
+  )
+  (text "NETLIST SUMMARY:\n- SPI1_SCK / MOSI / MISO -> U1(nRF5340) to U2..U6(5x TMR2305) + U7(ICM-42688-P)\n- RIM_COIL_PWM_A / PWM_B -> U1(PWM0) to U8(DRV8837C) -> L_RIM_LEFT / L_RIM_RIGHT (12T 1.85 Ohm)\n- NTC_RIM_GUARD -> U1(AIN0) hardware thermal trip @ 37.5 C\n- I2C_ORBITAL -> J2(OCU-RIM-01 18.5 MHz LC phase detector + 940 nm blink diode)"
+    (at 25.4 38.1 0)
+    (effects (font (size 2.0 2.0)) (justify left top))
+  )
+)

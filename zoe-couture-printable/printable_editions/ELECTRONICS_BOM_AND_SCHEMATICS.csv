@@ -1,0 +1,15 @@
+RefDes,Qty,Manufacturer_Part_Number,Manufacturer,Package,Subsystem,Description
+U1,1,nRF5340-QKAA-R7,Nordic Semiconductor,aQFN-94 (7x7mm),GLASS-POD-01,Dual Cortex-M33 BLE 5.3 LE Audio + 400 Hz EKF MCU
+U2-U6,5,TMR2305,TDK / MultiDimension,LGA-8 (3x3mm),GLASS-POD-01,3-Axis Ultra-Low-Noise TMR Magnetometer (0.15 nT/rtHz)
+U7,1,ICM-42688-P,TDK InvenSense,LGA-14 (2.5x3mm),GLASS-POD-01,6-Axis Precision Head-Motion Reference IMU
+U8,2,DRV8837C,Texas Instruments,WSON-8 (2x2mm),GLASS-POD-01,1.8A Low-RDSon H-Bridge Rim-Coil Pulse Driver
+U9,1,TPS62840DLCR,Texas Instruments,VSON-8,GLASS-POD-01,60 nA Ultra-Low-IQ 1.8V Buck Regulator
+MAG-UCC,4,N52-CYL-1P5X1P0-PARY,K&J / Amazing Magnets + ParaTech,1.50mm OD x 1.00mm H,UCC-01,Nd2Fe14B N52 Dipole w/ 10 um Parylene-C Barrier
+TI-UCC,4,ASTM-F136-CUP-3P2,Micro-LPBF / Swiss Screw,3.20mm OD x 1.65mm H,UCC-01,Grade 23 Ti-6Al-4V ELI Hermetic Laser-Weld Capsule
+U10,1,ADS1298IPAG,Texas Instruments,TQFP-64,MZ-03B Bazuband,8-Channel 24-Bit Simultaneous-Sampling sEMG AFE
+U11,1,nRF54H20,Nordic Semiconductor,WLCSP,MZ-03B Bazuband,BLE 5.4 Isochronous Multi-Core Wearable Hub SoC
+U12,2,QM33120WDK1,Qorvo,WLCSP,DHM-01 & Bazuband,Ultra-Wideband (UWB) Millimeter Hand-to-Head ToF Transceiver
+U13,4,TMAG5170A1QDGKRQ1,Texas Instruments,VSSOP-8,MZ-A4 D'Manus-5,Precision 20 kSPS 3D Hall-Effect Phalanx Groove Gradiometer
+BRG-63,18,MR63ZZ-SI3N4,NSK / Boca Bearing,3x6x2.5mm,MZ-01 & MZ-05,ABEC-7 Hybrid Ceramic Shielded Vertebral Hinge Bearing
+BRG-52,11,MR52ZZ-SI3N4,NSK / Boca Bearing,2x5x2.5mm,MZ-03 & MZ-A4,ABEC-7 Hybrid Ceramic Tendon & Horology Pulley Bearing
+LRA-SH,6,VG0832013D,Vybronics,8x3.2mm Linear,MZ-06 Shoulder,Wideband 80-250 Hz Linear Resonant Actuator (360 Compass)

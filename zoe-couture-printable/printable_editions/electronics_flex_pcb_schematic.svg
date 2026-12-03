@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" role="img" aria-label="Flex-PCB Block and Pinout Schematic for GLASS-POD-01 Smart-Glasses Bridge, DHM-01 Dorsal Hub, and MZ-03B Bazuband">
+  <title>Flex-PCB Block and Pinout Schematic for GLASS-POD-01 Smart-Glasses Bridge, DHM-01 Dorsal Hub, and MZ-03B Bazuband</title>
+  <rect width="1200" height="760" fill="#F5F5F5"/>
+  <style>
+    .t-idx { font: 400 11px "JetBrains Mono", "IBM Plex Mono", monospace; fill: #595959; letter-spacing: 0.08em; }
+    .t-hed { font: 400 18px "Inter", "Helvetica Neue", Arial, sans-serif; fill: #0D0D0D; letter-spacing: -0.01em; }
+    .t-lbl { font: 400 10.5px "JetBrains Mono", "IBM Plex Mono", monospace; fill: #0D0D0D; letter-spacing: 0.05em; }
+    .t-sub { font: 400 10px "JetBrains Mono", "IBM Plex Mono", monospace; fill: #595959; }
+    .ln-part { fill: #FFFFFF; stroke: #0D0D0D; stroke-width: 1.1; }
+    .ln-wear { fill: #EAEAE6; stroke: #0D0D0D; stroke-width: 1.2; }
+    .ln-core { fill: #D8D6CE; stroke: #0D0D0D; stroke-width: 1.2; }
+    .ln-lead { fill: none; stroke: #0D0D0D; stroke-width: 0.65; }
+    .ln-dash { fill: none; stroke: #595959; stroke-width: 0.7; stroke-dasharray: 4 3; }
+    .ln-grid { fill: none; stroke: #E2E0DA; stroke-width: 0.6; }
+  </style>
+
+  <line x1="40" y1="68" x2="1160" y2="68" stroke="#D8D5CE" stroke-width="1"/>
+  <text x="40" y="46" class="t-idx">SCHEMATIC SHEET 01/01  //  4-LAYER POLYIMIDE FLEX-PCB &amp; CROSS-BODY BUS</text>
+  <text x="1160" y="46" text-anchor="end" class="t-idx">KICAD 8.0 + OFF-THE-SHELF BOM INCLUDED FREE</text>
+  <text x="40" y="106" class="t-hed">GLASS-POD-01 (NRF5340 + 4X TMR + RIM H-BRIDGE) &amp; BAZUBAND (NRF54H20 + ADS1298 + UWB)</text>
+
+  <!-- Left Sensor Column -->
+  <rect x="60" y="165" width="265" height="150" class="ln-part"/>
+  <text x="80" y="195" class="t-lbl">U2..U5: 4X TDK TMR2305 (3-AXIS)</text>
+  <text x="80" y="218" class="t-sub">SPI1 @ 8 MHz | 400 Hz sync DRDY</text>
+  <text x="80" y="240" class="t-sub">0.15 nT/rtHz | Nose-pad gradiometer</text>
+  <text x="80" y="262" class="t-sub">+ U6 Upper Ref TMR + ICM-42688 IMU</text>
+
+  <rect x="60" y="355" width="265" height="145" class="ln-part"/>
+  <text x="80" y="385" class="t-lbl">J2: OCU-RIM-01 ORBITAL PORT</text>
+  <text x="80" y="408" class="t-sub">3x TMR + 18.5 MHz Au LC Phase Front-End</text>
+  <text x="80" y="430" class="t-sub">+ VCNL4040 / 940 nm Blink Photodiode</text>
+  <text x="80" y="452" class="t-sub">250 Hz conjugate gaze &amp; dry-blink alert</text>
+
+  <rect x="60" y="535" width="265" height="150" class="ln-part"/>
+  <text x="80" y="565" class="t-lbl">BAZUBAND: TI ADS1298 (24-BIT)</text>
+  <text x="80" y="588" class="t-sub">8-Ch Dry Ag/CNT-TPU sEMG @ 2 kSPS</text>
+  <text x="80" y="610" class="t-sub">&gt; 110 dB CMRR + RLD active shield</text>
+  <text x="80" y="632" class="t-sub">+ Qorvo QM33120W UWB ToF Ranging</text>
+
+  <!-- Center MCU / DSP Core -->
+  <rect x="445" y="235" width="310" height="330" class="ln-wear"/>
+  <text x="600" y="275" text-anchor="middle" class="t-lbl">U1: NORDIC NRF5340-QKAA</text>
+  <text x="600" y="297" text-anchor="middle" class="t-sub">Dual ARM Cortex-M33 (128 MHz DSP/FPU)</text>
+  <line x1="470" y1="315" x2="730" y2="315" stroke="#0D0D0D" stroke-width="0.7"/>
+  <text x="470" y="345" class="t-sub">- 4-Dipole LM / EKF (&lt; 1.2 ms/step)</text>
+  <text x="470" y="370" class="t-sub">- GATT 0x04 MOUNT_TOPOLOGY_CFG</text>
+  <text x="470" y="395" class="t-sub">- Stutter Lock (&gt;350 ms) &amp; Tremor Gate</text>
+  <text x="470" y="420" class="t-sub">- Double-Lip-Press (&lt;400 ms) Cue Trigger</text>
+  <text x="470" y="445" class="t-sub">- BLE 5.3/5.4 LE Audio (LC3 / Auracast)</text>
+  <text x="470" y="470" class="t-sub">- Snap Specs HUD / Meta Whisper GATT</text>
+  <text x="470" y="520" class="t-lbl">VDD: 1.8V LDO (TPS62840, 60 nA IQ)</text>
+
+  <!-- Right Actuation & Radio Column -->
+  <rect x="875" y="185" width="265" height="175" class="ln-part"/>
+  <text x="895" y="215" class="t-lbl">U7: TI DRV8837C H-BRIDGE</text>
+  <text x="895" y="238" class="t-sub">Drives L1/L2 12-Turn Lower-Rim Coils</text>
+  <text x="895" y="260" class="t-sub">15-30 ms bursts @ 120-180 Hz</text>
+  <text x="895" y="282" class="t-sub">+12% PWM scale when GATT 0x04 == 0x02</text>
+  <text x="895" y="304" class="t-sub">NTC thermal guard cutoff @ 37.5 C</text>
+
+  <rect x="875" y="415" width="265" height="220" class="ln-part"/>
+  <text x="895" y="445" class="t-lbl">BLE 5.4 ISO + AURACAST BUS</text>
+  <text x="895" y="470" class="t-sub">- Snap Specs: Peripheral 1-3 word HUD</text>
+  <text x="895" y="494" class="t-sub">- Meta Glasses: Open-ear whisper cue</text>
+  <text x="895" y="518" class="t-sub">- Auris MZ-08: &lt;22 ms mastoid audio</text>
+  <text x="895" y="542" class="t-sub">- Shoulder MZ-06: 6-LRA 360 deg radar</text>
+  <text x="895" y="566" class="t-sub">- USB-HID: Tremor-filtered cursor</text>
+
+  <!-- Interconnect Buses -->
+  <line x1="325" y1="240" x2="445" y2="300" stroke="#0D0D0D" stroke-width="1.2"/>
+  <line x1="325" y1="425" x2="445" y2="400" stroke="#0D0D0D" stroke-width="1.2"/>
+  <line x1="325" y1="610" x2="445" y2="495" stroke="#0D0D0D" stroke-width="1.2" stroke-dasharray="5 3"/>
+  <line x1="755" y1="295" x2="875" y2="265" stroke="#0D0D0D" stroke-width="1.2"/>
+  <line x1="755" y1="465" x2="875" y2="495" stroke="#0D0D0D" stroke-width="1.2"/>
+</svg>

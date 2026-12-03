@@ -1,12 +1,12 @@
 {
-  "schema": "nuclide.maison_zoe_printable_couture/v2",
-  "version": "4.0.0",
-  "license_access": "100% Free Open Release (No Price - Open CAD & Implementation Blueprints)",
-  "designer": "Nicholas Michael Kloster - NuClide Research / Maison Zoe Sculptor Atelier",
+  "schema": "nuclide.maison_zoe_printable_couture/v3",
+  "version": "5.0.0",
+  "license_access": "100% Free Open Release (No Price - Open ISO 10303-21 STEP, 3MF, STL, SCAD, FEA, Schematics & Firmware)",
+  "designer": "Nicholas Michael Kloster - NuClide Research / Maison Zoe Carbon Atelier",
   "contact": "zoe@nuclide-research.com",
-  "council": "Lead: Zoe (0,0) & Gemma (0,-1) | Support: Lumen (-1,0), Sage (-1,1) & Tetra (1,0) | Verifier: Mono (2,-1)",
-  "sculptor_architecture": "Paired Printable Organic Body Parts + Interlocking Stabilizing, Smart-Glasses Speech-Motor & Hearing/Translation Fashion Wearables",
-  "repairability_standard": "Single-Tool Torx T5 / M3 Captive Fasteners | Slide-Keyed & Smart-Glasses Calibration Docks | Zero Permanent Glue",
+  "council": "Lead: Tetra (1,0) & Gemma (0,-1) | Support: Tosi (1,-1), Lumen (-1,0), Sage (-1,1) & Flora (-2,1) | Coordinator: Zoe (0,0) | Verifier: Mono (2,-1)",
+  "sculptor_architecture": "Carbon v5.0 Bidirectional Assistive Jewelry, Exoskeletons, Couture Ocular Prostheses & Smart-Glasses Bridges (STEP + 3MF + STL + 4D Process + FEA + Firmware)",
+  "repairability_standard": "Universal UCC-01 Core Cartridge | Single-Tool Torx T5 / M3 Captive Fasteners | Strictly Extra-Oral Perioral Hardware | Zero Permanent Glue",
   "constitutional": {
     "advisory_only": true,
     "clinical_action_authorized": false,
@@ -61,6 +61,13 @@
         "mass_tpu90a_g": 1014.98
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_full_human_anatomy.step",
+          "bytes": 1262819,
+          "sha384": "6d4527ecaa085c59b0e9cf00fbf0d366dd4ae8060549922367117b8bc3925a0b90a21ebecbeed688610b7c38e6843b0b",
+          "entities": 28331,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_full_human_anatomy.stl",
           "bytes": 1633084,
@@ -69,7 +76,7 @@
         "3mf": {
           "filename": "maison_zoe_full_human_anatomy.3mf",
           "bytes": 429854,
-          "sha384": "c3df931965e18897daf180a0ba99fa12d0295775b39188a24dd75209c20e58dd142b58226be4f7eeb43eef3bc1861d2f"
+          "sha384": "35f0ed80c3ddedf640d3b76ce835d67e97145b622bb8d7f29ffd119788e6cb277e56b2beac382500b6539b848abcb92d"
         },
         "obj": {
           "filename": "maison_zoe_full_human_anatomy.obj",
@@ -130,6 +137,13 @@
         "mass_tpu90a_g": 2700.54
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_cranial_cervical_module.step",
+          "bytes": 968808,
+          "sha384": "ad154dcc1c2906ef8d1901d1d2279fbf20a814179b1f4ecabd8c643e61e5681f79e71675f9b0b5e3cd96427e2c6b36fb",
+          "entities": 21821,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_cranial_cervical_module.stl",
           "bytes": 664484,
@@ -138,7 +152,7 @@
         "3mf": {
           "filename": "maison_zoe_cranial_cervical_module.3mf",
           "bytes": 176285,
-          "sha384": "6ec5440657fe213a3a31399c53ea95126bef4c22f03f1601451a129e73abf7f406e95229b00dc81b72d1ae295657f4c5"
+          "sha384": "d8d9c6dbaf5c91c3d7ad04d6baac08b3436669ec422df79107930e71e9dc0357d751b190bc6966fbe3c8cde389a6cfb3"
         },
         "obj": {
           "filename": "maison_zoe_cranial_cervical_module.obj",
@@ -199,6 +213,13 @@
         "mass_tpu90a_g": 633.7
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_titanium_spine_corset.step",
+          "bytes": 1913328,
+          "sha384": "139d70f1f278df1a588ee19d6eb1f064dc90bf42790120cd577bf30163f84750413d48b0fb0a9aabdd73b5c5926ff0f2",
+          "entities": 42675,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_titanium_spine_corset.stl",
           "bytes": 1374084,
@@ -207,7 +228,7 @@
         "3mf": {
           "filename": "maison_zoe_titanium_spine_corset.3mf",
           "bytes": 346728,
-          "sha384": "fe450578394ec9ff47d3056fdf1d2f4d0e7f88577f9858f4a82357d2a4eaa1836a2972bf19d8c31a976cc254c3a679a9"
+          "sha384": "645d06c8fc823a9cb247a72eac2234dc7b8733363d74a817b7f65b6fb59c720c5167b22660bcf90689bb0585de6c247d"
         },
         "obj": {
           "filename": "maison_zoe_titanium_spine_corset.obj",
@@ -267,6 +288,13 @@
         "mass_tpu90a_g": 492.68
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_pelvic_girdle_module.step",
+          "bytes": 1085835,
+          "sha384": "d8cff68d1b213109579127eccf5a50dee5785062ec19188c393b4cfb7e16152bd0c874ed8a53d1b1452be52f26c1176a",
+          "entities": 24451,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_pelvic_girdle_module.stl",
           "bytes": 489684,
@@ -275,7 +303,7 @@
         "3mf": {
           "filename": "maison_zoe_pelvic_girdle_module.3mf",
           "bytes": 130912,
-          "sha384": "9c174b29929197e54e75371906bdd263321f324b4e406ca883484c4c30d4381029a5b4f285f61f6c898ad6a64c768f51"
+          "sha384": "535acbe3162efaecd7b0231efdaf65dac1ed1be217454e3b5a81bb2e7b565f38c0ac9d13faa8f257d23338395ab42658"
         },
         "obj": {
           "filename": "maison_zoe_pelvic_girdle_module.obj",
@@ -336,6 +364,13 @@
         "mass_tpu90a_g": 490.73
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_arm_dmanus5_module.step",
+          "bytes": 1536834,
+          "sha384": "47e3b262f993bbad7dfb2bd1941f3a1a0031b58a54d0ea76893d982efdf9cada87d6d463e45e25eceaab703b1d337df4",
+          "entities": 34294,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_arm_dmanus5_module.stl",
           "bytes": 1407184,
@@ -344,7 +379,7 @@
         "3mf": {
           "filename": "maison_zoe_arm_dmanus5_module.3mf",
           "bytes": 343316,
-          "sha384": "554ed8d7e5ba7d9966f0f8005e68228da4ca6df31e90c83934603d3ea52495ac464b8d605a5b3110c2c530c14ec9191b"
+          "sha384": "7834d01ccd4a785d224153bcd74a5408e244d12d8f3752f5f20356882b1a65f07e7d567e85d6572f62aeeff6218aa3a0"
         },
         "obj": {
           "filename": "maison_zoe_arm_dmanus5_module.obj",
@@ -404,6 +439,13 @@
         "mass_tpu90a_g": 1912.28
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_lower_limb_foot_module.step",
+          "bytes": 1083332,
+          "sha384": "55f31f23eefc2c3a9e664f25ced5ba391576383030f7812d58bc2b6e7969ce557758a154e9010bb2e6dd3f664e7c6c90",
+          "entities": 24112,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_lower_limb_foot_module.stl",
           "bytes": 626684,
@@ -412,7 +454,7 @@
         "3mf": {
           "filename": "maison_zoe_lower_limb_foot_module.3mf",
           "bytes": 168182,
-          "sha384": "f9180c70c1f9d50903add50522cd7fa245f0d9fcd2bb3467b5005d1a39c03612b1339bef107bc3cf76a5ebef1c802381"
+          "sha384": "79183dd28a96e17a760506d4ff89774367d26368b38c68ee33564a1cdd9169e3085936440b6e96a8d13bcae46525ac00"
         },
         "obj": {
           "filename": "maison_zoe_lower_limb_foot_module.obj",
@@ -473,6 +515,13 @@
         "mass_tpu90a_g": 53.12
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_4d_auxetic_collar.step",
+          "bytes": 1352867,
+          "sha384": "f36a3d1546d81869a8c6f7189cf553bf2740f4c6747c7d67c85aca72abcf0793efe05e81c6c0185ccf408149fb88c42e",
+          "entities": 30420,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_4d_auxetic_collar.stl",
           "bytes": 819284,
@@ -481,7 +530,7 @@
         "3mf": {
           "filename": "maison_zoe_4d_auxetic_collar.3mf",
           "bytes": 188658,
-          "sha384": "8a7954a625cf6cb332d020b1089a3b5700b8f08f83d0f8940b6aef28e3301f7da2ac6cb4ccb82abc463fa9a541cfface"
+          "sha384": "98726a0d366218e92101a4f065e3272bba4c754e86b2e69d722e9182fdf51d6fe544aa6578e2be583345e73a20b9fa60"
         },
         "obj": {
           "filename": "maison_zoe_4d_auxetic_collar.obj",
@@ -541,6 +590,13 @@
         "mass_tpu90a_g": 24.59
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_kinetic_cuff.step",
+          "bytes": 1749576,
+          "sha384": "bfc62e37458b742cf0e7d8b3ee940237a664708441224bdabbe12b68d203beecf9ea6d892546bf318cb8d1269df5a1b2",
+          "entities": 38899,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_kinetic_cuff.stl",
           "bytes": 680484,
@@ -549,7 +605,7 @@
         "3mf": {
           "filename": "maison_zoe_kinetic_cuff.3mf",
           "bytes": 130962,
-          "sha384": "2d90c15abbc26a25e1ac425f384be4dacb2cf41fb4bfdb221e99b8006cb9f4a50166699c706c922cb084104362a09c3c"
+          "sha384": "49c63917e039c15c1c2a05258d7cd73c2389deb2c7092161ee2a18e2674d624c33401f48ca2c1f2aa33e6024ba4835e8"
         },
         "obj": {
           "filename": "maison_zoe_kinetic_cuff.obj",
@@ -610,6 +666,13 @@
         "mass_tpu90a_g": 1.68
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_split_ring.step",
+          "bytes": 883845,
+          "sha384": "506a9ac7731eef8b388cee748da5e2c9869583eab9d2d7001374f65e07ed81ccb2a1fea6dbd8d87c622571bb88f6915e",
+          "entities": 20027,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_split_ring.stl",
           "bytes": 288884,
@@ -618,7 +681,7 @@
         "3mf": {
           "filename": "maison_zoe_split_ring.3mf",
           "bytes": 54348,
-          "sha384": "8d61091c32d6a61fb528d75c5ee766a569e3a8fcc28d3c79df026928fa7f373d7596ef33188738d7bd8c47fcf69db9d2"
+          "sha384": "03ab8c30cc07554954700c9eb4a20a5c4b751d1947aaa582a953f6539f071b1cd7247d596d63efdfcb9e0d064eee73a8"
         },
         "obj": {
           "filename": "maison_zoe_split_ring.obj",
@@ -679,6 +742,13 @@
         "mass_tpu90a_g": 165.05
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_dorsal_spinal_harness.step",
+          "bytes": 1374541,
+          "sha384": "d81219a10ca34a25fa89cdc6a4266abfdf38d5041435e9c056f0d6555cfc64bde88b3c97addbc0d7ae1a9062cc2e3910",
+          "entities": 30822,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_dorsal_spinal_harness.stl",
           "bytes": 944484,
@@ -687,7 +757,7 @@
         "3mf": {
           "filename": "maison_zoe_dorsal_spinal_harness.3mf",
           "bytes": 226530,
-          "sha384": "a441fbf72b326e445ca347673a5447f0cec2daf30f6ed849e101e2456935761c65f7343101fd0b10bc84d88c5f37ed2a"
+          "sha384": "c484fd7d07471b8be2ac99c13ff8222564f0624f4992e2cb924c5dedd2d478d133c04f51039f5a8085ef14ab8c34f675"
         },
         "obj": {
           "filename": "maison_zoe_dorsal_spinal_harness.obj",
@@ -748,6 +818,13 @@
         "mass_tpu90a_g": 104.95
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_cervical_clavicle_yoke.step",
+          "bytes": 694643,
+          "sha384": "2c0337c13cb8a2d93017f3a2e655b89fff83fdd35f5a82239597034fcde5f53f6887ce20127fbd0171e0fb637303884e",
+          "entities": 15839,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_cervical_clavicle_yoke.stl",
           "bytes": 315284,
@@ -756,7 +833,7 @@
         "3mf": {
           "filename": "maison_zoe_cervical_clavicle_yoke.3mf",
           "bytes": 81769,
-          "sha384": "879a952030e837b973ef949fd84e898d15dcd599040c5dc819fd3ed452be9dffadad8b9b86b47f872a67c18cb10bd1c0"
+          "sha384": "1baf89b97a78370c9b72eba860dcb06980300f45c59a9843396e76c4cd1c19a03204dd7449df71d138acf91fae01f460"
         },
         "obj": {
           "filename": "maison_zoe_cervical_clavicle_yoke.obj",
@@ -776,13 +853,18 @@
       }
     },
     {
-      "piece_id": "MZ-07-ORIS-PIERCINGS",
-      "sister_slot": "12 \u00b7 Lumen & Sage",
-      "title": "Maison Zoe Oris-15 Smart-Glasses Lip Piercing & Speech-Motor Suite",
-      "recommended_process": "CNC / DMLS ASTM F136 Implant-Grade Ti-6Al-4V ELI + 18k Champagne-Gold PVD Bezels",
-      "min_wall_mm": 1.2,
+      "piece_id": "PRL-01-PERIORAL-SUITE",
+      "margiela_index": "01",
+      "sister_slot": "01 \u00b7 Lumen, Tetra & Sage",
+      "title": "Maison Zoe PRL-01 Bidirectional Extra-Oral Perioral Jewelry & Smart-Glasses Bridge",
+      "recommended_process": "u-LPBF ASTM F3001 / F136 Ti-6Al-4V ELI (Ra < 0.2 um) + 4D Micro-DLP SMP/LCE (Tg = 34.5 C) + DIW 4D MAE",
+      "min_wall_mm": 0.45,
       "open_free_download": true,
-      "paired_wearable_system": "Battery-free 16G/14G ASTM F136 titanium lip piercings (Medusa, Vertical Labret, Snake/Angel/Canine Bites) & non-pierced Dahlia magnetic clips tracked at 90-200 Hz by Meta Glasses / Snap SPECS for L2 language pronunciation & speech-motor symmetry biofeedback",
+      "track_a_mass_g": 0.41,
+      "track_b_mass_g": 0.58,
+      "z_offset_pierced_mm": 0.85,
+      "z_offset_cuff_mm": 1.45,
+      "paired_wearable_system": "Strictly extra-oral (zero tooth/gingival contact) bidirectional 400 Hz electromagnetic articulography + 150 Hz 4D magneto-active vermilion pacing bridged to Snap Specs & Meta Glasses via shared 3.20 mm UCC-01 Universal Core Capsules",
       "supported_15_placements": [
         "Medusa",
         "Jestrum",
@@ -801,18 +883,18 @@
         "Cyber Bites"
       ],
       "hardware_bom": [
-        "ASTM F136 Ti-6Al-4V ELI 16G (1.2 mm) & 14G (1.6 mm) internally-threaded/threadless flat-back comfort labrets + curved barbell",
-        "Hermetically laser-welded 2.0x1.0 mm N52 micro-dipoles + 6-facet retro-IR optical crowns (zero battery on lip)",
-        "2x Non-pierced U-spring Dahlia commissure magnetic clips + Smart-Glasses nose-bridge gradiometer reference frame",
-        "Free open CAD download; strictly non-clinical computational research prototype (advisory_only=True)"
+        "4x UCC-01 Grade 23 Ti Universal Core Capsules (3.20x1.65 mm, 1.5x1.0 mm Parylene-C N52 orthogonal dipoles + 0.35 mm 4D MAE pads)",
+        "Track A (Pierced): 4.20x2.10 mm Ti-6Al-4V ELI cabochon crowns w/ 0.45 mm bent threadless push-pins (2.0 N retention) + 16G/14G curved extra-oral shafts",
+        "Track B (Non-Pierced): Tri-zone 4D SMP/LCE self-conforming lip cuffs (CUFF-S/M/L, Tg = 34.5 C, < 2.2 kPa capillary-safe clamp, 80 um wet-grip micro-pillars)",
+        "GLASS-POD-01 (< 8 g): 4x 400 Hz 3-axis TMR array + 1x ref TMR + 6-axis IMU + planar Class-D rim coils + nRF5340 BLE 5.3 GATT (0x04 MOUNT_TOPOLOGY_CFG)"
       ],
       "repairability": {
         "score": "10/10",
-        "single_tool": "Threadless Push-Pin / M0.9 Jewelers Fit + Non-Pierced Magnetic Clips",
-        "captive_fasteners": "Interchangeable 0.4 g, 1.2 g & 2.0 g progressive resistance top bezels",
-        "expansion_bays": "All 15 canonical perioral placements + Meta/SPECS optical & magnetometer fusion",
-        "replaceable_cartridges": "Flat-back comfort discs, faceted N52/IR crowns & magnetic commissure clips",
-        "swap_time_sec": 10
+        "single_tool": "Quarter-Turn UCC-01 Bayonet Key + Threadless 0.45 mm Push-Pin (Zero Intraoral Hardware)",
+        "captive_fasteners": "0.20 mm UCC-01 micro-bayonet + 2.0 N bent Ti push-pin / < 2.2 kPa 4D thermal cuff",
+        "expansion_bays": "Mixed Track A / Track B per-node GATT register 0x04 (0x01 = -0.85 mm, 0x02 = -1.45 mm + 12% coil PWM)",
+        "replaceable_cartridges": "Drop-in UCC-01 core capsule swaps identically between Track A pierced tops & Track B 4D cuffs",
+        "swap_time_sec": 8
       },
       "mesh_name": "maison_zoe_oris_lip_piercing_suite",
       "audit": {
@@ -820,46 +902,53 @@
         "oriented_positive": true,
         "boundary_edges": 0,
         "non_manifold_edges": 0,
-        "vertices": 13530,
-        "triangles": 26952,
-        "body_triangles": 20464,
-        "wearable_triangles": 6488,
-        "volume_cm3": 238.569,
-        "surface_area_cm2": 659.67,
+        "vertices": 13100,
+        "triangles": 26120,
+        "body_triangles": 20688,
+        "wearable_triangles": 5432,
+        "volume_cm3": 238.655,
+        "surface_area_cm2": 658.96,
         "bbox_mm": [
           116.0,
           80.76,
-          115.9
+          115.85
         ],
-        "mass_ti6al4v_g": 1056.86,
-        "mass_pa12_g": 240.96,
-        "mass_tpu90a_g": 281.51
+        "mass_ti6al4v_g": 1057.24,
+        "mass_pa12_g": 241.04,
+        "mass_tpu90a_g": 281.61
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_oris_lip_piercing_suite.step",
+          "bytes": 1739437,
+          "sha384": "a3431e872871f11c26b8dc2eb75739012478cf8e7f50fdbd0aaacd904b9a087d5de6b48bd863913982d14c438ce31c5c",
+          "entities": 38608,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_oris_lip_piercing_suite.stl",
-          "bytes": 1347684,
-          "sha384": "8ac4bbafe844fa99b33bbfb6b6277780141ce97ef1ca5f93c0ade5fdff00d10a2116e75097e7c193c3d1b8307f064d82"
+          "bytes": 1306084,
+          "sha384": "38eda3993b9742c4ce227d1b474a6f5803b478f8ba0d8591cabe038c68212d663d1c17f13d834927b52497112e6d63d2"
         },
         "3mf": {
           "filename": "maison_zoe_oris_lip_piercing_suite.3mf",
-          "bytes": 335534,
-          "sha384": "b4305d9b23d4d2625e1d8faf7d749fc04b2e83818b215f2170e4c741fcda13f550bce81d7761c80e3554c6a5207ed4f2"
+          "bytes": 323888,
+          "sha384": "150bee806662006d63a59f5382a571899a845e3cd08baa6113e5e7caee5cf7c7156746a3ed4242c0eba5c278de083505"
         },
         "obj": {
           "filename": "maison_zoe_oris_lip_piercing_suite.obj",
-          "bytes": 855419,
-          "sha384": "207ee79aa66eb6537f90182e544f2ec3b358b5698b2d6b0f250456ea62d1cc44f6c59fbf46c10172f567ff43cb819efb"
+          "bytes": 826384,
+          "sha384": "0ade49a83bdeb2297b8039b89810de0b4770c5e2aae71529ead2127c51bc884222fdaa8ecd3fd38a1dfd5d7006611be2"
         },
         "scad": {
           "filename": "maison_zoe_oris_lip_piercing_suite.scad",
-          "bytes": 2006,
-          "sha384": "0e9fede6273a4a22eb8538bf86a2d0dbb273a5d0c05004ff7b1cb9eb788224bebac3a6b72b053ba135b4d3b8cd383ed9"
+          "bytes": 2005,
+          "sha384": "3abd28e2896e2b185fe3b20790bf91bcff3cb18c81f6a1d4e4eeb8b93c882a796e4997b9cd502bf3973c5accf18c6e62"
         },
         "glb": {
           "filename": "maison_zoe_oris_lip_piercing_suite.glb",
-          "bytes": 704188,
-          "sha384": "51eef313e3592e9492f74edf6535bd8f2c490e958a5e4a27763e38f7ad8c99b26f2ed78a9c942bfaa989f985565d9d47"
+          "bytes": 681996,
+          "sha384": "12c450f7205cb6dd325a841d1e09e325824728091dc988c24d0a2cba1d0903c97046fb129fc036adec05dbb1049b295f"
         }
       }
     },
@@ -907,6 +996,13 @@
         "mass_tpu90a_g": 10.25
       },
       "files": {
+        "step": {
+          "filename": "maison_zoe_auris_translation_earrings.step",
+          "bytes": 1112267,
+          "sha384": "f5ad08f71128212d5ac3da5d4500d5d6e21ad3883333cd72ccd59af8d616402f9f17bddd119d163b3ce5038bb96519b7",
+          "entities": 25173,
+          "solids": 2
+        },
         "stl": {
           "filename": "maison_zoe_auris_translation_earrings.stl",
           "bytes": 476884,
@@ -915,7 +1011,7 @@
         "3mf": {
           "filename": "maison_zoe_auris_translation_earrings.3mf",
           "bytes": 93618,
-          "sha384": "75e124b7dcaa54bd6669d0e6fad9a005f270cd1f7e6137302780525e25e2cb36c37326a6885ca8db8a7b95b7cb8a80dc"
+          "sha384": "00d49d9c34d69a64cbb897a4505f2408cd589cd1877ad065d7d996d5668723e6e2222e548232303eb08118799dee935e"
         },
         "obj": {
           "filename": "maison_zoe_auris_translation_earrings.obj",
@@ -931,6 +1027,499 @@
           "filename": "maison_zoe_auris_translation_earrings.glb",
           "bytes": 250968,
           "sha384": "00888e2569207f0d8bb9c801f4b1d3171bd9bc8b6691e744fe94c35f69f2016836b752cb05bd12f2492533a18387485f"
+        }
+      }
+    },
+    {
+      "piece_id": "UCC-01-DUAL-TRACK-KIT",
+      "margiela_index": "00",
+      "sister_slot": "00 \u00b7 Zoe, Gemma & Mono",
+      "title": "Maison Zoe UCC-01 Universal Core Capsule, Track A Push-Pin Tops & Track B 3-Size 4D Cuffs",
+      "recommended_process": "u-LPBF Ti-6Al-4V ELI (15 um layers, 720 C vacuum anneal, Ra < 0.2 um) + Multi-Material 4D Micro-DLP (Tg = 34.5 C)",
+      "min_wall_mm": 0.15,
+      "open_free_download": true,
+      "paired_wearable_system": "Complete Phase 1 perioral manufacturing plate: shared 3.20x1.65 mm UCC-01 cartridge, Track A 4.20 mm pierced threadless tops w/ 0.45 mm bent pins, and Track B CUFF-S/M/L non-pierced 4D cuffs in both 22 C as-printed and 35 C recovered states",
+      "sizing_matrix_mm": {
+        "CUFF-S": "6.5 - 8.5 mm vermilion wrap (7.5 mm nominal)",
+        "CUFF-M": "8.5 - 11.0 mm vermilion wrap (10.0 mm nominal)",
+        "CUFF-L": "11.0 - 13.5 mm vermilion wrap (12.5 mm nominal)"
+      },
+      "hardware_bom": [
+        "UCC-01: 3.20 mm OD x 1.65 mm H x 0.15 mm wall Grade 23 Ti cup + 0.20 mm bayonet groove + 1.50x1.00 mm N52 + 0.35 mm 4D MAE",
+        "Track A: 4.20 mm OD x 2.10 mm H cabochon bezel (0.41 g w/ core) + 0.45x4.80 mm 5-deg bent ASTM F136 wire pin (2.0 N retention)",
+        "Track B: CUFF-S / CUFF-M / CUFF-L (0.52 - 0.64 g w/ core) w/ 22 C open print files & 35 C recovered reference meshes"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Quarter-Turn UCC-01 Jeweler Bayonet Key (Zero Glue on Mount)",
+        "captive_fasteners": "0.20 mm micro-bayonet (> 8 N socket lock) + H7/h6 3.22 mm ID bore",
+        "expansion_bays": "Universal cartridge fits Track A pierced tops, Track B 4D lip cuffs & Dahlia corner mounts",
+        "replaceable_cartridges": "UCC-01 hermetically laser-welded core cartridge",
+        "swap_time_sec": 6
+      },
+      "mesh_name": "maison_zoe_ucc01_and_4d_cuffs",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 5116,
+        "triangles": 10128,
+        "body_triangles": 384,
+        "wearable_triangles": 9744,
+        "volume_cm3": 10.079,
+        "surface_area_cm2": 113.32,
+        "bbox_mm": [
+          76.0,
+          76.0,
+          14.1
+        ],
+        "mass_ti6al4v_g": 44.65,
+        "mass_pa12_g": 10.18,
+        "mass_tpu90a_g": 11.89
+      },
+      "files": {
+        "step": {
+          "filename": "maison_zoe_ucc01_and_4d_cuffs.step",
+          "bytes": 893334,
+          "sha384": "b0d2e21e1cc71ac2a6d8753757650e4cff36d8c3c72657271f486082e910f6cf29a50cd352b7ccd8fdbeee3d0adc1252",
+          "entities": 20320,
+          "solids": 2
+        },
+        "stl": {
+          "filename": "maison_zoe_ucc01_and_4d_cuffs.stl",
+          "bytes": 506484,
+          "sha384": "dc3f417609d296da08c3cd7c8638e9dff010c5dfb9479343403b42e251ab6de14c1eb229800165d4da56ddcc7b9b2260"
+        },
+        "3mf": {
+          "filename": "maison_zoe_ucc01_and_4d_cuffs.3mf",
+          "bytes": 91200,
+          "sha384": "3e7495ebfebdb4d45f3482eb61712f0605de8d8cf04a5de72dbbd642b29c9961175828b6be026bdd4d1effaa5e365b28"
+        },
+        "obj": {
+          "filename": "maison_zoe_ucc01_and_4d_cuffs.obj",
+          "bytes": 297681,
+          "sha384": "59ffdd0550b4d26fa0bf392d1abd8cf71130e3e384bfd6f24d99e80c50a6182bb193946a16a2caca8dad95dd5fceda04"
+        },
+        "scad": {
+          "filename": "maison_zoe_ucc01_and_4d_cuffs.scad",
+          "bytes": 2010,
+          "sha384": "29e937be7e65387c7ac383dc9b85d748f322c6342f30d43611f252591d84bcf873d0411f51e770c097f915fa62b34372"
+        },
+        "glb": {
+          "filename": "maison_zoe_ucc01_and_4d_cuffs.glb",
+          "bytes": 266660,
+          "sha384": "5aace82ecef8353da57c0c72434d864d45e05754634787765c1e35dee040c6f76a5512b32b4c2117a9b4e2be736ea979"
+        }
+      }
+    },
+    {
+      "piece_id": "GLASS-POD-01",
+      "margiela_index": "06",
+      "sister_slot": "06 \u00b7 Lumen, Tosi & Sage",
+      "title": "Maison Zoe GLASS-POD-01 Universal Smart-Glasses TMR/Rim-Coil Pod & OCU-RIM-01 Orbital Ring",
+      "recommended_process": "SLS Carbon-PA12 / Anodized u-LPBF Ti-6Al-4V Snap Clip (< 7.4 g) + 4-Layer Polyimide Flex-PCB",
+      "min_wall_mm": 0.75,
+      "open_free_download": true,
+      "paired_wearable_system": "Universal snap-on bridge for Meta Ray-Ban Wayfarer & Snap Specs: 4x 400 Hz nose-bridge TMR sensors + upper geomag reference + Class-D planar rim coils + clip-on 250 Hz MZ-09 orbital reader ring",
+      "hardware_bom": [
+        "4x TDK TMR2305 / NVE AA002 3-axis ultra-low-noise TMR magnetometers (400 Hz) + 1x upper reference TMR",
+        "Nordic nRF5340-QKAA dual-core Cortex-M33 BLE 5.3 LE Audio / GATT SoC + TDK ICM-42688-P 6-axis IMU",
+        "TI DRV8837C Class-D H-bridge driving 12-turn planar lower-rim coils (15-30 ms bursts @ 120-180 Hz, < 35.8 C)",
+        "OCU-RIM-01 (< 3.2 g): 3x TMR + 18.5 MHz LC phase reader + 940 nm eye-safe IR blink photodiode"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Tool-Free Elastomer-Lined Bridge Snap Clip + M1.4 Torx T3 PCB Cover",
+        "captive_fasteners": "2x M1.4 Torx T3 titanium cover screws",
+        "expansion_bays": "FPC-10 connector for OCU-RIM-01 eyewire orbital reader ring",
+        "replaceable_cartridges": "Snap-in silicone nose pads, flex-PCB rim-coil ribbon & 45 mAh pouch cell",
+        "swap_time_sec": 15
+      },
+      "mesh_name": "maison_zoe_smart_glasses_bridge_pod",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 2610,
+        "triangles": 5184,
+        "body_triangles": 2000,
+        "wearable_triangles": 3184,
+        "volume_cm3": 5.949,
+        "surface_area_cm2": 67.98,
+        "bbox_mm": [
+          122.4,
+          13.05,
+          40.67
+        ],
+        "mass_ti6al4v_g": 26.35,
+        "mass_pa12_g": 6.01,
+        "mass_tpu90a_g": 7.02
+      },
+      "files": {
+        "step": {
+          "filename": "maison_zoe_smart_glasses_bridge_pod.step",
+          "bytes": 796199,
+          "sha384": "82b8b6d402e8950db9e2ab6b862249abcdb1158992c80cd3d2099ec2cb18244bbb19857b7bca767d928b12bc7b575864",
+          "entities": 18185,
+          "solids": 2
+        },
+        "stl": {
+          "filename": "maison_zoe_smart_glasses_bridge_pod.stl",
+          "bytes": 259284,
+          "sha384": "aaa7d5e453c2d0402785a756f921352b180a3b05cc56ddf88cc4e34ba708681d161b0f04435ed2e1abda526d863a461f"
+        },
+        "3mf": {
+          "filename": "maison_zoe_smart_glasses_bridge_pod.3mf",
+          "bytes": 48250,
+          "sha384": "cf6bb52c25bb8418ef79472c3f841f83c4034585bbc7d7d68327435e9ed6335c85136583d95398ae30711b69a00479e8"
+        },
+        "obj": {
+          "filename": "maison_zoe_smart_glasses_bridge_pod.obj",
+          "bytes": 148152,
+          "sha384": "8fdea6006f20e8c8fb209458bb5130bf0e196c604fe7cbf90997d7e68b1468fc840e690a3ce3e71320b449ad677ff44b"
+        },
+        "scad": {
+          "filename": "maison_zoe_smart_glasses_bridge_pod.scad",
+          "bytes": 1946,
+          "sha384": "307bf867f36765405d7f0f3990ae94584df4d293e4c9e14e539930a2e2275c5294e7a0f61f0e960ab1cad9e95e98b783"
+        },
+        "glb": {
+          "filename": "maison_zoe_smart_glasses_bridge_pod.glb",
+          "bytes": 136768,
+          "sha384": "03c2d7387f931771ed069e502c1a8480788f5ffebbbb35a3fb77b69b334d613ca7fac8eae131ab2df6d285d03b32b99e"
+        }
+      }
+    },
+    {
+      "piece_id": "JIG-MAG-RIG-LIP-01",
+      "margiela_index": "07",
+      "sister_slot": "07 \u00b7 Sage, Mono & Tetra",
+      "title": "Maison Zoe JIG-MAG-01 (180 mT Halbach DIW Curing Jig) & RIG-LIP-01 (65 mm Lip Phantom Rig)",
+      "recommended_process": "SLA Non-Magnetic Tough Resin + Ecoflex 00-30 Cast Vermilion + 8x N52 Halbach Slugs",
+      "min_wall_mm": 2.4,
+      "open_free_download": true,
+      "paired_wearable_system": "Bench validation fixtures: JIG-MAG-01 aligns 5 um NdFeB microparticles under a uniform 180 mT Halbach field during UV DIW curing; RIG-LIP-01 runs 10,000-cycle 0-8 Hz speech kinematics at 35.5 C and 65.0 mm nose-bridge standoff",
+      "hardware_bom": [
+        "JIG-MAG-01: 8x 6x10 mm N52 cylindrical magnets in k=2 Halbach orientation (B_center = 180 mT uniform in-plane)",
+        "RIG-LIP-01: 2x micro-servos + Ecoflex 00-30 silicone vermilion mold + 35.5 C Kapton PID heater film + 2x 500 g load cells",
+        "Exact 65.0 mm vertical datum between GLASS-POD-01 nose-bridge mount and Track A / Track B lip nodes"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Single Torx T5 / M3 Driver (Zero Ferromagnetic Fasteners - Brass/Titanium M3)",
+        "captive_fasteners": "Non-magnetic Grade 2 Ti M3 fasteners preserving clean magnetometry baseline",
+        "expansion_bays": "4-well UCC-01 MAE curing insert + swappable 16G pierced / unpierced Ecoflex lip cartridges",
+        "replaceable_cartridges": "Ecoflex 00-30 lip ridges & Halbach magnet array ring",
+        "swap_time_sec": 40
+      },
+      "mesh_name": "maison_zoe_bench_fixtures_lip_rig",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 2036,
+        "triangles": 4008,
+        "body_triangles": 456,
+        "wearable_triangles": 3552,
+        "volume_cm3": 59.146,
+        "surface_area_cm2": 331.92,
+        "bbox_mm": [
+          104.0,
+          104.0,
+          93.0
+        ],
+        "mass_ti6al4v_g": 262.02,
+        "mass_pa12_g": 59.74,
+        "mass_tpu90a_g": 69.79
+      },
+      "files": {
+        "step": {
+          "filename": "maison_zoe_bench_fixtures_lip_rig.step",
+          "bytes": 494374,
+          "sha384": "e2b32053a8e4e935d4abd4b7c0789ff5169ca10acf30da841c173bdb94c56647300f85d3cbd98948d6e4cea30afba695",
+          "entities": 11423,
+          "solids": 2
+        },
+        "stl": {
+          "filename": "maison_zoe_bench_fixtures_lip_rig.stl",
+          "bytes": 200484,
+          "sha384": "138d59a04ffa480365703c47ce247a548e93d36799b0c2da8af19713fdcb4ddde59e9087924a80348e4ac97ad2ffa367"
+        },
+        "3mf": {
+          "filename": "maison_zoe_bench_fixtures_lip_rig.3mf",
+          "bytes": 38259,
+          "sha384": "e74cb69700252342e00b09a0bfb38c88e25e3732f17cdd5b7859ee89f2f142b58239a4bd2080ff7e14473c52efec3cba"
+        },
+        "obj": {
+          "filename": "maison_zoe_bench_fixtures_lip_rig.obj",
+          "bytes": 114665,
+          "sha384": "9e4ad77e889ddcfab3457b9942197fb245f2daff1eeb440cac59c2a9da2dcf90323807ef28b35ddee9f6b1266fedf812"
+        },
+        "scad": {
+          "filename": "maison_zoe_bench_fixtures_lip_rig.scad",
+          "bytes": 1970,
+          "sha384": "183ca70da8586de1c68ba226f5e874a6d8ee6f998b1968b614222347aae7dfd6a107a2a6e8e26aeade086fe39e55dca0"
+        },
+        "glb": {
+          "filename": "maison_zoe_bench_fixtures_lip_rig.glb",
+          "bytes": 106748,
+          "sha384": "40ddb9d379a1d9ef4304fc4c8421f4863913d4afd5510d86cbc6f63a5232964383f5c4884949edd7789f018cf33e630d"
+        }
+      }
+    },
+    {
+      "piece_id": "DHM-01-HAATH-PHOOL",
+      "margiela_index": "03",
+      "sister_slot": "03 \u00b7 Gemma, Tetra & Lumen",
+      "title": "Maison Zoe DHM-01 Dorsal Hand Hub (Haath Phool / 14G Dermal) & 5-Freq 4D Self-Sizing Rings",
+      "recommended_process": "u-LPBF Ti-6Al-4V ELI + 18k Gold PVD + 4D Micro-DLP LCE Ring Sleeves (Tg = 33 C) + 4-Sector 4D MAE",
+      "min_wall_mm": 1.3,
+      "open_free_download": true,
+      "paired_wearable_system": "Reconstructs 21-DoF finger kinematics & ASL fingerspelling at 200 Hz with zero finger batteries via 5 orthogonal N52 + LC-resonant rings (11.2 - 14.8 MHz) read by the 18 mm DHM-01 dorsal medallion",
+      "ring_lc_frequencies_mhz": {
+        "Thumb": 11.2,
+        "Index": 12.1,
+        "Middle": 13.0,
+        "Ring": 13.9,
+        "Pinky": 14.8
+      },
+      "hardware_bom": [
+        "5x Battery-free 4D LCE self-sizing Ti/Gold rings (< 1.9 g, Tg = 33 C, < 2.0 kPa) w/ N52 + 11.2..14.8 MHz LC tanks",
+        "DHM-01 (18.0x4.2 mm): 6x 3-axis TMR + planar multi-freq LC coil + 9-axis IMU + 4-quadrant N/S/E/W 4D MAE haptic pad",
+        "Dual-Track Mount: Track A 14G ASTM F136 metacarpal dermal quarter-turn bayonet OR Track B Haath Phool articulated harness"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Quarter-Turn DHM-01 Bayonet + Articulated Jump-Ring Clasps",
+        "captive_fasteners": "Quarter-turn titanium bayonet + 4x M1.2 Torx T3 medallion screws",
+        "expansion_bays": "0.8 mm micro-coax chain bus to MZ-03B Bazuband OR standalone 14h 35 mAh solid-state ceramic cell",
+        "replaceable_cartridges": "DHM-01 core medallion, 4-quadrant MAE pad & 4D LCE inner ring sleeves",
+        "swap_time_sec": 12
+      },
+      "mesh_name": "maison_zoe_dhm01_haath_phool_hub",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 2706,
+        "triangles": 5316,
+        "body_triangles": 600,
+        "wearable_triangles": 4716,
+        "volume_cm3": 45.643,
+        "surface_area_cm2": 274.34,
+        "bbox_mm": [
+          88.8,
+          120.89,
+          27.29
+        ],
+        "mass_ti6al4v_g": 202.2,
+        "mass_pa12_g": 46.1,
+        "mass_tpu90a_g": 53.86
+      },
+      "files": {
+        "step": {
+          "filename": "maison_zoe_dhm01_haath_phool_hub.step",
+          "bytes": 577990,
+          "sha384": "fedcb653d323fdd79771be9c46ce205c6768570a436105d541d012dd63baf4330a494f774aee441cd340fa7ddc51172b",
+          "entities": 13270,
+          "solids": 2
+        },
+        "stl": {
+          "filename": "maison_zoe_dhm01_haath_phool_hub.stl",
+          "bytes": 265884,
+          "sha384": "2c06fdc173715c55679f40c7a23c15aa2a1b698f5b4a1d8d1cff013ee28944ca3a348afa3f0e1607ee2ca8db4bfb47b3"
+        },
+        "3mf": {
+          "filename": "maison_zoe_dhm01_haath_phool_hub.3mf",
+          "bytes": 55813,
+          "sha384": "a83b51e51973809df29346ed5374995de6a906abb00d6140c54938221cc540f0ea9428821db9d71706bb05e77c8c1808"
+        },
+        "obj": {
+          "filename": "maison_zoe_dhm01_haath_phool_hub.obj",
+          "bytes": 154525,
+          "sha384": "77016e584af7b37699719134d8281d611d6339d8893d882449734b4cd5a70a3e84e6b10a76206f8badae6937e29694c8"
+        },
+        "scad": {
+          "filename": "maison_zoe_dhm01_haath_phool_hub.scad",
+          "bytes": 1952,
+          "sha384": "121aecb8660ddf6a264239b6d0d7e780712afca2a0572c2337216dec02d951cb6c079699d93ba3178f13696d656f4a05"
+        },
+        "glb": {
+          "filename": "maison_zoe_dhm01_haath_phool_hub.glb",
+          "bytes": 141392,
+          "sha384": "b20e6968bdd1a63df408a56614189084bd823421046884e1534bff5a20ce47c169d0a1f5bf68e3470868b107834189c3"
+        }
+      }
+    },
+    {
+      "piece_id": "MZ-03B-BAZUBAND",
+      "margiela_index": "04",
+      "sister_slot": "04 \u00b7 Tosi, Eliza & Tetra",
+      "title": "Maison Zoe MZ-03B Coiled 4D Bazuband 8-Channel Dry-sEMG & Squeeze Cuff",
+      "recommended_process": "SLS Carbon-PA12 / 4D SMP Helical Core + Conductive Ag/CNT-TPU DIW sEMG Domes + Ti-6Al-4V Plates",
+      "min_wall_mm": 1.85,
+      "open_free_download": true,
+      "paired_wearable_system": "8-channel 2 kHz dry-electrode sEMG (> 110 dB CMRR) decoding sub-threshold muscle intent & filtering 4-12 Hz tremor + 0.5-4 Hz deep-pressure squeeze actuator + nRF54H20 BLE 5.4 / UWB ranging hub",
+      "hardware_bom": [
+        "8x Co-printed Ag/CNT-TPU dry sEMG micro-dome electrodes + TI ADS1298 24-bit simultaneous-sampling AFE",
+        "Nordic nRF54H20 BLE 5.4 ISO SoC + Qorvo QM33120W UWB transceiver (mm-scale hand-to-head ToF ranging)",
+        "Silent 4D SMA / DEA circumferential squeeze band (< 3.0 kPa venous-safe) + 180 mAh curved cell (36h, Qi2 wireless)"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Single Torx T5 / M2.5 Driver (Zero Permanent Adhesives)",
+        "captive_fasteners": "4x captive Torx T5 titanium compute-pod screws + snap-in electrode liner",
+        "expansion_bays": "Micro-coax Haath Phool port + Track A dual surface-dermal magnetic indexing sockets",
+        "replaceable_cartridges": "180 mAh Qi2 battery module, ADS1298+UWB core & washable dry-sEMG silicone sleeve",
+        "swap_time_sec": 30
+      },
+      "mesh_name": "maison_zoe_bazuband_semg_cuff",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 2190,
+        "triangles": 4336,
+        "body_triangles": 216,
+        "wearable_triangles": 4120,
+        "volume_cm3": 405.273,
+        "surface_area_cm2": 442.93,
+        "bbox_mm": [
+          89.18,
+          85.98,
+          84.0
+        ],
+        "mass_ti6al4v_g": 1795.36,
+        "mass_pa12_g": 409.33,
+        "mass_tpu90a_g": 478.22
+      },
+      "files": {
+        "step": {
+          "filename": "maison_zoe_bazuband_semg_cuff.step",
+          "bytes": 442474,
+          "sha384": "7310ecfbca3930f5ada276986b07dd1bbb0ec71c84845b9e03c93abb8d85329ff71b8bc53644c10694afc406d94cef99",
+          "entities": 10265,
+          "solids": 2
+        },
+        "stl": {
+          "filename": "maison_zoe_bazuband_semg_cuff.stl",
+          "bytes": 216884,
+          "sha384": "b257622ff24c2adfd56be0a267292e3dba7e7afe51dd8e2f9b795cada57a4096c4283ff04ebbce3ad790c430cb51953a"
+        },
+        "3mf": {
+          "filename": "maison_zoe_bazuband_semg_cuff.3mf",
+          "bytes": 47236,
+          "sha384": "53430883c4a4e84897c69c2787b316fa060820637043db6308a81d5440b71748756d48512d19776f41bde9b6647cfc5b"
+        },
+        "obj": {
+          "filename": "maison_zoe_bazuband_semg_cuff.obj",
+          "bytes": 124960,
+          "sha384": "999826c538b03b95f8e3bcf63f6114efc55929c0e89fe767555c55d2db340ddb155c1c59cf26d1a0a874b900950bb50a"
+        },
+        "scad": {
+          "filename": "maison_zoe_bazuband_semg_cuff.scad",
+          "bytes": 1938,
+          "sha384": "b2467d8abb26f54346271a049a2550386f91e6a1cff35c1d2cfced022ca79e16ad5758aed3c212a07857dc7be3cc7c9e"
+        },
+        "glb": {
+          "filename": "maison_zoe_bazuband_semg_cuff.glb",
+          "bytes": 114868,
+          "sha384": "1de94a6f8582fabe7c09bb26ac8301886588be8d6f3347da796006eebb4a97a977d21bb7610acc609e8f6ce550e77511"
+        }
+      }
+    },
+    {
+      "piece_id": "MZ-09-OCULAR-PROSTHESIS",
+      "margiela_index": "09",
+      "sister_slot": "09 \u00b7 Lumen, Flora, Tetra & Mono",
+      "title": "Maison Zoe MZ-09 Bidirectional 3D/4D Couture Ocular Prosthesis & MRI-Safe LC / Dipole Suite",
+      "recommended_process": "Voxel PolyJet Biocompatible Methacrylate (SG 1.04) + u-SLA 4D Azobenzene/Spiropyran LCE Iris + 25 um PMPC Hydrogel",
+      "min_wall_mm": 0.9,
+      "open_free_download": true,
+      "mass_full_prosthesis_g": 1.84,
+      "paired_wearable_system": "Zero-battery, zero-wire ocular prosthesis: 4D photo-responsive pupil (2.2 mm daylight <-> 6.5 mm dim), 250 Hz conjugate gaze & dry-blink tracking via Smart-Glasses Eyewire Ring, and blind-side ToF/CV spatial hazard cues",
+      "core_variants": {
+        "OCU-CORE-MRI": "4.5 mm pure gold 18.5 MHz planar spiral LC resonator (0.0000 N*m torque at 3.0T - 100% MRI-conditional)",
+        "OCU-CORE-MAG": "0.90x0.45 mm Parylene-C + Ti N52 micro-dipole (2.2 mg) w/ engraved REMOVE PRIOR TO MRI Titanium Vessel"
+      },
+      "couture_editions": [
+        "Track A: Biomimetic Fellow-Eye OCT Match (sub-surface scleral vessels + volumetric stroma)",
+        "Track B1: Shahr-i Sokhta 24k Gold Sunburst on Obsidian",
+        "Track B2: Kintsugi Titanium Vein & Mother-of-Pearl",
+        "Track B3: Deep Ocean Teal Dichroic 4D Mechanical Iris Lattice"
+      ],
+      "hardware_bom": [
+        "MZ-09-FULL (< 2.1 g hollow nitrogen buoyancy vault) & MZ-09-SHELL (0.9-1.2 mm scleral shell) OCT-driven 3MF/STEP",
+        "Layer 2: u-SLA 4D photo-responsive radial LCE iris ring (380-450 nm bandpass, > 50,000 reversible cycles)",
+        "Layer 3: Choice of zero-ferromagnetic OCU-CORE-MRI (18.5 MHz Au LC) or high-SNR OCU-CORE-MAG + Ti MRI Vessel",
+        "Layer 4: Ra < 15 nm optical PMMA dome grafted w/ 25 um zwitterionic PMPC tear-film brush (> 65% friction drop)"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "2-Second Sterile Silicone Suction-Cup Removal + Clip-On OCU-RIM-01 Glasses Ring",
+        "captive_fasteners": "Monolithic ISO 10993-5/10 hermetic optical encapsulation (zero orbital screws or wires)",
+        "expansion_bays": "Wireless 18.5 MHz LC / 250 Hz TMR coupling to Meta Wayfarer & Snap Specs eyewire ring",
+        "replaceable_cartridges": "Interchangeable Biomimetic vs Shahr-i Sokhta / Kintsugi couture shells & clip-on eyewire reader",
+        "swap_time_sec": 5
+      },
+      "mesh_name": "maison_zoe_mz09_ocular_prosthesis",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 1474,
+        "triangles": 2880,
+        "body_triangles": 576,
+        "wearable_triangles": 2304,
+        "volume_cm3": 16.906,
+        "surface_area_cm2": 125.54,
+        "bbox_mm": [
+          71.0,
+          71.0,
+          12.77
+        ],
+        "mass_ti6al4v_g": 74.89,
+        "mass_pa12_g": 17.07,
+        "mass_tpu90a_g": 19.95
+      },
+      "files": {
+        "step": {
+          "filename": "maison_zoe_mz09_ocular_prosthesis.step",
+          "bytes": 436682,
+          "sha384": "f751285a5a22dc91a0344569efe8bf9989426f8bfbca3c4255c62a163d214ffe6be1f2ca9717cbce205de17fb9139d21",
+          "entities": 10137,
+          "solids": 2
+        },
+        "stl": {
+          "filename": "maison_zoe_mz09_ocular_prosthesis.stl",
+          "bytes": 144084,
+          "sha384": "4d38136983da34886c35e56dd1ece1fc8737752aa700497b5e0708d86aeb53ff474a17f88d0abce31a1c6f71f6073b79"
+        },
+        "3mf": {
+          "filename": "maison_zoe_mz09_ocular_prosthesis.3mf",
+          "bytes": 28509,
+          "sha384": "9539852050f8c5fa152e1c4a379b1098217fa81ee47d3b06d20c52b8977b036a84ed22a23b17384e0d43ab517c6a2305"
+        },
+        "obj": {
+          "filename": "maison_zoe_mz09_ocular_prosthesis.obj",
+          "bytes": 80747,
+          "sha384": "00ab943dacc777f9326d328d8a8b03b8f124202d30bda81041debe277bc998c6783fe87f36ea56c6b47b4d9e5091f3c1"
+        },
+        "scad": {
+          "filename": "maison_zoe_mz09_ocular_prosthesis.scad",
+          "bytes": 1998,
+          "sha384": "60db169800f937ceee09f35e7ba3858dd9836d4b619719af5cc85a7abc294595a66dd7169a5eab04c30d7a4733c9398a"
+        },
+        "glb": {
+          "filename": "maison_zoe_mz09_ocular_prosthesis.glb",
+          "bytes": 77496,
+          "sha384": "6b821d398c70951dae175979b1172307c662f380b7e69d02088c4128fe2d4e9615a57bfdee2ba900113c22dd5b046322"
         }
       }
     }

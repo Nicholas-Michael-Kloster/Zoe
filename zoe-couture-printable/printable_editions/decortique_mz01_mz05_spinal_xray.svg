@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Orthographic CAD Blueprint of MZ-01 27,480-Tri Titanium Spine Corset and MZ-05 18,888-Tri Dorsal Tensegrity Harness">
+  <title>Orthographic CAD Blueprint of MZ-01 27,480-Tri Titanium Spine Corset and MZ-05 18,888-Tri Dorsal Tensegrity Harness</title>
+  <rect width="1200" height="800" fill="#F5F5F5"/>
+  <style>
+    .t-idx { font: 400 11px "JetBrains Mono", "IBM Plex Mono", monospace; fill: #595959; letter-spacing: 0.08em; }
+    .t-hed { font: 400 18px "Inter", "Helvetica Neue", Arial, sans-serif; fill: #0D0D0D; letter-spacing: -0.01em; }
+    .t-lbl { font: 400 10.5px "JetBrains Mono", "IBM Plex Mono", monospace; fill: #0D0D0D; letter-spacing: 0.05em; }
+    .t-sub { font: 400 10px "JetBrains Mono", "IBM Plex Mono", monospace; fill: #595959; }
+    .ln-part { fill: #FFFFFF; stroke: #0D0D0D; stroke-width: 1.1; }
+    .ln-wear { fill: #EAEAE6; stroke: #0D0D0D; stroke-width: 1.2; }
+    .ln-core { fill: #D8D6CE; stroke: #0D0D0D; stroke-width: 1.2; }
+    .ln-lead { fill: none; stroke: #0D0D0D; stroke-width: 0.65; }
+    .ln-dash { fill: none; stroke: #595959; stroke-width: 0.7; stroke-dasharray: 4 3; }
+    .ln-grid { fill: none; stroke: #E2E0DA; stroke-width: 0.6; }
+  </style>
+
+  <line x1="40" y1="68" x2="1160" y2="68" stroke="#D8D5CE" stroke-width="1"/>
+  <text x="40" y="46" class="t-idx">INDEX: 00  01  02  03  04  (05)  06  07  08  09  //  THORACIC-LUMBAR EXOSKELETON CAD</text>
+  <text x="1160" y="46" text-anchor="end" class="t-idx">SINGLE-TOOL TORX T5 / M3 // ZERO PERMANENT GLUE</text>
+  <text x="40" y="106" class="t-hed">MZ-01 12-RIB SPINE CORSET (27,480 TRIS) &amp; MZ-05 BUTTERFLY TENSEGRITY (18,888 TRIS)</text>
+  <line x1="80" y1="150" x2="80" y2="730" class="ln-grid"/>
+  <line x1="110" y1="150" x2="110" y2="730" class="ln-grid"/>
+  <line x1="140" y1="150" x2="140" y2="730" class="ln-grid"/>
+  <line x1="170" y1="150" x2="170" y2="730" class="ln-grid"/>
+  <line x1="200" y1="150" x2="200" y2="730" class="ln-grid"/>
+  <line x1="230" y1="150" x2="230" y2="730" class="ln-grid"/>
+  <line x1="260" y1="150" x2="260" y2="730" class="ln-grid"/>
+  <line x1="290" y1="150" x2="290" y2="730" class="ln-grid"/>
+  <line x1="320" y1="150" x2="320" y2="730" class="ln-grid"/>
+  <line x1="350" y1="150" x2="350" y2="730" class="ln-grid"/>
+  <line x1="380" y1="150" x2="380" y2="730" class="ln-grid"/>
+  <line x1="410" y1="150" x2="410" y2="730" class="ln-grid"/>
+  <line x1="440" y1="150" x2="440" y2="730" class="ln-grid"/>
+  <line x1="470" y1="150" x2="470" y2="730" class="ln-grid"/>
+  <line x1="500" y1="150" x2="500" y2="730" class="ln-grid"/>
+  <line x1="530" y1="150" x2="530" y2="730" class="ln-grid"/>
+  <line x1="560" y1="150" x2="560" y2="730" class="ln-grid"/>
+  <line x1="590" y1="150" x2="590" y2="730" class="ln-grid"/>
+  <line x1="620" y1="150" x2="620" y2="730" class="ln-grid"/>
+  <line x1="650" y1="150" x2="650" y2="730" class="ln-grid"/>
+  <line x1="80" y1="150" x2="660" y2="150" class="ln-grid"/>
+  <line x1="80" y1="180" x2="660" y2="180" class="ln-grid"/>
+  <line x1="80" y1="210" x2="660" y2="210" class="ln-grid"/>
+  <line x1="80" y1="240" x2="660" y2="240" class="ln-grid"/>
+  <line x1="80" y1="270" x2="660" y2="270" class="ln-grid"/>
+  <line x1="80" y1="300" x2="660" y2="300" class="ln-grid"/>
+  <line x1="80" y1="330" x2="660" y2="330" class="ln-grid"/>
+  <line x1="80" y1="360" x2="660" y2="360" class="ln-grid"/>
+  <line x1="80" y1="390" x2="660" y2="390" class="ln-grid"/>
+  <line x1="80" y1="420" x2="660" y2="420" class="ln-grid"/>
+  <line x1="80" y1="450" x2="660" y2="450" class="ln-grid"/>
+  <line x1="80" y1="480" x2="660" y2="480" class="ln-grid"/>
+  <line x1="80" y1="510" x2="660" y2="510" class="ln-grid"/>
+  <line x1="80" y1="540" x2="660" y2="540" class="ln-grid"/>
+  <line x1="80" y1="570" x2="660" y2="570" class="ln-grid"/>
+  <line x1="80" y1="600" x2="660" y2="600" class="ln-grid"/>
+  <line x1="80" y1="630" x2="660" y2="630" class="ln-grid"/>
+  <line x1="80" y1="660" x2="660" y2="660" class="ln-grid"/>
+  <line x1="80" y1="690" x2="660" y2="690" class="ln-grid"/>
+  <line x1="80" y1="720" x2="660" y2="720" class="ln-grid"/>
+  <polygon points="350,187 392,179 382,223 350,215 318,223 308,179" class="ln-wear"/>
+  <circle cx="350" cy="201" r="6" fill="#F5F5F5" stroke="#0D0D0D" stroke-width="1"/>
+  <polygon points="350,255 392,247 382,291 350,283 318,291 308,247" class="ln-wear"/>
+  <circle cx="350" cy="269" r="6" fill="#F5F5F5" stroke="#0D0D0D" stroke-width="1"/>
+  <polygon points="350,323 392,315 382,359 350,351 318,359 308,315" class="ln-wear"/>
+  <circle cx="350" cy="337" r="6" fill="#F5F5F5" stroke="#0D0D0D" stroke-width="1"/>
+  <polygon points="350,391 392,383 382,427 350,419 318,427 308,383" class="ln-wear"/>
+  <circle cx="350" cy="405" r="6" fill="#F5F5F5" stroke="#0D0D0D" stroke-width="1"/>
+  <polygon points="350,459 392,451 382,495 350,487 318,495 308,451" class="ln-wear"/>
+  <circle cx="350" cy="473" r="6" fill="#F5F5F5" stroke="#0D0D0D" stroke-width="1"/>
+  <polygon points="350,527 392,519 382,563 350,555 318,563 308,519" class="ln-wear"/>
+  <circle cx="350" cy="541" r="6" fill="#F5F5F5" stroke="#0D0D0D" stroke-width="1"/>
+  <polygon points="350,595 392,587 382,631 350,623 318,631 308,587" class="ln-wear"/>
+  <circle cx="350" cy="609" r="6" fill="#F5F5F5" stroke="#0D0D0D" stroke-width="1"/>
+  <path d="M325,225 C188,201 188,267 332,277" fill="none" stroke="#0D0D0D" stroke-width="4.5"/>
+  <path d="M375,225 C512,201 512,267 368,277" fill="none" stroke="#0D0D0D" stroke-width="4.5"/>
+  <path d="M325,289 C174,265 174,331 332,341" fill="none" stroke="#0D0D0D" stroke-width="4.5"/>
+  <path d="M375,289 C526,265 526,331 368,341" fill="none" stroke="#0D0D0D" stroke-width="4.5"/>
+  <path d="M325,353 C160,329 160,395 332,405" fill="none" stroke="#0D0D0D" stroke-width="4.5"/>
+  <path d="M375,353 C540,329 540,395 368,405" fill="none" stroke="#0D0D0D" stroke-width="4.5"/>
+  <path d="M325,417 C174,393 174,459 332,469" fill="none" stroke="#0D0D0D" stroke-width="4.5"/>
+  <path d="M375,417 C526,393 526,459 368,469" fill="none" stroke="#0D0D0D" stroke-width="4.5"/>
+  <path d="M325,481 C188,457 188,523 332,533" fill="none" stroke="#0D0D0D" stroke-width="4.5"/>
+  <path d="M375,481 C512,457 512,523 368,533" fill="none" stroke="#0D0D0D" stroke-width="4.5"/>
+  <path d="M325,545 C202,521 202,587 332,597" fill="none" stroke="#0D0D0D" stroke-width="4.5"/>
+  <path d="M375,545 C498,521 498,587 368,597" fill="none" stroke="#0D0D0D" stroke-width="4.5"/>
+
+  <rect x="334" y="235" width="32" height="260" class="ln-part"/>
+  <line x1="366" y1="280" x2="705" y2="225" class="ln-lead"/><circle cx="366" cy="280" r="2" fill="#0D0D0D"/>
+  <text x="714" y="222" class="t-lbl">STERNAL SHIELD + CORSET-CORE-01 TELEMETRY PUCK</text>
+  <text x="714" y="238" class="t-sub">Dual 9-axis IMUs (0.15 deg) + 0.1 Hz xiphoid breath pacer + Qi2</text>
+
+  <line x1="510" y1="355" x2="705" y2="345" class="ln-lead"/><circle cx="510" cy="355" r="2" fill="#0D0D0D"/>
+  <text x="714" y="342" class="t-lbl">12 CONFORMAL TI-6AL-4V RIB LEAF SPRINGS (16,440W TRIS)</text>
+  <text x="714" y="358" class="t-sub">k = 4.2 N/mm (8-14 mm costal breath flex), Torx T5 + 4D MAE grommets</text>
+
+  <line x1="392" y1="540" x2="705" y2="475" class="ln-lead"/><circle cx="392" cy="540" r="2" fill="#0D0D0D"/>
+  <text x="714" y="472" class="t-lbl">7 MR63ZZ BUTTERFLY MEDALLIONS + 2.2 MM LINER (11,040B)</text>
+  <text x="714" y="488" class="t-sub">310.1 x 225.0 x 271.2 mm | 4D Tg=34.5 C ASIS pads (&lt; 2.8 kPa)</text>
+
+  <rect x="714" y="555" width="440" height="175" fill="#FFFFFF" stroke="#D8D5CE" stroke-width="1"/>
+  <text x="734" y="584" class="t-lbl">MZ-05 DORSAL TENSEGRITY &amp; TEARDOWN VERIFICATION</text>
+  <line x1="734" y1="596" x2="1134" y2="596" stroke="#E5E5E5"/>
+  <text x="734" y="622" class="t-sub">Snelson Equilibrium Residual : 1.42e-12 (8 braided tungsten cables)</text>
+  <text x="734" y="646" class="t-sub">Watertight 2-Manifold Audit  : 0 open edges across all 38 sub-meshes</text>
+  <text x="734" y="670" class="t-sub">Full Torx T5 Teardown Time   : &lt; 8 min (zero glue, zero blind rivets)</text>
+  <text x="734" y="694" class="t-sub">Detachable Couture Softgoods : 210 GSM unbleached Florentine linen</text>
+</svg>

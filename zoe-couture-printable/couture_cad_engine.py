@@ -2638,6 +2638,17 @@ def export_glb(
 
 
 def build_all_printable_couture(out_dir: str | pathlib.Path) -> Dict[str, object]:
+    from carbon_v5_assemblies import (
+        build_bazuband_semg_cuff,
+        build_bench_fixtures_lip_rig,
+        build_dhm01_haath_phool_hub,
+        build_mz09_ocular_prosthesis,
+        build_prl01_dual_track_perioral_suite,
+        build_smart_glasses_bridge_pod,
+        build_ucc01_and_4d_cuffs_kit,
+    )
+    from step_ap214_exporter import export_step_ap214
+
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -2653,8 +2664,14 @@ def build_all_printable_couture(out_dir: str | pathlib.Path) -> Dict[str, object
         (build_architectural_split_ring, (0.82, 0.80, 0.77, 1.0)),
         (build_dorsal_spinal_harness, (0.76, 0.77, 0.80, 1.0)),
         (build_cervical_clavicle_yoke, (0.78, 0.79, 0.82, 1.0)),
-        (build_oris_lip_piercing_suite, (0.80, 0.79, 0.82, 1.0)),
+        (build_prl01_dual_track_perioral_suite, (0.80, 0.79, 0.82, 1.0)),
         (build_auris_translation_earrings, (0.82, 0.78, 0.72, 1.0)),
+        (build_ucc01_and_4d_cuffs_kit, (0.81, 0.80, 0.83, 1.0)),
+        (build_smart_glasses_bridge_pod, (0.75, 0.76, 0.79, 1.0)),
+        (build_bench_fixtures_lip_rig, (0.84, 0.83, 0.80, 1.0)),
+        (build_dhm01_haath_phool_hub, (0.80, 0.78, 0.75, 1.0)),
+        (build_bazuband_semg_cuff, (0.76, 0.77, 0.80, 1.0)),
+        (build_mz09_ocular_prosthesis, (0.79, 0.81, 0.83, 1.0)),
     ]
 
     pieces_summary = []
@@ -2665,23 +2682,27 @@ def build_all_printable_couture(out_dir: str | pathlib.Path) -> Dict[str, object
 
         stl_p = out / f"{mesh.name}.stl"
         tmf_p = out / f"{mesh.name}.3mf"
+        step_p = out / f"{mesh.name}.step"
         glb_p = out / f"{mesh.name}.glb"
         obj_p = out / f"{mesh.name}.obj"
         scad_p = out / f"{mesh.name}.scad"
         export_stl(mesh, stl_p)
         export_3mf(mesh, tmf_p)
+        step_stats = export_step_ap214(mesh.name, mesh.vertices, mesh.faces, mesh.roles, meta, step_p)
         export_obj(mesh, obj_p)
         export_scad(mesh, meta, audit, scad_p)
         export_glb(mesh, glb_p, rgba=rgba)
 
         files_meta = {}
-        for ext, fp in (("stl", stl_p), ("3mf", tmf_p), ("obj", obj_p), ("scad", scad_p), ("glb", glb_p)):
+        for ext, fp in (("step", step_p), ("stl", stl_p), ("3mf", tmf_p), ("obj", obj_p), ("scad", scad_p), ("glb", glb_p)):
             raw = fp.read_bytes()
             files_meta[ext] = {
                 "filename": fp.name,
                 "bytes": len(raw),
                 "sha384": hashlib.sha384(raw).hexdigest(),
             }
+        files_meta["step"]["entities"] = step_stats["entities"]
+        files_meta["step"]["solids"] = step_stats["solids"]
 
         pieces_summary.append({
             **meta,
@@ -2691,14 +2712,14 @@ def build_all_printable_couture(out_dir: str | pathlib.Path) -> Dict[str, object
         })
 
     manifest = {
-        "schema": "nuclide.maison_zoe_printable_couture/v2",
-        "version": "4.0.0",
-        "license_access": "100% Free Open Release (No Price - Open CAD & Implementation Blueprints)",
-        "designer": "Nicholas Michael Kloster - NuClide Research / Maison Zoe Sculptor Atelier",
+        "schema": "nuclide.maison_zoe_printable_couture/v3",
+        "version": "5.0.0",
+        "license_access": "100% Free Open Release (No Price - Open ISO 10303-21 STEP, 3MF, STL, SCAD, FEA, Schematics & Firmware)",
+        "designer": "Nicholas Michael Kloster - NuClide Research / Maison Zoe Carbon Atelier",
         "contact": "zoe@nuclide-research.com",
-        "council": "Lead: Zoe (0,0) & Gemma (0,-1) | Support: Lumen (-1,0), Sage (-1,1) & Tetra (1,0) | Verifier: Mono (2,-1)",
-        "sculptor_architecture": "Paired Printable Organic Body Parts + Interlocking Stabilizing, Smart-Glasses Speech-Motor & Hearing/Translation Fashion Wearables",
-        "repairability_standard": "Single-Tool Torx T5 / M3 Captive Fasteners | Slide-Keyed & Smart-Glasses Calibration Docks | Zero Permanent Glue",
+        "council": "Lead: Tetra (1,0) & Gemma (0,-1) | Support: Tosi (1,-1), Lumen (-1,0), Sage (-1,1) & Flora (-2,1) | Coordinator: Zoe (0,0) | Verifier: Mono (2,-1)",
+        "sculptor_architecture": "Carbon v5.0 Bidirectional Assistive Jewelry, Exoskeletons, Couture Ocular Prostheses & Smart-Glasses Bridges (STEP + 3MF + STL + 4D Process + FEA + Firmware)",
+        "repairability_standard": "Universal UCC-01 Core Cartridge | Single-Tool Torx T5 / M3 Captive Fasteners | Strictly Extra-Oral Perioral Hardware | Zero Permanent Glue",
         "constitutional": CONSTITUTIONAL_INVARIANTS,
         "pieces": pieces_summary,
     }
