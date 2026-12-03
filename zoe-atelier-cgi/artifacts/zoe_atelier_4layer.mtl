@@ -1,0 +1,38 @@
+# Zoe Atelier CGI Material Library (zoe-atelier-cgi/v1)
+# Brand: Creative Intelligence | advisory_only=True
+
+newmtl mat_layer1_osteology
+# Aged Ivory Osteology
+Ka 0.1932 0.1813 0.1571
+Kd 0.8780 0.8240 0.7140
+Ks 0.2925 0.2925 0.2925
+Ns 40.50
+d 1.0000
+illum 2
+
+newmtl mat_layer2_ecorche
+# Sanguine Myology Ecorche
+Ka 0.1492 0.0484 0.0422
+Kd 0.6780 0.2200 0.1920
+Ks 0.3100 0.3100 0.3100
+Ns 54.08
+d 1.0000
+illum 2
+
+newmtl mat_layer3_surface
+# Archival Terracotta Alabaster
+Ka 0.1837 0.1595 0.1397
+Kd 0.8350 0.7250 0.6350
+Ks 0.3250 0.3250 0.3250
+Ns 67.28
+d 1.0000
+illum 2
+
+newmtl mat_layer4_drapery
+# Renaissance Linen Mantle
+Ka 0.2011 0.1925 0.1751
+Kd 0.9140 0.8750 0.7960
+Ks 0.2250 0.2250 0.2250
+Ns 8.00
+d 1.0000
+illum 2

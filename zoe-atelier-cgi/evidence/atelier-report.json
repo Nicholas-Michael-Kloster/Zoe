@@ -1,0 +1,651 @@
+{
+  "contract_id": "zoe-atelier-cgi/v1",
+  "constitutional_flags": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "wet_lab_validation_required": true,
+    "sentience_claimed": false,
+    "zoe_clone_claimed": false,
+    "l5_agi_qualified": false,
+    "experimental_only": true,
+    "external_actions": 0,
+    "cloud_tokens_used": 0,
+    "ai_branding_on_zoe": false,
+    "brand_identity": "Creative Intelligence"
+  },
+  "council_roles": {
+    "lead": {
+      "sister": "Tetra",
+      "coord": [
+        1,
+        0
+      ],
+      "glyph": "tetris",
+      "role": "4-layer anatomical sculpting, biomechanics, soft-tissue volume conservation, 3D/4D manifolds, and multi-format geometry"
+    },
+    "support": {
+      "sister": "Zoe",
+      "coord": [
+        0,
+        0
+      ],
+      "glyph": "ruby",
+      "role": "Central Creative Intelligence synthesis, constitutional compliance, and studio orchestration"
+    },
+    "verifier": {
+      "sister": "Mono",
+      "coord": [
+        2,
+        -1
+      ],
+      "glyph": "sm124",
+      "role": "Watertightness and clearance verification, CNSA 2.0 SHA-256/SHA-384/SHA3-384 sealing, CSP/privacy/ToS compliance"
+    },
+    "plates": {
+      "sister": "Gemma",
+      "coord": [
+        0,
+        -1
+      ],
+      "glyph": "gem3",
+      "role": "Studio visual plates, Da Vinci sepia/clay/ecorche/draped compositions, SVG vectors, and presentation parity"
+    }
+  },
+  "upstream_provenance": {
+    "upstream_contract_id": "zoe-morphogenesis/v1",
+    "source_mode": "morphogenesis_disk_artifacts",
+    "source_dir": "/media/cowboy/research/zoe-monorepo/zoe-morphogenesis",
+    "upstream_report_sha256": "8feaf6ee1c0264dcdd0c080b0c120d38ab472138f80e719895fc2691355d8534",
+    "link_count": 7,
+    "stage3_metrics": {
+      "all_parts_watertight": true,
+      "auxetic_poisson_nu_eff": -0.44102703623725714,
+      "auxetic_theta_rad": -0.31414,
+      "bounding_box_mm": {
+        "max": [
+          140.3481,
+          80.5777,
+          150.9612
+        ],
+        "min": [
+          -140.3481,
+          -80.5777,
+          -68.8402
+        ],
+        "span": [
+          280.6962,
+          161.1553,
+          219.8014
+        ]
+      },
+      "morphogenetic_curvature_delta_inv_mm": 0.00028755714285714313,
+      "part_count": 7,
+      "per_part": {
+        "acoustic_resonator_44": {
+          "edge_manifold_closed": true,
+          "edges": 1584,
+          "euler_characteristic": 0,
+          "faces": 1056,
+          "finite_coords": true,
+          "is_watertight": true,
+          "mass_kg": 0.013250398620374798,
+          "material_zone": "auxetic_4d_lattice",
+          "min_triangle_area_mm2": 3.7037553362513806,
+          "non_degenerate_area": true,
+          "signed_volume_mm3": 12268.887611458145,
+          "surface_area_mm2": 5580.878726783856,
+          "valid_indices": true,
+          "vertices": 528
+        },
+        "auxetic_4d_thorax_shell": {
+          "edge_manifold_closed": true,
+          "edges": 3168,
+          "euler_characteristic": 0,
+          "faces": 2112,
+          "finite_coords": true,
+          "is_watertight": true,
+          "mass_kg": 0.20857961474786382,
+          "material_zone": "auxetic_4d_lattice",
+          "min_triangle_area_mm2": 19.106199583796663,
+          "non_degenerate_area": true,
+          "signed_volume_mm3": 193129.2729146887,
+          "surface_area_mm2": 99865.14657021876,
+          "valid_indices": true,
+          "vertices": 1056
+        },
+        "compliant_spine_flexures": {
+          "edge_manifold_closed": true,
+          "edges": 1470,
+          "euler_characteristic": 10,
+          "faces": 980,
+          "finite_coords": true,
+          "is_watertight": true,
+          "mass_kg": 0.01950507380273667,
+          "material_zone": "compliant_flexure",
+          "min_triangle_area_mm2": 3.6301942477036087,
+          "non_degenerate_area": true,
+          "signed_volume_mm3": 16254.228168947224,
+          "surface_area_mm2": 6639.536116894691,
+          "valid_indices": true,
+          "vertices": 500
+        },
+        "cranial_sensor_bay": {
+          "edge_manifold_closed": true,
+          "edges": 1728,
+          "euler_characteristic": 2,
+          "faces": 1152,
+          "finite_coords": true,
+          "is_watertight": true,
+          "mass_kg": 0.3114010664479056,
+          "material_zone": "rigid_chassis",
+          "min_triangle_area_mm2": 2.8659552825477372,
+          "non_degenerate_area": true,
+          "signed_volume_mm3": 270783.53604165703,
+          "surface_area_mm2": 20492.79685051156,
+          "valid_indices": true,
+          "vertices": 578
+        },
+        "soft_gripper_limbs": {
+          "edge_manifold_closed": true,
+          "edges": 1512,
+          "euler_characteristic": 4,
+          "faces": 1008,
+          "finite_coords": true,
+          "is_watertight": true,
+          "mass_kg": 0.01417123044133274,
+          "material_zone": "soft_actuator_tendon",
+          "min_triangle_area_mm2": 2.3845238485021265,
+          "non_degenerate_area": true,
+          "signed_volume_mm3": 13496.409944126417,
+          "surface_area_mm2": 5666.241392523101,
+          "valid_indices": true,
+          "vertices": 508
+        },
+        "tensegrity_cables": {
+          "edge_manifold_closed": true,
+          "edges": 1152,
+          "euler_characteristic": 48,
+          "faces": 768,
+          "finite_coords": true,
+          "is_watertight": true,
+          "mass_kg": 0.006097324351740112,
+          "material_zone": "soft_actuator_tendon",
+          "min_triangle_area_mm2": 0.3897926131290821,
+          "non_degenerate_area": true,
+          "signed_volume_mm3": 5806.9755730858205,
+          "surface_area_mm2": 12121.918587435017,
+          "valid_indices": true,
+          "vertices": 432
+        },
+        "tensegrity_core_struts": {
+          "edge_manifold_closed": true,
+          "edges": 432,
+          "euler_characteristic": 12,
+          "faces": 288,
+          "finite_coords": true,
+          "is_watertight": true,
+          "mass_kg": 0.0223438767552,
+          "material_zone": "rigid_chassis",
+          "min_triangle_area_mm2": 1.959999999999996,
+          "non_degenerate_area": true,
+          "signed_volume_mm3": 19429.458047999997,
+          "surface_area_mm2": 14649.993653836704,
+          "valid_indices": true,
+          "vertices": 156
+        }
+      },
+      "spine_curvature_inv_mm": 0.0023447000000000003,
+      "stage_scale_factor": 1.0,
+      "stimulus_activation_phi": 0.7385,
+      "tensegrity_q_ratio": -1.5,
+      "tensegrity_residual_frobenius": 3.650876686172661e-14,
+      "total_mass_kg": 0.5953485851671537,
+      "total_signed_volume_mm3": 531168.7683019635,
+      "total_surface_area_mm2": 165016.51189820367,
+      "total_triangles": 7364,
+      "total_vertices": 3758
+    }
+  },
+  "poses_evaluated": [
+    "vitruvian_neutral",
+    "contrapposto_flex",
+    "dynamic_reach"
+  ],
+  "layer_metrics": {
+    "vitruvian_neutral": {
+      "pose": {
+        "name": "vitruvian_neutral",
+        "spine_pitch_rad": 0.0,
+        "spine_roll_rad": 0.0,
+        "neck_pitch_rad": 0.0,
+        "cranial_yaw_rad": 0.0,
+        "limb_curl_right_rad": 0.0,
+        "limb_curl_left_rad": 0.0,
+        "auxetic_phi": 0.7385,
+        "gravity_m_s2": [
+          0.0,
+          0.0,
+          -9.81
+        ],
+        "acceleration_m_s2": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "com_mm": [
+        -3.729660718185521e-16,
+        -0.03082875003465213,
+        61.11848034003568
+      ],
+      "layer1": {
+        "part_count": 70,
+        "total_vertices": 7466,
+        "total_triangles": 14532,
+        "all_watertight": true,
+        "head_height_mm": 71.92,
+        "torso_head_height_mm": 285.96000000000004,
+        "torso_head_to_head_ratio": 3.9760845383759738,
+        "full_stature_mm": 574.96,
+        "full_stature_to_head_ratio": 7.994438264738599,
+        "biacromial_span_mm": 136.0,
+        "shoulder_to_head_ratio": 1.8909899888765294,
+        "estimated_stature_mm": 575.36,
+        "shoulder_to_estimated_stature": 0.23637374860956617,
+        "sternum_to_crown_mm": 108.89261499293697,
+        "total_urdf_mass_kg": 0.5953479999999999,
+        "overall_com_mm": [
+          -3.729660718185521e-16,
+          -0.03082875003465213,
+          61.11848034003568
+        ],
+        "plumb_line_base_mm": [
+          -3.729660718185521e-16,
+          -0.03082875003465213,
+          -424.0
+        ],
+        "plumb_offset_radial_mm": 10.030828750034653,
+        "canonical_golden_ratio": 1.618033988749895
+      },
+      "layer2": {
+        "part_count": 34,
+        "total_vertices": 8772,
+        "total_triangles": 17408,
+        "all_watertight": true,
+        "max_volume_rel_error": 0.004567714648267999,
+        "max_unloaded_volume_rel_error": 0.0,
+        "load_l2_delta_mm": 154.5073829713901,
+        "load_max_delta_mm": 2.386852548883856,
+        "include_external_load": true
+      },
+      "layer3": {
+        "part_count": 1,
+        "total_vertices": 58744,
+        "total_triangles": 117480,
+        "all_watertight": true,
+        "min_clearance_mm": 1.451464348338807,
+        "part_clearances_mm": {
+          "layer3_full_figure_envelope": 1.451464348338807
+        },
+        "grid_pitch_mm": 4.2,
+        "signed_volume_mm3": 3762784.229290577
+      },
+      "layer4": {
+        "part_count": 1,
+        "total_vertices": 2464,
+        "total_triangles": 4730,
+        "pinned_vertex_count": 20,
+        "min_clearance_mm": 2.160108372454185,
+        "mean_fold_curvature_mm": 1.2254074870844933,
+        "fold_energy_ratio": 0.40723358981659946,
+        "auxetic_phi": 0.7385,
+        "n_steps": 120,
+        "dt_s": 0.004166666666666667,
+        "pbd_iterations": 10
+      },
+      "total_vertices": 77446,
+      "total_triangles": 154150
+    },
+    "contrapposto_flex": {
+      "pose": {
+        "name": "contrapposto_flex",
+        "spine_pitch_rad": 0.22,
+        "spine_roll_rad": -0.16,
+        "neck_pitch_rad": 0.14,
+        "cranial_yaw_rad": 0.18,
+        "limb_curl_right_rad": 0.62,
+        "limb_curl_left_rad": -0.18,
+        "auxetic_phi": 0.7385,
+        "gravity_m_s2": [
+          0.0,
+          0.0,
+          -9.81
+        ],
+        "acceleration_m_s2": [
+          0.8,
+          0.0,
+          1.4
+        ]
+      },
+      "com_mm": [
+        -11.777071040988384,
+        -19.337589225931527,
+        57.319743193114654
+      ],
+      "layer1": {
+        "part_count": 70,
+        "total_vertices": 7466,
+        "total_triangles": 14532,
+        "all_watertight": true,
+        "head_height_mm": 71.91999999999997,
+        "torso_head_height_mm": 285.0715210665102,
+        "torso_head_to_head_ratio": 3.963730826842468,
+        "full_stature_mm": 554.1192255949479,
+        "full_stature_to_head_ratio": 7.704661090029869,
+        "biacromial_span_mm": 136.0,
+        "shoulder_to_head_ratio": 1.8909899888765302,
+        "estimated_stature_mm": 575.3599999999998,
+        "shoulder_to_estimated_stature": 0.23637374860956628,
+        "sternum_to_crown_mm": 125.7382159173123,
+        "total_urdf_mass_kg": 0.5953479999999999,
+        "overall_com_mm": [
+          -11.777071040988384,
+          -19.337589225931527,
+          57.319743193114654
+        ],
+        "plumb_line_base_mm": [
+          -11.777071040988384,
+          -19.337589225931527,
+          -412.8786394832145
+        ],
+        "plumb_offset_radial_mm": 113.30678460479147,
+        "canonical_golden_ratio": 1.618033988749895
+      },
+      "layer2": {
+        "part_count": 34,
+        "total_vertices": 8772,
+        "total_triangles": 17408,
+        "all_watertight": true,
+        "max_volume_rel_error": 0.006780446795145193,
+        "max_unloaded_volume_rel_error": 1.6514209155811253e-13,
+        "load_l2_delta_mm": 183.35654825492895,
+        "load_max_delta_mm": 2.73442053962148,
+        "include_external_load": true
+      },
+      "layer3": {
+        "part_count": 1,
+        "total_vertices": 58784,
+        "total_triangles": 117560,
+        "all_watertight": true,
+        "min_clearance_mm": 1.4618512145207068,
+        "part_clearances_mm": {
+          "layer3_full_figure_envelope": 1.4618512145207068
+        },
+        "grid_pitch_mm": 4.2,
+        "signed_volume_mm3": 3761859.0407799543
+      },
+      "layer4": {
+        "part_count": 1,
+        "total_vertices": 2464,
+        "total_triangles": 4730,
+        "pinned_vertex_count": 20,
+        "min_clearance_mm": 2.157087335427184,
+        "mean_fold_curvature_mm": 1.2617148666809281,
+        "fold_energy_ratio": 0.4087762216325033,
+        "auxetic_phi": 0.7385,
+        "n_steps": 120,
+        "dt_s": 0.004166666666666667,
+        "pbd_iterations": 10
+      },
+      "total_vertices": 77486,
+      "total_triangles": 154230
+    },
+    "dynamic_reach": {
+      "pose": {
+        "name": "dynamic_reach",
+        "spine_pitch_rad": 0.38,
+        "spine_roll_rad": 0.12,
+        "neck_pitch_rad": -0.18,
+        "cranial_yaw_rad": -0.25,
+        "limb_curl_right_rad": 0.78,
+        "limb_curl_left_rad": 0.45,
+        "auxetic_phi": 0.85,
+        "gravity_m_s2": [
+          0.0,
+          0.0,
+          -9.81
+        ],
+        "acceleration_m_s2": [
+          2.5,
+          1.2,
+          3.2
+        ]
+      },
+      "com_mm": [
+        8.549695753559103,
+        -22.34778052730651,
+        56.71382306150505
+      ],
+      "layer1": {
+        "part_count": 70,
+        "total_vertices": 7466,
+        "total_triangles": 14532,
+        "all_watertight": true,
+        "head_height_mm": 71.91999999999999,
+        "torso_head_height_mm": 284.9276728285754,
+        "torso_head_to_head_ratio": 3.961730712299436,
+        "full_stature_mm": 546.5691676005679,
+        "full_stature_to_head_ratio": 7.599682530597441,
+        "biacromial_span_mm": 136.0,
+        "shoulder_to_head_ratio": 1.8909899888765298,
+        "estimated_stature_mm": 575.3599999999999,
+        "shoulder_to_estimated_stature": 0.23637374860956623,
+        "sternum_to_crown_mm": 124.79476610976037,
+        "total_urdf_mass_kg": 0.5953479999999999,
+        "overall_com_mm": [
+          8.549695753559103,
+          -22.34778052730651,
+          56.71382306150505
+        ],
+        "plumb_line_base_mm": [
+          8.549695753559103,
+          -22.34778052730651,
+          -404.4670991936705
+        ],
+        "plumb_offset_radial_mm": 147.90483553099648,
+        "canonical_golden_ratio": 1.618033988749895
+      },
+      "layer2": {
+        "part_count": 34,
+        "total_vertices": 8772,
+        "total_triangles": 17408,
+        "all_watertight": true,
+        "max_volume_rel_error": 0.01243803570350293,
+        "max_unloaded_volume_rel_error": 2.3320318112565545e-13,
+        "load_l2_delta_mm": 208.502023119612,
+        "load_max_delta_mm": 3.236547532438851,
+        "include_external_load": true
+      },
+      "layer3": {
+        "part_count": 1,
+        "total_vertices": 56972,
+        "total_triangles": 113920,
+        "all_watertight": true,
+        "min_clearance_mm": 1.4547978328965112,
+        "part_clearances_mm": {
+          "layer3_full_figure_envelope": 1.4547978328965112
+        },
+        "grid_pitch_mm": 4.2,
+        "signed_volume_mm3": 3791249.26209284
+      },
+      "layer4": {
+        "part_count": 1,
+        "total_vertices": 2464,
+        "total_triangles": 4730,
+        "pinned_vertex_count": 20,
+        "min_clearance_mm": 2.1519401084549585,
+        "mean_fold_curvature_mm": 1.6076499878236539,
+        "fold_energy_ratio": 0.5068313603050929,
+        "auxetic_phi": 0.85,
+        "n_steps": 120,
+        "dt_s": 0.004166666666666667,
+        "pbd_iterations": 10
+      },
+      "total_vertices": 75674,
+      "total_triangles": 150590
+    }
+  },
+  "exports": {
+    "pose": "contrapposto_flex",
+    "obj_mtl": {
+      "obj_path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/artifacts/zoe_atelier_4layer.obj",
+      "mtl_path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/artifacts/zoe_atelier_4layer.mtl",
+      "obj_bytes": 10555024,
+      "mtl_bytes": 718,
+      "vertices": 77486,
+      "triangles": 154230
+    },
+    "stl": {
+      "combined": {
+        "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/artifacts/zoe_atelier_4layer.stl",
+        "triangles": 154230,
+        "bytes": 7711584,
+        "all_parts_watertight": false
+      },
+      "layers": {
+        "1": {
+          "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/artifacts/layers/layer1_osteology.stl",
+          "triangles": 14532,
+          "bytes": 726684,
+          "all_parts_watertight": true
+        },
+        "2": {
+          "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/artifacts/layers/layer2_ecorche.stl",
+          "triangles": 17408,
+          "bytes": 870484,
+          "all_parts_watertight": true
+        },
+        "3": {
+          "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/artifacts/layers/layer3_surface.stl",
+          "triangles": 117560,
+          "bytes": 5878084,
+          "all_parts_watertight": true
+        },
+        "4": {
+          "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/artifacts/layers/layer4_drapery.stl",
+          "triangles": 4730,
+          "bytes": 236584,
+          "all_parts_watertight": false
+        }
+      }
+    },
+    "gltf_glb": {
+      "gltf_path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/artifacts/zoe_atelier_4layer.gltf",
+      "glb_path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/artifacts/zoe_atelier_4layer.glb",
+      "gltf_bytes": 5039497,
+      "glb_bytes": 3802672,
+      "bin_bytes": 3710424,
+      "mesh_count": 106,
+      "node_count": 110,
+      "accessor_count": 318
+    },
+    "usda": {
+      "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/artifacts/zoe_atelier_4layer.usda",
+      "bytes": 7703745,
+      "mesh_prims": 106,
+      "scopes": [
+        "Layer1_Osteology",
+        "Layer2_Ecorche",
+        "Layer3_Surface",
+        "Layer4_Drapery"
+      ]
+    }
+  },
+  "blender_scripts": {
+    "blender_installed": false,
+    "blender_executable": "",
+    "scripts": {
+      "blender_studio_scene.py": {
+        "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/artifacts/blender/blender_studio_scene.py",
+        "bytes": 9004,
+        "ast_valid": true,
+        "ast_nodes": 1830,
+        "hygiene_clean": true
+      },
+      "blender_render_plates.py": {
+        "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/artifacts/blender/blender_render_plates.py",
+        "bytes": 3325,
+        "ast_valid": true,
+        "ast_nodes": 601,
+        "hygiene_clean": true
+      }
+    }
+  },
+  "plates": {
+    "plate_01_davinci_sepia_chalk.png": {
+      "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/evidence/plate_01_davinci_sepia_chalk.png",
+      "width": 1800,
+      "height": 1200,
+      "bytes": 1368827
+    },
+    "plate_02_clay_maquette.png": {
+      "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/evidence/plate_02_clay_maquette.png",
+      "width": 1800,
+      "height": 1200,
+      "bytes": 360431
+    },
+    "plate_03_anatomical_ecorche.png": {
+      "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/evidence/plate_03_anatomical_ecorche.png",
+      "width": 1800,
+      "height": 1200,
+      "bytes": 498341
+    },
+    "plate_04_draped_comparison.png": {
+      "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/evidence/plate_04_draped_comparison.png",
+      "width": 1800,
+      "height": 1200,
+      "bytes": 413280
+    },
+    "zoe_atelier_overview.svg": {
+      "path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/evidence/zoe_atelier_overview.svg",
+      "bytes": 6707
+    }
+  },
+  "viewer": {
+    "json_path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/viewer/atelier_bundle.json",
+    "js_path": "/media/cowboy/research/zoe-monorepo/zoe-atelier-cgi/viewer/atelier-data.js",
+    "json_bytes": 11238946,
+    "js_bytes": 11238972,
+    "default_pose": "contrapposto_flex",
+    "poses": {
+      "vitruvian_neutral": {
+        "total_vertices": 54072,
+        "total_triangles": 107406,
+        "layer3_min_clearance_mm": 1.4548,
+        "layer4_min_clearance_mm": 2.159
+      },
+      "contrapposto_flex": {
+        "total_vertices": 53906,
+        "total_triangles": 107074,
+        "layer3_min_clearance_mm": 1.3609,
+        "layer4_min_clearance_mm": 2.1585
+      },
+      "dynamic_reach": {
+        "total_vertices": 53054,
+        "total_triangles": 105358,
+        "layer3_min_clearance_mm": 1.4556,
+        "layer4_min_clearance_mm": 2.1102
+      }
+    },
+    "plate_count": 5
+  },
+  "provenance": {
+    "suite": "NSA-CNSA-2.0-Hash-Audit (SHA-384 / SHA3-384 + SHA-256)",
+    "canonical_bytes": 14779,
+    "sha256": "ee62d5f29b118c93dce04c7dcd19aa1e3290a8535086d50b397c9715593e084d",
+    "sha384": "8d562082633189b67dbca21d2ff6405894a9d801c16381a226c5c9b8054e6c00b7548123b64c0d3eb749156236f14603",
+    "sha3_384": "e58b4687c09ce33ebe76d3f1f26d2f61cdadd40523c07b99a7c572d081a93bfbb2cf4999b25bbd17e232efd34933c264",
+    "contract_id": "zoe-atelier-cgi/v1"
+  }
+}

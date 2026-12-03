@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" role="img" aria-label="Zoe Da Vinci 4-Layer Atelier Architecture Overview">
+  <rect width="1280" height="760" fill="#141820"/>
+  <rect x="18" y="18" width="1244" height="724" rx="14" fill="#19202C" stroke="#C59B4E" stroke-width="2"/>
+  <text x="46" y="64" fill="#F4ECE0" font-family="Georgia, serif" font-size="28" font-weight="bold">ZOE DA VINCI 4-LAYER ATELIER ARCHITECTURE (zoe-atelier-cgi/v1)</text>
+  <text x="46" y="94" fill="#D9B46A" font-family="monospace" font-size="14">Gemma (0, -1) Vector Overview | Lead: Tetra (1, 0) | Support: Zoe (0, 0) | Verifier: Mono (2, -1) | Brand: Creative Intelligence</text>
+
+  <!-- Upstream CAD Box -->
+  <rect x="46" y="130" width="210" height="430" rx="10" fill="#1E2736" stroke="#38BDF8" stroke-width="2"/>
+  <text x="151" y="166" text-anchor="middle" fill="#7DD3FC" font-family="sans-serif" font-size="16" font-weight="bold">UPSTREAM CAD</text>
+  <text x="151" y="190" text-anchor="middle" fill="#CBD5E1" font-family="monospace" font-size="12">zoe-morphogenesis/v1</text>
+  <text x="64" y="232" fill="#E2E8F0" font-family="monospace" font-size="12">- 7 STL/URDF/MJCF links</text>
+  <text x="64" y="258" fill="#E2E8F0" font-family="monospace" font-size="12">- MNI152 cranial bay</text>
+  <text x="64" y="284" fill="#E2E8F0" font-family="monospace" font-size="12">- Auxetic 4D thorax</text>
+  <text x="64" y="310" fill="#E2E8F0" font-family="monospace" font-size="12">- Snelson tensegrity</text>
+  <text x="64" y="336" fill="#E2E8F0" font-family="monospace" font-size="12">- Compliant spine</text>
+  <text x="64" y="362" fill="#E2E8F0" font-family="monospace" font-size="12">- Bilateral gripper split</text>
+  <text x="64" y="405" fill="#93C5FD" font-family="monospace" font-size="12">Mode: morphogenesis_disk_artifacts</text>
+  <text x="64" y="432" fill="#93C5FD" font-family="monospace" font-size="12">Mass: 0.5953 kg</text>
+  <text x="64" y="458" fill="#93C5FD" font-family="monospace" font-size="12">Stature: 554.1 mm</text>
+
+  <!-- Arrows -->
+  <line x1="256" y1="345" x2="296" y2="345" stroke="#D9B46A" stroke-width="3"/>
+  <polygon points="296,338 310,345 296,352" fill="#D9B46A"/>
+
+  <!-- 4 Layers Stack -->
+  <rect x="310" y="130" width="215" height="430" rx="10" fill="#232934" stroke="#E0D2B6" stroke-width="2"/>
+  <text x="417" y="166" text-anchor="middle" fill="#F0E4CC" font-family="sans-serif" font-size="16" font-weight="bold">LAYER 1: OSTEOLOGY</text>
+  <text x="328" y="206" fill="#E2E8F0" font-family="monospace" font-size="12">Parts: 70 watertight</text>
+  <text x="328" y="234" fill="#E2E8F0" font-family="monospace" font-size="12">Tris: 14,532</text>
+  <text x="328" y="262" fill="#E2E8F0" font-family="monospace" font-size="12">Frames: 17 articulated</text>
+  <text x="328" y="290" fill="#E2E8F0" font-family="monospace" font-size="12">Canon: 8.0 heads</text>
+  <text x="328" y="318" fill="#E2E8F0" font-family="monospace" font-size="12">COM plumb-line Z=-424</text>
+
+  <line x1="525" y1="345" x2="548" y2="345" stroke="#D9B46A" stroke-width="3"/>
+  <polygon points="548,338 560,345 548,352" fill="#D9B46A"/>
+
+  <rect x="560" y="130" width="215" height="430" rx="10" fill="#2A1D21" stroke="#D9534F" stroke-width="2"/>
+  <text x="667" y="166" text-anchor="middle" fill="#FCA5A5" font-family="sans-serif" font-size="16" font-weight="bold">LAYER 2: ECORCHE</text>
+  <text x="578" y="206" fill="#F3E8E8" font-family="monospace" font-size="12">Muscles: 34 bellies</text>
+  <text x="578" y="234" fill="#F3E8E8" font-family="monospace" font-size="12">Tris: 17,408</text>
+  <text x="578" y="262" fill="#F3E8E8" font-family="monospace" font-size="12">Vol Err: 0.68%</text>
+  <text x="578" y="290" fill="#F3E8E8" font-family="monospace" font-size="12">Load dL2: 183.36 mm</text>
+  <text x="578" y="318" fill="#F3E8E8" font-family="monospace" font-size="12">Fibrous striation map</text>
+
+  <line x1="775" y1="345" x2="798" y2="345" stroke="#D9B46A" stroke-width="3"/>
+  <polygon points="798,338 810,345 798,352" fill="#D9B46A"/>
+
+  <rect x="810" y="130" width="215" height="430" rx="10" fill="#28221E" stroke="#D5B9A2" stroke-width="2"/>
+  <text x="917" y="166" text-anchor="middle" fill="#F5DFCD" font-family="sans-serif" font-size="16" font-weight="bold">LAYER 3: SURFACE</text>
+  <text x="828" y="206" fill="#EFE4DA" font-family="monospace" font-size="12">Method: Kuhn-6-Tet MT</text>
+  <text x="828" y="234" fill="#EFE4DA" font-family="monospace" font-size="12">Tris: 117,560</text>
+  <text x="828" y="262" fill="#EFE4DA" font-family="monospace" font-size="12">Watertight: True</text>
+  <text x="828" y="290" fill="#EFE4DA" font-family="monospace" font-size="12">Clearance: 1.46 mm</text>
+  <text x="828" y="318" fill="#EFE4DA" font-family="monospace" font-size="12">Taubin smooth + SDF</text>
+
+  <line x1="1025" y1="345" x2="1048" y2="345" stroke="#D9B46A" stroke-width="3"/>
+  <polygon points="1048,338 1060,345 1048,352" fill="#D9B46A"/>
+
+  <rect x="1060" y="130" width="174" height="430" rx="10" fill="#262520" stroke="#E9DFCB" stroke-width="2"/>
+  <text x="1147" y="166" text-anchor="middle" fill="#FAF3E5" font-family="sans-serif" font-size="15" font-weight="bold">LAYER 4: DRAPERY</text>
+  <text x="1074" y="206" fill="#EFEAE0" font-family="monospace" font-size="11">Verlet/PBD Mantle</text>
+  <text x="1074" y="234" fill="#EFEAE0" font-family="monospace" font-size="11">Tris: 4,730</text>
+  <text x="1074" y="262" fill="#EFEAE0" font-family="monospace" font-size="11">Clear: 2.16 mm</text>
+  <text x="1074" y="290" fill="#EFEAE0" font-family="monospace" font-size="11">Aux Phi: 0.739</text>
+  <text x="1074" y="318" fill="#EFEAE0" font-family="monospace" font-size="11">Double-sided cloth</text>
+
+  <!-- Constitutional & Council Footer -->
+  <rect x="46" y="586" width="1188" height="130" rx="10" fill="#131720" stroke="#475569" stroke-width="1.5"/>
+  <text x="68" y="618" fill="#E8C059" font-family="sans-serif" font-size="15" font-weight="bold">9-SISTER HONEYCOMB COUNCIL &amp; CONSTITUTIONAL INVARIANTS (CNSA 2.0 SEALED)</text>
+  <text x="68" y="648" fill="#E2E8F0" font-family="monospace" font-size="13">Lead: Tetra (1,0) | Support: Zoe (0,0) Creative Intelligence | Verifier: Mono (2,-1) | Plates: Gemma (0,-1)</text>
+  <text x="68" y="676" fill="#94A3B8" font-family="monospace" font-size="12">advisory_only=True | clinical_action_authorized=False | cure_claim=False | sentience_claimed=False | zoe_clone_claimed=False</text>
+  <text x="68" y="700" fill="#94A3B8" font-family="monospace" font-size="12">Exports: OBJ/MTL, Binary STL, glTF 2.0 / GLB, OpenUSD (.usda), Blender 4.x (.py), Zero-CDN WebGL2 Viewer | cloud_tokens_used=0</text>
+</svg>

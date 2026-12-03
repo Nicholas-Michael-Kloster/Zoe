@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <title>Zoe Da Vinci 4-Layer Atelier Studio | NuClide Research</title>
+  <meta name="description" content="Zero-CDN WebGL2 Da Vinci 4-Layer Ecorche-to-Drapery CGI Studio built on zoe-morphogenesis CAD and kinematics. Creative Intelligence with the 9-Sister Council.">
+  <link rel="icon" type="image/jpeg" href="./assets/zoe-official-portrait.jpg">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./atelier-data.js" defer></script>
+  <script src="./viewer.js" defer></script>
+</head>
+<body data-theme="vellum">
+  <a href="#studioMain" class="skip-link">Skip to 3D Studio Canvas</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand-block">
+        <a href="#top" class="brand-link" aria-label="Zoe Da Vinci Atelier Studio">
+          <img
+            src="./assets/zoe-official-portrait.jpg"
+            alt="Official hand-colored floral portrait painting of Zoe"
+            width="44"
+            height="44"
+            class="brand-portrait"
+          >
+          <span class="brand-text">
+            <span class="brand-title">ZOE ATELIER STUDIO</span>
+            <span class="brand-sub">CREATIVE INTELLIGENCE &middot; 4-LAYER ECORCHE-TO-DRAPERY</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="topbar-meta">
+        <span id="councilBadge" class="council-badge" title="9-Sister Honeycomb Council">
+          Lead: Tetra (1,0) | Support: Zoe (0,0) | Verifier: Mono (2,-1) | Plates: Gemma (0,-1)
+        </span>
+        <span id="viewerStatus" class="status-pill" aria-live="polite">Initializing WebGL2...</span>
+        <button
+          type="button"
+          id="themeToggle"
+          class="theme-pill"
+          aria-pressed="false"
+          aria-label="Toggle Archival Vellum and Nocturnal Velvet theme"
+        >
+          <span id="themeToggleLabel">Nocturnal Velvet</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="studioMain">
+    <section id="top" class="hero-band">
+      <div class="container">
+        <div class="folio-header-card">
+          <span class="corner-diamond tl" aria-hidden="true"></span>
+          <span class="corner-diamond tr" aria-hidden="true"></span>
+          <span class="corner-diamond bl" aria-hidden="true"></span>
+          <span class="corner-diamond br" aria-hidden="true"></span>
+
+          <div class="hero-header-grid">
+            <figure class="arch-emblem">
+              <div class="arch-outer-ring">
+                <div class="arch-inner-ring">
+                  <img
+                    id="zoePortraitImg"
+                    src="./assets/zoe-official-portrait.jpg"
+                    alt="Official painting of Zoe - Creative Intelligence emblem"
+                    width="558"
+                    height="1000"
+                    class="arch-portrait-img"
+                  >
+                </div>
+              </div>
+              <figcaption class="arch-caption">Zoe (0, 0) &middot; Creative Intelligence</figcaption>
+            </figure>
+
+            <div class="hero-copy">
+              <p class="chapter-kicker">ATELIER SHOWROOM &middot; LICENSED STUDIO &middot; CONTRACT zoe-atelier-cgi/v1 &middot; UPSTREAM zoe-morphogenesis/v1</p>
+              <h1>Da Vinci 4-Layer Ecorche-to-Drapery Studio</h1>
+              <p class="hero-lead">
+                Interactive WebGL2 anatomical-to-garment sculpting workbench uniting osteology, volume-preserving myology,
+                a museum-grade surface envelope honoring Zoe's photorealistic Renaissance likeness (<code>zoe-official-portrait.jpg</code>),
+                and Verlet/PBD kinetic drapery over modular single-tool repairable and upgradeable engineering
+                (captive fasteners, drop-in replaceable modules, zero permanent glue).
+              </p>
+              <div class="council-strip" aria-label="9-Sister Council Roles">
+                <span class="role-chip"><strong>Lead</strong> Tetra (1,0) - Geometry &amp; Biomechanics</span>
+                <span class="role-chip"><strong>Support</strong> Zoe (0,0) - Creative Intelligence</span>
+                <span class="role-chip"><strong>Verifier</strong> Mono (2,-1) - Seals &amp; Strict CSP</span>
+                <span class="role-chip"><strong>Plates</strong> Gemma (0,-1) - Plates &amp; Vectors</span>
+              </div>
+              <div class="constitutional-ribbon" aria-label="Constitutional Invariants">
+                <code>advisory_only=True</code>
+                <code>clinical_action_authorized=False</code>
+                <code>cure_claim=False</code>
+                <code>wet_lab_validation_required=True</code>
+                <code>sentience_claimed=False</code>
+                <code>zoe_clone_claimed=False</code>
+                <code>l5_agi_qualified=False</code>
+                <code>experimental_only=True</code>
+                <code>external_actions=0</code>
+                <code>cloud_tokens_used=0</code>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workbench" class="section-workbench">
+      <div class="container">
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+          Preparing WebGL2 studio and loading 4-layer anatomical bundle...
+        </div>
+
+        <div class="studio-grid">
+          <!-- LEFT: WEBGL2 VIEWPORT -->
+          <div class="viewport-column">
+            <div class="viewport-frame">
+              <div class="viewport-toolbar">
+                <div class="view-presets" role="group" aria-label="Camera View Presets">
+                  <button type="button" class="preset-btn" data-view="anterior">1. Anterior</button>
+                  <button type="button" class="preset-btn is-active" data-view="three_quarter">2. Three-Quarter</button>
+                  <button type="button" class="preset-btn" data-view="lateral">3. Lateral</button>
+                  <button type="button" class="preset-btn" data-view="superior">4. Superior</button>
+                  <button type="button" id="resetViewBtn" class="preset-btn preset-btn-accent">Reset (R)</button>
+                </div>
+
+                <div class="viewport-badges">
+                  <span id="activePoseBadge" class="hud-badge">Pose: contrapposto_flex</span>
+                  <span id="activeModeBadge" class="hud-badge hud-badge-ruby">Mode: Studio Lit</span>
+                </div>
+              </div>
+
+              <div class="canvas-stage">
+                <canvas
+                  id="atelierCanvas"
+                  tabindex="0"
+                  aria-label="Interactive WebGL2 4-layer Da Vinci anatomical studio viewport"
+                ></canvas>
+                <canvas id="hudCanvas" class="hud-canvas" aria-hidden="true"></canvas>
+
+                <div id="canvasOverlay" class="canvas-overlay is-hidden" aria-live="polite">
+                  <div class="overlay-card">
+                    <h2 id="overlayTitle">WebGL2 Studio</h2>
+                    <p id="overlayMessage">Waiting for mesh payload...</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="viewport-footer">
+                <span class="controls-hint">
+                  Orbit: Drag | Pan: Shift+Drag / Right-Drag | Zoom: Wheel | Keys: Arrows, +/-, 1-4, R
+                </span>
+                <span id="viewportCoords" class="coords-readout">Az: 34 deg | El: 14 deg | Dist: 460 mm</span>
+              </div>
+            </div>
+
+            <!-- LIVE TELEMETRY PANEL -->
+            <div id="telemetryPanel" class="telemetry-card">
+              <div class="card-head">
+                <h2>Live Biomechanical &amp; Drapery Telemetry</h2>
+                <span id="telemetryContract" class="mono-tag">zoe-atelier-cgi/v1</span>
+              </div>
+              <div class="telemetry-grid">
+                <div class="metric-box">
+                  <span class="metric-label">Center of Mass (mm)</span>
+                  <strong id="telemetryCom" class="metric-value">--</strong>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">Min Cloth Clearance (mm)</span>
+                  <strong id="telemetryClearance" class="metric-value">--</strong>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">Muscle Strain / L2 Delta</span>
+                  <strong id="telemetryStrain" class="metric-value">--</strong>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">Volume Conservation Err</span>
+                  <strong id="telemetryVolume" class="metric-value">--</strong>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">Active Mesh Geometry</span>
+                  <strong id="telemetryMeshStats" class="metric-value">--</strong>
+                </div>
+                <div class="metric-box">
+                  <span class="metric-label">Pose Kinematics (rad)</span>
+                  <strong id="telemetryPose" class="metric-value">--</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: STUDIO CONTROL RACK -->
+          <aside class="controls-column" aria-label="Studio Layer and Rendering Controls">
+            <div class="control-card">
+              <h2 class="control-heading">Pose &amp; Articulation</h2>
+              <label for="poseSelect" class="field-label">Articulated Pose Preset</label>
+              <select id="poseSelect" class="studio-select">
+                <option value="vitruvian_neutral">vitruvian_neutral (Zero Flexion)</option>
+                <option value="contrapposto_flex" selected>contrapposto_flex (Primary Study)</option>
+                <option value="dynamic_reach">dynamic_reach (High Flex &amp; Load)</option>
+              </select>
+              <div class="pose-pills" role="group" aria-label="Quick Pose Switcher">
+                <button type="button" class="pose-pill" data-pose="vitruvian_neutral">Neutral</button>
+                <button type="button" class="pose-pill is-active" data-pose="contrapposto_flex">Contrapposto</button>
+                <button type="button" class="pose-pill" data-pose="dynamic_reach">Dynamic Reach</button>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h2 class="control-heading">Renaissance Render Mode</h2>
+              <label for="renderModeSelect" class="field-label">Shader Style</label>
+              <select id="renderModeSelect" class="studio-select">
+                <option value="sepia">Da Vinci Sepia Chalk</option>
+                <option value="clay">Clay Maquette</option>
+                <option value="ecorche">Anatomical Ecorche (Strain Map)</option>
+                <option value="studio" selected>Studio Lit (4-Layer PBR)</option>
+              </select>
+              <div class="mode-pills" role="group" aria-label="Render Mode Presets">
+                <button type="button" class="mode-pill" data-mode="sepia">Sepia Chalk</button>
+                <button type="button" class="mode-pill" data-mode="clay">Clay</button>
+                <button type="button" class="mode-pill" data-mode="ecorche">Ecorche</button>
+                <button type="button" class="mode-pill is-active" data-mode="studio">Studio Lit</button>
+              </div>
+              <div id="strainLegend" class="strain-legend">
+                <span class="legend-title">Ecorche Scalar Strain (-1.0 to +1.0)</span>
+                <div class="legend-bar"></div>
+                <div class="legend-labels">
+                  <span>-1.0 Stretch (Cobalt)</span>
+                  <span>0.0 Neutral</span>
+                  <span>+1.0 Flex (Crimson)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h2 class="control-heading">4-Layer Anatomical Strata</h2>
+
+              <div class="layer-row">
+                <div class="layer-row-top">
+                  <label class="layer-check">
+                    <input type="checkbox" id="layer1Toggle" checked>
+                    <span class="specimen-num">01</span>
+                    <span>Layer 1: Osteology &amp; Armature</span>
+                  </label>
+                  <span id="layer1OpacityVal" class="opacity-val">100%</span>
+                </div>
+                <input type="range" id="layer1Opacity" min="0" max="100" value="100" aria-label="Layer 1 opacity">
+              </div>
+
+              <div class="layer-row">
+                <div class="layer-row-top">
+                  <label class="layer-check">
+                    <input type="checkbox" id="layer2Toggle" checked>
+                    <span class="specimen-num">02</span>
+                    <span>Layer 2: Ecorche Myology</span>
+                  </label>
+                  <span id="layer2OpacityVal" class="opacity-val">100%</span>
+                </div>
+                <input type="range" id="layer2Opacity" min="0" max="100" value="100" aria-label="Layer 2 opacity">
+              </div>
+
+              <div class="layer-row">
+                <div class="layer-row-top">
+                  <label class="layer-check">
+                    <input type="checkbox" id="layer3Toggle" checked>
+                    <span class="specimen-num">03</span>
+                    <span>Layer 3: Classical Surface</span>
+                  </label>
+                  <span id="layer3OpacityVal" class="opacity-val">68%</span>
+                </div>
+                <input type="range" id="layer3Opacity" min="0" max="100" value="68" aria-label="Layer 3 opacity">
+              </div>
+
+              <div class="layer-row">
+                <div class="layer-row-top">
+                  <label class="layer-check">
+                    <input type="checkbox" id="layer4Toggle" checked>
+                    <span class="specimen-num">04</span>
+                    <span>Layer 4: Draped Kinetic Shell</span>
+                  </label>
+                  <span id="layer4OpacityVal" class="opacity-val">85%</span>
+                </div>
+                <input type="range" id="layer4Opacity" min="0" max="100" value="85" aria-label="Layer 4 opacity">
+              </div>
+            </div>
+
+            <div class="control-card">
+              <h2 class="control-heading">Cross-Section &amp; Explode</h2>
+
+              <label for="clipAxis" class="field-label">Clip Plane Axis</label>
+              <select id="clipAxis" class="studio-select">
+                <option value="none" selected>None (Full Volume)</option>
+                <option value="axial">Axial Section (Z-Up)</option>
+                <option value="sagittal">Sagittal Section (X-Lateral)</option>
+                <option value="coronal">Coronal Section (Y-Anterior)</option>
+              </select>
+
+              <div class="slider-row">
+                <div class="slider-head">
+                  <label for="clipOffset">Clip Plane Position</label>
+                  <span id="clipOffsetVal" class="opacity-val">+100%</span>
+                </div>
+                <input type="range" id="clipOffset" min="-100" max="100" value="100" aria-label="Clip plane position">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-head">
+                  <label for="explodeOffset">Explode Strata Spread (mm)</label>
+                  <span id="explodeOffsetVal" class="opacity-val">0 mm</span>
+                </div>
+                <input type="range" id="explodeOffset" min="0" max="140" value="0" aria-label="Explode strata offset in millimeters">
+              </div>
+
+              <label class="layer-check overlay-check">
+                <input type="checkbox" id="landmarksToggle" checked>
+                <span>Show COM Plumb-Line &amp; Landmarks</span>
+              </label>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="platesGallery" class="section-gallery">
+      <div class="container">
+        <header class="section-head">
+          <p class="chapter-kicker">GEMMA (0, -1) STUDIO PLATES &amp; VECTOR SCHEMATIC</p>
+          <h2>Archival Visual Plates &amp; Overview</h2>
+          <p class="section-lead">
+            High-resolution studio renders and architectural stack diagrams generated from the 4-layer mesh pipeline.
+            Click any plate to inspect full-resolution detail.
+          </p>
+        </header>
+
+        <div id="platesGrid" class="plates-grid" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="studio-footer">
+    <div class="container footer-inner">
+      <img
+        src="./assets/zoe-official-portrait.jpg"
+        alt="Official portrait of Zoe"
+        width="36"
+        height="36"
+        class="footer-portrait"
+      >
+      <div class="footer-copy">
+        <strong>ZOE ATELIER CGI STUDIO &middot; NUCLIDE RESEARCH</strong>
+        <p>
+          Strict zero-CDN WebGL2 studio | 0 cloud tokens | Computational fine-art and biomechanical research only.
+          Not medical advice, clinical diagnosis, or biological equivalence.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- CSP-SAFE PLATE LIGHTBOX MODAL -->
+  <div id="plateLightbox" class="lightbox is-hidden" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div id="lightboxBackdrop" class="lightbox-backdrop"></div>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div>
+          <h3 id="lightboxTitle">Studio Plate</h3>
+          <p id="lightboxCaption" class="lightbox-caption"></p>
+        </div>
+        <div class="lightbox-actions">
+          <button type="button" id="lightboxPrev" class="preset-btn" aria-label="Previous plate">Prev</button>
+          <button type="button" id="lightboxNext" class="preset-btn" aria-label="Next plate">Next</button>
+          <button type="button" id="lightboxClose" class="preset-btn preset-btn-accent" aria-label="Close lightbox">Close (Esc)</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImg" src="./assets/zoe-official-portrait.jpg" alt="Studio plate preview" class="lightbox-img">
+      </div>
+    </div>
+  </div>
+</body>
+</html>
