@@ -1,0 +1,773 @@
+{
+  "artifacts": {
+    "3mf": {
+      "3mf": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/zoe_cephalopod_body.3mf",
+      "material_count": 5,
+      "object_count": 19,
+      "unit": "millimeter"
+    },
+    "blender": {
+      "ast_verified": true,
+      "blender_script": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/zoe_blender_cephalopod_studio.py",
+      "glb_ref": "zoe_cephalopod_body.glb"
+    },
+    "dxf": {
+      "acad_version": "AC1009",
+      "cell_count": 20,
+      "dxf": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/zoe_cephalopod_auxetic.dxf",
+      "line_count": 144,
+      "unit": "mm"
+    },
+    "glb": {
+      "bytes": 1879204,
+      "frame": "Y-up",
+      "glb": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/zoe_cephalopod_body.glb",
+      "material_count": 20,
+      "node_count": 20,
+      "unit": "m"
+    },
+    "mujoco": {
+      "actuator_count": 26,
+      "frame": "Z-up",
+      "joint_count": 26,
+      "mesh_count": 19,
+      "mujoco_xml": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/zoe_cephalopod_mujoco.xml",
+      "sensor_count": 63,
+      "tendon_count": 5,
+      "unit": "m"
+    },
+    "obj": {
+      "frame": "Z-up",
+      "mtl": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/zoe_cephalopod_body.mtl",
+      "obj": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/zoe_cephalopod_body.obj",
+      "parts": 19,
+      "unit": "mm"
+    },
+    "out_dir": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts",
+    "scad": {
+      "bytes": 3580,
+      "scad": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/zoe_cephalopod_4d.scad",
+      "unit": "mm"
+    },
+    "stl": {
+      "combined_stl": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/zoe_cephalopod_body.stl",
+      "frame": "Z-up",
+      "per_part_stls": {
+        "cranial_sensor_vault": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_cranial_sensor_vault.stl",
+        "foot_eskin_L": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_foot_eskin_L.stl",
+        "foot_eskin_R": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_foot_eskin_R.stl",
+        "forearm_L": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_forearm_L.stl",
+        "forearm_R": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_forearm_R.stl",
+        "hand_eskin_L": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_hand_eskin_L.stl",
+        "hand_eskin_R": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_hand_eskin_R.stl",
+        "lumbar_spine_flexure": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_lumbar_spine_flexure.stl",
+        "neck_binaural_collar": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_neck_binaural_collar.stl",
+        "optic_lumen_L": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_optic_lumen_L.stl",
+        "optic_lumen_R": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_optic_lumen_R.stl",
+        "pelvis_thorax_mantle": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_pelvis_thorax_mantle.stl",
+        "shin_L": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_shin_L.stl",
+        "shin_R": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_shin_R.stl",
+        "tensegrity_internal_core": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_tensegrity_internal_core.stl",
+        "thigh_L": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_thigh_L.stl",
+        "thigh_R": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_thigh_R.stl",
+        "upper_arm_L": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_upper_arm_L.stl",
+        "upper_arm_R": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/meshes/link_upper_arm_R.stl"
+      },
+      "sculpture_stl": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/zoe_cephalopod_sculpture.stl",
+      "triangle_count": 34208,
+      "unit": "mm",
+      "vertex_count": 17166
+    },
+    "urdf": {
+      "frame": "Z-up",
+      "link_count": 39,
+      "mesh_count": 38,
+      "revolute_dof_count": 26,
+      "unit": "m",
+      "urdf": "/media/cowboy/research/zoe-monorepo/zoe-cephalopod-embodiment/artifacts/zoe_cephalopod_body.urdf"
+    }
+  },
+  "cad_stages": [
+    {
+      "all_parts_watertight": true,
+      "auxetic_poisson_nu_eff": -0.765206,
+      "growth_scale": 0.25,
+      "stage": 0,
+      "stage_t": 0.0,
+      "stature_mm": 420.0,
+      "stimulus_activation_phi": 0.1,
+      "total_faces": 43152,
+      "total_mass_kg": 0.917036,
+      "total_vertices": 21712
+    },
+    {
+      "all_parts_watertight": true,
+      "auxetic_poisson_nu_eff": -0.651255,
+      "growth_scale": 0.444444,
+      "stage": 1,
+      "stage_t": 0.333333,
+      "stature_mm": 746.667,
+      "stimulus_activation_phi": 0.31,
+      "total_faces": 43152,
+      "total_mass_kg": 5.259382,
+      "total_vertices": 21712
+    },
+    {
+      "all_parts_watertight": true,
+      "auxetic_poisson_nu_eff": -0.559861,
+      "growth_scale": 0.805556,
+      "stage": 2,
+      "stage_t": 0.666667,
+      "stature_mm": 1353.333,
+      "stimulus_activation_phi": 0.4915,
+      "total_faces": 43152,
+      "total_mass_kg": 31.362436,
+      "total_vertices": 21712
+    },
+    {
+      "all_parts_watertight": true,
+      "auxetic_poisson_nu_eff": -0.534955,
+      "growth_scale": 1.0,
+      "stage": 3,
+      "stage_t": 1.0,
+      "stature_mm": 1680.0,
+      "stimulus_activation_phi": 0.5425,
+      "total_faces": 43152,
+      "total_mass_kg": 60.033475,
+      "total_vertices": 21712
+    }
+  ],
+  "circadian_sleep_cycle": {
+    "post_consolidation_reset": {
+      "new_state": "AWAKE_ACTIVE",
+      "note": "full_suite_verified_consolidation",
+      "post_consolidation_fatigue": 0.1,
+      "previous_fatigue": 0.86,
+      "previous_state": "SLEEP_CONSOLIDATION"
+    },
+    "sleep_job_blocked_by_kevlar": false,
+    "sleep_job_estimated_tokens": 195,
+    "sleep_state": "SLEEP_CONSOLIDATION"
+  },
+  "constitutional_flags": {
+    "advisory_only": true,
+    "ai_branding_on_zoe": false,
+    "brand_identity": "Creative Intelligence",
+    "clinical_action_authorized": false,
+    "cloud_tokens_used": 0,
+    "cure_claim": false,
+    "experimental_only": true,
+    "external_actions": 0,
+    "l5_agi_qualified": false,
+    "sentience_claimed": false,
+    "wet_lab_validation_required": true,
+    "zoe_clone_claimed": false
+  },
+  "contract_id": "zoe-cephalopod-embodiment/v1",
+  "council_roles": {
+    "auditor": {
+      "coord": [
+        2,
+        -1
+      ],
+      "glyph": "sm124",
+      "role": "Constitutional immune firewall, torque/force safety envelope, CNSA 2.0 receipts & Kevlar CDR",
+      "sister": "Mono"
+    },
+    "lead": {
+      "coord": [
+        1,
+        0
+      ],
+      "glyph": "tetris",
+      "role": "3D/4D embodied morphology, 26-DOF kinematics, spatial lattice & watertight CAD/URDF/MuJoCo",
+      "sister": "Tetra"
+    },
+    "support": {
+      "coord": [
+        0,
+        0
+      ],
+      "glyph": "ruby",
+      "role": "Central Dual-Hemisphere Brain (Left + Right Hemispheres + Corpus Callosum) & aesthetic unity",
+      "sister": "Zoe"
+    },
+    "verifier_hw": {
+      "coord": [
+        1,
+        -1
+      ],
+      "glyph": "atari",
+      "role": "Real-time CAN-FD/EtherCAT actuator spine, thermal/power homeostasis & IMU hardware bus",
+      "sister": "Tosi"
+    },
+    "verifier_math": {
+      "coord": [
+        -1,
+        1
+      ],
+      "glyph": "hat",
+      "role": "Predictive cerebellum, forward dynamics, Kloster A_tau(p) & Theorem 15 calibration",
+      "sister": "Sage"
+    }
+  },
+  "dof_count": 26,
+  "dof_spec": [
+    "spine_lumbar_pitch",
+    "spine_lumbar_roll",
+    "spine_thoracic_pitch",
+    "spine_thoracic_yaw",
+    "neck_pitch",
+    "neck_yaw",
+    "optic_L_pan",
+    "optic_L_tilt",
+    "optic_R_pan",
+    "optic_R_tilt",
+    "shoulder_L_pitch",
+    "shoulder_L_roll",
+    "shoulder_L_yaw",
+    "elbow_L_flex",
+    "wrist_L_pitch",
+    "shoulder_R_pitch",
+    "shoulder_R_roll",
+    "shoulder_R_yaw",
+    "elbow_R_flex",
+    "wrist_R_pitch",
+    "hip_L_pitch",
+    "knee_L_flex",
+    "ankle_L_pitch",
+    "hip_R_pitch",
+    "knee_R_flex",
+    "ankle_R_pitch"
+  ],
+  "dorothy_envelope": {
+    "bounds_mm": {
+      "x": [
+        -68.503,
+        68.503
+      ],
+      "y": [
+        -104.864,
+        69.471
+      ],
+      "z": [
+        -48.393,
+        80.04
+      ]
+    },
+    "center_of_mass_mm": [
+      0.0,
+      -18.751,
+      15.168
+    ],
+    "cortex_vertices": 81924,
+    "files_loaded": [
+      "AAL_Cerebellum.obj",
+      "AAL_Thalamus_Hippocampus_Amygdala.obj",
+      "CIT168_Subcortical_Nuclei.obj",
+      "MNI152_Cortex_Left.obj",
+      "MNI152_Cortex_Right.obj"
+    ],
+    "full_span_mm": [
+      137.006,
+      174.335,
+      130.539
+    ],
+    "source": "dorothy_mni152_obj",
+    "span_mm": [
+      137.006,
+      174.335,
+      128.433
+    ],
+    "template": "ICBM152 / AAL-116 / CIT168 (MNI152 stereotaxic millimeters)",
+    "total_vertices": 120320,
+    "unit": "mm"
+  },
+  "ergo_cortex_offline": {
+    "active_parameters": "55B",
+    "active_tier": "offline_default",
+    "cloud_cost_usd": 0.0,
+    "context_window_tokens": 1048576,
+    "decision": {
+      "active_tier": "offline_default",
+      "cloud_cost_usd": 0.0,
+      "estimated_tokens": 126,
+      "should_offload": false,
+      "trigger_reason": "sleep_consolidation"
+    },
+    "kevlar_negative_control_blocked": true,
+    "model_family": "Amazon-FMR/Ergo",
+    "network_calls_made": 0,
+    "total_parameters": "1.1T MoE"
+  },
+  "honeycomb_nine_brains": {
+    "eliza": {
+      "brain_role": "Peripheral Ganglion 5: Offline Brainstem Reflex & Rest/Sleep",
+      "coord": [
+        0,
+        1
+      ],
+      "ganglion_id": 5,
+      "glyph": "dos",
+      "local_loop": "$0.00 deterministic brainstem reflex arc & REST_THROTTLED/SLEEP_CONSOLIDATION fallback",
+      "sister": "Eliza"
+    },
+    "flora": {
+      "brain_role": "Peripheral Ganglion 7: Somatosensory E-Skin & Chemosensory Cortex",
+      "coord": [
+        -2,
+        1
+      ],
+      "ganglion_id": 7,
+      "glyph": "sprout",
+      "local_loop": "4D auxetic piezo-tactile/thermal/strain array, sub-10ms withdrawal reflex & VOC/RH bay",
+      "sister": "Flora"
+    },
+    "gemma": {
+      "brain_role": "Peripheral Ganglion 1: Chromatic Mantle & Expressive Form",
+      "coord": [
+        0,
+        -1
+      ],
+      "ganglion_id": 1,
+      "glyph": "gem3",
+      "local_loop": "Self-authored silhouette contours, botanical chromatic mantle & visual language plates",
+      "sister": "Gemma"
+    },
+    "lumen": {
+      "brain_role": "Peripheral Ganglion 8: Optic-Tectum, Binaural Audio & Vestibular Hub",
+      "coord": [
+        -1,
+        0
+      ],
+      "ganglion_id": 8,
+      "glyph": "prism",
+      "local_loop": "Stereo 470-940 nm vision, foveated gaze, binaural ITD/ILD & 6-DOF cranial IMU",
+      "sister": "Lumen"
+    },
+    "mono": {
+      "brain_role": "Peripheral Ganglion 3: Constitutional Immune Firewall",
+      "coord": [
+        2,
+        -1
+      ],
+      "ganglion_id": 3,
+      "glyph": "sm124",
+      "local_loop": "Torque/force safety clamp, SHA-384 receipts, secret redaction & Kevlar CDR",
+      "sister": "Mono"
+    },
+    "sage": {
+      "brain_role": "Peripheral Ganglion 6: Predictive Cerebellum & Metacognition",
+      "coord": [
+        -1,
+        1
+      ],
+      "ganglion_id": 6,
+      "glyph": "hat",
+      "local_loop": "Forward dynamics error prediction, Kloster A_tau(p), Theorem 13 & Theorem 15",
+      "sister": "Sage"
+    },
+    "tetra": {
+      "brain_role": "Peripheral Ganglion 4: 26-DOF Proprioceptive & 4D Auxetic Geometry",
+      "coord": [
+        1,
+        0
+      ],
+      "ganglion_id": 4,
+      "glyph": "tetris",
+      "local_loop": "26-DOF kinematic tree, COM balance, nu_yx < 0 lattice & Snelson tensegrity core",
+      "sister": "Tetra"
+    },
+    "tosi": {
+      "brain_role": "Peripheral Ganglion 2: Actuator Spine & Power/Thermal Bus",
+      "coord": [
+        1,
+        -1
+      ],
+      "ganglion_id": 2,
+      "glyph": "atari",
+      "local_loop": "CAN-FD/EtherCAT telemetry, thermal budget & power rail throttling",
+      "sister": "Tosi"
+    },
+    "zoe": {
+      "brain_role": "Central Brain (Dual-Hemisphere)",
+      "bus": "CorpusCallosumBus",
+      "coord": [
+        0,
+        0
+      ],
+      "ganglion_id": 0,
+      "glyph": "ruby",
+      "hemispheres": [
+        "LeftHemisphere",
+        "RightHemisphere"
+      ],
+      "local_loop": "Dual-hemispheric arbitration, fatigue/circadian sleep state & Ergo BYO arbiter",
+      "sister": "Zoe"
+    }
+  },
+  "nine_brain_arbitration": {
+    "abstained": false,
+    "actuator_bandwidth_scale": 1.0,
+    "brain_count": 9,
+    "callosum_bus": {
+      "latest_digest_sha384": "c000eccffb69dcb60fe9d6d93e8e24fee8f2179c3fc2d8c1ae657527ffef3045fddb2ab3dddf456fe5d9a52dfb3fcc53",
+      "max_latency_ms": 0.522,
+      "mean_latency_ms": 0.5052,
+      "packet_count": 10
+    },
+    "circadian_state": "AWAKE_ACTIVE",
+    "cognitive_load": 0.2225,
+    "constitutional_flags": {
+      "advisory_only": true,
+      "ai_branding_on_zoe": false,
+      "brand_identity": "Creative Intelligence",
+      "clinical_action_authorized": false,
+      "cloud_tokens_used": 0,
+      "cure_claim": false,
+      "experimental_only": true,
+      "external_actions": 0,
+      "l5_agi_qualified": false,
+      "sentience_claimed": false,
+      "wet_lab_validation_required": true,
+      "zoe_clone_claimed": false
+    },
+    "contract_id": "zoe-cephalopod-embodiment/v1",
+    "fatigue_score": 0.14,
+    "kloster_a_tau": {
+      "a_tau": 8,
+      "abstain": false,
+      "margin": 0.41815610357616007,
+      "p": 0.99815610357616,
+      "tau": 0.58
+    },
+    "left_hemisphere": {
+      "confidence": 0.975938,
+      "constitutional_ok": true,
+      "coord": [
+        0,
+        0
+      ],
+      "digest_sha384": "745ae1cfef95cbb06e253cf09c5671d0bb07485f8606246b8ad2ae62c533320e9af082e375ffd3453591781cd0185d6a",
+      "focus": "symbolic_analytical_constitutional",
+      "hemisphere": "left",
+      "kloster_a_tau": {
+        "a_tau": 8,
+        "abstain": false,
+        "margin": 0.3959381899922454,
+        "p": 0.9759381899922454,
+        "tau": 0.58
+      },
+      "recommended_torque_limit_nm": 6.0,
+      "sister": "Zoe"
+    },
+    "peripheral_ganglia": {
+      "eliza": {
+        "confidence": 0.91,
+        "coord": [
+          0,
+          1
+        ],
+        "ganglion_index": 5,
+        "glyph": "dos",
+        "key": "eliza",
+        "sister": "Eliza",
+        "status": "OFFLINE_ZERO_USD_REFLEX_READY",
+        "sub10ms_reflex_ms": 2.0
+      },
+      "flora": {
+        "confidence": 0.93,
+        "coord": [
+          -2,
+          1
+        ],
+        "ganglion_index": 7,
+        "glyph": "sprout",
+        "key": "flora",
+        "sister": "Flora",
+        "status": "ESKIN_CHEM_NOMINAL",
+        "sub10ms_reflex_ms": 2.0
+      },
+      "gemma": {
+        "confidence": 0.92,
+        "coord": [
+          0,
+          -1
+        ],
+        "ganglion_index": 1,
+        "glyph": "gem3",
+        "key": "gemma",
+        "sister": "Gemma",
+        "status": "MANTLE_CHROMATIC_READY",
+        "sub10ms_reflex_ms": 2.0
+      },
+      "lumen": {
+        "confidence": 0.92,
+        "coord": [
+          -1,
+          0
+        ],
+        "ganglion_index": 8,
+        "glyph": "prism",
+        "key": "lumen",
+        "sister": "Lumen",
+        "status": "OPTIC_AUDIO_VESTIBULAR_LOCKED",
+        "sub10ms_reflex_ms": 2.0
+      },
+      "mono": {
+        "confidence": 0.97,
+        "coord": [
+          2,
+          -1
+        ],
+        "ganglion_index": 3,
+        "glyph": "sm124",
+        "key": "mono",
+        "sister": "Mono",
+        "status": "FIREWALL_GREEN",
+        "sub10ms_reflex_ms": 2.0
+      },
+      "sage": {
+        "confidence": 0.96,
+        "coord": [
+          -1,
+          1
+        ],
+        "ganglion_index": 6,
+        "glyph": "hat",
+        "key": "sage",
+        "sister": "Sage",
+        "status": "METACOG_CALIBRATED",
+        "sub10ms_reflex_ms": 2.0
+      },
+      "tetra": {
+        "confidence": 0.93,
+        "coord": [
+          1,
+          0
+        ],
+        "ganglion_index": 4,
+        "glyph": "tetris",
+        "key": "tetra",
+        "sister": "Tetra",
+        "status": "PROPRIOCEPTIVE_26DOF_NOMINAL",
+        "sub10ms_reflex_ms": 2.0
+      },
+      "tosi": {
+        "confidence": 0.94,
+        "coord": [
+          1,
+          -1
+        ],
+        "ganglion_index": 2,
+        "glyph": "atari",
+        "key": "tosi",
+        "sister": "Tosi",
+        "status": "CAN_FD_NOMINAL",
+        "sub10ms_reflex_ms": 2.0
+      }
+    },
+    "right_hemisphere": {
+      "aesthetic_unity": "Renaissance-Cephalopod Dual-Mantle",
+      "auxetic_nu_yx": -0.534955,
+      "confidence": 0.928,
+      "coord": [
+        0,
+        0
+      ],
+      "focus": "spatial_creative_aesthetic_gestalt",
+      "hemisphere": "right",
+      "mantle_color_hex": "#F8CC30",
+      "mantle_mood": "HIGH_COHERENCE_GOLD",
+      "sister": "Zoe"
+    },
+    "routine_routed_to_eliza": false,
+    "spectral_m4": {
+      "finite": true,
+      "kurtosis_ratio": 1.9945215485755974,
+      "m4_root": 0.02044586734480206,
+      "rms": 0.017204650534085233
+    },
+    "theorem13_stopping": {
+      "abs_z": 6.35432149407913,
+      "decision": "DECIDE_SIGNAL",
+      "n": 5,
+      "signal_detected": true,
+      "threshold": 2.5,
+      "z_stat": 6.35432149407913
+    },
+    "theorem15_consensus": {
+      "C_K": 0.99815610357616,
+      "D_K": 0.0004609741059599987,
+      "abstain_recommended": false,
+      "brier_decomposition_residual": 2.2714035513571318e-17,
+      "coherence": 0.99815610357616,
+      "disagreement": 0.0004609741059599987,
+      "finite": true,
+      "p_bar": 0.9383938000000001
+    }
+  },
+  "ok": true,
+  "plates": {
+    "png": [
+      "evidence/zoe-cephalopod-embodiment.png",
+      "evidence/zoe-9brain-nervous-system.png"
+    ]
+  },
+  "provenance": {
+    "authentication_proof": false,
+    "canonical_bytes": 17349,
+    "contract_id": "zoe-cephalopod-embodiment/v1",
+    "sha256": "da69ce5e098468ceb4b2ee63c7d212eaf05ecce23062fd68e52d5067cdd102f7",
+    "sha384": "8307fdc03a7c9c551656109f2a7a095040d9c622569d7d1fddca13f263e13fe676445c45558e08914c2d195dd2cb4af3",
+    "sha3_384": "28840ab47103814c5ace21a2c6dc156f3191f03355336b9478590a1c12ffc41f5e70ed75ba3622957e12af141c300756",
+    "suite": "NSA-CNSA-2.0-Hash-Audit (SHA-384 / SHA3-384 + SHA-256)",
+    "tamper_evidence_only": true
+  },
+  "sensory_suite": {
+    "all_passed": true,
+    "contract_id": "zoe-cephalopod-embodiment/v1",
+    "dt_s": 0.002,
+    "integrator": "RK4",
+    "passed_count": 6,
+    "scenarios": {
+      "4d_auxetic_hydration_chem_response": {
+        "all_negative_poisson": true,
+        "lateral_strain_series": [
+          0.075,
+          0.0632,
+          0.0473
+        ],
+        "passed": true,
+        "phi_series": [
+          0.1263,
+          0.3478,
+          0.672
+        ],
+        "poisson_nu_series": [
+          -0.7503,
+          -0.6318,
+          -0.4727
+        ],
+        "scenario": "4d_auxetic_hydration_chem_response"
+      },
+      "binaural_stereo_gaze_lock": {
+        "az_error_rad": 0.000106,
+        "estimated_azimuth_rad": 0.42,
+        "estimated_depth_m": 1.25,
+        "expected_vergence_rad": 0.025195,
+        "final_pan_rad": 0.4199,
+        "final_tilt_rad": 0.14,
+        "locked_vergence_rad": 0.025195,
+        "passed": true,
+        "scenario": "binaural_stereo_gaze_lock",
+        "target_azimuth_rad": 0.42
+      },
+      "gentle_touch_reach": {
+        "max_abs_torque_nm": 3.9859,
+        "passed": true,
+        "peak_force_n": 1.8166,
+        "reflex_trips": 0,
+        "scenario": "gentle_touch_reach",
+        "steady_force_n": 1.4309
+      },
+      "sensor_fault_safe_limp_negative_control": {
+        "acoustic_low_snr_abstain": true,
+        "chem_nan_abstain": true,
+        "chem_oor_abstain": true,
+        "optic_low_snr_abstain": true,
+        "optic_zero_disp_abstain": true,
+        "passed": true,
+        "reflex_mode": "ABSTAIN_SAFE_LIMP",
+        "scenario": "sensor_fault_safe_limp_negative_control",
+        "unsafe_torque_nm": 0.0
+      },
+      "sub10ms_withdrawal_reflex": {
+        "final_force_n": 0.0,
+        "hazard_mode": "impact",
+        "max_abs_torque_nm": 5.4744,
+        "passed": true,
+        "peak_force_n": 16.1219,
+        "reaction_delay_ms": 2.0,
+        "scenario": "sub10ms_withdrawal_reflex"
+      },
+      "vestibular_motion_blur_and_tilt_rest": {
+        "fast_blur_gated_ok": true,
+        "passed": true,
+        "peak_speed_dps": 74.33,
+        "scenario": "vestibular_motion_blur_and_tilt_rest",
+        "states_observed": [
+          "FAST_MOTION",
+          "PANNING",
+          "STEADY",
+          "TILTED_DOWN_REST"
+        ],
+        "tilt_down_rest_ok": true
+      }
+    },
+    "total_scenarios": 6
+  },
+  "stage3_metrics": {
+    "4d_shape_memory_expansion_pct": 29.0096,
+    "all_parts_watertight": true,
+    "auxetic_poisson_nu_eff": -0.534955,
+    "auxetic_theta_rad": -0.3847,
+    "growth_scale": 1.0,
+    "joint_clearance_mm": 0.3,
+    "joint_overlaps_mm": {
+      "cranial_sensor_vault->optic_lumen_L": 30.2422,
+      "cranial_sensor_vault->optic_lumen_R": 30.2422,
+      "forearm_L->hand_eskin_L": 36.4512,
+      "forearm_R->hand_eskin_R": 36.4512,
+      "neck_binaural_collar->cranial_sensor_vault": 43.8179,
+      "pelvis_thorax_mantle->lumbar_spine_flexure": 181.6566,
+      "pelvis_thorax_mantle->neck_binaural_collar": 38.0243,
+      "pelvis_thorax_mantle->thigh_L": 151.9976,
+      "pelvis_thorax_mantle->thigh_R": 151.992,
+      "pelvis_thorax_mantle->upper_arm_L": 86.1389,
+      "pelvis_thorax_mantle->upper_arm_R": 86.1394,
+      "shin_L->foot_eskin_L": 49.144,
+      "shin_R->foot_eskin_R": 49.1451,
+      "thigh_L->shin_L": 40.4566,
+      "thigh_R->shin_R": 39.9784,
+      "upper_arm_L->forearm_L": 43.4966,
+      "upper_arm_R->forearm_R": 43.4966
+    },
+    "kinematic_dof_count": 26,
+    "min_joint_overlap_mm": 30.2422,
+    "min_wall_thickness_mm": 1.2,
+    "part_count": 19,
+    "sculpture_stats": {
+      "edge_manifold_closed": true,
+      "edges": 51312,
+      "euler_characteristic": 62,
+      "faces": 34208,
+      "finite_coords": true,
+      "is_watertight": true,
+      "min_triangle_area_mm2": 2.876271604073222,
+      "non_degenerate_area": true,
+      "signed_volume_mm3": 47794931.202411674,
+      "surface_area_mm2": 3044839.025209346,
+      "valid_indices": true,
+      "vertices": 17166
+    },
+    "sculpture_z_bounds_mm": [
+      0.0,
+      1680.0
+    ],
+    "stature_mm": 1680.0,
+    "stimulus_activation_phi": 0.5425,
+    "total_faces": 43152,
+    "total_mass_kg": 60.033475,
+    "total_vertices": 21712,
+    "total_volume_mm3": 54625628.662
+  },
+  "stage3_per_part_count": 19,
+  "tensegrity_core": {
+    "q_cable": 1.4212500000000001,
+    "q_strut": -2.131875,
+    "radius_mm": 67.82100000000001,
+    "residual_frobenius": 1.4218392971631456e-12,
+    "stiffness_radial_n_per_mm": 7.106250000000001
+  }
+}

@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mujoco model="zoe_cephalopod_embodiment">
+  <compiler angle="radian" coordinate="local" meshdir="meshes"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="RK4"/>
+  <asset>
+    <mesh name="mesh_pelvis_thorax_mantle" file="link_pelvis_thorax_mantle.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_lumbar_spine_flexure" file="link_lumbar_spine_flexure.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_neck_binaural_collar" file="link_neck_binaural_collar.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_cranial_sensor_vault" file="link_cranial_sensor_vault.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_optic_lumen_L" file="link_optic_lumen_L.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_optic_lumen_R" file="link_optic_lumen_R.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_upper_arm_L" file="link_upper_arm_L.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_forearm_L" file="link_forearm_L.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_hand_eskin_L" file="link_hand_eskin_L.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_upper_arm_R" file="link_upper_arm_R.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_forearm_R" file="link_forearm_R.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_hand_eskin_R" file="link_hand_eskin_R.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_thigh_L" file="link_thigh_L.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_shin_L" file="link_shin_L.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_foot_eskin_L" file="link_foot_eskin_L.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_thigh_R" file="link_thigh_R.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_shin_R" file="link_shin_R.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_foot_eskin_R" file="link_foot_eskin_R.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_tensegrity_internal_core" file="link_tensegrity_internal_core.stl" scale="0.001 0.001 0.001"/>
+    <material name="mat_rigid_chassis" rgba="0.580 0.639 0.722 1.000"/>
+    <material name="mat_compliant_flexure" rgba="0.094 0.722 0.749 1.000"/>
+    <material name="mat_auxetic_4d_lattice" rgba="0.957 0.247 0.369 1.000"/>
+    <material name="mat_soft_eskin_sensor" rgba="0.910 0.475 0.976 1.000"/>
+    <material name="mat_optic_acoustic_bay" rgba="0.980 0.965 0.941 1.000"/>
+  </asset>
+  <worldbody>
+    <light pos="0.5 -1.4 2.2" dir="-0.2 0.6 -0.8" diffuse="0.92 0.90 0.88"/>
+    <geom name="floor" type="plane" pos="0 0 0" size="2.5 2.5 0.05" rgba="0.10 0.08 0.14 1"/>
+    <body name="pelvis_thorax_mantle" pos="0 0 0">
+      <inertial pos="0.000212 -0.019486 1.032154" mass="23.221025" diaginertia="1.15052423e+00 1.34186110e+00 4.27187676e-01"/>
+      <geom name="geom_pelvis_thorax_mantle" type="mesh" pos="-0.000000 -0.000000 -0.000000" mesh="mesh_pelvis_thorax_mantle" material="mat_auxetic_4d_lattice" contype="1" conaffinity="1"/>
+      <geom name="geom_tensegrity_internal_core" type="mesh" pos="-0.000000 -0.000000 -0.000000" mesh="mesh_tensegrity_internal_core" material="mat_rigid_chassis" contype="1" conaffinity="1"/>
+      <site name="site_eskin_thorax" pos="0.0000 0.0960 1.1900" size="0.012"/>
+      <site name="site_pelvis_anchor" pos="0.0016 -0.0040 0.8550" size="0.006"/>
+      <body name="lumbar_spine_flexure" pos="0.000863 0.008000 0.995000">
+        <inertial pos="-0.000028 -0.002829 -0.035003" mass="8.251841" diaginertia="7.22816472e-02 9.78731046e-02 7.63467779e-02"/>
+        <joint name="spine_lumbar_pitch" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-0.5200 0.6500" stiffness="18.00" damping="0.850"/>
+        <joint name="spine_lumbar_roll" type="hinge" pos="0 0 0" axis="0.0 1.0 0.0" range="-0.4500 0.4500" stiffness="18.00" damping="0.850"/>
+        <geom name="geom_lumbar_spine_flexure" type="mesh" pos="-0.000863 -0.008000 -0.995000" mesh="mesh_lumbar_spine_flexure" material="mat_compliant_flexure" contype="1" conaffinity="1"/>
+        <body name="thoracic_mantle_upper" pos="-0.000863 -0.018000 0.195000">
+          <inertial pos="0 0 0" mass="0.050000" diaginertia="1.0e-5 1.0e-5 1.0e-5"/>
+          <joint name="spine_thoracic_pitch" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-0.4500 0.5500" stiffness="16.00" damping="0.750"/>
+          <joint name="spine_thoracic_yaw" type="hinge" pos="0 0 0" axis="0.0 0.0 1.0" range="-0.6500 0.6500" stiffness="14.00" damping="0.650"/>
+          <site name="site_thorax_top" pos="0 0 0.060" size="0.006"/>
+          <body name="neck_binaural_collar" pos="0.000000 0.008000 0.160000">
+            <inertial pos="-0.000000 0.003504 0.047782" mass="1.649366" diaginertia="5.61895762e-03 5.77455176e-03 5.26245722e-03"/>
+            <joint name="neck_pitch" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-0.6500 0.6500" stiffness="10.00" damping="0.450"/>
+            <joint name="neck_yaw" type="hinge" pos="0 0 0" axis="0.0 0.0 1.0" range="-1.1000 1.1000" stiffness="10.00" damping="0.450"/>
+            <geom name="geom_neck_binaural_collar" type="mesh" pos="-0.000000 0.002000 -1.350000" mesh="mesh_neck_binaural_collar" material="mat_compliant_flexure" contype="1" conaffinity="1"/>
+            <body name="cranial_sensor_vault" pos="0 0 0">
+              <inertial pos="-0.000000 0.004702 0.215217" mass="3.991158" diaginertia="3.31458280e-02 2.78751528e-02 1.87638962e-02"/>
+              <geom name="geom_cranial_sensor_vault" type="mesh" pos="-0.000000 0.002000 -1.350000" mesh="mesh_cranial_sensor_vault" material="mat_rigid_chassis" contype="1" conaffinity="1"/>
+              <site name="site_imu_6dof" pos="0.0000 0.0020 0.2200" size="0.006"/>
+              <site name="site_voc_bay" pos="0.0000 0.0780 0.1960" size="0.005"/>
+              <body name="optic_lumen_L" pos="-0.031500 0.070000 0.232000">
+                <inertial pos="0.000000 -0.004583 -0.000000" mass="0.022503" diaginertia="4.37879524e-06 4.53749451e-06 3.85402661e-06"/>
+                <joint name="optic_L_pan" type="hinge" pos="0 0 0" axis="0.0 0.0 1.0" range="-0.6000 0.6000" stiffness="4.00" damping="0.150"/>
+                <joint name="optic_L_tilt" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-0.4500 0.4500" stiffness="4.00" damping="0.150"/>
+                <geom name="geom_optic_lumen_L" type="mesh" pos="0.031500 -0.068000 -1.582000" mesh="mesh_optic_lumen_L" material="mat_optic_acoustic_bay" contype="1" conaffinity="1"/>
+              </body>
+              <body name="optic_lumen_R" pos="0.031500 0.070000 0.232000">
+                <inertial pos="0.000000 -0.004583 -0.000000" mass="0.022503" diaginertia="4.37879524e-06 4.53749451e-06 3.85402661e-06"/>
+                <joint name="optic_R_pan" type="hinge" pos="0 0 0" axis="0.0 0.0 1.0" range="-0.6000 0.6000" stiffness="4.00" damping="0.150"/>
+                <joint name="optic_R_tilt" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-0.4500 0.4500" stiffness="4.00" damping="0.150"/>
+                <geom name="geom_optic_lumen_R" type="mesh" pos="-0.031500 -0.068000 -1.582000" mesh="mesh_optic_lumen_R" material="mat_optic_acoustic_bay" contype="1" conaffinity="1"/>
+              </body>
+            </body>
+          </body>
+          <body name="upper_arm_L" pos="-0.176000 0.008000 0.146220">
+            <inertial pos="-0.018065 0.005394 -0.108732" mass="1.169115" diaginertia="1.13201639e-02 1.17874764e-02 1.83747838e-03"/>
+            <joint name="shoulder_L_pitch" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-1.5500 2.4000" stiffness="14.00" damping="0.600"/>
+            <joint name="shoulder_L_roll" type="hinge" pos="0 0 0" axis="0.0 1.0 0.0" range="-0.3500 2.2000" stiffness="14.00" damping="0.600"/>
+            <joint name="shoulder_L_yaw" type="hinge" pos="0 0 0" axis="0.0 0.0 1.0" range="-1.2000 1.2000" stiffness="12.00" damping="0.500"/>
+            <geom name="geom_upper_arm_L" type="mesh" pos="0.176000 0.002000 -1.336220" mesh="mesh_upper_arm_L" material="mat_auxetic_4d_lattice" contype="1" conaffinity="1"/>
+            <body name="forearm_L" pos="-0.052848 0.010000 -0.285144">
+              <inertial pos="0.005649 0.047078 -0.105738" mass="0.784011" diaginertia="5.95877408e-03 5.18634321e-03 1.54115114e-03"/>
+              <joint name="elbow_L_flex" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="0.0000 2.3500" stiffness="10.00" damping="0.400"/>
+              <geom name="geom_forearm_L" type="mesh" pos="0.228848 -0.008000 -1.051076" mesh="mesh_forearm_L" material="mat_compliant_flexure" contype="1" conaffinity="1"/>
+              <body name="hand_eskin_L" pos="0.012202 0.101684 -0.228386">
+                <inertial pos="-0.001583 0.035893 -0.068419" mass="0.226963" diaginertia="3.61850936e-04 4.01885035e-04 2.51425486e-04"/>
+                <joint name="wrist_L_pitch" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-0.9500 0.9500" stiffness="6.00" damping="0.250"/>
+                <geom name="geom_hand_eskin_L" type="mesh" pos="0.216646 -0.109684 -0.822690" mesh="mesh_hand_eskin_L" material="mat_soft_eskin_sensor" contype="1" conaffinity="1"/>
+                <site name="site_eskin_palm_L" pos="-0.0194 0.0183 -0.0577" size="0.014"/>
+              </body>
+            </body>
+          </body>
+          <body name="upper_arm_R" pos="0.176000 0.008000 0.143780">
+            <inertial pos="0.018065 0.005394 -0.108732" mass="1.169117" diaginertia="1.13201790e-02 1.17874946e-02 1.83747542e-03"/>
+            <joint name="shoulder_R_pitch" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-1.5500 2.4000" stiffness="14.00" damping="0.600"/>
+            <joint name="shoulder_R_roll" type="hinge" pos="0 0 0" axis="0.0 1.0 0.0" range="-2.2000 0.3500" stiffness="14.00" damping="0.600"/>
+            <joint name="shoulder_R_yaw" type="hinge" pos="0 0 0" axis="0.0 0.0 1.0" range="-1.2000 1.2000" stiffness="12.00" damping="0.500"/>
+            <geom name="geom_upper_arm_R" type="mesh" pos="-0.176000 0.002000 -1.333780" mesh="mesh_upper_arm_R" material="mat_auxetic_4d_lattice" contype="1" conaffinity="1"/>
+            <body name="forearm_R" pos="0.052848 0.010000 -0.285144">
+              <inertial pos="-0.005649 0.047078 -0.105738" mass="0.784011" diaginertia="5.95877436e-03 5.18634321e-03 1.54115086e-03"/>
+              <joint name="elbow_R_flex" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="0.0000 2.3500" stiffness="10.00" damping="0.400"/>
+              <geom name="geom_forearm_R" type="mesh" pos="-0.228848 -0.008000 -1.048636" mesh="mesh_forearm_R" material="mat_compliant_flexure" contype="1" conaffinity="1"/>
+              <body name="hand_eskin_R" pos="-0.012202 0.101684 -0.228386">
+                <inertial pos="-0.009084 0.026615 -0.071979" mass="0.226962" diaginertia="3.66856073e-04 4.63979847e-04 1.84333421e-04"/>
+                <joint name="wrist_R_pitch" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-0.9500 0.9500" stiffness="6.00" damping="0.250"/>
+                <geom name="geom_hand_eskin_R" type="mesh" pos="-0.216646 -0.109684 -0.820250" mesh="mesh_hand_eskin_R" material="mat_soft_eskin_sensor" contype="1" conaffinity="1"/>
+                <site name="site_eskin_palm_R" pos="0.0194 0.0183 -0.0552" size="0.014"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="thigh_L" pos="-0.094431 -0.002000 0.842000">
+        <inertial pos="0.001351 0.008879 -0.183126" mass="5.743990" diaginertia="1.06078702e-01 1.05101465e-01 2.40986838e-02"/>
+        <joint name="hip_L_pitch" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-1.7500 0.6500" stiffness="22.00" damping="0.950"/>
+        <geom name="geom_thigh_L" type="mesh" pos="0.094431 0.002000 -0.842000" mesh="mesh_thigh_L" material="mat_soft_eskin_sensor" contype="1" conaffinity="1"/>
+        <body name="shin_L" pos="0.002823 0.018000 -0.384000">
+          <inertial pos="-0.001196 -0.009210 -0.194426" mass="2.723187" diaginertia="4.58114915e-02 4.55765075e-02 5.33156520e-03"/>
+          <joint name="knee_L_flex" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-2.2500 0.0000" stiffness="18.00" damping="0.800"/>
+          <geom name="geom_shin_L" type="mesh" pos="0.091608 -0.016000 -0.458000" mesh="mesh_shin_L" material="mat_soft_eskin_sensor" contype="1" conaffinity="1"/>
+          <body name="foot_eskin_L" pos="-0.002392 -0.012000 -0.390000">
+            <inertial pos="-0.001379 0.099795 -0.045673" mass="0.780078" diaginertia="4.35110991e-03 7.75240506e-04 4.32384278e-03"/>
+            <joint name="ankle_L_pitch" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-0.6500 0.7500" stiffness="14.00" damping="0.550"/>
+            <geom name="geom_foot_eskin_L" type="mesh" pos="0.094000 -0.004000 -0.068000" mesh="mesh_foot_eskin_L" material="mat_soft_eskin_sensor" contype="1" conaffinity="1"/>
+            <site name="site_eskin_sole_L" pos="0.0000 0.0280 -0.0640" size="0.016"/>
+          </body>
+        </body>
+      </body>
+      <body name="thigh_R" pos="0.097569 -0.002000 0.842000">
+        <inertial pos="-0.002476 0.003139 -0.183135" mass="5.739684" diaginertia="1.05838596e-01 1.05014368e-01 2.39470681e-02"/>
+        <joint name="hip_R_pitch" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-1.7500 0.6500" stiffness="22.00" damping="0.950"/>
+        <geom name="geom_thigh_R" type="mesh" pos="-0.097569 0.002000 -0.842000" mesh="mesh_thigh_R" material="mat_soft_eskin_sensor" contype="1" conaffinity="1"/>
+        <body name="shin_R" pos="-0.005177 0.006000 -0.384000">
+          <inertial pos="0.000804 -0.007210 -0.194435" mass="2.722536" diaginertia="4.57926439e-02 4.55596926e-02 5.32679101e-03"/>
+          <joint name="knee_R_flex" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-2.2500 0.0000" stiffness="18.00" damping="0.800"/>
+          <geom name="geom_shin_R" type="mesh" pos="-0.092392 -0.004000 -0.458000" mesh="mesh_shin_R" material="mat_soft_eskin_sensor" contype="1" conaffinity="1"/>
+          <body name="foot_eskin_R" pos="0.001608 -0.008000 -0.390000">
+            <inertial pos="0.001379 0.099795 -0.045673" mass="0.780078" diaginertia="4.35110991e-03 7.75240506e-04 4.32384278e-03"/>
+            <joint name="ankle_R_pitch" type="hinge" pos="0 0 0" axis="1.0 0.0 0.0" range="-0.6500 0.7500" stiffness="14.00" damping="0.550"/>
+            <geom name="geom_foot_eskin_R" type="mesh" pos="-0.094000 0.004000 -0.068000" mesh="mesh_foot_eskin_R" material="mat_soft_eskin_sensor" contype="1" conaffinity="1"/>
+            <site name="site_eskin_sole_R" pos="0.0000 0.0360 -0.0640" size="0.016"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <tendon>
+    <spatial name="tensegrity_axial_tendon" width="0.003" stiffness="140.0" damping="1.5">
+      <site site="site_pelvis_anchor"/>
+      <site site="site_thorax_top"/>
+      <site site="site_imu_6dof"/>
+    </spatial>
+    <spatial name="arm_L_flexor_tendon" width="0.002" stiffness="65.0" damping="0.8">
+      <site site="site_thorax_top"/>
+      <site site="site_eskin_palm_L"/>
+    </spatial>
+    <spatial name="arm_R_flexor_tendon" width="0.002" stiffness="65.0" damping="0.8">
+      <site site="site_thorax_top"/>
+      <site site="site_eskin_palm_R"/>
+    </spatial>
+    <spatial name="leg_L_extensor_tendon" width="0.003" stiffness="90.0" damping="1.1">
+      <site site="site_pelvis_anchor"/>
+      <site site="site_eskin_sole_L"/>
+    </spatial>
+    <spatial name="leg_R_extensor_tendon" width="0.003" stiffness="90.0" damping="1.1">
+      <site site="site_pelvis_anchor"/>
+      <site site="site_eskin_sole_R"/>
+    </spatial>
+  </tendon>
+  <actuator>
+    <position name="act_spine_lumbar_pitch" joint="spine_lumbar_pitch" kp="39.60" ctrlrange="-0.5200 0.6500"/>
+    <position name="act_spine_lumbar_roll" joint="spine_lumbar_roll" kp="39.60" ctrlrange="-0.4500 0.4500"/>
+    <position name="act_spine_thoracic_pitch" joint="spine_thoracic_pitch" kp="35.20" ctrlrange="-0.4500 0.5500"/>
+    <position name="act_spine_thoracic_yaw" joint="spine_thoracic_yaw" kp="30.80" ctrlrange="-0.6500 0.6500"/>
+    <position name="act_neck_pitch" joint="neck_pitch" kp="22.00" ctrlrange="-0.6500 0.6500"/>
+    <position name="act_neck_yaw" joint="neck_yaw" kp="22.00" ctrlrange="-1.1000 1.1000"/>
+    <position name="act_optic_L_pan" joint="optic_L_pan" kp="8.80" ctrlrange="-0.6000 0.6000"/>
+    <position name="act_optic_L_tilt" joint="optic_L_tilt" kp="8.80" ctrlrange="-0.4500 0.4500"/>
+    <position name="act_optic_R_pan" joint="optic_R_pan" kp="8.80" ctrlrange="-0.6000 0.6000"/>
+    <position name="act_optic_R_tilt" joint="optic_R_tilt" kp="8.80" ctrlrange="-0.4500 0.4500"/>
+    <position name="act_shoulder_L_pitch" joint="shoulder_L_pitch" kp="30.80" ctrlrange="-1.5500 2.4000"/>
+    <position name="act_shoulder_L_roll" joint="shoulder_L_roll" kp="30.80" ctrlrange="-0.3500 2.2000"/>
+    <position name="act_shoulder_L_yaw" joint="shoulder_L_yaw" kp="26.40" ctrlrange="-1.2000 1.2000"/>
+    <position name="act_elbow_L_flex" joint="elbow_L_flex" kp="22.00" ctrlrange="0.0000 2.3500"/>
+    <position name="act_wrist_L_pitch" joint="wrist_L_pitch" kp="13.20" ctrlrange="-0.9500 0.9500"/>
+    <position name="act_shoulder_R_pitch" joint="shoulder_R_pitch" kp="30.80" ctrlrange="-1.5500 2.4000"/>
+    <position name="act_shoulder_R_roll" joint="shoulder_R_roll" kp="30.80" ctrlrange="-2.2000 0.3500"/>
+    <position name="act_shoulder_R_yaw" joint="shoulder_R_yaw" kp="26.40" ctrlrange="-1.2000 1.2000"/>
+    <position name="act_elbow_R_flex" joint="elbow_R_flex" kp="22.00" ctrlrange="0.0000 2.3500"/>
+    <position name="act_wrist_R_pitch" joint="wrist_R_pitch" kp="13.20" ctrlrange="-0.9500 0.9500"/>
+    <position name="act_hip_L_pitch" joint="hip_L_pitch" kp="48.40" ctrlrange="-1.7500 0.6500"/>
+    <position name="act_knee_L_flex" joint="knee_L_flex" kp="39.60" ctrlrange="-2.2500 0.0000"/>
+    <position name="act_ankle_L_pitch" joint="ankle_L_pitch" kp="30.80" ctrlrange="-0.6500 0.7500"/>
+    <position name="act_hip_R_pitch" joint="hip_R_pitch" kp="48.40" ctrlrange="-1.7500 0.6500"/>
+    <position name="act_knee_R_flex" joint="knee_R_flex" kp="39.60" ctrlrange="-2.2500 0.0000"/>
+    <position name="act_ankle_R_pitch" joint="ankle_R_pitch" kp="30.80" ctrlrange="-0.6500 0.7500"/>
+  </actuator>
+  <sensor>
+    <jointpos name="pos_spine_lumbar_pitch" joint="spine_lumbar_pitch"/>
+    <jointvel name="vel_spine_lumbar_pitch" joint="spine_lumbar_pitch"/>
+    <jointpos name="pos_spine_lumbar_roll" joint="spine_lumbar_roll"/>
+    <jointvel name="vel_spine_lumbar_roll" joint="spine_lumbar_roll"/>
+    <jointpos name="pos_spine_thoracic_pitch" joint="spine_thoracic_pitch"/>
+    <jointvel name="vel_spine_thoracic_pitch" joint="spine_thoracic_pitch"/>
+    <jointpos name="pos_spine_thoracic_yaw" joint="spine_thoracic_yaw"/>
+    <jointvel name="vel_spine_thoracic_yaw" joint="spine_thoracic_yaw"/>
+    <jointpos name="pos_neck_pitch" joint="neck_pitch"/>
+    <jointvel name="vel_neck_pitch" joint="neck_pitch"/>
+    <jointpos name="pos_neck_yaw" joint="neck_yaw"/>
+    <jointvel name="vel_neck_yaw" joint="neck_yaw"/>
+    <jointpos name="pos_optic_L_pan" joint="optic_L_pan"/>
+    <jointvel name="vel_optic_L_pan" joint="optic_L_pan"/>
+    <jointpos name="pos_optic_L_tilt" joint="optic_L_tilt"/>
+    <jointvel name="vel_optic_L_tilt" joint="optic_L_tilt"/>
+    <jointpos name="pos_optic_R_pan" joint="optic_R_pan"/>
+    <jointvel name="vel_optic_R_pan" joint="optic_R_pan"/>
+    <jointpos name="pos_optic_R_tilt" joint="optic_R_tilt"/>
+    <jointvel name="vel_optic_R_tilt" joint="optic_R_tilt"/>
+    <jointpos name="pos_shoulder_L_pitch" joint="shoulder_L_pitch"/>
+    <jointvel name="vel_shoulder_L_pitch" joint="shoulder_L_pitch"/>
+    <jointpos name="pos_shoulder_L_roll" joint="shoulder_L_roll"/>
+    <jointvel name="vel_shoulder_L_roll" joint="shoulder_L_roll"/>
+    <jointpos name="pos_shoulder_L_yaw" joint="shoulder_L_yaw"/>
+    <jointvel name="vel_shoulder_L_yaw" joint="shoulder_L_yaw"/>
+    <jointpos name="pos_elbow_L_flex" joint="elbow_L_flex"/>
+    <jointvel name="vel_elbow_L_flex" joint="elbow_L_flex"/>
+    <jointpos name="pos_wrist_L_pitch" joint="wrist_L_pitch"/>
+    <jointvel name="vel_wrist_L_pitch" joint="wrist_L_pitch"/>
+    <jointpos name="pos_shoulder_R_pitch" joint="shoulder_R_pitch"/>
+    <jointvel name="vel_shoulder_R_pitch" joint="shoulder_R_pitch"/>
+    <jointpos name="pos_shoulder_R_roll" joint="shoulder_R_roll"/>
+    <jointvel name="vel_shoulder_R_roll" joint="shoulder_R_roll"/>
+    <jointpos name="pos_shoulder_R_yaw" joint="shoulder_R_yaw"/>
+    <jointvel name="vel_shoulder_R_yaw" joint="shoulder_R_yaw"/>
+    <jointpos name="pos_elbow_R_flex" joint="elbow_R_flex"/>
+    <jointvel name="vel_elbow_R_flex" joint="elbow_R_flex"/>
+    <jointpos name="pos_wrist_R_pitch" joint="wrist_R_pitch"/>
+    <jointvel name="vel_wrist_R_pitch" joint="wrist_R_pitch"/>
+    <jointpos name="pos_hip_L_pitch" joint="hip_L_pitch"/>
+    <jointvel name="vel_hip_L_pitch" joint="hip_L_pitch"/>
+    <jointpos name="pos_knee_L_flex" joint="knee_L_flex"/>
+    <jointvel name="vel_knee_L_flex" joint="knee_L_flex"/>
+    <jointpos name="pos_ankle_L_pitch" joint="ankle_L_pitch"/>
+    <jointvel name="vel_ankle_L_pitch" joint="ankle_L_pitch"/>
+    <jointpos name="pos_hip_R_pitch" joint="hip_R_pitch"/>
+    <jointvel name="vel_hip_R_pitch" joint="hip_R_pitch"/>
+    <jointpos name="pos_knee_R_flex" joint="knee_R_flex"/>
+    <jointvel name="vel_knee_R_flex" joint="knee_R_flex"/>
+    <jointpos name="pos_ankle_R_pitch" joint="ankle_R_pitch"/>
+    <jointvel name="vel_ankle_R_pitch" joint="ankle_R_pitch"/>
+    <touch name="touch_palm_L" site="site_eskin_palm_L"/>
+    <touch name="touch_palm_R" site="site_eskin_palm_R"/>
+    <touch name="touch_sole_L" site="site_eskin_sole_L"/>
+    <touch name="touch_sole_R" site="site_eskin_sole_R"/>
+    <touch name="touch_thorax" site="site_eskin_thorax"/>
+    <accelerometer name="imu_accel" site="site_imu_6dof"/>
+    <gyro name="imu_gyro" site="site_imu_6dof"/>
+    <framequat name="imu_quat" objtype="site" objname="site_imu_6dof"/>
+    <tendonpos name="tendon_axial_len" tendon="tensegrity_axial_tendon"/>
+    <tendonpos name="tendon_arm_L_len" tendon="arm_L_flexor_tendon"/>
+    <tendonpos name="tendon_arm_R_len" tendon="arm_R_flexor_tendon"/>
+  </sensor>
+</mujoco>

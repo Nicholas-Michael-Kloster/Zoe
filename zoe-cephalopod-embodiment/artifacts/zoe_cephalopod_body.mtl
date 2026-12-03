@@ -1,0 +1,47 @@
+# Zoe Cephalopod Embodiment (zoe-cephalopod-embodiment/v1) Material Library
+# Creative Intelligence non-clinical computational research
+
+newmtl rigid_chassis
+Ka 0.1160 0.1278 0.1444
+Kd 0.5800 0.6390 0.7220
+Ke 0.0000 0.0000 0.0000
+Ks 0.2800 0.2800 0.2800
+Ns 72.0000
+d 1.0000
+illum 2
+
+newmtl compliant_flexure
+Ka 0.0188 0.1444 0.1498
+Kd 0.0940 0.7220 0.7490
+Ke 0.0150 0.1100 0.1150
+Ks 0.2800 0.2800 0.2800
+Ns 72.0000
+d 1.0000
+illum 2
+
+newmtl auxetic_4d_lattice
+Ka 0.1914 0.0494 0.0738
+Kd 0.9570 0.2470 0.3690
+Ke 0.2800 0.2000 0.0450
+Ks 0.2800 0.2800 0.2800
+Ns 72.0000
+d 1.0000
+illum 2
+
+newmtl soft_eskin_sensor
+Ka 0.1820 0.0950 0.1952
+Kd 0.9100 0.4750 0.9760
+Ke 0.0950 0.1900 0.1300
+Ks 0.2800 0.2800 0.2800
+Ns 72.0000
+d 1.0000
+illum 2
+
+newmtl optic_acoustic_bay
+Ka 0.1960 0.1930 0.1882
+Kd 0.9800 0.9650 0.9410
+Ke 0.2400 0.1950 0.0450
+Ks 0.2800 0.2800 0.2800
+Ns 72.0000
+d 1.0000
+illum 2

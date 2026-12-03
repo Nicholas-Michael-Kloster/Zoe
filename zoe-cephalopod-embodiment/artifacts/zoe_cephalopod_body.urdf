@@ -1,0 +1,806 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot name="zoe_cephalopod_body">
+  <material name="rigid_chassis">
+    <color rgba="0.580 0.639 0.722 1.000"/>
+  </material>
+  <material name="compliant_flexure">
+    <color rgba="0.094 0.722 0.749 1.000"/>
+  </material>
+  <material name="auxetic_4d_lattice">
+    <color rgba="0.957 0.247 0.369 1.000"/>
+  </material>
+  <material name="soft_eskin_sensor">
+    <color rgba="0.910 0.475 0.976 1.000"/>
+  </material>
+  <material name="optic_acoustic_bay">
+    <color rgba="0.980 0.965 0.941 1.000"/>
+  </material>
+  <link name="pelvis_thorax_mantle">
+    <inertial>
+      <origin xyz="0.000212 -0.019486 1.032154" rpy="0 0 0"/>
+      <mass value="23.221025"/>
+      <inertia ixx="1.15052423e+00" ixy="0.0" ixz="0.0" iyy="1.34186110e+00" iyz="0.0" izz="4.27187676e-01"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.000000 -0.000000 -0.000000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_pelvis_thorax_mantle.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="auxetic_4d_lattice"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.000000 -0.000000 -0.000000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_pelvis_thorax_mantle.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="lumbar_spine_flexure">
+    <inertial>
+      <origin xyz="-0.000028 -0.002829 -0.035003" rpy="0 0 0"/>
+      <mass value="8.251841"/>
+      <inertia ixx="7.22816472e-02" ixy="0.0" ixz="0.0" iyy="9.78731046e-02" iyz="0.0" izz="7.63467779e-02"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.000863 -0.008000 -0.995000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_lumbar_spine_flexure.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="compliant_flexure"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.000863 -0.008000 -0.995000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_lumbar_spine_flexure.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="neck_binaural_collar">
+    <inertial>
+      <origin xyz="-0.000000 0.003504 0.047782" rpy="0 0 0"/>
+      <mass value="1.649366"/>
+      <inertia ixx="5.61895762e-03" ixy="0.0" ixz="0.0" iyy="5.77455176e-03" iyz="0.0" izz="5.26245722e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.000000 0.002000 -1.350000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_neck_binaural_collar.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="compliant_flexure"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.000000 0.002000 -1.350000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_neck_binaural_collar.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="cranial_sensor_vault">
+    <inertial>
+      <origin xyz="-0.000000 0.004702 0.215217" rpy="0 0 0"/>
+      <mass value="3.991158"/>
+      <inertia ixx="3.31458280e-02" ixy="0.0" ixz="0.0" iyy="2.78751528e-02" iyz="0.0" izz="1.87638962e-02"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.000000 0.002000 -1.350000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_cranial_sensor_vault.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="rigid_chassis"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.000000 0.002000 -1.350000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_cranial_sensor_vault.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="optic_lumen_L">
+    <inertial>
+      <origin xyz="0.000000 -0.004583 -0.000000" rpy="0 0 0"/>
+      <mass value="0.022503"/>
+      <inertia ixx="4.37879524e-06" ixy="0.0" ixz="0.0" iyy="4.53749451e-06" iyz="0.0" izz="3.85402661e-06"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.031500 -0.068000 -1.582000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_optic_lumen_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="optic_acoustic_bay"/>
+    </visual>
+    <collision>
+      <origin xyz="0.031500 -0.068000 -1.582000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_optic_lumen_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="optic_lumen_R">
+    <inertial>
+      <origin xyz="0.000000 -0.004583 -0.000000" rpy="0 0 0"/>
+      <mass value="0.022503"/>
+      <inertia ixx="4.37879524e-06" ixy="0.0" ixz="0.0" iyy="4.53749451e-06" iyz="0.0" izz="3.85402661e-06"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.031500 -0.068000 -1.582000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_optic_lumen_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="optic_acoustic_bay"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.031500 -0.068000 -1.582000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_optic_lumen_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="upper_arm_L">
+    <inertial>
+      <origin xyz="-0.018065 0.005394 -0.108732" rpy="0 0 0"/>
+      <mass value="1.169115"/>
+      <inertia ixx="1.13201639e-02" ixy="0.0" ixz="0.0" iyy="1.17874764e-02" iyz="0.0" izz="1.83747838e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.176000 0.002000 -1.336220" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_upper_arm_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="auxetic_4d_lattice"/>
+    </visual>
+    <collision>
+      <origin xyz="0.176000 0.002000 -1.336220" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_upper_arm_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="forearm_L">
+    <inertial>
+      <origin xyz="0.005649 0.047078 -0.105738" rpy="0 0 0"/>
+      <mass value="0.784011"/>
+      <inertia ixx="5.95877408e-03" ixy="0.0" ixz="0.0" iyy="5.18634321e-03" iyz="0.0" izz="1.54115114e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.228848 -0.008000 -1.051076" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_forearm_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="compliant_flexure"/>
+    </visual>
+    <collision>
+      <origin xyz="0.228848 -0.008000 -1.051076" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_forearm_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="hand_eskin_L">
+    <inertial>
+      <origin xyz="-0.001583 0.035893 -0.068419" rpy="0 0 0"/>
+      <mass value="0.226963"/>
+      <inertia ixx="3.61850936e-04" ixy="0.0" ixz="0.0" iyy="4.01885035e-04" iyz="0.0" izz="2.51425486e-04"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.216646 -0.109684 -0.822690" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_hand_eskin_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="soft_eskin_sensor"/>
+    </visual>
+    <collision>
+      <origin xyz="0.216646 -0.109684 -0.822690" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_hand_eskin_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="upper_arm_R">
+    <inertial>
+      <origin xyz="0.018065 0.005394 -0.108732" rpy="0 0 0"/>
+      <mass value="1.169117"/>
+      <inertia ixx="1.13201790e-02" ixy="0.0" ixz="0.0" iyy="1.17874946e-02" iyz="0.0" izz="1.83747542e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.176000 0.002000 -1.333780" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_upper_arm_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="auxetic_4d_lattice"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.176000 0.002000 -1.333780" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_upper_arm_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="forearm_R">
+    <inertial>
+      <origin xyz="-0.005649 0.047078 -0.105738" rpy="0 0 0"/>
+      <mass value="0.784011"/>
+      <inertia ixx="5.95877436e-03" ixy="0.0" ixz="0.0" iyy="5.18634321e-03" iyz="0.0" izz="1.54115086e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.228848 -0.008000 -1.048636" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_forearm_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="compliant_flexure"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.228848 -0.008000 -1.048636" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_forearm_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="hand_eskin_R">
+    <inertial>
+      <origin xyz="-0.009084 0.026615 -0.071979" rpy="0 0 0"/>
+      <mass value="0.226962"/>
+      <inertia ixx="3.66856073e-04" ixy="0.0" ixz="0.0" iyy="4.63979847e-04" iyz="0.0" izz="1.84333421e-04"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.216646 -0.109684 -0.820250" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_hand_eskin_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="soft_eskin_sensor"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.216646 -0.109684 -0.820250" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_hand_eskin_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="thigh_L">
+    <inertial>
+      <origin xyz="0.001351 0.008879 -0.183126" rpy="0 0 0"/>
+      <mass value="5.743990"/>
+      <inertia ixx="1.06078702e-01" ixy="0.0" ixz="0.0" iyy="1.05101465e-01" iyz="0.0" izz="2.40986838e-02"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.094431 0.002000 -0.842000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_thigh_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="soft_eskin_sensor"/>
+    </visual>
+    <collision>
+      <origin xyz="0.094431 0.002000 -0.842000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_thigh_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="shin_L">
+    <inertial>
+      <origin xyz="-0.001196 -0.009210 -0.194426" rpy="0 0 0"/>
+      <mass value="2.723187"/>
+      <inertia ixx="4.58114915e-02" ixy="0.0" ixz="0.0" iyy="4.55765075e-02" iyz="0.0" izz="5.33156520e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.091608 -0.016000 -0.458000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_shin_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="soft_eskin_sensor"/>
+    </visual>
+    <collision>
+      <origin xyz="0.091608 -0.016000 -0.458000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_shin_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="foot_eskin_L">
+    <inertial>
+      <origin xyz="-0.001379 0.099795 -0.045673" rpy="0 0 0"/>
+      <mass value="0.780078"/>
+      <inertia ixx="4.35110991e-03" ixy="0.0" ixz="0.0" iyy="7.75240506e-04" iyz="0.0" izz="4.32384278e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.094000 -0.004000 -0.068000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_foot_eskin_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="soft_eskin_sensor"/>
+    </visual>
+    <collision>
+      <origin xyz="0.094000 -0.004000 -0.068000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_foot_eskin_L.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="thigh_R">
+    <inertial>
+      <origin xyz="-0.002476 0.003139 -0.183135" rpy="0 0 0"/>
+      <mass value="5.739684"/>
+      <inertia ixx="1.05838596e-01" ixy="0.0" ixz="0.0" iyy="1.05014368e-01" iyz="0.0" izz="2.39470681e-02"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.097569 0.002000 -0.842000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_thigh_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="soft_eskin_sensor"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.097569 0.002000 -0.842000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_thigh_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="shin_R">
+    <inertial>
+      <origin xyz="0.000804 -0.007210 -0.194435" rpy="0 0 0"/>
+      <mass value="2.722536"/>
+      <inertia ixx="4.57926439e-02" ixy="0.0" ixz="0.0" iyy="4.55596926e-02" iyz="0.0" izz="5.32679101e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.092392 -0.004000 -0.458000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_shin_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="soft_eskin_sensor"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.092392 -0.004000 -0.458000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_shin_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="foot_eskin_R">
+    <inertial>
+      <origin xyz="0.001379 0.099795 -0.045673" rpy="0 0 0"/>
+      <mass value="0.780078"/>
+      <inertia ixx="4.35110991e-03" ixy="0.0" ixz="0.0" iyy="7.75240506e-04" iyz="0.0" izz="4.32384278e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.094000 0.004000 -0.068000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_foot_eskin_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="soft_eskin_sensor"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.094000 0.004000 -0.068000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_foot_eskin_R.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="tensegrity_internal_core">
+    <inertial>
+      <origin xyz="0.000000 -0.010000 1.190000" rpy="0 0 0"/>
+      <mass value="0.025347"/>
+      <inertia ixx="7.28193722e-05" ixy="0.0" ixz="0.0" iyy="7.28202358e-05" iyz="0.0" izz="7.28193474e-05"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.000000 -0.000000 -0.000000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_tensegrity_internal_core.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="rigid_chassis"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.000000 -0.000000 -0.000000" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_tensegrity_internal_core.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="lumbar_pitch_gimbal">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="thoracic_pitch_gimbal">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="thoracic_mantle_upper">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="neck_pitch_gimbal">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="optic_L_pan_gimbal">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="optic_R_pan_gimbal">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="shoulder_L_pitch_gimbal">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="shoulder_L_roll_gimbal">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="shoulder_R_pitch_gimbal">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="shoulder_R_roll_gimbal">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="optic_L_frame">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="optic_R_frame">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="imu_6dof_frame">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="binaural_L_frame">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="binaural_R_frame">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="voc_bay_frame">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="eskin_palm_L_frame">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="eskin_palm_R_frame">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="eskin_sole_L_frame">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <link name="eskin_sole_R_frame">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005000"/>
+      <inertia ixx="1.0e-6" ixy="0.0" ixz="0.0" iyy="1.0e-6" iyz="0.0" izz="1.0e-6"/>
+    </inertial>
+  </link>
+  <joint name="thorax_to_tensegrity" type="fixed">
+    <parent link="pelvis_thorax_mantle"/>
+    <child link="tensegrity_internal_core"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+  </joint>
+  <joint name="spine_lumbar_pitch" type="revolute">
+    <parent link="pelvis_thorax_mantle"/>
+    <child link="lumbar_pitch_gimbal"/>
+    <origin xyz="0.000863 0.008000 0.995000" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-0.5200" upper="0.6500" effort="6.00" velocity="3.14159"/>
+    <dynamics damping="0.850" friction="0.02"/>
+  </joint>
+  <joint name="spine_lumbar_roll" type="revolute">
+    <parent link="lumbar_pitch_gimbal"/>
+    <child link="lumbar_spine_flexure"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="0.0 1.0 0.0"/>
+    <limit lower="-0.4500" upper="0.4500" effort="6.00" velocity="3.14159"/>
+    <dynamics damping="0.850" friction="0.02"/>
+  </joint>
+  <joint name="spine_thoracic_pitch" type="revolute">
+    <parent link="lumbar_spine_flexure"/>
+    <child link="thoracic_pitch_gimbal"/>
+    <origin xyz="-0.000863 -0.018000 0.195000" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-0.4500" upper="0.5500" effort="6.00" velocity="3.14159"/>
+    <dynamics damping="0.750" friction="0.02"/>
+  </joint>
+  <joint name="spine_thoracic_yaw" type="revolute">
+    <parent link="thoracic_pitch_gimbal"/>
+    <child link="thoracic_mantle_upper"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="0.0 0.0 1.0"/>
+    <limit lower="-0.6500" upper="0.6500" effort="6.00" velocity="3.14159"/>
+    <dynamics damping="0.650" friction="0.02"/>
+  </joint>
+  <joint name="neck_pitch" type="revolute">
+    <parent link="thoracic_mantle_upper"/>
+    <child link="neck_pitch_gimbal"/>
+    <origin xyz="0.000000 0.008000 0.160000" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-0.6500" upper="0.6500" effort="4.50" velocity="3.14159"/>
+    <dynamics damping="0.450" friction="0.02"/>
+  </joint>
+  <joint name="neck_yaw" type="revolute">
+    <parent link="neck_pitch_gimbal"/>
+    <child link="neck_binaural_collar"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="0.0 0.0 1.0"/>
+    <limit lower="-1.1000" upper="1.1000" effort="4.50" velocity="3.14159"/>
+    <dynamics damping="0.450" friction="0.02"/>
+  </joint>
+  <joint name="neck_to_cranium" type="fixed">
+    <parent link="neck_binaural_collar"/>
+    <child link="cranial_sensor_vault"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+  </joint>
+  <joint name="optic_L_pan" type="revolute">
+    <parent link="cranial_sensor_vault"/>
+    <child link="optic_L_pan_gimbal"/>
+    <origin xyz="-0.031500 0.070000 0.232000" rpy="0 0 0"/>
+    <axis xyz="0.0 0.0 1.0"/>
+    <limit lower="-0.6000" upper="0.6000" effort="1.20" velocity="3.14159"/>
+    <dynamics damping="0.150" friction="0.02"/>
+  </joint>
+  <joint name="optic_L_tilt" type="revolute">
+    <parent link="optic_L_pan_gimbal"/>
+    <child link="optic_lumen_L"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-0.4500" upper="0.4500" effort="1.20" velocity="3.14159"/>
+    <dynamics damping="0.150" friction="0.02"/>
+  </joint>
+  <joint name="optic_R_pan" type="revolute">
+    <parent link="cranial_sensor_vault"/>
+    <child link="optic_R_pan_gimbal"/>
+    <origin xyz="0.031500 0.070000 0.232000" rpy="0 0 0"/>
+    <axis xyz="0.0 0.0 1.0"/>
+    <limit lower="-0.6000" upper="0.6000" effort="1.20" velocity="3.14159"/>
+    <dynamics damping="0.150" friction="0.02"/>
+  </joint>
+  <joint name="optic_R_tilt" type="revolute">
+    <parent link="optic_R_pan_gimbal"/>
+    <child link="optic_lumen_R"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-0.4500" upper="0.4500" effort="1.20" velocity="3.14159"/>
+    <dynamics damping="0.150" friction="0.02"/>
+  </joint>
+  <joint name="shoulder_L_pitch" type="revolute">
+    <parent link="thoracic_mantle_upper"/>
+    <child link="shoulder_L_pitch_gimbal"/>
+    <origin xyz="-0.176000 0.008000 0.146220" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-1.5500" upper="2.4000" effort="6.00" velocity="3.14159"/>
+    <dynamics damping="0.600" friction="0.02"/>
+  </joint>
+  <joint name="shoulder_L_roll" type="revolute">
+    <parent link="shoulder_L_pitch_gimbal"/>
+    <child link="shoulder_L_roll_gimbal"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="0.0 1.0 0.0"/>
+    <limit lower="-0.3500" upper="2.2000" effort="6.00" velocity="3.14159"/>
+    <dynamics damping="0.600" friction="0.02"/>
+  </joint>
+  <joint name="shoulder_L_yaw" type="revolute">
+    <parent link="shoulder_L_roll_gimbal"/>
+    <child link="upper_arm_L"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="0.0 0.0 1.0"/>
+    <limit lower="-1.2000" upper="1.2000" effort="5.50" velocity="3.14159"/>
+    <dynamics damping="0.500" friction="0.02"/>
+  </joint>
+  <joint name="elbow_L_flex" type="revolute">
+    <parent link="upper_arm_L"/>
+    <child link="forearm_L"/>
+    <origin xyz="-0.052848 0.010000 -0.285144" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="0.0000" upper="2.3500" effort="5.50" velocity="3.14159"/>
+    <dynamics damping="0.400" friction="0.02"/>
+  </joint>
+  <joint name="wrist_L_pitch" type="revolute">
+    <parent link="forearm_L"/>
+    <child link="hand_eskin_L"/>
+    <origin xyz="0.012202 0.101684 -0.228386" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-0.9500" upper="0.9500" effort="3.00" velocity="3.14159"/>
+    <dynamics damping="0.250" friction="0.02"/>
+  </joint>
+  <joint name="hip_L_pitch" type="revolute">
+    <parent link="pelvis_thorax_mantle"/>
+    <child link="thigh_L"/>
+    <origin xyz="-0.094431 -0.002000 0.842000" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-1.7500" upper="0.6500" effort="6.00" velocity="3.14159"/>
+    <dynamics damping="0.950" friction="0.02"/>
+  </joint>
+  <joint name="knee_L_flex" type="revolute">
+    <parent link="thigh_L"/>
+    <child link="shin_L"/>
+    <origin xyz="0.002823 0.018000 -0.384000" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-2.2500" upper="0.0000" effort="6.00" velocity="3.14159"/>
+    <dynamics damping="0.800" friction="0.02"/>
+  </joint>
+  <joint name="ankle_L_pitch" type="revolute">
+    <parent link="shin_L"/>
+    <child link="foot_eskin_L"/>
+    <origin xyz="-0.002392 -0.012000 -0.390000" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-0.6500" upper="0.7500" effort="5.00" velocity="3.14159"/>
+    <dynamics damping="0.550" friction="0.02"/>
+  </joint>
+  <joint name="shoulder_R_pitch" type="revolute">
+    <parent link="thoracic_mantle_upper"/>
+    <child link="shoulder_R_pitch_gimbal"/>
+    <origin xyz="0.176000 0.008000 0.143780" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-1.5500" upper="2.4000" effort="6.00" velocity="3.14159"/>
+    <dynamics damping="0.600" friction="0.02"/>
+  </joint>
+  <joint name="shoulder_R_roll" type="revolute">
+    <parent link="shoulder_R_pitch_gimbal"/>
+    <child link="shoulder_R_roll_gimbal"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="0.0 1.0 0.0"/>
+    <limit lower="-2.2000" upper="0.3500" effort="6.00" velocity="3.14159"/>
+    <dynamics damping="0.600" friction="0.02"/>
+  </joint>
+  <joint name="shoulder_R_yaw" type="revolute">
+    <parent link="shoulder_R_roll_gimbal"/>
+    <child link="upper_arm_R"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="0.0 0.0 1.0"/>
+    <limit lower="-1.2000" upper="1.2000" effort="5.50" velocity="3.14159"/>
+    <dynamics damping="0.500" friction="0.02"/>
+  </joint>
+  <joint name="elbow_R_flex" type="revolute">
+    <parent link="upper_arm_R"/>
+    <child link="forearm_R"/>
+    <origin xyz="0.052848 0.010000 -0.285144" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="0.0000" upper="2.3500" effort="5.50" velocity="3.14159"/>
+    <dynamics damping="0.400" friction="0.02"/>
+  </joint>
+  <joint name="wrist_R_pitch" type="revolute">
+    <parent link="forearm_R"/>
+    <child link="hand_eskin_R"/>
+    <origin xyz="-0.012202 0.101684 -0.228386" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-0.9500" upper="0.9500" effort="3.00" velocity="3.14159"/>
+    <dynamics damping="0.250" friction="0.02"/>
+  </joint>
+  <joint name="hip_R_pitch" type="revolute">
+    <parent link="pelvis_thorax_mantle"/>
+    <child link="thigh_R"/>
+    <origin xyz="0.097569 -0.002000 0.842000" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-1.7500" upper="0.6500" effort="6.00" velocity="3.14159"/>
+    <dynamics damping="0.950" friction="0.02"/>
+  </joint>
+  <joint name="knee_R_flex" type="revolute">
+    <parent link="thigh_R"/>
+    <child link="shin_R"/>
+    <origin xyz="-0.005177 0.006000 -0.384000" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-2.2500" upper="0.0000" effort="6.00" velocity="3.14159"/>
+    <dynamics damping="0.800" friction="0.02"/>
+  </joint>
+  <joint name="ankle_R_pitch" type="revolute">
+    <parent link="shin_R"/>
+    <child link="foot_eskin_R"/>
+    <origin xyz="0.001608 -0.008000 -0.390000" rpy="0 0 0"/>
+    <axis xyz="1.0 0.0 0.0"/>
+    <limit lower="-0.6500" upper="0.7500" effort="5.00" velocity="3.14159"/>
+    <dynamics damping="0.550" friction="0.02"/>
+  </joint>
+  <joint name="sensor_optic_L" type="fixed">
+    <parent link="optic_lumen_L"/>
+    <child link="optic_L_frame"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+  </joint>
+  <joint name="sensor_optic_R" type="fixed">
+    <parent link="optic_lumen_R"/>
+    <child link="optic_R_frame"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+  </joint>
+  <joint name="sensor_imu_6dof" type="fixed">
+    <parent link="cranial_sensor_vault"/>
+    <child link="imu_6dof_frame"/>
+    <origin xyz="0.000000 0.002000 0.220000" rpy="0 0 0"/>
+  </joint>
+  <joint name="sensor_binaural_L" type="fixed">
+    <parent link="cranial_sensor_vault"/>
+    <child link="binaural_L_frame"/>
+    <origin xyz="-0.075000 -0.002000 0.214000" rpy="0 0 0"/>
+  </joint>
+  <joint name="sensor_binaural_R" type="fixed">
+    <parent link="cranial_sensor_vault"/>
+    <child link="binaural_R_frame"/>
+    <origin xyz="0.075000 -0.002000 0.214000" rpy="0 0 0"/>
+  </joint>
+  <joint name="sensor_voc_bay" type="fixed">
+    <parent link="cranial_sensor_vault"/>
+    <child link="voc_bay_frame"/>
+    <origin xyz="0.000000 0.078000 0.196000" rpy="0 0 0"/>
+  </joint>
+  <joint name="sensor_eskin_palm_L" type="fixed">
+    <parent link="hand_eskin_L"/>
+    <child link="eskin_palm_L_frame"/>
+    <origin xyz="-0.019354 0.018316 -0.057690" rpy="0 0 0"/>
+  </joint>
+  <joint name="sensor_eskin_palm_R" type="fixed">
+    <parent link="hand_eskin_R"/>
+    <child link="eskin_palm_R_frame"/>
+    <origin xyz="0.019354 0.018316 -0.055250" rpy="0 0 0"/>
+  </joint>
+  <joint name="sensor_eskin_sole_L" type="fixed">
+    <parent link="foot_eskin_L"/>
+    <child link="eskin_sole_L_frame"/>
+    <origin xyz="0.000000 0.028000 -0.064000" rpy="0 0 0"/>
+  </joint>
+  <joint name="sensor_eskin_sole_R" type="fixed">
+    <parent link="foot_eskin_R"/>
+    <child link="eskin_sole_R_frame"/>
+    <origin xyz="0.000000 0.036000 -0.064000" rpy="0 0 0"/>
+  </joint>
+</robot>
