@@ -469,4 +469,212 @@ public final class LiveTransportAndGroundingTest {
             }
         }
     }
+
+    @Test
+    public void conversationTurnRouterHybridLocalFirstPreservesCloudFirstDefaultAndHonorsFallbacks() {
+        // 1. Default AUTO mode without preferLocalFirst stays cloud-first for visual turns
+        ConversationTurnRouter.RouteInput defaultVisual = new ConversationTurnRouter.RouteInput.Builder()
+                .setHasVisualInput(true)
+                .setAiCoreReady(true)
+                .setOnDeviceVisionLlmInstalled(true)
+                .setGeminiLiveReady(true)
+                .setHasGeminiApiKey(true)
+                .setWorkstationReachable(true)
+                .setRomeReachable(true)
+                .build();
+        ConversationTurnRouter.RouteDecision defaultDecision = ConversationTurnRouter.decideRoute(defaultVisual);
+        assertEquals(ConversationTurnRouter.RouteTarget.GEMINI_LIVE, defaultDecision.primaryTarget);
+        assertFalse(defaultDecision.romePermitted);
+        assertFalse(defaultDecision.fallbackChain.contains(ConversationTurnRouter.RouteTarget.ROME_SISTER_CHAT));
+
+        // 2. HYBRID_LOCAL_FIRST visual with aiCoreReady=true puts ON_DEVICE_OFFLINE_VISION first + escalation chain
+        ConversationTurnRouter.RouteInput hybridAiCoreVisual = new ConversationTurnRouter.RouteInput.Builder()
+                .setHasVisualInput(true)
+                .setPreferredMode(ConversationTurnRouter.PreferredMode.HYBRID_LOCAL_FIRST)
+                .setAiCoreReady(true)
+                .setGeminiLiveReady(true)
+                .setHasGeminiApiKey(true)
+                .setWorkstationReachable(true)
+                .setRomeReachable(true)
+                .build();
+        ConversationTurnRouter.RouteDecision aiCoreDecision = ConversationTurnRouter.decideRoute(hybridAiCoreVisual);
+        assertEquals(ConversationTurnRouter.RouteTarget.ON_DEVICE_OFFLINE_VISION, aiCoreDecision.primaryTarget);
+        assertEquals(Arrays.asList(
+                ConversationTurnRouter.RouteTarget.ON_DEVICE_OFFLINE_VISION,
+                ConversationTurnRouter.RouteTarget.GEMINI_LIVE,
+                ConversationTurnRouter.RouteTarget.CLOUD_VISION,
+                ConversationTurnRouter.RouteTarget.WORKSTATION_VISION_CHAT), aiCoreDecision.fallbackChain);
+        assertFalse(aiCoreDecision.romePermitted);
+        assertFalse(aiCoreDecision.fallbackChain.contains(ConversationTurnRouter.RouteTarget.ROME_SISTER_CHAT));
+
+        // 3. HYBRID_LOCAL_FIRST visual with onDeviceVisionLlmInstalled=true (even when aiCoreReady=false) stays local-first
+        ConversationTurnRouter.RouteInput hybridVlmVisual = new ConversationTurnRouter.RouteInput.Builder()
+                .setHasVisualInput(true)
+                .setPreferredMode(ConversationTurnRouter.PreferredMode.HYBRID_LOCAL_FIRST)
+                .setAiCoreReady(false)
+                .setOnDeviceVisionLlmInstalled(true)
+                .setGeminiLiveReady(false)
+                .setHasGeminiApiKey(true)
+                .setWorkstationReachable(true)
+                .build();
+        ConversationTurnRouter.RouteDecision vlmDecision = ConversationTurnRouter.decideRoute(hybridVlmVisual);
+        assertEquals(ConversationTurnRouter.RouteTarget.ON_DEVICE_OFFLINE_VISION, vlmDecision.primaryTarget);
+        assertEquals(Arrays.asList(
+                ConversationTurnRouter.RouteTarget.ON_DEVICE_OFFLINE_VISION,
+                ConversationTurnRouter.RouteTarget.CLOUD_VISION,
+                ConversationTurnRouter.RouteTarget.WORKSTATION_VISION_CHAT), vlmDecision.fallbackChain);
+
+        // 4. Pixel 7 stub fallback without aiCoreReady or VLM escalates to Gemini/workstation first, ending local
+        ConversationTurnRouter.RouteInput pixel7StubVisual = new ConversationTurnRouter.RouteInput.Builder()
+                .setHasVisualInput(true)
+                .setPreferredMode(ConversationTurnRouter.PreferredMode.HYBRID_LOCAL_FIRST)
+                .setAiCoreReady(false)
+                .setOnDeviceVisionLlmInstalled(false)
+                .setOnDeviceLlmInstalled(true)
+                .setGeminiLiveReady(true)
+                .setHasGeminiApiKey(true)
+                .setTalkBridgeReachable(true)
+                .setRomeReachable(true)
+                .build();
+        ConversationTurnRouter.RouteDecision pixel7Decision = ConversationTurnRouter.decideRoute(pixel7StubVisual);
+        assertEquals(ConversationTurnRouter.RouteTarget.GEMINI_LIVE, pixel7Decision.primaryTarget);
+        assertEquals(Arrays.asList(
+                ConversationTurnRouter.RouteTarget.GEMINI_LIVE,
+                ConversationTurnRouter.RouteTarget.CLOUD_VISION,
+                ConversationTurnRouter.RouteTarget.WORKSTATION_VISION_CHAT,
+                ConversationTurnRouter.RouteTarget.ON_DEVICE_OFFLINE_VISION), pixel7Decision.fallbackChain);
+        assertFalse(pixel7Decision.fallbackChain.contains(ConversationTurnRouter.RouteTarget.ROME_SISTER_CHAT));
+
+        // 5. Offline invariant: allowCloud=false suppresses GEMINI_LIVE and CLOUD_VISION even when keys exist
+        ConversationTurnRouter.RouteInput offlineVisual = new ConversationTurnRouter.RouteInput.Builder()
+                .setHasVisualInput(true)
+                .setPreferredMode(ConversationTurnRouter.PreferredMode.HYBRID_LOCAL_FIRST)
+                .setAiCoreReady(false)
+                .setAllowCloud(false)
+                .setGeminiLiveReady(true)
+                .setHasGeminiApiKey(true)
+                .setWorkstationReachable(false)
+                .setTalkBridgeReachable(false)
+                .build();
+        ConversationTurnRouter.RouteDecision offlineDecision = ConversationTurnRouter.decideRoute(offlineVisual);
+        assertEquals(Collections.singletonList(ConversationTurnRouter.RouteTarget.ON_DEVICE_OFFLINE_VISION),
+                offlineDecision.fallbackChain);
+
+        // 6. HYBRID_LOCAL_FIRST text turns: onDeviceLlmInstalled=true puts ON_DEVICE_LLM before cloud/workstation/stem
+        ConversationTurnRouter.RouteInput hybridLocalText = new ConversationTurnRouter.RouteInput.Builder()
+                .setHasVisualInput(false)
+                .setPreferredMode(ConversationTurnRouter.PreferredMode.HYBRID_LOCAL_FIRST)
+                .setOnDeviceLlmInstalled(true)
+                .setAllowCloud(true)
+                .setHasActiveCloudKey(true)
+                .setRomeReachable(true)
+                .setWorkstationReachable(true)
+                .build();
+        ConversationTurnRouter.RouteDecision localTextDecision = ConversationTurnRouter.decideRoute(hybridLocalText);
+        assertEquals(ConversationTurnRouter.RouteTarget.ON_DEVICE_LLM, localTextDecision.primaryTarget);
+        assertEquals(Arrays.asList(
+                ConversationTurnRouter.RouteTarget.ON_DEVICE_LLM,
+                ConversationTurnRouter.RouteTarget.CLOUD_AI,
+                ConversationTurnRouter.RouteTarget.ROME_SISTER_CHAT,
+                ConversationTurnRouter.RouteTarget.ELIZA_STUDIO_CHAT,
+                ConversationTurnRouter.RouteTarget.ON_DEVICE_STEM), localTextDecision.fallbackChain);
+
+        // 7. HYBRID_LOCAL_FIRST text without local LLM falls back to cloud -> workstation -> stem; offline ends at stem
+        ConversationTurnRouter.RouteInput hybridNoLocalText = new ConversationTurnRouter.RouteInput.Builder()
+                .setHasVisualInput(false)
+                .setPreferredMode(ConversationTurnRouter.PreferredMode.HYBRID_LOCAL_FIRST)
+                .setOnDeviceLlmInstalled(false)
+                .setAllowCloud(true)
+                .setHasActiveCloudKey(true)
+                .setRomeReachable(false)
+                .setWorkstationReachable(true)
+                .build();
+        assertEquals(Arrays.asList(
+                ConversationTurnRouter.RouteTarget.CLOUD_AI,
+                ConversationTurnRouter.RouteTarget.ELIZA_STUDIO_CHAT,
+                ConversationTurnRouter.RouteTarget.ON_DEVICE_STEM),
+                ConversationTurnRouter.buildOrderedFallbackChain(hybridNoLocalText));
+
+        ConversationTurnRouter.RouteInput offlineText = new ConversationTurnRouter.RouteInput.Builder()
+                .setHasVisualInput(false)
+                .setPreferredMode(ConversationTurnRouter.PreferredMode.HYBRID_LOCAL_FIRST)
+                .setOnDeviceLlmInstalled(true)
+                .setAllowCloud(false)
+                .setHasActiveCloudKey(true)
+                .setRomeReachable(false)
+                .setWorkstationReachable(false)
+                .build();
+        assertEquals(Arrays.asList(
+                ConversationTurnRouter.RouteTarget.ON_DEVICE_LLM,
+                ConversationTurnRouter.RouteTarget.ON_DEVICE_STEM),
+                ConversationTurnRouter.buildOrderedFallbackChain(offlineText));
+    }
+
+    @Test
+    public void liveHudBridgeStateBadgeSupportsHybridLocalGeminiWsAndOfflineBadges() throws Exception {
+        LiveHudOverlayView.BridgeState bridge = new LiveHudOverlayView.BridgeState();
+        HardwareCapabilityProfile offlineProfile = HardwareCapabilityProfile.fromSnapshot(
+                new HardwareCapabilityProfile.Snapshot.Builder()
+                        .setAiCoreAvailable(false)
+                        .setAiCoreReady(false)
+                        .setAiCoreStatus(DeviceAiController.AiCoreStatus.STUB_PREBUILT)
+                        .setLocalBrainTier(DeviceAiController.LocalBrainTier.LOCAL_MLKIT_VISION_STEM)
+                        .build());
+        HardwareCapabilityProfile hybridAiCoreProfile = HardwareCapabilityProfile.fromSnapshot(
+                new HardwareCapabilityProfile.Snapshot.Builder()
+                        .setAiCoreAvailable(true)
+                        .setAiCoreReady(true)
+                        .setAiCoreStatus(DeviceAiController.AiCoreStatus.READY)
+                        .setLocalBrainTier(DeviceAiController.LocalBrainTier.AICORE_GEMINI_NANO)
+                        .build());
+        HardwareCapabilityProfile hybridMediaPipeProfile = HardwareCapabilityProfile.fromSnapshot(
+                new HardwareCapabilityProfile.Snapshot.Builder()
+                        .setAiCoreAvailable(false)
+                        .setAiCoreReady(false)
+                        .setAiCoreStatus(DeviceAiController.AiCoreStatus.STUB_PREBUILT)
+                        .setLocalBrainTier(DeviceAiController.LocalBrainTier.LOCAL_MEDIAPIPE_VLM)
+                        .build());
+
+        // Offline / ML Kit-only baseline in both 2-arg and 4-arg forms
+        assertEquals("LIVE · OFFLINE", bridge.badge(null, false));
+        assertEquals("LIVE · OFFLINE", bridge.badge(null, false, null, offlineProfile));
+
+        // 2-arg spatial field and workstation/local badges preserved
+        assertEquals("LIVE · FIELD", bridge.badge(null, true));
+        assertEquals("LIVE · HYBRID LOCAL", bridge.badge(null, false, null, hybridAiCoreProfile));
+        assertEquals("LIVE · HYBRID LOCAL", bridge.badge(null, false, null, hybridMediaPipeProfile));
+
+        // Active Gemini Live WebSocket takes top precedence in both 2-arg and 4-arg badges
+        byte[] setupStream = buildUnmaskedServerFrame(true, GeminiLiveClient.OPCODE_TEXT,
+                "{\"setupComplete\":{}}".getBytes(StandardCharsets.UTF_8));
+        GeminiLiveClient geminiClient = new GeminiLiveClient();
+        List<String> wsBadges = new ArrayList<>();
+        geminiClient.pumpFramesForTest(new ByteArrayInputStream(setupStream), new ByteArrayOutputStream(),
+                new GeminiLiveClient.Listener() {
+                    @Override public void onSetupComplete() {
+                        bridge.geminiLiveActive = true;
+                        wsBadges.add(bridge.badge(geminiClient, false));
+                        wsBadges.add(bridge.badge(geminiClient, false, null, hybridAiCoreProfile));
+                    }
+                    @Override public void onTextDelta(String delta) {}
+                    @Override public void onTurnComplete() {}
+                    @Override public void onInterrupted() {}
+                    @Override public void onClosed(String reason) {}
+                });
+        assertEquals(Arrays.asList("LIVE · GEMINI WS", "LIVE · GEMINI WS"), wsBadges);
+        bridge.geminiLiveActive = false;
+
+        // Workstation and llama-server flags take expected precedence over hybrid local
+        bridge.llamaServerReachable = true;
+        assertEquals("LIVE · LOCAL :8080", bridge.badge(null, false));
+        assertEquals("LIVE · LOCAL :8080", bridge.badge(null, false, null, hybridAiCoreProfile));
+
+        bridge.workstationReachable = true;
+        assertEquals("LIVE · VISION", bridge.badge(null, false));
+        assertEquals("LIVE · VISION", bridge.badge(null, false, null, hybridAiCoreProfile));
+
+        bridge.kokoroReachable = true;
+        assertEquals("LIVE · KOKORO :8766", bridge.badge(null, false));
+        assertEquals("LIVE · KOKORO :8766", bridge.badge(null, false, null, hybridAiCoreProfile));
+    }
 }

@@ -33,7 +33,8 @@ public final class ConversationTurnRouter {
         STEM_ONLY,
         LOCAL_LLM_ONLY,
         WORKSTATION_STUDIO,
-        CLOUD_AI
+        CLOUD_AI,
+        HYBRID_LOCAL_FIRST
     }
 
     public enum RouteTarget {
@@ -58,6 +59,9 @@ public final class ConversationTurnRouter {
         public final boolean romeReachable;
         public final boolean preferRomeForText;
         public final boolean onDeviceLlmInstalled;
+        public final boolean onDeviceVisionLlmInstalled;
+        public final boolean aiCoreReady;
+        public final boolean preferLocalFirst;
         public final boolean allowCloud;
         public final PreferredMode preferredMode;
 
@@ -71,6 +75,9 @@ public final class ConversationTurnRouter {
             this.romeReachable = b.romeReachable;
             this.preferRomeForText = b.preferRomeForText;
             this.onDeviceLlmInstalled = b.onDeviceLlmInstalled;
+            this.onDeviceVisionLlmInstalled = b.onDeviceVisionLlmInstalled;
+            this.aiCoreReady = b.aiCoreReady;
+            this.preferLocalFirst = b.preferLocalFirst;
             this.allowCloud = b.allowCloud;
             this.preferredMode = b.preferredMode == null ? PreferredMode.AUTO : b.preferredMode;
         }
@@ -85,6 +92,9 @@ public final class ConversationTurnRouter {
             private boolean romeReachable;
             private boolean preferRomeForText = true;
             private boolean onDeviceLlmInstalled;
+            private boolean onDeviceVisionLlmInstalled;
+            private boolean aiCoreReady;
+            private boolean preferLocalFirst;
             private boolean allowCloud = true;
             private PreferredMode preferredMode = PreferredMode.AUTO;
 
@@ -130,6 +140,21 @@ public final class ConversationTurnRouter {
 
             public Builder setOnDeviceLlmInstalled(boolean onDeviceLlmInstalled) {
                 this.onDeviceLlmInstalled = onDeviceLlmInstalled;
+                return this;
+            }
+
+            public Builder setOnDeviceVisionLlmInstalled(boolean onDeviceVisionLlmInstalled) {
+                this.onDeviceVisionLlmInstalled = onDeviceVisionLlmInstalled;
+                return this;
+            }
+
+            public Builder setAiCoreReady(boolean aiCoreReady) {
+                this.aiCoreReady = aiCoreReady;
+                return this;
+            }
+
+            public Builder setPreferLocalFirst(boolean preferLocalFirst) {
+                this.preferLocalFirst = preferLocalFirst;
                 return this;
             }
 
@@ -393,27 +418,45 @@ public final class ConversationTurnRouter {
     public static List<RouteTarget> buildOrderedFallbackChain(RouteInput input) {
         RouteInput cfg = input == null ? new RouteInput.Builder().build() : input;
         List<RouteTarget> chain = new ArrayList<>();
+        boolean hybridLocalFirst = cfg.preferredMode == PreferredMode.HYBRID_LOCAL_FIRST
+                || (cfg.preferLocalFirst && cfg.preferredMode == PreferredMode.AUTO);
 
         if (cfg.hasVisualInput) {
             if (cfg.preferredMode == PreferredMode.STEM_ONLY) {
                 chain.add(RouteTarget.ON_DEVICE_OFFLINE_VISION);
                 return chain;
             }
-            if (cfg.allowCloud && cfg.geminiLiveReady && cfg.hasGeminiApiKey) {
-                chain.add(RouteTarget.GEMINI_LIVE);
+            if (hybridLocalFirst) {
+                boolean localVisionCapable = cfg.aiCoreReady || cfg.onDeviceVisionLlmInstalled;
+                if (localVisionCapable) {
+                    chain.add(RouteTarget.ON_DEVICE_OFFLINE_VISION);
+                    appendVisualEscalationTargets(chain, cfg);
+                } else {
+                    appendVisualEscalationTargets(chain, cfg);
+                    // Hard invariant: visual turns fall back strictly to $0.00 on-device vision, NEVER Rome :8774.
+                    chain.add(RouteTarget.ON_DEVICE_OFFLINE_VISION);
+                }
+                return chain;
             }
-            if (cfg.allowCloud && cfg.hasGeminiApiKey) {
-                chain.add(RouteTarget.CLOUD_VISION);
-            }
-            if (cfg.workstationReachable || cfg.talkBridgeReachable) {
-                chain.add(RouteTarget.WORKSTATION_VISION_CHAT);
-            }
+            appendVisualEscalationTargets(chain, cfg);
             // Hard invariant: visual turns fall back strictly to $0.00 on-device vision, NEVER Rome :8774.
             chain.add(RouteTarget.ON_DEVICE_OFFLINE_VISION);
             return chain;
         }
 
         // Text-only routing
+        if (hybridLocalFirst) {
+            if (cfg.onDeviceLlmInstalled) {
+                chain.add(RouteTarget.ON_DEVICE_LLM);
+            }
+            if (cfg.allowCloud && cfg.hasActiveCloudKey) {
+                chain.add(RouteTarget.CLOUD_AI);
+            }
+            appendWorkstationTextRoutes(chain, cfg);
+            chain.add(RouteTarget.ON_DEVICE_STEM);
+            return chain;
+        }
+
         switch (cfg.preferredMode) {
             case STEM_ONLY -> chain.add(RouteTarget.ON_DEVICE_STEM);
             case LOCAL_LLM_ONLY -> {
@@ -451,6 +494,18 @@ public final class ConversationTurnRouter {
             }
         }
         return chain;
+    }
+
+    private static void appendVisualEscalationTargets(List<RouteTarget> chain, RouteInput cfg) {
+        if (cfg.allowCloud && cfg.geminiLiveReady && cfg.hasGeminiApiKey) {
+            chain.add(RouteTarget.GEMINI_LIVE);
+        }
+        if (cfg.allowCloud && cfg.hasGeminiApiKey) {
+            chain.add(RouteTarget.CLOUD_VISION);
+        }
+        if (cfg.workstationReachable || cfg.talkBridgeReachable) {
+            chain.add(RouteTarget.WORKSTATION_VISION_CHAT);
+        }
     }
 
     private static void appendWorkstationTextRoutes(List<RouteTarget> chain, RouteInput cfg) {

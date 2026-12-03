@@ -10,9 +10,20 @@ import static org.junit.Assert.fail;
 
 import org.junit.Test;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.security.KeyPair;
 import java.security.SecureRandom;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -178,5 +189,128 @@ public final class SecurityAuditRegressionTest {
         String encrypted = ZoeSignalCrypto.encryptForVaultWithKey(key, "");
         assertTrue(encrypted.startsWith(ZoeSignalCrypto.VAULT_PREFIX));
         assertEquals("", ZoeSignalCrypto.decryptFromVaultWithKey(key, encrypted));
+    }
+
+    private static Path resolveMainDir() {
+        Path direct = Paths.get("src", "main");
+        if (Files.isDirectory(direct)) {
+            return direct;
+        }
+        Path nested = Paths.get("app", "src", "main");
+        if (Files.isDirectory(nested)) {
+            return nested;
+        }
+        fail("Unable to locate mobile/android/app/src/main from working dir: " + Paths.get("").toAbsolutePath());
+        return direct;
+    }
+
+    private static String readUtf8(Path path) throws IOException {
+        return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+    }
+
+    private static List<Path> listJavaSources(Path javaPkgDir) throws IOException {
+        assertTrue("Expected Java package directory: " + javaPkgDir, Files.isDirectory(javaPkgDir));
+        try (Stream<Path> stream = Files.list(javaPkgDir)) {
+            List<Path> files = stream
+                    .filter(p -> p.getFileName().toString().endsWith(".java"))
+                    .sorted()
+                    .collect(Collectors.toList());
+            assertFalse("Expected non-empty Java source list in " + javaPkgDir, files.isEmpty());
+            return files;
+        }
+    }
+
+    @Test
+    public void sanctionedApisOnlyInJavaSourcesAndManifest() throws IOException {
+        Path mainDir = resolveMainDir();
+        Path javaPkgDir = mainDir.resolve(Paths.get("java", "research", "zoetic", "zoe"));
+        Path manifestPath = mainDir.resolve("AndroidManifest.xml");
+        assertTrue("AndroidManifest.xml must exist", Files.isRegularFile(manifestPath));
+
+        List<Path> scanFiles = new java.util.ArrayList<>(listJavaSources(javaPkgDir));
+        scanFiles.add(manifestPath);
+
+        List<String> exactDisallowedTokens = Arrays.asList(
+                "VoiceInteractionService",
+                "VoiceInteractionSessionService",
+                "BIND_VOICE_INTERACTION",
+                "IAICoreService",
+                "OnDeviceIntelligenceManager",
+                "Runtime.getRuntime().exec",
+                "device_config",
+                "settings put",
+                "/product/priv-app/",
+                "/data/data/com.google.android"
+        );
+        Pattern buildModelMutation = Pattern.compile("\\bBuild\\.MODEL\\s*=[^=]");
+        Pattern hookOrPtrace = Pattern.compile("\\b(frida|xposed|ptrace)\\b", Pattern.CASE_INSENSITIVE);
+
+        for (Path file : scanFiles) {
+            String content = readUtf8(file);
+            String name = file.getFileName().toString();
+            for (String token : exactDisallowedTokens) {
+                assertFalse("Disallowed R3 API/token '" + token + "' found in " + name, content.contains(token));
+            }
+            assertFalse("Disallowed Build.MODEL mutation found in " + name,
+                    buildModelMutation.matcher(content).find());
+            assertFalse("Disallowed instrumentation/hooking token found in " + name,
+                    hookOrPtrace.matcher(content).find());
+        }
+
+        // Verify passive ASSIST filter on ZoeLiveActivity & scoped AICore <queries> entry remain intact
+        String manifest = readUtf8(manifestPath);
+        assertTrue(manifest.contains("android.intent.action.ASSIST"));
+        assertTrue(manifest.contains("<package android:name=\"com.google.android.aicore\" />"));
+        assertFalse(manifest.toLowerCase(Locale.US).contains("bind_voice_interaction"));
+    }
+
+    @Test
+    public void zeroEmDashesInHybridAiAndVisionSources() throws IOException {
+        Path javaPkgDir = resolveMainDir().resolve(Paths.get("java", "research", "zoetic", "zoe"));
+        List<String> targetFiles = Arrays.asList(
+                "DeviceAiController.java",
+                "HardwareCapabilityProfile.java",
+                "ZoeHomeShellActivity.java",
+                "HybridVisionBrainRouter.java",
+                "ConversationTurnRouter.java",
+                "LiveHudOverlayView.java",
+                "ZoeLiveActivity.java"
+        );
+
+        for (String fileName : targetFiles) {
+            Path p = javaPkgDir.resolve(fileName);
+            assertTrue("Expected source file to exist: " + p, Files.isRegularFile(p));
+            String content = readUtf8(p);
+            assertFalse("Forbidden U+2014 em dash found in " + fileName, content.contains("\u2014"));
+        }
+    }
+
+    @Test
+    public void zoeOfficialPortraitRemainsSoleEmblemWithoutZoeEyeReference() throws IOException {
+        Path mainDir = resolveMainDir();
+        Path javaPkgDir = mainDir.resolve(Paths.get("java", "research", "zoetic", "zoe"));
+        Path manifestPath = mainDir.resolve("AndroidManifest.xml");
+
+        List<String> emblemHosts = Arrays.asList(
+                "ZoeCrestView.java",
+                "HomeHeroView.java",
+                "ZoeHomeShellActivity.java",
+                "ZoeSpatialOverlayView.java",
+                "Ui.java"
+        );
+        for (String host : emblemHosts) {
+            String src = readUtf8(javaPkgDir.resolve(host));
+            assertTrue("Expected R.drawable.zoe_official_portrait in " + host,
+                    src.contains("R.drawable.zoe_official_portrait"));
+        }
+
+        List<Path> allSources = new java.util.ArrayList<>(listJavaSources(javaPkgDir));
+        allSources.add(manifestPath);
+        for (Path p : allSources) {
+            String content = readUtf8(p);
+            String name = p.getFileName().toString();
+            assertFalse("zoe_eye must not be referenced as Zoe's emblem in " + name,
+                    content.contains("zoe_eye"));
+        }
     }
 }

@@ -355,6 +355,7 @@ public final class ZoeHomeShellActivity extends ComponentActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        hwProfile = HardwareCapabilityProfile.detect(this);
         unified = ZoeUnifiedSettings.load(this);
         a11y = ExploreAccessibility.load(this);
         activeSisterKey = brain.getSelectedSisterKey();
@@ -488,13 +489,19 @@ public final class ZoeHomeShellActivity extends ComponentActivity {
 
     private String buildHardwareSummary() {
         long interval = unified.resolveVisionIntervalMs(hwProfile.targetVisionFrameIntervalMs);
+        String aiBadge = hwProfile.snapshot.aiCoreDiagnosticSummary;
+        if (aiBadge == null || aiBadge.isEmpty()) {
+            aiBadge = hwProfile.snapshot.aiCoreAvailable
+                    ? "AICore Ready (Gemini Nano)"
+                    : "AICore Offline · Local: ML Kit + Stem";
+        }
         return String.format(Locale.US,
-                "Device: %d cores · %d MB RAM · Vision %dms · JPEG %d%% · AICore %s",
+                "Device: %d cores · %d MB RAM · Vision %dms · JPEG %d%% · %s",
                 hwProfile.snapshot.cpuCores,
                 hwProfile.snapshot.totalRamMb,
                 interval,
                 hwProfile.targetVisionJpegQuality,
-                hwProfile.snapshot.aiCoreAvailable ? "Ready" : "Offline");
+                aiBadge);
     }
 
     private void openSystemIntent(String action) {

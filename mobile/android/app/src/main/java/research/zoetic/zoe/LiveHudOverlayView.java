@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
@@ -1201,15 +1202,24 @@ final class LiveHudOverlayView extends FrameLayout {
     }
 
     void updateGuidedVisionMathHud(ZoeGuidedVisionMathEngine.FrameStepSnapshot snap, boolean spatialFieldOn) {
+        updateGuidedVisionMathHud(snap, spatialFieldOn, null);
+    }
+
+    void updateGuidedVisionMathHud(ZoeGuidedVisionMathEngine.FrameStepSnapshot snap,
+                                   boolean spatialFieldOn, String aiDiagBadge) {
         if (snap == null) {
             return;
         }
         if (!spatialFieldOn && telemetryHudLine != null) {
+            String diagSuffix = (aiDiagBadge == null || aiDiagBadge.isEmpty())
+                    ? "Local-only, zero PII"
+                    : aiDiagBadge;
             telemetryHudLine.setText(String.format(
                     Locale.US,
-                    "%s · Safe %d%% · Local-only, zero PII",
+                    "%s · Safe %d%% · %s",
                     snap.formatHudBadge(),
-                    Math.round(snap.safeProbability * 100.0f)));
+                    Math.round(snap.safeProbability * 100.0f),
+                    diagSuffix));
         }
         if (observationBoxView != null
                 && observationBoxView.getVisibility() == View.VISIBLE
@@ -1217,6 +1227,17 @@ final class LiveHudOverlayView extends FrameLayout {
             observationBoxView.setGuidedFocusHint(
                     snap.smoothedRoi.cx, snap.smoothedRoi.cy,
                     snap.smoothedRoi.w, snap.smoothedRoi.h);
+        }
+    }
+
+    void updateHybridTelemetrySummary(String aiDiagBadge, boolean spatialFieldOn) {
+        if (spatialFieldOn || telemetryHudLine == null) {
+            return;
+        }
+        if (aiDiagBadge != null && !aiDiagBadge.isEmpty()) {
+            telemetryHudLine.setText(aiDiagBadge + " · Local-only, zero PII");
+        } else {
+            telemetryHudLine.setText("Spatial field idle · Local-only, zero PII");
         }
     }
 
@@ -1689,6 +1710,7 @@ final class LiveHudOverlayView extends FrameLayout {
             default void onGeminiFirstDelta(long turnId) {}
             default void onGeminiWsClosed(long turnId, String partialText, int spokenOffset, String reason) {}
             default void onTurnRouteTelemetry(long turnId, String route, String model, long ttftMs) {}
+            default void onFlushLocalTtsBeforeEscalation(long turnId) {}
         }
 
         static void executeTurn(Context ctx, long myTurn, String spoken, boolean withCamera,
@@ -1701,61 +1723,335 @@ final class LiveHudOverlayView extends FrameLayout {
                                 List<ChatHistoryStore.ChatMessage> sessionHistory,
                                 ConversationTurnRouter turnRouter, OnDeviceLlmEngine localLlm,
                                 ZoeBrainEngine brain, TurnCallbacks cb) {
+            executeTurn(ctx, myTurn, spoken, withCamera, liveFrame, camJpeg, camReport,
+                    sisterKey, claraCheck, webOn, kidFriendly, geminiLiveReady, workstationReachable,
+                    talkBridgeReachable, romeReachable, arDistMeters, compassDeg, ocrSnippet,
+                    learnedPrior, spatialTag, screenShareOn, sessionHistory, turnRouter, localLlm,
+                    brain, null, null, cb);
+        }
+
+        static void executeTurn(Context ctx, long myTurn, String spoken, boolean withCamera,
+                                Bitmap liveFrame, byte[] camJpeg, String camReport,
+                                String sisterKey, boolean claraCheck, boolean webOn, boolean kidFriendly,
+                                boolean geminiLiveReady, boolean workstationReachable,
+                                boolean talkBridgeReachable, boolean romeReachable,
+                                float arDistMeters, float compassDeg,
+                                String ocrSnippet, String learnedPrior, String spatialTag, boolean screenShareOn,
+                                List<ChatHistoryStore.ChatMessage> sessionHistory,
+                                ConversationTurnRouter turnRouter, OnDeviceLlmEngine localLlm,
+                                ZoeBrainEngine brain, DeviceAiController deviceAi,
+                                HardwareCapabilityProfile hardwareProfile, TurnCallbacks cb) {
             if (!cb.isTurnActive(myTurn)) return;
             String sisterPrompt = ZoeBrainEngine.buildSisterSystemPrompt(sisterKey);
             String styleGuide = kidFriendly ? " Reply in one warm, super-clear kid-friendly sentence." : "";
 
-            ConversationTurnRouter.RouteInput routeInput = new ConversationTurnRouter.RouteInput.Builder()
-                    .setHasVisualInput(withCamera && camJpeg != null && camJpeg.length > 0)
+            final boolean hasVisualInput = withCamera && ((camJpeg != null && camJpeg.length > 0)
+                    || (liveFrame != null && !liveFrame.isRecycled()));
+            final boolean aiCoreReady = (deviceAi != null && deviceAi.isReady())
+                    || (hardwareProfile != null && hardwareProfile.snapshot != null
+                        && hardwareProfile.snapshot.aiCoreReady && deviceAi != null && deviceAi.isAiCorePresent());
+
+            File localModel = null;
+            try {
+                localModel = OnDeviceLlmEngine.findInstalledModelFile(ctx, OnDeviceLlmEngine.selectedModel(ctx));
+            } catch (Throwable ignored) {}
+            final boolean onDeviceLlmInstalled = localModel != null;
+            final boolean onDeviceVisionLlmInstalled = onDeviceLlmInstalled
+                    && OnDeviceLlmEngine.supportsNativeVision(localModel);
+
+            String effectiveCamReport = camReport == null ? "" : camReport.trim();
+            String safeOcr = ocrSnippet == null ? "" : ocrSnippet.trim();
+            String safePrior = learnedPrior == null ? "" : learnedPrior.trim();
+            String primaryLabel = ArExploreBrain.extractPrimaryLabel(effectiveCamReport);
+            boolean hasOcrText = !safeOcr.isEmpty();
+            boolean hasLearnedPrior = !safePrior.isEmpty();
+            boolean mlKitVisualGrounded = hasOcrText || hasLearnedPrior
+                    || (!primaryLabel.isEmpty() && !"low-confidence scene".equalsIgnoreCase(primaryLabel));
+
+            String geminiKey = "";
+            try {
+                geminiKey = MultiAiClient.savedKey(ctx, MultiAiClient.Provider.GEMINI);
+            } catch (Throwable ignored) {}
+            MultiAiClient.Provider activeProvider = MultiAiClient.Provider.GEMINI;
+            try {
+                activeProvider = MultiAiClient.activeProvider(ctx);
+            } catch (Throwable ignored) {}
+            String activeCloudKey = "";
+            try {
+                activeCloudKey = MultiAiClient.savedKey(ctx, activeProvider);
+            } catch (Throwable ignored) {}
+
+            final boolean hasGeminiApiKey = !geminiKey.isEmpty();
+            final boolean hasActiveCloudKey = !activeCloudKey.isEmpty();
+            final boolean wsOrTalkReachable = workstationReachable || talkBridgeReachable;
+            boolean allowCloud = true;
+            try {
+                allowCloud = ZoeUnifiedSettings.load(ctx).preset != ZoeUnifiedSettings.Preset.ULTRA_OFFLINE_SAVER;
+            } catch (Throwable ignored) {}
+
+            HybridVisionBrainRouter.HybridInput hybridInput = new HybridVisionBrainRouter.HybridInput.Builder()
+                    .setHasVisualInput(hasVisualInput)
+                    .setAiCoreReady(aiCoreReady)
+                    .setOnDeviceLlmInstalled(onDeviceLlmInstalled)
+                    .setOnDeviceVisionLlmInstalled(onDeviceVisionLlmInstalled)
+                    .setMlKitVisualGrounded(mlKitVisualGrounded)
+                    .setHasOcrText(hasOcrText)
+                    .setHasLearnedPrior(hasLearnedPrior)
                     .setGeminiLiveReady(geminiLiveReady)
-                    .setHasGeminiApiKey(!MultiAiClient.savedKey(ctx, MultiAiClient.Provider.GEMINI).isEmpty())
-                    .setHasActiveCloudKey(!MultiAiClient.savedKey(ctx, MultiAiClient.activeProvider(ctx)).isEmpty())
+                    .setHasGeminiApiKey(hasGeminiApiKey)
+                    .setHasActiveCloudKey(hasActiveCloudKey)
+                    .setWorkstationReachable(wsOrTalkReachable)
+                    .setAllowCloud(allowCloud)
+                    .setPreferLocalFirst(true)
+                    .setWebGroundingRequested(webOn)
+                    .setUserPrompt(spoken)
+                    .setPrimaryLabel(primaryLabel)
+                    .build();
+            HybridVisionBrainRouter.HybridDecision hybridDecision = HybridVisionBrainRouter.decide(hybridInput);
+
+            ConversationTurnRouter.RouteInput routeInput = new ConversationTurnRouter.RouteInput.Builder()
+                    .setHasVisualInput(hasVisualInput)
+                    .setGeminiLiveReady(geminiLiveReady)
+                    .setHasGeminiApiKey(hasGeminiApiKey)
+                    .setHasActiveCloudKey(hasActiveCloudKey)
                     .setWorkstationReachable(workstationReachable)
                     .setTalkBridgeReachable(talkBridgeReachable)
                     .setRomeReachable(romeReachable)
-                    .setOnDeviceLlmInstalled(OnDeviceLlmEngine.findInstalledModelFile(ctx, OnDeviceLlmEngine.selectedModel(ctx)) != null)
+                    .setOnDeviceLlmInstalled(onDeviceLlmInstalled)
+                    .setOnDeviceVisionLlmInstalled(onDeviceVisionLlmInstalled)
+                    .setAiCoreReady(aiCoreReady)
+                    .setPreferLocalFirst(true)
+                    .setAllowCloud(allowCloud)
+                    .setPreferredMode(ConversationTurnRouter.PreferredMode.HYBRID_LOCAL_FIRST)
                     .build();
-            ConversationTurnRouter.RouteDecision decision = ConversationTurnRouter.decideRoute(routeInput);
+            ConversationTurnRouter.RouteDecision legacyDecision = ConversationTurnRouter.decideRoute(routeInput);
+
             boolean allowWeb = webOn && (!withCamera || !LiveSessionLogic.isLikelyCameraQuestion(spoken));
             String vlmTurnPrompt = LiveSessionLogic.buildLiveVlmTurnPrompt(
-                    spoken, ocrSnippet, learnedPrior, spatialTag, screenShareOn) + styleGuide;
+                    spoken, safeOcr, safePrior, spatialTag, screenShareOn) + styleGuide;
 
-            if (decision.isVisualTurn) {
-                for (ConversationTurnRouter.RouteTarget target : decision.fallbackChain) {
-                    if (!cb.isTurnActive(myTurn)) return;
-                    if (target == ConversationTurnRouter.RouteTarget.GEMINI_LIVE) {
-                        if (cb.onGeminiTurnSend(myTurn, vlmTurnPrompt, camJpeg)) {
-                            cb.onTurnRouteTelemetry(myTurn, "GEMINI_LIVE", GeminiLiveClient.DEFAULT_LIVE_MODEL, -1L);
-                            return;
+            WebSearchClient.SearchResult cachedWebRes = null;
+            String cachedWebCtx = "";
+
+            for (HybridVisionBrainRouter.ExecutionLane lane : hybridDecision.fallbackOrder) {
+                if (!cb.isTurnActive(myTurn)) return;
+
+                if (lane == HybridVisionBrainRouter.ExecutionLane.LOCAL_AICORE_NANO) {
+                    if (deviceAi == null || !deviceAi.isReady()) {
+                        continue;
+                    }
+                    Bitmap decodedFallback = null;
+                    try {
+                        Bitmap visionBmp = (liveFrame != null && !liveFrame.isRecycled()) ? liveFrame : null;
+                        if (visionBmp == null && camJpeg != null && camJpeg.length > 0) {
+                            decodedFallback = decodeBoundedBitmap(camJpeg, 768);
+                            visionBmp = decodedFallback;
                         }
-                    } else if (target == ConversationTurnRouter.RouteTarget.CLOUD_VISION) {
-                        try {
-                            String key = MultiAiClient.savedKey(ctx, MultiAiClient.Provider.GEMINI);
-                            String model = CloudVisionClient.resolveFastVisionModel(ctx);
-                            String safeSys = AblationDefensiveShield.redactSecretsForEgress(sisterPrompt).redactedText;
-                            String safeVp = AblationDefensiveShield.redactSecretsForEgress(vlmTurnPrompt).redactedText;
-                            final int[] off = {0};
+                        if (visionBmp != null && !visionBmp.isRecycled()) {
+                            if (effectiveCamReport.isEmpty()) {
+                                String rawRep = MediaChatHelper.inspectFrameOffline(visionBmp);
+                                effectiveCamReport = AblationDefensiveShield.sanitizeUntrustedVisionText(rawRep)
+                                        .formatForPromptContext();
+                            }
+                            long startMs = System.currentTimeMillis();
+                            String aiDesc = deviceAi.describeSync(visionBmp, 4_500L);
+                            if (!cb.isTurnActive(myTurn)) return;
+                            String clean = OnDeviceLlmEngine.enforceZoeSovereignty(aiDesc).trim();
+                            if (!clean.isEmpty()
+                                    && !LiveViewErgonomics.isBlindOrGenericHallucination(clean, spoken, hasVisualInput)) {
+                                cb.onTurnRouteTelemetry(myTurn, HybridVisionBrainRouter.telemetryLabel(lane),
+                                        "aicore-gemini-nano", Math.max(0L, System.currentTimeMillis() - startMs));
+                                cb.onSimpleReply(myTurn, clean);
+                                return;
+                            }
+                        }
+                        cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                    } catch (Throwable ignored) {
+                        cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                    } finally {
+                        if (decodedFallback != null && !decodedFallback.isRecycled()) {
+                            decodedFallback.recycle();
+                        }
+                    }
+                } else if (lane == HybridVisionBrainRouter.ExecutionLane.LOCAL_MEDIAPIPE_VLM) {
+                    if (localLlm == null || localModel == null || !onDeviceVisionLlmInstalled) {
+                        continue;
+                    }
+                    Bitmap decodedFallback = null;
+                    try {
+                        Bitmap visionBmp = (liveFrame != null && !liveFrame.isRecycled()) ? liveFrame : null;
+                        if (visionBmp == null && camJpeg != null && camJpeg.length > 0) {
+                            decodedFallback = decodeBoundedBitmap(camJpeg, 768);
+                            visionBmp = decodedFallback;
+                        }
+                        if (visionBmp != null && !visionBmp.isRecycled()) {
+                            if (effectiveCamReport.isEmpty()) {
+                                String rawRep = MediaChatHelper.inspectFrameOffline(visionBmp);
+                                effectiveCamReport = AblationDefensiveShield.sanitizeUntrustedVisionText(rawRep)
+                                        .formatForPromptContext();
+                            }
+                            String chatMl = OnDeviceLlmEngine.buildChatMlPrompt(
+                                    vlmTurnPrompt, sessionHistory, "", "", sisterPrompt);
                             final long startMs = System.currentTimeMillis();
                             final long[] ttftMs = {-1L};
-                            String reply = CloudVisionClient.askVisionStreaming(
-                                    key, model, safeSys, safeVp, sessionHistory, camJpeg,
-                                    partial -> {
+                            final String modelName = localModel.getName();
+                            // Buffer TTS emission until generation completes and passes anti-hallucination check.
+                            String reply = localLlm.generateStreamingWithOptionalImage(
+                                    localModel, chatMl, visionBmp,
+                                    (partial, done) -> {
+                                        if (!cb.isTurnActive(myTurn)) return;
                                         if (ttftMs[0] < 0L) {
                                             ttftMs[0] = Math.max(0L, System.currentTimeMillis() - startMs);
-                                            cb.onTurnRouteTelemetry(myTurn, "CLOUD_VISION", model, ttftMs[0]);
+                                            cb.onTurnRouteTelemetry(myTurn,
+                                                    HybridVisionBrainRouter.telemetryLabel(lane), modelName, ttftMs[0]);
                                         }
-                                        streamOut(myTurn, partial, off, sisterKey, cb);
+                                        String safePartial = OnDeviceLlmEngine.enforceZoeSovereignty(partial);
+                                        if (!safePartial.isEmpty()) {
+                                            cb.onCaptionUpdate(myTurn, safePartial, true);
+                                        }
                                     });
-                            if (ttftMs[0] < 0L) {
-                                cb.onTurnRouteTelemetry(myTurn, "CLOUD_VISION", model,
-                                        Math.max(0L, System.currentTimeMillis() - startMs));
+                            if (!cb.isTurnActive(myTurn)) return;
+                            String clean = OnDeviceLlmEngine.enforceZoeSovereignty(reply).trim();
+                            if (!clean.isEmpty()
+                                    && !LiveViewErgonomics.isBlindOrGenericHallucination(clean, spoken, hasVisualInput)) {
+                                if (ttftMs[0] < 0L) {
+                                    cb.onTurnRouteTelemetry(myTurn, HybridVisionBrainRouter.telemetryLabel(lane),
+                                            modelName, Math.max(0L, System.currentTimeMillis() - startMs));
+                                }
+                                cb.onPipelinedFinal(myTurn, clean, 0, sisterKey);
+                                return;
                             }
-                            cb.onPipelinedFinal(myTurn, reply, off[0], sisterKey);
+                        }
+                        cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                    } catch (Throwable ignored) {
+                        cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                    } finally {
+                        if (decodedFallback != null && !decodedFallback.isRecycled()) {
+                            decodedFallback.recycle();
+                        }
+                    }
+                } else if (lane == HybridVisionBrainRouter.ExecutionLane.LOCAL_MEDIAPIPE_LLM_GROUNDED) {
+                    if (localLlm == null || localModel == null) {
+                        continue;
+                    }
+                    Bitmap decodedFallback = null;
+                    try {
+                        if (hasVisualInput && effectiveCamReport.isEmpty()) {
+                            Bitmap visionBmp = (liveFrame != null && !liveFrame.isRecycled()) ? liveFrame : null;
+                            if (visionBmp == null && camJpeg != null && camJpeg.length > 0) {
+                                decodedFallback = decodeBoundedBitmap(camJpeg, 768);
+                                visionBmp = decodedFallback;
+                            }
+                            if (visionBmp != null && !visionBmp.isRecycled()) {
+                                String rawRep = MediaChatHelper.inspectFrameOffline(visionBmp);
+                                effectiveCamReport = AblationDefensiveShield.sanitizeUntrustedVisionText(rawRep)
+                                        .formatForPromptContext();
+                            }
+                        }
+                        if (allowWeb && allowCloud && cachedWebRes == null) {
+                            try {
+                                cachedWebRes = WebSearchClient.search(spoken);
+                                if (cachedWebRes != null && cachedWebRes.hasSources()) {
+                                    cachedWebCtx = AblationDefensiveShield.redactSecretsForEgress(
+                                            cachedWebRes.formatContextForPrompt(700)).redactedText;
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                        String chatMl = OnDeviceLlmEngine.buildChatMlPrompt(
+                                LiveSessionLogic.buildLiveVoicePrompt(spoken, effectiveCamReport) + styleGuide,
+                                sessionHistory, "", cachedWebCtx, sisterPrompt);
+                        final long startMs = System.currentTimeMillis();
+                        final long[] ttftMs = {-1L};
+                        final String modelName = localModel.getName();
+                        // Buffer TTS emission until generation finishes and passes anti-hallucination guard.
+                        String reply = localLlm.generateStreamingWithOptionalImage(
+                                localModel, chatMl, null,
+                                (partial, done) -> {
+                                    if (!cb.isTurnActive(myTurn)) return;
+                                    if (ttftMs[0] < 0L) {
+                                        ttftMs[0] = Math.max(0L, System.currentTimeMillis() - startMs);
+                                        cb.onTurnRouteTelemetry(myTurn,
+                                                HybridVisionBrainRouter.telemetryLabel(lane), modelName, ttftMs[0]);
+                                    }
+                                    String safePartial = OnDeviceLlmEngine.enforceZoeSovereignty(partial);
+                                    if (!safePartial.isEmpty()) {
+                                        cb.onCaptionUpdate(myTurn, safePartial, true);
+                                    }
+                                });
+                        if (!cb.isTurnActive(myTurn)) return;
+                        String clean = OnDeviceLlmEngine.enforceZoeSovereignty(reply).trim();
+                        if (!clean.isEmpty()
+                                && !LiveViewErgonomics.isBlindOrGenericHallucination(clean, spoken, hasVisualInput)) {
+                            if (ttftMs[0] < 0L) {
+                                cb.onTurnRouteTelemetry(myTurn, HybridVisionBrainRouter.telemetryLabel(lane),
+                                        modelName, Math.max(0L, System.currentTimeMillis() - startMs));
+                            }
+                            cb.onPipelinedFinal(myTurn, clean, 0, sisterKey);
                             return;
-                        } catch (Exception ignored) {}
-                    } else if (target == ConversationTurnRouter.RouteTarget.WORKSTATION_VISION_CHAT) {
+                        }
+                        cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                    } catch (Throwable ignored) {
+                        cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                    } finally {
+                        if (decodedFallback != null && !decodedFallback.isRecycled()) {
+                            decodedFallback.recycle();
+                        }
+                    }
+                } else if (lane == HybridVisionBrainRouter.ExecutionLane.ESCALATE_GEMINI_LIVE) {
+                    if (!allowCloud || !geminiLiveReady || !hasGeminiApiKey) {
+                        continue;
+                    }
+                    cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                    if (cb.onGeminiTurnSend(myTurn, vlmTurnPrompt, camJpeg)) {
+                        cb.onTurnRouteTelemetry(myTurn, HybridVisionBrainRouter.telemetryLabel(lane),
+                                GeminiLiveClient.DEFAULT_LIVE_MODEL, -1L);
+                        return;
+                    }
+                } else if (lane == HybridVisionBrainRouter.ExecutionLane.ESCALATE_CLOUD_VISION) {
+                    if (!allowCloud || !hasGeminiApiKey || camJpeg == null || camJpeg.length == 0) {
+                        continue;
+                    }
+                    cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                    try {
+                        String model = CloudVisionClient.resolveFastVisionModel(ctx);
+                        String safeSys = AblationDefensiveShield.redactSecretsForEgress(sisterPrompt).redactedText;
+                        String safeVp = AblationDefensiveShield.redactSecretsForEgress(vlmTurnPrompt).redactedText;
+                        final int[] off = {0};
+                        final long startMs = System.currentTimeMillis();
+                        final long[] ttftMs = {-1L};
+                        String reply = CloudVisionClient.askVisionStreaming(
+                                geminiKey, model, safeSys, safeVp, sessionHistory, camJpeg,
+                                partial -> {
+                                    if (!cb.isTurnActive(myTurn)) return;
+                                    if (ttftMs[0] < 0L) {
+                                        ttftMs[0] = Math.max(0L, System.currentTimeMillis() - startMs);
+                                        cb.onTurnRouteTelemetry(myTurn,
+                                                HybridVisionBrainRouter.telemetryLabel(lane), model, ttftMs[0]);
+                                    }
+                                    streamOut(myTurn, partial, off, sisterKey, cb);
+                                });
+                        if (!cb.isTurnActive(myTurn)) return;
+                        String clean = OnDeviceLlmEngine.enforceZoeSovereignty(reply).trim();
+                        if (!clean.isEmpty()) {
+                            if (ttftMs[0] < 0L) {
+                                cb.onTurnRouteTelemetry(myTurn, HybridVisionBrainRouter.telemetryLabel(lane),
+                                        model, Math.max(0L, System.currentTimeMillis() - startMs));
+                            }
+                            cb.onPipelinedFinal(myTurn, clean, off[0], sisterKey);
+                            return;
+                        }
+                        cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                    } catch (Throwable ignored) {
+                        cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                    }
+                } else if (lane == HybridVisionBrainRouter.ExecutionLane.ESCALATE_WORKSTATION_VISION) {
+                    if (!allowCloud || !wsOrTalkReachable) {
+                        continue;
+                    }
+                    cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                    try {
                         ConversationTurnRouter.TurnRequest vReq = new ConversationTurnRouter.TurnRequest.Builder()
-                                .setPrompt(spoken + styleGuide).setImageBytes(camJpeg).setSceneContext(camReport)
+                                .setPrompt(spoken + styleGuide).setImageBytes(camJpeg).setSceneContext(effectiveCamReport)
                                 .setSisterKey(sisterKey).setIncludeClaraCheck(claraCheck).setStreamVision(true)
                                 .setHistory(sessionHistory).setRouteInput(routeInput).build();
                         final int[] sCount = {0};
@@ -1770,62 +2066,189 @@ final class LiveHudOverlayView extends FrameLayout {
                                 }
                             }
                         });
-                        if (cb.isTurnActive(myTurn) && !vRes.reply.trim().isEmpty()) {
-                            cb.onTurnRouteTelemetry(myTurn, vRes.routeUsed.name(), vRes.modelId, vRes.firstTokenMs);
+                        if (cb.isTurnActive(myTurn) && !vRes.offlineFallback && !vRes.reply.trim().isEmpty()) {
+                            cb.onTurnRouteTelemetry(myTurn, HybridVisionBrainRouter.telemetryLabel(lane),
+                                    vRes.modelId, vRes.firstTokenMs);
                             if (sCount[0] == 0) cb.onSimpleReply(myTurn, vRes.reply);
                             else cb.onPipelinedFinal(myTurn, vRes.reply, vRes.reply.length(), sisterKey);
                             return;
                         }
+                        cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                    } catch (Throwable ignored) {
+                        cb.onFlushLocalTtsBeforeEscalation(myTurn);
                     }
-                }
-            } else {
-                ConversationTurnRouter.TurnRequest tReq = new ConversationTurnRouter.TurnRequest.Builder()
-                        .setPrompt(LiveSessionLogic.buildLiveVoicePrompt(spoken, camReport) + styleGuide)
-                        .setSisterKey(sisterKey).setIncludeClaraCheck(claraCheck)
-                        .setRequestedGear(decision.normalizedChatGear)
-                        .setStudioEndpoint(ElizaGemClient.savedEndpoint(ctx))
-                        .setRomeEndpoint(ElizaGemClient.DEFAULT_ROME_ENDPOINT).setRouteInput(routeInput).build();
-                ConversationTurnRouter.TurnResult tRes = turnRouter.executeWorkstationTextTurn(tReq);
-                if (cb.isTurnActive(myTurn) && !tRes.reply.trim().isEmpty()) {
-                    cb.onTurnRouteTelemetry(myTurn, tRes.routeUsed.name(), tRes.modelId, tRes.firstTokenMs);
-                    cb.onSimpleReply(myTurn, tRes.reply);
+                } else if (lane == HybridVisionBrainRouter.ExecutionLane.ESCALATE_CLOUD_OR_WORKSTATION_TEXT) {
+                    if (!allowCloud) {
+                        continue;
+                    }
+                    if (allowWeb && cachedWebRes == null) {
+                        try {
+                            cachedWebRes = WebSearchClient.search(spoken);
+                            if (cachedWebRes != null && cachedWebRes.hasSources()) {
+                                cachedWebCtx = AblationDefensiveShield.redactSecretsForEgress(
+                                        cachedWebRes.formatContextForPrompt(700)).redactedText;
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                    if (hasActiveCloudKey) {
+                        try {
+                            String safeSys = AblationDefensiveShield.redactSecretsForEgress(sisterPrompt).redactedText;
+                            String safePrompt = AblationDefensiveShield.redactSecretsForEgress(
+                                    LiveSessionLogic.buildLiveVoicePrompt(spoken, effectiveCamReport) + styleGuide).redactedText;
+                            String cloudModel = MultiAiClient.savedModel(ctx, activeProvider);
+                            boolean enableGeminiSearch = (activeProvider == MultiAiClient.Provider.GEMINI) && allowWeb;
+                            final int[] off = {0};
+                            final long startMs = System.currentTimeMillis();
+                            final long[] ttftMs = {-1L};
+                            String reply = MultiAiClient.askStreaming(
+                                    ctx, activeProvider, safePrompt, sessionHistory, "", cachedWebCtx,
+                                    enableGeminiSearch, safeSys,
+                                    partial -> {
+                                        if (!cb.isTurnActive(myTurn)) return;
+                                        if (ttftMs[0] < 0L) {
+                                            ttftMs[0] = Math.max(0L, System.currentTimeMillis() - startMs);
+                                            cb.onTurnRouteTelemetry(myTurn,
+                                                    HybridVisionBrainRouter.telemetryLabel(lane), cloudModel, ttftMs[0]);
+                                        }
+                                        streamOut(myTurn, partial, off, sisterKey, cb);
+                                    });
+                            if (!cb.isTurnActive(myTurn)) return;
+                            String clean = OnDeviceLlmEngine.enforceZoeSovereignty(reply).trim();
+                            if (!clean.isEmpty()) {
+                                if (ttftMs[0] < 0L) {
+                                    cb.onTurnRouteTelemetry(myTurn, HybridVisionBrainRouter.telemetryLabel(lane),
+                                            cloudModel, Math.max(0L, System.currentTimeMillis() - startMs));
+                                }
+                                cb.onPipelinedFinal(myTurn, clean, off[0], sisterKey);
+                                return;
+                            }
+                            cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                        } catch (Throwable ignored) {
+                            cb.onFlushLocalTtsBeforeEscalation(myTurn);
+                        }
+                    }
+                    if (wsOrTalkReachable || romeReachable) {
+                        try {
+                            String wsPromptText = LiveSessionLogic.buildLiveVoicePrompt(spoken, effectiveCamReport)
+                                    + (cachedWebCtx.isEmpty() ? "" : ("\nWeb context: " + cachedWebCtx))
+                                    + styleGuide;
+                            ConversationTurnRouter.TurnRequest tReq = new ConversationTurnRouter.TurnRequest.Builder()
+                                    .setPrompt(wsPromptText)
+                                    .setSisterKey(sisterKey).setIncludeClaraCheck(claraCheck)
+                                    .setRequestedGear(legacyDecision.normalizedChatGear)
+                                    .setStudioEndpoint(ElizaGemClient.savedEndpoint(ctx))
+                                    .setRomeEndpoint(ElizaGemClient.DEFAULT_ROME_ENDPOINT).setRouteInput(routeInput).build();
+                            ConversationTurnRouter.TurnResult tRes = turnRouter.executeWorkstationTextTurn(tReq);
+                            if (!cb.isTurnActive(myTurn)) return;
+                            if (!tRes.offlineFallback && !tRes.reply.trim().isEmpty()) {
+                                String modelId = (tRes.modelId == null || tRes.modelId.isEmpty())
+                                        ? tRes.routeUsed.name() : tRes.modelId;
+                                cb.onTurnRouteTelemetry(myTurn, HybridVisionBrainRouter.telemetryLabel(lane),
+                                        modelId, tRes.firstTokenMs);
+                                cb.onSimpleReply(myTurn, tRes.reply);
+                                return;
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                } else if (lane == HybridVisionBrainRouter.ExecutionLane.LOCAL_MLKIT_GROUNDED) {
+                    Bitmap decodedFallback = null;
+                    try {
+                        if (effectiveCamReport.isEmpty()) {
+                            Bitmap visionBmp = (liveFrame != null && !liveFrame.isRecycled()) ? liveFrame : null;
+                            if (visionBmp == null && camJpeg != null && camJpeg.length > 0) {
+                                decodedFallback = decodeBoundedBitmap(camJpeg, 768);
+                                visionBmp = decodedFallback;
+                            }
+                            if (visionBmp != null && !visionBmp.isRecycled()) {
+                                String rawRep = MediaChatHelper.inspectFrameOffline(visionBmp);
+                                effectiveCamReport = AblationDefensiveShield.sanitizeUntrustedVisionText(rawRep)
+                                        .formatForPromptContext();
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (decodedFallback != null && !decodedFallback.isRecycled()) {
+                            decodedFallback.recycle();
+                        }
+                    }
+                    if (!safePrior.isEmpty() && !effectiveCamReport.contains(safePrior)) {
+                        effectiveCamReport = effectiveCamReport.isEmpty() ? safePrior : (effectiveCamReport + " " + safePrior);
+                    }
+                    String grounded = LiveViewErgonomics.buildGroundedVisualAnswer(
+                            effectiveCamReport, arDistMeters, compassDeg, kidFriendly);
+                    if (grounded == null || grounded.trim().isEmpty()) {
+                        ZoeBrainEngine.BrainReply sysReply = brain.respondAsSister(sisterKey, spoken, claraCheck);
+                        grounded = effectiveCamReport.isEmpty()
+                                ? (sysReply.claraNote.isEmpty() ? sysReply.reply : (sysReply.reply + " [" + sysReply.claraNote + "]"))
+                                : ("Here is what I see right now: " + effectiveCamReport);
+                    }
+                    cb.onTurnRouteTelemetry(myTurn, HybridVisionBrainRouter.telemetryLabel(lane), "mlkit-grounded", 0L);
+                    cb.onSimpleReply(myTurn, grounded);
+                    return;
+                } else if (lane == HybridVisionBrainRouter.ExecutionLane.LOCAL_DETERMINISTIC_STEM) {
+                    if (allowWeb && allowCloud && cachedWebRes == null) {
+                        try {
+                            cachedWebRes = WebSearchClient.search(spoken);
+                        } catch (Throwable ignored) {}
+                    }
+                    if (cachedWebRes != null && cachedWebRes.hasSources()) {
+                        cb.onTurnRouteTelemetry(myTurn, HybridVisionBrainRouter.telemetryLabel(lane),
+                                "web-search-grounding", 0L);
+                        cb.onSimpleReply(myTurn, cachedWebRes.formatFallbackAnswer());
+                        return;
+                    }
+                    ZoeBrainEngine.BrainReply sysReply = brain.respondAsSister(sisterKey, spoken, claraCheck);
+                    cb.onTurnRouteTelemetry(myTurn, HybridVisionBrainRouter.telemetryLabel(lane), "zoe-stem", 0L);
+                    String reply = sysReply.claraNote.isEmpty()
+                            ? sysReply.reply
+                            : (sysReply.reply + " [" + sysReply.claraNote + "]");
+                    cb.onSimpleReply(myTurn, reply);
                     return;
                 }
             }
 
-            if (withCamera && LiveSessionLogic.isLikelyCameraQuestion(spoken)) {
-                cb.onTurnRouteTelemetry(myTurn, "ON_DEVICE_OFFLINE_VISION", "mlkit-grounded", 0L);
-                cb.onSimpleReply(myTurn, LiveViewErgonomics.buildGroundedVisualAnswer(camReport, arDistMeters, compassDeg, kidFriendly));
+            if (withCamera) {
+                cb.onTurnRouteTelemetry(myTurn,
+                        HybridVisionBrainRouter.telemetryLabel(HybridVisionBrainRouter.ExecutionLane.LOCAL_MLKIT_GROUNDED),
+                        "mlkit-grounded", 0L);
+                cb.onSimpleReply(myTurn, LiveViewErgonomics.buildGroundedVisualAnswer(
+                        effectiveCamReport, arDistMeters, compassDeg, kidFriendly));
                 return;
             }
-            File localModel = OnDeviceLlmEngine.findInstalledModelFile(ctx, OnDeviceLlmEngine.selectedModel(ctx));
-            if (localModel != null) {
-                try {
-                    WebSearchClient.SearchResult webRes = allowWeb ? WebSearchClient.search(spoken) : null;
-                    String webCtx = (webRes != null && webRes.hasSources()) ? webRes.formatContextForPrompt(700) : "";
-                    String chatMl = OnDeviceLlmEngine.buildChatMlPrompt(
-                            LiveSessionLogic.buildLiveVoicePrompt(spoken, camReport), sessionHistory, "", webCtx, sisterPrompt);
-                    final int[] off = {0};
-                    final long startMs = System.currentTimeMillis();
-                    final long[] ttftMs = {-1L};
-                    String reply = localLlm.generateStreamingWithOptionalImage(localModel, chatMl, liveFrame,
-                            (partial, done) -> {
-                                if (ttftMs[0] < 0L) {
-                                    ttftMs[0] = Math.max(0L, System.currentTimeMillis() - startMs);
-                                    cb.onTurnRouteTelemetry(myTurn, "ON_DEVICE_LLM", localModel.getName(), ttftMs[0]);
-                                }
-                                streamOut(myTurn, partial, off, sisterKey, cb);
-                            });
-                    cb.onPipelinedFinal(myTurn, reply, off[0], sisterKey);
-                    return;
-                } catch (Exception ignored) {}
-            }
             ZoeBrainEngine.BrainReply sysReply = brain.respondAsSister(sisterKey, spoken, claraCheck);
-            cb.onTurnRouteTelemetry(myTurn, "ON_DEVICE_STEM", "zoe-stem", 0L);
-            String fallback = (withCamera && !camReport.isEmpty())
-                    ? ("Here is what I see right now: " + camReport)
-                    : (sysReply.claraNote.isEmpty() ? sysReply.reply : (sysReply.reply + " [" + sysReply.claraNote + "]"));
-            cb.onSimpleReply(myTurn, fallback);
+            cb.onTurnRouteTelemetry(myTurn,
+                    HybridVisionBrainRouter.telemetryLabel(HybridVisionBrainRouter.ExecutionLane.LOCAL_DETERMINISTIC_STEM),
+                    "zoe-stem", 0L);
+            cb.onSimpleReply(myTurn, sysReply.claraNote.isEmpty()
+                    ? sysReply.reply : (sysReply.reply + " [" + sysReply.claraNote + "]"));
+        }
+
+        private static Bitmap decodeBoundedBitmap(byte[] jpegBytes, int maxSide) {
+            if (jpegBytes == null || jpegBytes.length == 0 || maxSide <= 0) {
+                return null;
+            }
+            try {
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.length, bounds);
+                int largest = Math.max(bounds.outWidth, bounds.outHeight);
+                if (largest <= 0) {
+                    return null;
+                }
+                int sample = 1;
+                while ((largest / sample) > maxSide * 2) {
+                    sample *= 2;
+                }
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                opts.inSampleSize = sample;
+                Bitmap raw = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.length, opts);
+                if (raw == null) {
+                    return null;
+                }
+                return MediaChatHelper.scaleDown(raw, maxSide);
+            } catch (Throwable ignored) {
+                return null;
+            }
         }
 
         private static void streamOut(long myTurn, String fullSoFar, int[] off, String sisterKey, TurnCallbacks cb) {
@@ -2169,13 +2592,23 @@ final class LiveHudOverlayView extends FrameLayout {
         }
 
         String badge(GeminiLiveClient geminiClient, boolean spatialFieldOn) {
-            if (geminiLiveActive && geminiClient.isSetupReady()) return "LIVE · GEMINI WS";
+            return badge(geminiClient, spatialFieldOn, null, null);
+        }
+
+        String badge(GeminiLiveClient geminiClient, boolean spatialFieldOn,
+                     DeviceAiController deviceAi, HardwareCapabilityProfile hwProfile) {
+            if (geminiLiveActive && geminiClient != null && geminiClient.isSetupReady()) return "LIVE · GEMINI WS";
             if (workstationReachable) return kokoroReachable ? "LIVE · KOKORO :8766" : "LIVE · VISION";
             if (llamaServerReachable) return "LIVE · LOCAL :8080";
-            boolean hwAec = false;
-            try { hwAec = AcousticEchoCanceler.isAvailable() && NoiseSuppressor.isAvailable(); } catch (Throwable ignored) {}
             if (spatialFieldOn) return "LIVE · FIELD";
-            return hwAec ? "LIVE · AEC OFFLINE" : "LIVE · OFFLINE";
+            boolean hybridLocalReady = (deviceAi != null && deviceAi.isReady())
+                    || (hwProfile != null && hwProfile.snapshot != null
+                        && (hwProfile.snapshot.aiCoreReady
+                            || hwProfile.snapshot.localBrainTier == DeviceAiController.LocalBrainTier.AICORE_GEMINI_NANO
+                            || hwProfile.snapshot.localBrainTier == DeviceAiController.LocalBrainTier.LOCAL_MEDIAPIPE_VLM
+                            || hwProfile.snapshot.localBrainTier == DeviceAiController.LocalBrainTier.LOCAL_MEDIAPIPE_LLM_HYBRID));
+            if (hybridLocalReady) return "LIVE · HYBRID LOCAL";
+            return "LIVE · OFFLINE";
         }
 
         void connectGeminiWs(Context ctx, GeminiLiveClient client, String sisterKey,

@@ -22,6 +22,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowManager;
 
@@ -201,6 +202,7 @@ public final class ZoeLiveActivity extends ComponentActivity
     private volatile long activeTurnFirstAudioMs = -1L;
     private volatile String activeTurnRoute = "NONE";
     private volatile String activeTurnModel = "none";
+    private volatile String lastLoggedAiCoreDiag = "";
     private final float[] externalRotMat = {1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f};
     private PendingGeminiTurn pendingGeminiTurn;
     private AudioFocusRequest activeAudioFocusRequest;
@@ -359,9 +361,18 @@ public final class ZoeLiveActivity extends ComponentActivity
         visionStream.configureAdaptiveInterval(
                 unifiedSettings.resolveVisionIntervalMs(hardwareProfile.targetVisionFrameIntervalMs));
         a11y = ExploreAccessibility.loadWithOsDefaults(this, hardwareProfile);
-        if (hardwareProfile.snapshot.aiCoreAvailable) {
-            deviceAi = new DeviceAiController(this, status -> {});
-            deviceAi.autoPrepareQuietly();
+        deviceAi = new DeviceAiController(this, status -> {
+            if (!isAlive()) return;
+            hardwareProfile = HardwareCapabilityProfile.detect(this);
+            if (hud != null) {
+                refreshVisualAndDrawerState();
+            }
+        });
+        deviceAi.inspectAndPrepareQuietly();
+        DeviceAiController.DiagnosticReport initialAiReport = deviceAi.getDiagnosticReport();
+        if (initialAiReport != null) {
+            lastLoggedAiCoreDiag = initialAiReport.toTelemetryLine();
+            Log.i("ZOE_AICORE_DIAG", lastLoggedAiCoreDiag);
         }
         spatialTelemetry = new SpatialTelemetryCollector(this, this::onSpatialTelemetryUpdated);
         gyroEngine = new ZoeGyroscopeEngine(this, this::onGyroSnapshot);
@@ -618,11 +629,17 @@ public final class ZoeLiveActivity extends ComponentActivity
     }
 
     private void refreshVisualAndDrawerState() {
+        String liveBadge = bridge.badge(geminiLiveClient, spatialFieldOn, deviceAi, hardwareProfile);
         hud.updateVisualMode(cameraOn, screenShareOn, arModeOn, useHeavyArCore6Dof, visionStream.isPaused(),
                 callActive, micMuted, currentOrbState, activeSisterKey,
-                bridge.badge(geminiLiveClient, spatialFieldOn), a11y.largeCaptions, visionStream);
+                liveBadge, a11y.largeCaptions, visionStream);
         hud.styleDrawerButtons(a11y, cameraOn, screenShareOn, arModeOn, useHeavyArCore6Dof, arRoamEnabled,
                 spatialFieldOn, hiZoeWakeMode, webOn, useNativeVoice, activeSisterKey, claraCheckEnabled);
+        if (!spatialFieldOn && guidedVisionMath.getTotalSteps() == 0L) {
+            String aiDiag = (hardwareProfile != null && hardwareProfile.snapshot != null)
+                    ? hardwareProfile.snapshot.aiCoreDiagnosticSummary : "";
+            hud.updateHybridTelemetrySummary(aiDiag, false);
+        }
     }
 
     private void showCaption(String text, boolean keepVisibleLonger) {
@@ -701,7 +718,7 @@ public final class ZoeLiveActivity extends ComponentActivity
                                         ZoeLiveActivity.this, copy, framePool, visionStream, nowMs, g.delta, liveKeyframeBusy, curiosityHost,
                                         () -> runOnUiThread(() -> {
                                             if (isAlive() && cameraOn && !arModeOn) hud.liveHudPill.setText(visionStream.buildLiveHudSummary(
-                                                    bridge.badge(geminiLiveClient, spatialFieldOn), SisterRegistry.resolveOrDefault(activeSisterKey).name, System.currentTimeMillis()));
+                                                    bridge.badge(geminiLiveClient, spatialFieldOn, deviceAi, hardwareProfile), SisterRegistry.resolveOrDefault(activeSisterKey).name, System.currentTimeMillis()));
                                         })));
                             }
                             if (bridge.geminiLiveActive && geminiLiveClient.isSetupReady()) {
@@ -970,8 +987,11 @@ public final class ZoeLiveActivity extends ComponentActivity
         if ((cameraOn || screenShareOn) && !geminiLiveClient.isConnected() && cloudVisionReady) {
             scheduleGeminiReconnectIfNeeded();
         }
+        final boolean explicitGeminiDeep = lower.contains("ask gemini") || lower.contains("gemini")
+                || lower.contains("look closely") || lower.contains("in detail");
         final boolean fastLivePath = hasSight && boxBmp == null && !(arModeOn && useHeavyArCore6Dof)
-                && (wsReady || cloudVisionReady);
+                && !HybridVisionBrainRouter.isPureLocalFastCue(spoken)
+                && (wsReady || (cloudVisionReady && explicitGeminiDeep));
 
         executor.execute(() -> {
             if (myTurn != activeTurnId.get()) { if (boxBmp != null && !boxBmp.isRecycled()) boxBmp.recycle(); return; }
@@ -1057,7 +1077,7 @@ public final class ZoeLiveActivity extends ComponentActivity
                 activeSisterKey, claraCheckEnabled, webOn, a11y.kidFriendly,
                 wsReady, bridge.workstationReachable, bridge.talkBridgeReachable, bridge.romeReachable,
                 latestArDistanceMeters, compass, cachedOcr, cachedLearned, spatialTag, screenShareOn,
-                snapshotSessionHistory(), turnRouter, localLlm, brain, this);
+                snapshotSessionHistory(), turnRouter, localLlm, brain, deviceAi, hardwareProfile, this);
     }
 
     private void cancelPendingGeminiWatchdog() {
@@ -1091,7 +1111,7 @@ public final class ZoeLiveActivity extends ComponentActivity
                     false, bridge.workstationReachable, bridge.talkBridgeReachable, bridge.romeReachable,
                     pending.arDistMeters, pending.compassDeg, pending.ocrSnippet,
                     pending.learnedPrior, pending.spatialTag, pending.screenShareOn,
-                    snapshotSessionHistory(), turnRouter, localLlm, brain, this);
+                    snapshotSessionHistory(), turnRouter, localLlm, brain, deviceAi, hardwareProfile, this);
         });
     }
 
@@ -1146,6 +1166,11 @@ public final class ZoeLiveActivity extends ComponentActivity
         if (ttftMs >= 0L) {
             activeTurnTtftMs = ttftMs;
         }
+    }
+    @Override public void onFlushLocalTtsBeforeEscalation(long turnId) {
+        if (!isTurnActive(turnId)) return;
+        ttsPipeline.flushAndInterrupt();
+        activeTurnFirstAudioMs = -1L;
     }
     @Override public boolean onGeminiTurnSend(long turnId, String prompt, byte[] jpeg) {
         try {
@@ -1824,7 +1849,9 @@ public final class ZoeLiveActivity extends ComponentActivity
     private void stopSpatialTelemetry() {
         spatialFieldOn = false; dualCamSweepPending = false; dualCamCaptureArmed = false; latestSpatialContext = "";
         if (spatialTelemetry != null) spatialTelemetry.stop();
-        hud.telemetryHudLine.setText("Spatial Field idle · Local-only, zero PII");
+        String aiDiag = (hardwareProfile != null && hardwareProfile.snapshot != null)
+                ? hardwareProfile.snapshot.aiCoreDiagnosticSummary : "";
+        hud.updateHybridTelemetrySummary(aiDiag, false);
         refreshVisualAndDrawerState();
     }
 
@@ -1932,7 +1959,9 @@ public final class ZoeLiveActivity extends ComponentActivity
             if (!isAlive() || hud == null) {
                 return;
             }
-            hud.updateGuidedVisionMathHud(mathSnap, spatialFieldOn);
+            String aiDiag = (hardwareProfile != null && hardwareProfile.snapshot != null)
+                    ? hardwareProfile.snapshot.aiCoreDiagnosticSummary : "";
+            hud.updateGuidedVisionMathHud(mathSnap, spatialFieldOn, aiDiag);
             if (isCameraFrame && arModeOn && !useHeavyArCore6Dof && arRoamEnabled && mathSnap.smoothedRoi != null) {
                 hud.spatialOverlayView.setGuidedAttentionRoi(mathSnap.smoothedRoi.cx, mathSnap.smoothedRoi.cy);
             }
@@ -2086,6 +2115,13 @@ public final class ZoeLiveActivity extends ComponentActivity
 
     @Override protected void onResume() {
         super.onResume();
+        hardwareProfile = HardwareCapabilityProfile.detect(this);
+        DeviceAiController.DiagnosticReport diagReport = DeviceAiController.inspectRuntime(this);
+        String diagLine = diagReport.toTelemetryLine();
+        if (!diagLine.equals(lastLoggedAiCoreDiag)) {
+            lastLoggedAiCoreDiag = diagLine;
+            Log.i("ZOE_AICORE_DIAG", diagLine);
+        }
         unifiedSettings = ZoeUnifiedSettings.load(this);
         a11y = ExploreAccessibility.load(this);
         webOn = unifiedSettings.webGroundingEnabled;
@@ -2094,7 +2130,7 @@ public final class ZoeLiveActivity extends ComponentActivity
         activeSisterKey = brain.getSelectedSisterKey();
         guidedVisionMath.setActiveSister(activeSisterKey);
         ttsPipeline.setKokoroEnabled(!useNativeVoice);
-        Ui.setComfortMotionReduced(unifiedSettings.reduceMotion);
+        Ui.setComfortMotionReduced(unifiedSettings.reduceMotion || hardwareProfile.recommendReduceMotion);
         if (hardwareProfile != null) {
             visionStream.configureAdaptiveInterval(
                     unifiedSettings.resolveVisionIntervalMs(hardwareProfile.targetVisionFrameIntervalMs));

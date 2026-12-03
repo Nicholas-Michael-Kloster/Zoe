@@ -159,4 +159,41 @@ public final class HardwareCapabilityProfileTest {
         stream.configureAdaptiveInterval(1_350L);
         assertEquals(1_350L, stream.getAdaptiveAnalyzeIntervalMs());
     }
+
+    @Test
+    public void preservesSnapshotDefaultsAndSupportsAiCoreDiagnosticFields() {
+        HardwareCapabilityProfile.Snapshot legacyUnavailable = new HardwareCapabilityProfile.Snapshot.Builder()
+                .setAiCoreAvailable(false)
+                .setAiCoreReady(false)
+                .build();
+        assertEquals(DeviceAiController.AiCoreStatus.PACKAGE_MISSING, legacyUnavailable.aiCoreStatus);
+        assertEquals(DeviceAiController.LocalBrainTier.LOCAL_MLKIT_VISION_STEM, legacyUnavailable.localBrainTier);
+        assertEquals("", legacyUnavailable.aiCoreDiagnosticSummary);
+
+        HardwareCapabilityProfile.Snapshot legacyReady = new HardwareCapabilityProfile.Snapshot.Builder()
+                .setAiCoreAvailable(true)
+                .setAiCoreReady(true)
+                .build();
+        assertEquals(DeviceAiController.AiCoreStatus.READY, legacyReady.aiCoreStatus);
+        assertEquals(DeviceAiController.LocalBrainTier.AICORE_GEMINI_NANO, legacyReady.localBrainTier);
+
+        HardwareCapabilityProfile.Snapshot pixel7Stub = new HardwareCapabilityProfile.Snapshot.Builder()
+                .setTotalRamMb(7647L)
+                .setCpuCores(8)
+                .setApiLevel(37)
+                .setAiCoreAvailable(false)
+                .setAiCoreReady(false)
+                .setAiCoreStatus(DeviceAiController.AiCoreStatus.STUB_PREBUILT)
+                .setLocalBrainTier(DeviceAiController.LocalBrainTier.LOCAL_MEDIAPIPE_VLM)
+                .setAiCoreDiagnosticSummary("AICore Stub (Pixel 7) · Local: Gemma 3n + ML Kit")
+                .build();
+        assertEquals(DeviceAiController.AiCoreStatus.STUB_PREBUILT, pixel7Stub.aiCoreStatus);
+        assertEquals(DeviceAiController.LocalBrainTier.LOCAL_MEDIAPIPE_VLM, pixel7Stub.localBrainTier);
+        assertTrue(pixel7Stub.aiCoreDiagnosticSummary.contains("AICore Stub (Pixel 7)"));
+        assertFalse(pixel7Stub.aiCoreDiagnosticSummary.contains("\u2014"));
+
+        HardwareCapabilityProfile nullDetect = HardwareCapabilityProfile.detect(null);
+        assertEquals(DeviceAiController.AiCoreStatus.PACKAGE_MISSING, nullDetect.snapshot.aiCoreStatus);
+        assertEquals(DeviceAiController.LocalBrainTier.LOCAL_MLKIT_VISION_STEM, nullDetect.snapshot.localBrainTier);
+    }
 }

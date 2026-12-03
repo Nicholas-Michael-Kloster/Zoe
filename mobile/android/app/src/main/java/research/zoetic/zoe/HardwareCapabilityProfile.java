@@ -65,6 +65,9 @@ final class HardwareCapabilityProfile {
         final boolean hardwareNsAvailable;
         final boolean aiCoreAvailable;
         final boolean aiCoreReady;
+        final DeviceAiController.AiCoreStatus aiCoreStatus;
+        final DeviceAiController.LocalBrainTier localBrainTier;
+        final String aiCoreDiagnosticSummary;
         final boolean cameraAvailable;
         final int screenDpi;
         final boolean accessibilityEnabled;
@@ -85,6 +88,23 @@ final class HardwareCapabilityProfile {
             this.hardwareNsAvailable = b.hardwareNsAvailable;
             this.aiCoreAvailable = b.aiCoreAvailable;
             this.aiCoreReady = b.aiCoreReady;
+            if (b.aiCoreStatus != null) {
+                this.aiCoreStatus = b.aiCoreStatus;
+            } else if (b.aiCoreAvailable && b.aiCoreReady) {
+                this.aiCoreStatus = DeviceAiController.AiCoreStatus.READY;
+            } else if (b.aiCoreAvailable) {
+                this.aiCoreStatus = DeviceAiController.AiCoreStatus.SERVICE_UNAVAILABLE;
+            } else {
+                this.aiCoreStatus = DeviceAiController.AiCoreStatus.PACKAGE_MISSING;
+            }
+            if (b.localBrainTier != null) {
+                this.localBrainTier = b.localBrainTier;
+            } else if (b.aiCoreAvailable && b.aiCoreReady) {
+                this.localBrainTier = DeviceAiController.LocalBrainTier.AICORE_GEMINI_NANO;
+            } else {
+                this.localBrainTier = DeviceAiController.LocalBrainTier.LOCAL_MLKIT_VISION_STEM;
+            }
+            this.aiCoreDiagnosticSummary = b.aiCoreDiagnosticSummary == null ? "" : b.aiCoreDiagnosticSummary;
             this.cameraAvailable = b.cameraAvailable;
             this.screenDpi = Math.max(120, b.screenDpi);
             this.accessibilityEnabled = b.accessibilityEnabled;
@@ -107,6 +127,9 @@ final class HardwareCapabilityProfile {
             boolean hardwareNsAvailable = true;
             boolean aiCoreAvailable;
             boolean aiCoreReady;
+            DeviceAiController.AiCoreStatus aiCoreStatus;
+            DeviceAiController.LocalBrainTier localBrainTier;
+            String aiCoreDiagnosticSummary = "";
             boolean cameraAvailable = true;
             int screenDpi = 420;
             boolean accessibilityEnabled;
@@ -126,6 +149,9 @@ final class HardwareCapabilityProfile {
             Builder setHardwareNsAvailable(boolean v) { this.hardwareNsAvailable = v; return this; }
             Builder setAiCoreAvailable(boolean v) { this.aiCoreAvailable = v; return this; }
             Builder setAiCoreReady(boolean v) { this.aiCoreReady = v; return this; }
+            Builder setAiCoreStatus(DeviceAiController.AiCoreStatus s) { this.aiCoreStatus = s; return this; }
+            Builder setLocalBrainTier(DeviceAiController.LocalBrainTier t) { this.localBrainTier = t; return this; }
+            Builder setAiCoreDiagnosticSummary(String summary) { this.aiCoreDiagnosticSummary = summary; return this; }
             Builder setCameraAvailable(boolean v) { this.cameraAvailable = v; return this; }
             Builder setScreenDpi(int dpi) { this.screenDpi = dpi; return this; }
             Builder setAccessibilityEnabled(boolean v) { this.accessibilityEnabled = v; return this; }
@@ -410,9 +436,23 @@ final class HardwareCapabilityProfile {
         }
 
         try {
-            b.setAiCoreAvailable(DeviceAiController.hasRealAiCoreService(context));
+            DeviceAiController.DiagnosticReport aiReport = DeviceAiController.inspectRuntime(context);
+            boolean serviceReady = aiReport.aiCoreStatus == DeviceAiController.AiCoreStatus.READY;
+            boolean serviceAvailable = aiReport.aiCoreStatus == DeviceAiController.AiCoreStatus.READY
+                    || aiReport.aiCoreStatus == DeviceAiController.AiCoreStatus.DOWNLOADABLE
+                    || aiReport.aiCoreStatus == DeviceAiController.AiCoreStatus.DOWNLOADING
+                    || aiReport.aiCoreStatus == DeviceAiController.AiCoreStatus.SERVICE_UNAVAILABLE;
+            b.setAiCoreAvailable(serviceAvailable);
+            b.setAiCoreReady(serviceReady);
+            b.setAiCoreStatus(aiReport.aiCoreStatus);
+            b.setLocalBrainTier(aiReport.activeLocalBrainTier);
+            b.setAiCoreDiagnosticSummary(aiReport.compactBadge());
         } catch (Throwable ignored) {
             b.setAiCoreAvailable(false);
+            b.setAiCoreReady(false);
+            b.setAiCoreStatus(DeviceAiController.AiCoreStatus.PACKAGE_MISSING);
+            b.setLocalBrainTier(DeviceAiController.LocalBrainTier.LOCAL_MLKIT_VISION_STEM);
+            b.setAiCoreDiagnosticSummary("AICore Absent · Local: ML Kit + Stem");
         }
 
         try {
