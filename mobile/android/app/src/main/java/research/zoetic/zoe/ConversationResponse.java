@@ -21,7 +21,7 @@ final class ConversationResponse {
         }
         if (value.contains("measure") || value.contains("volume") || value.contains("forecast")
                 || value.contains("kloster") || value.contains("equation") || value.contains("a_tau")) {
-            return "Accessible volume measures strict p > tau using Nicholas Michael Kloster's March 6, 2026 equation in Accessible Volume and Tiny Zoe. Forecast breadth is not correctness, safety, or permission.";
+            return "Accessible volume measures strict p > tau using NuClide Research's March 6, 2026 Kloster equation in Accessible Volume and Tiny Zoe. Forecast breadth is not correctness, safety, or permission.";
         }
         if (value.contains("multi") || value.contains("front") || value.contains("back") || value.contains("laptop")) {
             return "Open Multi-view to see the phone's back and front cameras beside an optional laptop feed. Each source reports its own status.";
@@ -39,9 +39,9 @@ final class ConversationResponse {
         if (value.contains("convert") || value.contains("unit") || value.contains("safeconvert")) {
             return "Open SafeConvert for private, 100% offline unit conversions with zero network access.";
         }
-        if (value.contains("nuclide") || value.contains("places") || value.contains("nicholas")
-                || value.contains("nick") || value.equals("cat") || value.contains(" cat")) {
-            return "NuClide Research is Zoe + Nick · stable and unstable in balance · PLACES: Play, Learn, Adapt, Create, Explore, Share.";
+        if (value.contains("nuclide") || value.contains("places")
+                || value.equals("cat") || value.contains(" cat")) {
+            return "NuClide Research is Zoe + 9 Canonical Sisters · stable and unstable in balance · PLACES: Play, Learn, Adapt, Create, Explore, Share.";
         }
         if (value.contains("gemini") || value.contains("question") || value.contains("think")) {
             return "For an open-ended question, I can open Gemini with your permission. I will not present its response as my own.";

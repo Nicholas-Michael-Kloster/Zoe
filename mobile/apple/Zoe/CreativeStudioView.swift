@@ -1,7 +1,7 @@
 import PhotosUI
 import SwiftUI
 
-/// Zoe Creative Studio — Scientific-Aesthetic Image Lab & Story Preview for Apple (v0.9.0-beta).
+/// Zoe Creative Studio - Scientific-Aesthetic Image Lab & Story Preview for Apple (v1.0.0).
 /// Grounds visual synthesis on Ernst Haeckel, August Weismann, Jean-Baptiste Lamarck & Google Patents schematics.
 struct CreativeStudioView: View {
     @State private var spec = CreativeAndArcadeCore.ImageEditSpec()

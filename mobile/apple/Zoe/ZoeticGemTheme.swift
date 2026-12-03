@@ -31,7 +31,7 @@ enum ZoeticTheme: Int, CaseIterable {
     }
 }
 
-// MARK: - Google Gemini x Zoe Ergonomic Palette (WCAG AAA+)
+// MARK: - Symmetrical Illuminated Fine-Press Folio Palette (Archival Vellum & Nocturnal Velvet)
 
 private func zoeColor(light: UInt32, dark: UInt32) -> Color {
     Color(UIColor { trait in
@@ -48,7 +48,7 @@ extension UIColor {
     convenience init(hex: String, alpha: CGFloat = 1.0) {
         let cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "#", with: "")
-        var rgb: UInt64 = 0x1A73E8
+        var rgb: UInt64 = 0xA61C3C
         if cleaned.count == 6 {
             Scanner(string: cleaned).scanHexInt64(&rgb)
         }
@@ -65,7 +65,7 @@ extension Color {
     init(hex: String, opacity: Double = 1.0) {
         let cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "#", with: "")
-        var rgb: UInt64 = 0x1A73E8
+        var rgb: UInt64 = 0xA61C3C
         if cleaned.count == 6 {
             Scanner(string: cleaned).scanHexInt64(&rgb)
         }
@@ -79,30 +79,30 @@ extension Color {
 }
 
 enum GemPalette {
-    static let paperDesk = zoeColor(light: 0xFFFFFF, dark: 0x0E0F12)
-    static let surface = zoeColor(light: 0xF0F4F9, dark: 0x1E1F20)
-    static let surfaceHigh = zoeColor(light: 0xE1E7F0, dark: 0x2A2B2F)
-    static let hairline = zoeColor(light: 0xDCE1E8, dark: 0x33353A)
-    static let ink = zoeColor(light: 0x1F1F1F, dark: 0xE8EAED)
-    static let muted = zoeColor(light: 0x5F6368, dark: 0x9AA0A6)
+    static let paperDesk = zoeColor(light: 0xF6EFE2, dark: 0x11070E)
+    static let surface = zoeColor(light: 0xFBF7EF, dark: 0x1C0E18)
+    static let surfaceHigh = zoeColor(light: 0xEFE5D3, dark: 0x24121E)
+    static let hairline = zoeColor(light: 0xD9C8AA, dark: 0x3A2131)
+    static let ink = zoeColor(light: 0x1D1318, dark: 0xFAF3F5)
+    static let muted = zoeColor(light: 0x76626B, dark: 0xA48F98)
 
-    static let cobalt = zoeColor(light: 0x1A73E8, dark: 0x8AB4F8)     // DeepMind Blue
-    static let ruby = zoeColor(light: 0xD62848, dark: 0xF43F5E)       // Zoe Living Ruby
-    static let seafoam = zoeColor(light: 0x007B83, dark: 0x78D9EC)    // Calm Teal
-    static let ochre = zoeColor(light: 0xB06000, dark: 0xFDD663)      // Warm Gold
-    static let mulberry = zoeColor(light: 0x8430CE, dark: 0xD7AEFB)   // Soft Violet
-    static let emerald = zoeColor(light: 0x137333, dark: 0x81C995)    // Botanical Green
+    static let cobalt = zoeColor(light: 0x15616D, dark: 0x2BC4CC)     // Peacock Teal (Folio accent)
+    static let ruby = zoeColor(light: 0xA61C3C, dark: 0xF43F5E)       // Living Ruby
+    static let seafoam = zoeColor(light: 0x15616D, dark: 0x2BC4CC)    // Peacock Teal
+    static let ochre = zoeColor(light: 0xB88A2E, dark: 0xE8C059)      // Burnished Gold
+    static let mulberry = zoeColor(light: 0x7A2E58, dark: 0xD7AEFB)   // Velvet Plum
+    static let emerald = zoeColor(light: 0x1F5C45, dark: 0x6EE7A8)    // Botanical Emerald
 
-    static let primaryButtonFill = zoeColor(light: 0x1A73E8, dark: 0x8AB4F8)
-    static let primaryButtonInk = zoeColor(light: 0xFFFFFF, dark: 0x0E0F12)
-    static let liveButtonFill = zoeColor(light: 0x1A73E8, dark: 0x1E3A7A)
-    static let liveButtonInk = zoeColor(light: 0xFFFFFF, dark: 0xD2E3FC)
+    static let primaryButtonFill = zoeColor(light: 0xA61C3C, dark: 0xF43F5E)
+    static let primaryButtonInk = zoeColor(light: 0xFAF3F5, dark: 0x11070E)
+    static let liveButtonFill = zoeColor(light: 0xA61C3C, dark: 0x331223)
+    static let liveButtonInk = zoeColor(light: 0xFAF3F5, dark: 0xFDE2E7)
 
     /// Optical glass of the camera viewport stays dark in every theme.
-    static let opticalGlass = Color(red: 12 / 255, green: 14 / 255, blue: 18 / 255)
+    static let opticalGlass = Color(red: 17 / 255, green: 7 / 255, blue: 14 / 255)
 
     static let greetingGradient = LinearGradient(
-        colors: [cobalt, mulberry, ruby],
+        colors: [ruby, ochre, seafoam],
         startPoint: .leading,
         endPoint: .trailing
     )
@@ -136,7 +136,7 @@ enum ZappID: String, CaseIterable, Identifiable {
         switch self {
         case .brain: return "interactive 3d brain, live mri & atlas"
         case .vision: return "Look around & read aloud"
-        case .talk: return "Chat, voice & AI"
+        case .talk: return "Chat, voice & 9 Sisters"
         case .live: return "Voice orb & live camera"
         case .creative: return "Photos, art & stories"
         case .arcade: return "Offline mini-games"
@@ -223,10 +223,36 @@ final class ZappOrderStore: ObservableObject {
     }
 }
 
-// MARK: - Ambient Google Gemini Backdrop & Ergonomic Styles
+// MARK: - Symmetrical Illuminated Fine-Press Folio Backdrop & Crest
 
-/// Calm ambient canvas: deep night with soft lower sapphire glow in Dark mode,
-/// spotless white with a gentle pastel sky mist in Light mode.
+/// Gilded Living Ruby + Burnished Gold circular portrait crest for Zoe's official painting.
+struct ZoePortraitCrest: View {
+    var size: CGFloat = 46
+
+    var body: some View {
+        let outerSize = size
+        let innerSize = max(16, size - 4)
+        ZStack {
+            Circle()
+                .fill(GemPalette.surface)
+                .frame(width: outerSize, height: outerSize)
+            Image("ZoeOfficialPortrait")
+                .resizable()
+                .scaledToFill()
+                .frame(width: innerSize, height: innerSize)
+                .clipShape(Circle())
+            Circle()
+                .strokeBorder(GemPalette.ruby, lineWidth: max(1.4, size * 0.045))
+                .frame(width: innerSize, height: innerSize)
+            Circle()
+                .strokeBorder(GemPalette.ochre.opacity(0.9), lineWidth: max(1.0, size * 0.032))
+                .frame(width: outerSize, height: outerSize)
+        }
+        .frame(width: outerSize, height: outerSize)
+    }
+}
+
+/// Candlelit Archival Vellum / Nocturnal Velvet ambient backdrop.
 struct GeminiAmbientBackdrop: View {
     @Environment(\.colorScheme) private var colorScheme
 
@@ -236,18 +262,32 @@ struct GeminiAmbientBackdrop: View {
             RadialGradient(
                 colors: colorScheme == .dark
                     ? [
-                        Color(red: 24 / 255, green: 48 / 255, blue: 108 / 255).opacity(0.45),
-                        Color(red: 34 / 255, green: 30 / 255, blue: 82 / 255).opacity(0.18),
+                        Color(red: 166 / 255, green: 28 / 255, blue: 60 / 255).opacity(0.28),
+                        Color(red: 184 / 255, green: 138 / 255, blue: 46 / 255).opacity(0.14),
                         Color.clear
                     ]
                     : [
-                        Color(red: 224 / 255, green: 236 / 255, blue: 255 / 255).opacity(0.55),
-                        Color(red: 242 / 255, green: 246 / 255, blue: 255 / 255).opacity(0.22),
+                        Color(red: 184 / 255, green: 138 / 255, blue: 46 / 255).opacity(0.16),
+                        Color(red: 166 / 255, green: 28 / 255, blue: 60 / 255).opacity(0.08),
                         Color.clear
                     ],
-                center: UnitPoint(x: 0.5, y: 0.82),
+                center: UnitPoint(x: 0.5, y: 0.14),
+                startRadius: 12,
+                endRadius: 460
+            )
+            RadialGradient(
+                colors: colorScheme == .dark
+                    ? [
+                        Color(red: 21 / 255, green: 97 / 255, blue: 109 / 255).opacity(0.22),
+                        Color.clear
+                    ]
+                    : [
+                        Color(red: 21 / 255, green: 97 / 255, blue: 109 / 255).opacity(0.08),
+                        Color.clear
+                    ],
+                center: UnitPoint(x: 0.5, y: 0.88),
                 startRadius: 10,
-                endRadius: 420
+                endRadius: 400
             )
         }
         .ignoresSafeArea()
@@ -263,6 +303,10 @@ struct GemCardStyle: ViewModifier {
             .background(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(GemPalette.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .stroke(GemPalette.ochre.opacity(0.28), lineWidth: 0.9)
             )
     }
 }

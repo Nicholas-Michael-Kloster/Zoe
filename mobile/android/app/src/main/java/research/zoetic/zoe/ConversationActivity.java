@@ -50,7 +50,11 @@ public final class ConversationActivity extends ComponentActivity implements Con
 
     private enum BrainMode { AUTO, STEM, LOCAL_LLM, LAB_QWEN, CLOUD_AI }
 
-    private final ExecutorService executor = Executors.newCachedThreadPool();
+    private final ExecutorService executor = Executors.newFixedThreadPool(3, r -> {
+        Thread t = new Thread(r, "zoe-chat-worker");
+        t.setDaemon(true);
+        return t;
+    });
     private final ElizaGemClient studioClient = new ElizaGemClient();
     private final VisionChatClient visionChatClient = new VisionChatClient();
     private volatile boolean workstationReachable, workstationFrontierReady, kokoroReachable, romeReachable;
@@ -96,11 +100,12 @@ public final class ConversationActivity extends ComponentActivity implements Con
     private int speechRetryCount;
     private boolean preferOnDeviceSpeech = true;
     private int selectedVoiceIndex;
-    private String lastResponse = "Hi, I'm Zoe. What would you like to explore together?";
+    private String lastResponse = "Hi, I'm Zoe. Ready at your side, completely offline. What shall we explore or build together today?";
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        ZoeCrestView.preloadAsync(this);
         brain = new ZoeBrainEngine(this);
         nativeVoice = new ZoeNativeVoice();
         localLlm = new OnDeviceLlmEngine(this);
@@ -158,6 +163,17 @@ public final class ConversationActivity extends ComponentActivity implements Con
             ui.chatScroll.post(() -> { if (!isFinishing() && !isDestroyed()) processUserPrompt(clean, false); });
         }
 
+        mainHandler.post(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+                initTextToSpeech();
+            }
+        });
+    }
+
+    private void initTextToSpeech() {
+        if (textToSpeech != null) {
+            return;
+        }
         textToSpeech = new TextToSpeech(this, res -> runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
             ttsReady = res == TextToSpeech.SUCCESS;
@@ -300,7 +316,9 @@ public final class ConversationActivity extends ComponentActivity implements Con
         SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(activeSisterKey);
         ui.chatTitle.setText(spec.name);
         ui.typedInput.setHint("Message " + spec.name + "...");
-        lastResponse = "zoe".equals(spec.key) ? "Hi, I'm Zoe. What would you like to explore together?" : spec.greeting;
+        lastResponse = "zoe".equals(spec.key)
+                ? "Hi, I'm Zoe. Ready at your side, completely offline. What shall we explore or build together today?"
+                : spec.greeting;
         if (announce) {
             ui.setStatusBanner(spec.name + " (" + spec.coord + ") active");
         }

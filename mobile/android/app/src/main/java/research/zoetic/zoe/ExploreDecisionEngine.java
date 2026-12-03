@@ -100,7 +100,7 @@ final class ExploreDecisionEngine {
 
     /**
      * Extracts ONLY a short, natural user-taught name from a VisionPriorStore hint, or "" if it is
-     * raw debug/contour metadata — keeping Zoe's spoken answers clean, natural, and uncluttered!
+     * raw debug/contour metadata - keeping Zoe's spoken answers clean, natural, and uncluttered!
      */
     static String extractCleanLearnedName(String rawHint) {
         if (rawHint == null || rawHint.trim().isEmpty()) {

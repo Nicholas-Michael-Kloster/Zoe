@@ -631,7 +631,7 @@ final class OnDeviceLlmEngine {
                 || lower.contains("developed by openai") || lower.contains("created by google")
                 || lower.contains("developed by google") || lower.contains("trained by google")
                 || lower.contains("created by anthropic")) {
-            return "I am Zoe, an open-source, offline-first software assistant for the Zoe project "
+            return "I am Zoe, an open-source, offline-first Creative Intelligence companion for the Zoe project "
                     + "created by Nicholas Michael Kloster. Local chats stay private on your device under "
                     + "CONSTITUTION.md (`sentience_claimed=false`), with no external vendor controlling your sessions.";
         }

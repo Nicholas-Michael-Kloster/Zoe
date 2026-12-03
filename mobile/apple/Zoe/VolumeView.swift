@@ -64,7 +64,7 @@ struct VolumeView: View {
                         .buttonStyle(GemKeycapButtonStyle())
                 }
 
-                Text("Original equation created by Nicholas Michael Kloster alone, March 6, 2026.\n\nMomentum compares consecutive counts at the same threshold and vocabulary size.")
+                Text("NuClide Research - original March 6, 2026 Kloster equation.\n\nMomentum compares consecutive counts at the same threshold and vocabulary size.")
                     .font(.footnote)
                     .foregroundStyle(GemPalette.muted)
             }

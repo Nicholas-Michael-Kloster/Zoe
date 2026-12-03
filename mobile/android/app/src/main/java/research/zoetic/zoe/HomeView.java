@@ -81,8 +81,8 @@ final class HomeView extends ScrollView {
         brandTap.setContentDescription("About Zoe");
         brandTap.setOnClickListener(v -> showAboutSheet());
 
-        TextView brandTitle = Ui.text(activity, "Zoe", 20f, Ui.TEXT);
-        brandTitle.setTypeface(Ui.SANS_REGULAR);
+        TextView brandTitle = Ui.text(activity, "Zoe", 21f, Ui.TEXT);
+        brandTitle.setTypeface(Ui.SERIF_DISPLAY);
         brandTitle.setPadding(0, 0, Ui.dp(activity, 6), 0);
         ViewCompat.setAccessibilityHeading(brandTitle, true);
         brandTap.addView(brandTitle);
@@ -146,8 +146,8 @@ final class HomeView extends ScrollView {
                 {"Circle of Willis & MCA", "What is the Circle of Willis and MCA territory?"},
                 {"10-20 EEG Brain Waves", "How do 10-20 EEG brain waves work?"}
         };
-        int chipFill = dark ? Color.rgb(20, 29, 46) : Color.rgb(238, 244, 252);
-        int chipStroke = dark ? Color.argb(120, 56, 189, 248) : Color.argb(140, 26, 115, 232);
+        int chipFill = Ui.panelColor(activity);
+        int chipStroke = Ui.withAlpha(Ui.resolveColor(activity, Ui.GOLD), dark ? 96 : 120);
         LinearLayout stackBox = Ui.vertical(activity);
         stackBox.setBackgroundColor(Color.TRANSPARENT);
         stackBox.setPadding(Ui.dp(activity, 16), 0, Ui.dp(activity, 16), Ui.dp(activity, 6));
@@ -346,12 +346,12 @@ final class HomeView extends ScrollView {
         LinearLayout titleCol = new LinearLayout(ctx);
         titleCol.setOrientation(LinearLayout.VERTICAL);
         titleCol.setPadding(Ui.dp(ctx, 14), 0, 0, 0);
-        TextView title = Ui.text(ctx, "Zoe", 22f, Ui.TEXT);
-        title.setTypeface(Ui.SANS_MEDIUM);
+        TextView title = Ui.text(ctx, "Zoe", 23f, Ui.TEXT);
+        title.setTypeface(Ui.SERIF_DISPLAY);
         title.setPadding(0, 0, 0, 0);
         ViewCompat.setAccessibilityHeading(title, true);
         titleCol.addView(title);
-        TextView ver = Ui.text(ctx, "v1.0.0 · Live Guided Vision · 9-Sister & Clara Voice", 13.5f, Ui.MUTED);
+        TextView ver = Ui.text(ctx, "v1.0.0 · Creative Intelligence · 9-Sister & Clara Voice", 13.5f, Ui.MUTED);
         ver.setPadding(0, 0, 0, 0);
         titleCol.addView(ver);
         top.addView(titleCol);
@@ -364,7 +364,7 @@ final class HomeView extends ScrollView {
         box.addView(oath);
 
         TextView credit = Ui.text(ctx,
-                "Created with Nicholas Michael Kloster · Theme: "
+                "NuClide Research · Creative Intelligence · Theme: "
                         + Ui.themeLabel(ctx) + " · Learned objects: " + learnedObjectsCount
                         + "\nSaved sightings: " + savedSightingsCount
                         + " · advisory_only=true · clinical_action_authorized=false · sentience_claimed=false",

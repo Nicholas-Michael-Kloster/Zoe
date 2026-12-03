@@ -19,8 +19,8 @@ import java.util.Map;
  *
  * Instead of showing noisy raw patent popups to the user, Zoe uses this private app-local store
  * (allowBackup="false", zero cloud telemetry) to learn and refine object contour prototypes over time:
- *   - Every time the user teaches/confirms an object in Guided Vision — or Guided Vision resolves a
- *     high-confidence CPC-filtered physical patent schematic — Zoe stores or reinforces its 4-part
+ *   - Every time the user teaches/confirms an object in Guided Vision - or Guided Vision resolves a
+ *     high-confidence CPC-filtered physical patent schematic - Zoe stores or reinforces its 4-part
  *     Sobel VisualSignature (HoG-16, Radial-8, dHash-64, aspect ratio, bilateral symmetry).
  *   - Repeated confirmations incrementally refine the prototype via L2-normalized running mean so
  *     recognition accuracy improves cleanly offline across lighting & angle changes.

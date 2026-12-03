@@ -17,7 +17,7 @@ import java.util.Locale;
  *
  * Designed so Deaf / Hard-of-Hearing kids & adults, Blind / Low-Vision kids & adults,
  * Deaf-Blind users, and young kids can navigate their physical environment WITH Zoe using
- * their strongest sensory channels — with zero screen clutter:
+ * their strongest sensory channels - with zero screen clutter:
  *
  *   - DEAF_HOH: Large high-contrast visual captions, visual Ambient Sound Radar ring,
  *     rich tactile haptic patterns, silent Type-to-Zoe chat bar, and muted TTS by default.
@@ -308,7 +308,7 @@ final class ExploreAccessibility {
 
     /**
      * Formats a spoken orientation summary for Blind / Low-Vision long-press gesture
-     * (Compass + ENU grid + ambient lighting + acoustic echo distance — zero jargon!).
+     * (Compass + ENU grid + ambient lighting + acoustic echo distance - zero jargon!).
      */
     static String formatOrientationSummary(SpatialTelemetryFusion.FusedFieldSnapshot snap,
                                            float compassDegrees, boolean kidFriendly) {

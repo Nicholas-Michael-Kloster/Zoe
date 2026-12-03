@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Zoe Arcade — Ad-Free Offline Games for Apple (v0.6.0-beta).
+/// Zoe Arcade - Ad-Free Offline Games for Apple (v1.0.0).
 struct ZoeArcadeView: View {
     @State private var board = Array(repeating: 0, count: 9)
     @State private var unbeatable = true
@@ -132,6 +132,6 @@ struct ZoeArcadeView: View {
     private func resetBoard() {
         board = Array(repeating: 0, count: 9)
         over = false
-        status = "Fresh board — your move (X)!"
+        status = "Fresh board - your move (X)!"
     }
 }

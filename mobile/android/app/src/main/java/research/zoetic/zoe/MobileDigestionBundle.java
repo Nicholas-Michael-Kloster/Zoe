@@ -130,7 +130,7 @@ final class MobileDigestionBundle {
         }
         root.put("brain_notes", notesArr);
 
-        // 2. Trip Journal Sightings (structured text ONLY — thumbFilename explicitly omitted!)
+        // 2. Trip Journal Sightings (structured text ONLY - thumbFilename explicitly omitted!)
         List<Object> tripsArr = new ArrayList<>();
         for (TripJournalStore.Entry e : safeTrips) {
             if (e == null) {

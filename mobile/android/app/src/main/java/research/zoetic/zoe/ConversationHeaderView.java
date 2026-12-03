@@ -32,11 +32,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Clean-room ChatGPT / Gemini style conversational UI shell for Zoe (v1.0.0).
- *   - Minimal 3-element top bar: Drawer (☰) | Interactive Sister Pill (Zoe ▾) | New Chat (✎)
- *   - Serene welcome canvas with Zoe's crimson crest + 2x2 Capability Showcase Grid
- *   - Borderless editorial assistant replies + right-aligned user pills
- *   - Floating rounded pill composer with [+], input, mic dictation, and dynamic Live / Send button
+ * Symmetrical Illuminated Fine-Press Folio conversational shell for Zoe (v1.0.0).
+ *   - Minimal 3-element top bar: Drawer (☰, 48dp) | Interactive Sister Pill (Zoe ▾) | New Chat (✎, 48dp)
+ *   - Archival Vellum & Nocturnal Velvet atelier backdrop with Zoe's gilded portrait crest + 2x2 Capability Grid
+ *   - Borderless editorial sister replies + right-aligned vellum/velvet user pills
+ *   - Floating rounded pill composer with >= 48dp touch targets
  *   - Slide-over left navigation drawer (ZoeNavDrawerView) with Capabilities, Recent Chats & Settings
  */
 final class ConversationHeaderView extends FrameLayout {
@@ -126,20 +126,25 @@ final class ConversationHeaderView extends FrameLayout {
         this.actions = actions;
 
         boolean dark = Ui.isDark(activity);
-        int bgCanvas = dark ? Color.parseColor("#0E0D12") : Color.parseColor("#FAF9FC");
-        int surfaceColor = dark ? Color.parseColor("#1A1822") : Color.parseColor("#F0EEF5");
-        int borderColor = dark ? Color.parseColor("#2E2A3C") : Color.parseColor("#DCD8E6");
-        int inkPrimary = dark ? Color.parseColor("#F6F4FA") : Color.parseColor("#16141E");
-        int inkMuted = dark ? Color.parseColor("#9C96AC") : Color.parseColor("#625C72");
+        int bgCanvas = Ui.bgColor(activity);
+        int surfaceColor = Ui.panelColor(activity);
+        int tonalWell = Ui.tonalWellColor(activity);
+        int rubyAccent = Ui.resolveColor(activity, Ui.RUBY);
+        int tealAccent = Ui.resolveColor(activity, Ui.CYAN);
+        int goldAccent = Ui.resolveColor(activity, Ui.GOLD);
+        int borderColor = Ui.withAlpha(goldAccent, dark ? 76 : 96);
+        int inkPrimary = Ui.textColor(activity);
+        int inkMuted = Ui.mutedColor(activity);
 
         setBackgroundColor(bgCanvas);
+        addView(new ZoeBackdropView(activity), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         LinearLayout mainColumn = new LinearLayout(activity);
         mainColumn.setOrientation(LinearLayout.VERTICAL);
-        mainColumn.setBackgroundColor(bgCanvas);
+        mainColumn.setBackgroundColor(Color.TRANSPARENT);
         addView(mainColumn, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        // 1. Whisper-Clean 3-Element ChatGPT / Gemini Top Bar
+        // 1. Minimal 3-Element Fine-Press Folio Top Bar (>= 48dp touch targets)
         LinearLayout topBar = new LinearLayout(activity);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -147,9 +152,9 @@ final class ConversationHeaderView extends FrameLayout {
 
         TextView menuBtn = headerIconButton(activity, "☰", "Open navigation menu", inkPrimary, v -> actions.onShowThreads());
         menuBtn.setId(R.id.conversation_threads_btn);
-        topBar.addView(menuBtn, new LinearLayout.LayoutParams(Ui.dp(activity, 44), Ui.dp(activity, 44)));
+        topBar.addView(menuBtn, new LinearLayout.LayoutParams(Ui.dp(activity, 48), Ui.dp(activity, 48)));
 
-        // Centered clickable Sister / Model Pill ("Zoe ▾")
+        // Centered clickable Sister Pill ("Zoe ▾")
         LinearLayout pillHost = new LinearLayout(activity);
         pillHost.setOrientation(LinearLayout.HORIZONTAL);
         pillHost.setGravity(Gravity.CENTER);
@@ -157,24 +162,26 @@ final class ConversationHeaderView extends FrameLayout {
         LinearLayout modelPill = new LinearLayout(activity);
         modelPill.setOrientation(LinearLayout.HORIZONTAL);
         modelPill.setGravity(Gravity.CENTER_VERTICAL);
-        modelPill.setPadding(Ui.dp(activity, 10), Ui.dp(activity, 7), Ui.dp(activity, 12), Ui.dp(activity, 7));
+        modelPill.setMinimumHeight(Ui.dp(activity, 48));
+        modelPill.setPadding(Ui.dp(activity, 12), Ui.dp(activity, 8), Ui.dp(activity, 14), Ui.dp(activity, 8));
         modelPill.setBackground(Ui.outlinedPillDrawable(
-                activity, surfaceColor, borderColor, Ui.withAlpha(Color.parseColor("#F43F5E"), 44), 22));
+                activity, surfaceColor, borderColor, Ui.withAlpha(rubyAccent, 44), 24));
         modelPill.setContentDescription("Switch Zoe or one of the 9 Sisters");
-        modelPill.setOnClickListener(v -> actions.onOpenSisterPicker());
+        Ui.attachPressSpring(modelPill);
+        modelPill.setOnClickListener(Ui.withHaptic(v -> actions.onOpenSisterPicker()));
 
         ZoeCrestView miniCrest = new ZoeCrestView(activity);
         modelPill.addView(miniCrest, new LinearLayout.LayoutParams(Ui.dp(activity, 24), Ui.dp(activity, 24)));
 
-        chatTitle = Ui.text(activity, "Zoe", 15.5f, inkPrimary);
-        chatTitle.setTypeface(Ui.SANS_MEDIUM);
+        chatTitle = Ui.text(activity, "Zoe", 16f, inkPrimary);
+        chatTitle.setTypeface(Ui.SERIF_DISPLAY);
         chatTitle.setPadding(Ui.dp(activity, 8), 0, Ui.dp(activity, 6), 0);
         modelPill.addView(chatTitle);
 
         statusDot = new View(activity);
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(Color.parseColor("#18B8BF"));
+        dotBg.setColor(tealAccent);
         statusDot.setBackground(dotBg);
         LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(Ui.dp(activity, 7), Ui.dp(activity, 7));
         dotLp.setMargins(0, 0, Ui.dp(activity, 5), 0);
@@ -189,7 +196,7 @@ final class ConversationHeaderView extends FrameLayout {
 
         TextView newChatBtn = headerIconButton(activity, "✎", "Start new chat", inkPrimary, v -> actions.onNewThread());
         newChatBtn.setId(R.id.conversation_new_chat_btn);
-        topBar.addView(newChatBtn, new LinearLayout.LayoutParams(Ui.dp(activity, 44), Ui.dp(activity, 44)));
+        topBar.addView(newChatBtn, new LinearLayout.LayoutParams(Ui.dp(activity, 48), Ui.dp(activity, 48)));
 
         mainColumn.addView(topBar);
 
@@ -224,16 +231,16 @@ final class ConversationHeaderView extends FrameLayout {
         LinearLayout actionHead = new LinearLayout(activity);
         actionHead.setOrientation(LinearLayout.HORIZONTAL);
         actionHead.setGravity(Gravity.CENTER_VERTICAL);
-        TextView actionTitle = Ui.text(activity, "Quick Action", 12f, Color.parseColor("#18B8BF"));
+        TextView actionTitle = Ui.text(activity, "Quick Action", 12f, tealAccent);
         actionTitle.setTypeface(Ui.SANS_MEDIUM);
         actionHead.addView(actionTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView dismissAction = Ui.text(activity, "Dismiss", 11.5f, inkMuted);
-        dismissAction.setPadding(Ui.dp(activity, 8), Ui.dp(activity, 2), Ui.dp(activity, 4), Ui.dp(activity, 2));
-        dismissAction.setOnClickListener(v -> actions.onDismissPlan());
+        dismissAction.setPadding(Ui.dp(activity, 8), Ui.dp(activity, 4), Ui.dp(activity, 4), Ui.dp(activity, 4));
+        dismissAction.setOnClickListener(Ui.withHaptic(v -> actions.onDismissPlan()));
         actionHead.addView(dismissAction);
         osActionBar.addView(actionHead);
 
-        osActionBtn = Ui.primaryButton(activity, "Open", Color.parseColor("#18B8BF"), v -> {
+        osActionBtn = Ui.primaryButton(activity, "Open", rubyAccent, v -> {
             Object tag = v.getTag();
             if (tag instanceof OsToolsBridge.ActionSuggestion) {
                 actions.onExecutePlanStep((OsToolsBridge.ActionSuggestion) tag);
@@ -275,16 +282,16 @@ final class ConversationHeaderView extends FrameLayout {
         attachmentLabel.setEllipsize(TextUtils.TruncateAt.END);
         attachmentBanner.addView(attachmentLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView teachMini = Ui.text(activity, "Teach", 12f, Color.parseColor("#18B8BF"));
+        TextView teachMini = Ui.text(activity, "Teach", 12f, tealAccent);
         teachMini.setId(R.id.conversation_teach_btn);
         teachMini.setTypeface(Ui.SANS_MEDIUM);
-        teachMini.setPadding(Ui.dp(activity, 8), Ui.dp(activity, 6), Ui.dp(activity, 8), Ui.dp(activity, 6));
-        teachMini.setOnClickListener(v -> actions.onTeachAttachment());
+        teachMini.setPadding(Ui.dp(activity, 10), Ui.dp(activity, 8), Ui.dp(activity, 10), Ui.dp(activity, 8));
+        teachMini.setOnClickListener(Ui.withHaptic(v -> actions.onTeachAttachment()));
         attachmentBanner.addView(teachMini);
 
         TextView removeAtt = Ui.text(activity, "✕", 14f, inkMuted);
-        removeAtt.setPadding(Ui.dp(activity, 8), Ui.dp(activity, 6), Ui.dp(activity, 6), Ui.dp(activity, 6));
-        removeAtt.setOnClickListener(v -> actions.onClearAttachment());
+        removeAtt.setPadding(Ui.dp(activity, 10), Ui.dp(activity, 8), Ui.dp(activity, 8), Ui.dp(activity, 8));
+        removeAtt.setOnClickListener(Ui.withHaptic(v -> actions.onClearAttachment()));
         attachmentBanner.addView(removeAtt);
 
         LinearLayout.LayoutParams attLp = new LinearLayout.LayoutParams(
@@ -292,24 +299,23 @@ final class ConversationHeaderView extends FrameLayout {
         attLp.setMargins(Ui.dp(activity, 4), 0, Ui.dp(activity, 4), Ui.dp(activity, 8));
         dockWrap.addView(attachmentBanner, attLp);
 
-        // Main Floating Rounded Pill Capsule
+        // Main Floating Rounded Pill Capsule (>= 48dp hit targets)
         LinearLayout pillCapsule = new LinearLayout(activity);
         pillCapsule.setOrientation(LinearLayout.HORIZONTAL);
         pillCapsule.setGravity(Gravity.CENTER_VERTICAL);
-        pillCapsule.setPadding(Ui.dp(activity, 6), Ui.dp(activity, 6), Ui.dp(activity, 6), Ui.dp(activity, 6));
+        pillCapsule.setPadding(Ui.dp(activity, 5), Ui.dp(activity, 5), Ui.dp(activity, 5), Ui.dp(activity, 5));
         GradientDrawable pillBg = new GradientDrawable();
         pillBg.setColor(surfaceColor);
         pillBg.setStroke(Ui.strokePx(activity, 1f), borderColor);
-        pillBg.setCornerRadius(Ui.dp(activity, 28));
+        pillBg.setCornerRadius(Ui.dp(activity, 30));
         pillCapsule.setBackground(pillBg);
         pillCapsule.setElevation(Ui.dp(activity, 3));
 
         TextView plusBtn = circleActionButton(
                 activity, "+", "Attach photo or open capabilities",
-                dark ? Color.parseColor("#282436") : Color.parseColor("#E3DFEC"),
-                inkPrimary, 19f, v -> actions.onShowAttachMenu());
+                tonalWell, inkPrimary, 20f, v -> actions.onShowAttachMenu());
         plusBtn.setId(R.id.conversation_attach_btn);
-        pillCapsule.addView(plusBtn, new LinearLayout.LayoutParams(Ui.dp(activity, 40), Ui.dp(activity, 40)));
+        pillCapsule.addView(plusBtn, new LinearLayout.LayoutParams(Ui.dp(activity, 48), Ui.dp(activity, 48)));
 
         typedInput = new EditText(activity);
         typedInput.setId(R.id.conversation_input);
@@ -317,9 +323,10 @@ final class ConversationHeaderView extends FrameLayout {
         typedInput.setHintTextColor(inkMuted);
         typedInput.setTextColor(inkPrimary);
         typedInput.setTextSize(15.5f);
+        typedInput.setMinHeight(Ui.dp(activity, 48));
         typedInput.setBackground(null);
         typedInput.setMaxLines(5);
-        typedInput.setPadding(Ui.dp(activity, 12), Ui.dp(activity, 8), Ui.dp(activity, 6), Ui.dp(activity, 8));
+        typedInput.setPadding(Ui.dp(activity, 10), Ui.dp(activity, 8), Ui.dp(activity, 6), Ui.dp(activity, 8));
         typedInput.setImeOptions(EditorInfo.IME_ACTION_SEND);
         typedInput.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND
@@ -338,40 +345,45 @@ final class ConversationHeaderView extends FrameLayout {
 
         voiceMicBtn = circleActionButton(
                 activity, "🎙", "Dictate with microphone",
-                Color.TRANSPARENT, inkMuted, 16f, v -> actions.onStartVoice());
+                Color.TRANSPARENT, inkMuted, 17f, v -> actions.onStartVoice());
         voiceMicBtn.setId(R.id.conversation_start);
-        pillCapsule.addView(voiceMicBtn, new LinearLayout.LayoutParams(Ui.dp(activity, 38), Ui.dp(activity, 38)));
+        pillCapsule.addView(voiceMicBtn, new LinearLayout.LayoutParams(Ui.dp(activity, 48), Ui.dp(activity, 48)));
 
         voiceStopBtn = circleActionButton(
                 activity, "■", "Stop listening",
-                Color.parseColor("#E11D48"), Color.WHITE, 14f, v -> actions.onStopVoice());
+                rubyAccent, dark ? Color.rgb(17, 7, 14) : Color.WHITE, 14f, v -> actions.onStopVoice());
         voiceStopBtn.setId(R.id.conversation_stop);
         voiceStopBtn.setVisibility(View.GONE);
-        pillCapsule.addView(voiceStopBtn, new LinearLayout.LayoutParams(Ui.dp(activity, 38), Ui.dp(activity, 38)));
+        pillCapsule.addView(voiceStopBtn, new LinearLayout.LayoutParams(Ui.dp(activity, 48), Ui.dp(activity, 48)));
 
-        // Dynamic Right Primary Action: Signature Crimson-Teal Live Button vs Send Button
+        // Dynamic Right Primary Action: Living Ruby-Gold-Teal Live Button vs Send Button (48dp)
         liveBtn = new TextView(activity);
         liveBtn.setId(R.id.conversation_live_btn);
         liveBtn.setText("◉");
-        liveBtn.setTextSize(17f);
+        liveBtn.setTextSize(18f);
         liveBtn.setTextColor(Color.WHITE);
         liveBtn.setGravity(Gravity.CENTER);
+        liveBtn.setMinWidth(Ui.dp(activity, 48));
+        liveBtn.setMinimumWidth(Ui.dp(activity, 48));
+        liveBtn.setMinHeight(Ui.dp(activity, 48));
+        liveBtn.setMinimumHeight(Ui.dp(activity, 48));
         liveBtn.setContentDescription("Start Zoe Live voice and vision");
         GradientDrawable liveBg = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.parseColor("#E11D48"), Color.parseColor("#18B8BF")});
+                new int[]{rubyAccent, goldAccent, tealAccent});
         liveBg.setShape(GradientDrawable.OVAL);
         liveBtn.setBackground(liveBg);
-        liveBtn.setOnClickListener(v -> actions.onOpenLiveVoice());
-        LinearLayout.LayoutParams primaryActionLp = new LinearLayout.LayoutParams(Ui.dp(activity, 40), Ui.dp(activity, 40));
+        Ui.attachPressSpring(liveBtn);
+        liveBtn.setOnClickListener(Ui.withHaptic(v -> actions.onOpenLiveVoice()));
+        LinearLayout.LayoutParams primaryActionLp = new LinearLayout.LayoutParams(Ui.dp(activity, 48), Ui.dp(activity, 48));
         primaryActionLp.setMargins(Ui.dp(activity, 4), 0, 0, 0);
         pillCapsule.addView(liveBtn, primaryActionLp);
 
         sendBtn = circleActionButton(
                 activity, "↑", "Send message",
-                dark ? Color.parseColor("#F5F3FA") : Color.parseColor("#181622"),
-                dark ? Color.parseColor("#121018") : Color.WHITE,
-                18f, v -> actions.onSendTyped());
+                rubyAccent,
+                dark ? Color.rgb(17, 7, 14) : Color.WHITE,
+                19f, v -> actions.onSendTyped());
         sendBtn.setId(R.id.conversation_send);
         sendBtn.setTypeface(Ui.SANS_MEDIUM);
         sendBtn.setVisibility(View.GONE);
@@ -433,7 +445,6 @@ final class ConversationHeaderView extends FrameLayout {
         hideThinkingIndicator();
         SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(sisterKey);
         int accent = SisterRegistry.parseHexColor(spec.accentHex);
-        boolean dark = Ui.isDark(activity);
 
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -449,8 +460,8 @@ final class ConversationHeaderView extends FrameLayout {
         dlp.setMargins(0, 0, Ui.dp(activity, 8), 0);
         row.addView(dot, dlp);
 
-        TextView label = Ui.text(activity, spec.name + " is thinking...", 13.5f,
-                dark ? Color.parseColor("#A8A1B8") : Color.parseColor("#635D73"));
+        TextView label = Ui.text(activity, spec.name + " is gathering her thoughts...", 13.5f, Ui.mutedColor(activity));
+        label.setTypeface(Ui.SERIF_DISPLAY);
         label.setPadding(0, 0, 0, 0);
         row.addView(label);
 
@@ -476,41 +487,45 @@ final class ConversationHeaderView extends FrameLayout {
         SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(activeSisterKey);
         boolean dark = Ui.isDark(activity);
         int accent = SisterRegistry.parseHexColor(spec.accentHex);
-        int inkPrimary = dark ? Color.parseColor("#F7F5FA") : Color.parseColor("#16141E");
-        int inkMuted = dark ? Color.parseColor("#9E98AE") : Color.parseColor("#5E586D");
-        int cardFill = dark ? Color.parseColor("#17151F") : Color.parseColor("#F2F0F7");
-        int cardBorder = dark ? Color.parseColor("#2A2638") : Color.parseColor("#DFDCE8");
+        int inkPrimary = Ui.textColor(activity);
+        int inkMuted = Ui.mutedColor(activity);
+        int cardFill = Ui.panelColor(activity);
+        int goldColor = Ui.resolveColor(activity, Ui.GOLD);
+        int rubyColor = Ui.resolveColor(activity, Ui.RUBY);
+        int tealColor = Ui.resolveColor(activity, Ui.CYAN);
+        int emeraldColor = Ui.resolveColor(activity, Ui.GREEN);
+        int cardBorder = Ui.withAlpha(goldColor, dark ? 76 : 96);
 
         LinearLayout wrap = new LinearLayout(activity);
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setGravity(Gravity.CENTER_HORIZONTAL);
-        wrap.setPadding(Ui.dp(activity, 4), Ui.dp(activity, 34), Ui.dp(activity, 4), Ui.dp(activity, 12));
+        wrap.setPadding(Ui.dp(activity, 4), Ui.dp(activity, 28), Ui.dp(activity, 4), Ui.dp(activity, 12));
 
         ZoeCrestView crest = new ZoeCrestView(activity);
         crest.setId(R.id.home_crest_view);
-        LinearLayout.LayoutParams crestLp = new LinearLayout.LayoutParams(Ui.dp(activity, 86), Ui.dp(activity, 86));
+        LinearLayout.LayoutParams crestLp = new LinearLayout.LayoutParams(Ui.dp(activity, 88), Ui.dp(activity, 88));
         crestLp.setMargins(0, 0, 0, Ui.dp(activity, 16));
         wrap.addView(crest, crestLp);
 
-        TextView headline = Ui.text(activity, "Hi, I'm " + spec.name, 28f, inkPrimary);
-        headline.setTypeface(Ui.SANS_MEDIUM);
-        headline.setLetterSpacing(-0.02f);
+        TextView headline = Ui.text(activity, "Hi, I'm " + spec.name, 29f, inkPrimary);
+        headline.setTypeface(Ui.SERIF_DISPLAY);
+        headline.setLetterSpacing(-0.015f);
         headline.setGravity(Gravity.CENTER);
         headline.setPadding(0, 0, 0, Ui.dp(activity, 6));
         if ("zoe".equals(spec.key)) {
-            Ui.applyGradientText(headline, Color.parseColor("#FF6B8A"), Color.parseColor("#F43F5E"), Color.parseColor("#18B8BF"));
+            Ui.applyGeminiGreetingShader(headline);
         }
         wrap.addView(headline);
 
         String subline = "zoe".equals(spec.key)
-                ? "What would you like to explore together?"
+                ? "Ready at your side, completely offline.\nWhat shall we explore or build together today?"
                 : spec.role;
         TextView sub = Ui.text(activity, subline, 14f, inkMuted);
         sub.setGravity(Gravity.CENTER);
-        sub.setPadding(Ui.dp(activity, 12), 0, Ui.dp(activity, 12), Ui.dp(activity, 26));
+        sub.setPadding(Ui.dp(activity, 14), 0, Ui.dp(activity, 14), Ui.dp(activity, 24));
         wrap.addView(sub);
 
-        // 2x2 Capability Showcase Grid (exact ChatGPT / Gemini starter cards!)
+        // 2x2 Symmetrical Illuminated Folio Capability Showcase Grid
         LinearLayout grid = new LinearLayout(activity);
         grid.setId(R.id.home_quick_cards);
         grid.setOrientation(LinearLayout.VERTICAL);
@@ -518,11 +533,11 @@ final class ConversationHeaderView extends FrameLayout {
         LinearLayout row1 = new LinearLayout(activity);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         row1.addView(capabilityCard(
-                "◎", Color.parseColor("#18B8BF"), "Live Vision", "Show Zoe your camera",
+                "◎", tealColor, "Live Vision", "Show Zoe your camera",
                 cardFill, cardBorder, inkPrimary, inkMuted, () -> actions.onOpenLiveVision()),
                 gridCardLp(true));
         row1.addView(capabilityCard(
-                "◉", Color.parseColor("#F43F5E"), "Talk Live", "Hands-free voice orb",
+                "◉", rubyColor, "Talk Live", "Hands-free voice orb",
                 cardFill, cardBorder, inkPrimary, inkMuted, () -> actions.onOpenLiveVoice()),
                 gridCardLp(false));
         grid.addView(row1);
@@ -533,36 +548,41 @@ final class ConversationHeaderView extends FrameLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         row2Lp.setMargins(0, Ui.dp(activity, 10), 0, 0);
         row2.addView(capabilityCard(
-                "✿", Color.parseColor("#F8CC30"), "9 Sisters", "Switch across the council",
+                "✿", goldColor, "9 Sisters", "Switch across the council",
                 cardFill, cardBorder, inkPrimary, inkMuted, () -> actions.onOpenSisterPicker()),
                 gridCardLp(true));
         row2.addView(capabilityCard(
-                "◈", Color.parseColor("#A78BFA"), "3D Brain", "Dorothy 3D showcase",
+                "◈", emeraldColor, "3D Brain", "Dorothy 3D showcase",
                 cardFill, cardBorder, inkPrimary, inkMuted, () -> actions.onOpenBrainObservatory()),
                 gridCardLp(false));
         grid.addView(row2, row2Lp);
 
         LinearLayout.LayoutParams gridLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        gridLp.setMargins(0, 0, 0, Ui.dp(activity, 20));
+        gridLp.setMargins(0, 0, 0, Ui.dp(activity, 18));
         wrap.addView(grid, gridLp);
 
-        // Scrollable quick-prompt suggestions
+        // Scrollable warm starter prompt chips (>= 48dp tap height)
         HorizontalScrollView promptScroll = new HorizontalScrollView(activity);
         promptScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout promptRow = new LinearLayout(activity);
         promptRow.setOrientation(LinearLayout.HORIZONTAL);
         String[] prompts = {
+                "Help me think through a hard idea",
+                "Show me the 9 Sisters",
                 "Explain Kloster A_tau(p)",
-                "What can you do offline?",
-                "Introduce the 9 Sisters",
-                "Convert 72 F to Celsius"
+                "What can you do offline?"
         };
         for (String p : prompts) {
-            TextView chip = Ui.text(activity, p, 12.5f, inkPrimary);
-            chip.setPadding(Ui.dp(activity, 14), Ui.dp(activity, 9), Ui.dp(activity, 14), Ui.dp(activity, 9));
-            chip.setBackground(Ui.outlinedPillDrawable(activity, cardFill, cardBorder, Ui.withAlpha(accent, 48), 20));
-            chip.setOnClickListener(v -> actions.onStarterSelected(p));
+            TextView chip = Ui.text(activity, p, 13f, inkPrimary);
+            chip.setTypeface(Ui.SANS_MEDIUM);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            chip.setMinHeight(Ui.dp(activity, 48));
+            chip.setMinimumHeight(Ui.dp(activity, 48));
+            chip.setPadding(Ui.dp(activity, 16), Ui.dp(activity, 10), Ui.dp(activity, 16), Ui.dp(activity, 10));
+            chip.setBackground(Ui.outlinedPillDrawable(activity, cardFill, cardBorder, Ui.withAlpha(accent, 48), 24));
+            Ui.attachPressSpring(chip);
+            chip.setOnClickListener(Ui.withHaptic(v -> actions.onStarterSelected(p)));
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             clp.setMargins(0, 0, Ui.dp(activity, 8), 0);
@@ -594,7 +614,18 @@ final class ConversationHeaderView extends FrameLayout {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(Ui.dp(activity, 14), Ui.dp(activity, 14), Ui.dp(activity, 14), Ui.dp(activity, 14));
-        card.setBackground(Ui.ripplePanel(activity, fill, border, 16, Ui.withAlpha(accent, 45)));
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(fill);
+        cardBg.setStroke(Ui.strokePx(activity, 0.9f), border);
+        cardBg.setCornerRadius(Ui.dp(activity, 18));
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(Ui.dp(activity, 18));
+        card.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Ui.withAlpha(accent, 44)), cardBg, mask));
+        card.setClickable(true);
+        card.setFocusable(true);
+        Ui.attachPressSpring(card);
 
         TextView icon = new TextView(activity);
         icon.setText(glyph);
@@ -620,15 +651,17 @@ final class ConversationHeaderView extends FrameLayout {
         s.setPadding(0, 0, 0, 0);
         card.addView(s);
 
-        card.setOnClickListener(v -> onClick.run());
+        card.setOnClickListener(Ui.withHaptic(v -> onClick.run()));
         return card;
     }
 
     LinearLayout buildMessageView(ChatHistoryStore.ChatMessage msg) {
         boolean isUser = "user".equals(msg.role);
         boolean dark = Ui.isDark(activity);
-        int inkPrimary = dark ? Color.parseColor("#F5F3F9") : Color.parseColor("#16141E");
-        int inkMuted = dark ? Color.parseColor("#9C96AC") : Color.parseColor("#655F74");
+        int inkPrimary = Ui.textColor(activity);
+        int inkMuted = Ui.mutedColor(activity);
+        int tealAccent = Ui.resolveColor(activity, Ui.CYAN);
+        int goldAccent = Ui.resolveColor(activity, Ui.GOLD);
 
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.VERTICAL);
@@ -644,7 +677,8 @@ final class ConversationHeaderView extends FrameLayout {
             bubble.setTextIsSelectable(true);
             bubble.setPadding(Ui.dp(activity, 16), Ui.dp(activity, 11), Ui.dp(activity, 16), Ui.dp(activity, 11));
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(dark ? Color.parseColor("#262333") : Color.parseColor("#E9E6F2"));
+            bg.setColor(Ui.tonalWellColor(activity));
+            bg.setStroke(Ui.strokePx(activity, 0.8f), Ui.withAlpha(goldAccent, dark ? 64 : 84));
             bg.setCornerRadius(Ui.dp(activity, 20));
             bubble.setBackground(bg);
 
@@ -655,7 +689,7 @@ final class ConversationHeaderView extends FrameLayout {
             return row;
         }
 
-        // Assistant turn: clean borderless editorial layout (exact ChatGPT / Gemini style!)
+        // Sister reply: clean borderless fine-press editorial layout
         SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(msg.sisterId);
         int accent = SisterRegistry.parseHexColor(spec.accentHex);
 
@@ -696,12 +730,12 @@ final class ConversationHeaderView extends FrameLayout {
         row.addView(body);
 
         if (msg.claraNote != null && !msg.claraNote.trim().isEmpty()) {
-            TextView claraTv = Ui.text(activity, "Clara Check: " + msg.claraNote.trim(), 12f, Color.parseColor("#18B8BF"));
-            claraTv.setPadding(Ui.dp(activity, 10), Ui.dp(activity, 7), Ui.dp(activity, 10), Ui.dp(activity, 7));
+            TextView claraTv = Ui.text(activity, "Clara Check: " + msg.claraNote.trim(), 12f, tealAccent);
+            claraTv.setPadding(Ui.dp(activity, 12), Ui.dp(activity, 8), Ui.dp(activity, 12), Ui.dp(activity, 8));
             GradientDrawable cbg = new GradientDrawable();
-            cbg.setColor(Ui.withAlpha(Color.parseColor("#18B8BF"), 20));
-            cbg.setStroke(Ui.strokePx(activity, 0.8f), Ui.withAlpha(Color.parseColor("#18B8BF"), 80));
-            cbg.setCornerRadius(Ui.dp(activity, 10));
+            cbg.setColor(Ui.withAlpha(tealAccent, dark ? 26 : 16));
+            cbg.setStroke(Ui.strokePx(activity, 0.8f), Ui.withAlpha(tealAccent, 90));
+            cbg.setCornerRadius(Ui.dp(activity, 12));
             claraTv.setBackground(cbg);
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -709,7 +743,7 @@ final class ConversationHeaderView extends FrameLayout {
             row.addView(claraTv, clp);
         }
 
-        // Whisper-quiet action row below each assistant reply
+        // Quiet action row below each reply
         LinearLayout actionsRow = new LinearLayout(activity);
         actionsRow.setOrientation(LinearLayout.HORIZONTAL);
         actionsRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -717,7 +751,7 @@ final class ConversationHeaderView extends FrameLayout {
         actionsRow.addView(subtleActionPill("🔊 Listen", inkMuted, () -> actions.onSpeakReply(msg.text, spec.key)));
         actionsRow.addView(subtleActionPill("📋 Copy", inkMuted, () -> actions.onCopyReply(msg.text)));
         if (msg.provider != null && msg.provider.contains("Dorothy")) {
-            actionsRow.addView(subtleActionPill("◈ Open 3D Brain", Color.parseColor("#A78BFA"),
+            actionsRow.addView(subtleActionPill("◈ Open 3D Brain", goldAccent,
                     () -> actions.onOpenBrainFocus(msg.text)));
         }
         row.addView(actionsRow);
@@ -726,13 +760,20 @@ final class ConversationHeaderView extends FrameLayout {
     }
 
     private TextView subtleActionPill(String label, int color, Runnable onClick) {
-        TextView tv = Ui.text(activity, label, 11.5f, color);
-        tv.setPadding(Ui.dp(activity, 8), Ui.dp(activity, 5), Ui.dp(activity, 10), Ui.dp(activity, 5));
-        tv.setOnClickListener(v -> onClick.run());
+        TextView tv = Ui.text(activity, label, 12f, color);
+        tv.setMinHeight(Ui.dp(activity, 40));
+        tv.setGravity(Gravity.CENTER_VERTICAL);
+        tv.setPadding(Ui.dp(activity, 10), Ui.dp(activity, 6), Ui.dp(activity, 12), Ui.dp(activity, 6));
+        tv.setOnClickListener(Ui.withHaptic(v -> onClick.run()));
         return tv;
     }
 
     void styleBrainModeStrip(int modeOrdinal, boolean webOn, boolean workstationReachable, boolean frontierReady) {
+        boolean dark = Ui.isDark(activity);
+        int ruby = Ui.resolveColor(activity, Ui.RUBY);
+        int teal = Ui.resolveColor(activity, Ui.CYAN);
+        int gold = Ui.resolveColor(activity, Ui.GOLD);
+        int emerald = Ui.resolveColor(activity, Ui.GREEN);
         if (modeAutoBtn != null) {
             Button[] modes = {modeAutoBtn, modeStemBtn, modeLocalLlmBtn, modeLabBtn, modeCloudBtn};
             for (int i = 0; i < modes.length; i++) {
@@ -740,19 +781,17 @@ final class ConversationHeaderView extends FrameLayout {
                 boolean active = i == modeOrdinal;
                 modes[i].setBackground(Ui.outlinedPillDrawable(
                         activity,
-                        active ? Color.parseColor("#E11D48") : Ui.tonalWellColor(activity),
-                        active ? Color.parseColor("#E11D48") : Ui.dividerColor(activity),
-                        Ui.withAlpha(Color.parseColor("#E11D48"), 44),
+                        active ? ruby : Ui.tonalWellColor(activity),
+                        active ? ruby : Ui.dividerColor(activity),
+                        Ui.withAlpha(ruby, 44),
                         16));
-                modes[i].setTextColor(active ? Color.WHITE : Ui.textColor(activity));
+                modes[i].setTextColor(active ? (dark ? Color.rgb(17, 7, 14) : Color.WHITE) : Ui.textColor(activity));
             }
         }
         if (webToggleBtn != null) {
             webToggleBtn.setText(webOn ? "Web: On" : "Web: Off");
         }
-        int dotColor = frontierReady
-                ? Color.parseColor("#10B981")
-                : (workstationReachable ? Color.parseColor("#18B8BF") : Color.parseColor("#F8CC30"));
+        int dotColor = frontierReady ? emerald : (workstationReachable ? teal : gold);
         String label = frontierReady
                 ? "Workstation Pro Vision Linked"
                 : (workstationReachable ? "Workstation Lab Linked" : "On-Device Ready · $0.00 Offline");
@@ -768,35 +807,39 @@ final class ConversationHeaderView extends FrameLayout {
             Runnable onOpenBrain,
             Runnable onSwitchSister,
             Runnable onOpenSettings) {
-        boolean dark = Ui.isDark(activity);
-        int bg = dark ? Color.parseColor("#181622") : Color.parseColor("#FBF9FD");
-        int ink = dark ? Color.parseColor("#F5F3FA") : Color.parseColor("#181620");
-        int muted = dark ? Color.parseColor("#9D97AE") : Color.parseColor("#635D73");
+        int bg = Ui.panelColor(activity);
+        int ink = Ui.textColor(activity);
+        int muted = Ui.mutedColor(activity);
+        int ruby = Ui.resolveColor(activity, Ui.RUBY);
+        int teal = Ui.resolveColor(activity, Ui.CYAN);
+        int gold = Ui.resolveColor(activity, Ui.GOLD);
+        int emerald = Ui.resolveColor(activity, Ui.GREEN);
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(bg);
         root.setPadding(Ui.dp(activity, 18), Ui.dp(activity, 18), Ui.dp(activity, 18), Ui.dp(activity, 14));
 
-        TextView head = Ui.text(activity, "Add to chat or open capability", 15.5f, ink);
-        head.setTypeface(Ui.SANS_MEDIUM);
+        TextView head = Ui.text(activity, "Add to chat or open capability", 16.5f, ink);
+        head.setTypeface(Ui.SERIF_DISPLAY);
         head.setPadding(Ui.dp(activity, 4), 0, 0, Ui.dp(activity, 12));
         root.addView(head);
 
         AlertDialog dialog = new AlertDialog.Builder(activity).setView(root).create();
 
-        root.addView(sheetRow("📷", Color.parseColor("#18B8BF"), "Take Photo", "Snap a photo to analyze pixels", ink, muted, () -> { dialog.dismiss(); onTakePhoto.run(); }));
-        root.addView(sheetRow("🖼", Color.parseColor("#38BDF8"), "Photo Gallery", "Ask Zoe about a saved photo", ink, muted, () -> { dialog.dismiss(); onPickPhoto.run(); }));
-        root.addView(sheetRow("🎞", Color.parseColor("#FB923C"), "Video Clip", "Inspect keyframes offline", ink, muted, () -> { dialog.dismiss(); onPickVideo.run(); }));
-        root.addView(sheetRow("◎", Color.parseColor("#F43F5E"), "Live Guided Vision", "Full-bleed real-time camera & voice", ink, muted, () -> { dialog.dismiss(); onOpenLiveVision.run(); }));
-        root.addView(sheetRow("✦", Color.parseColor("#34D399"), "Teach Zoe Object", "Save attached photo to visual memory", ink, muted, () -> { dialog.dismiss(); onTeachObject.run(); }));
-        root.addView(sheetRow("◈", Color.parseColor("#A78BFA"), "Dorothy 3D Brain", "Interactive 3D MNI152 observatory", ink, muted, () -> { dialog.dismiss(); onOpenBrain.run(); }));
-        root.addView(sheetRow("✿", Color.parseColor("#F8CC30"), "Switch Sister", "Choose among Zoe, 9 Sisters & Clara", ink, muted, () -> { dialog.dismiss(); onSwitchSister.run(); }));
+        root.addView(sheetRow("📷", teal, "Take Photo", "Snap a photo to analyze pixels", ink, muted, () -> { dialog.dismiss(); onTakePhoto.run(); }));
+        root.addView(sheetRow("🖼", teal, "Photo Gallery", "Ask Zoe about a saved photo", ink, muted, () -> { dialog.dismiss(); onPickPhoto.run(); }));
+        root.addView(sheetRow("🎞", gold, "Video Clip", "Inspect keyframes offline", ink, muted, () -> { dialog.dismiss(); onPickVideo.run(); }));
+        root.addView(sheetRow("◎", ruby, "Live Guided Vision", "Full-bleed real-time camera & voice", ink, muted, () -> { dialog.dismiss(); onOpenLiveVision.run(); }));
+        root.addView(sheetRow("✦", emerald, "Teach Zoe Object", "Save attached photo to visual memory", ink, muted, () -> { dialog.dismiss(); onTeachObject.run(); }));
+        root.addView(sheetRow("◈", gold, "Dorothy 3D Brain", "Interactive 3D MNI152 observatory", ink, muted, () -> { dialog.dismiss(); onOpenBrain.run(); }));
+        root.addView(sheetRow("✿", ruby, "Switch Sister", "Choose among Zoe, 9 Sisters & Clara", ink, muted, () -> { dialog.dismiss(); onSwitchSister.run(); }));
         root.addView(sheetRow("⚙", muted, "Settings & Modes", "Brain routing, accessibility & theme", ink, muted, () -> { dialog.dismiss(); onOpenSettings.run(); }));
 
         if (dialog.getWindow() != null) {
             GradientDrawable win = new GradientDrawable();
             win.setColor(bg);
+            win.setStroke(Ui.strokePx(activity, 0.9f), Ui.withAlpha(gold, 90));
             win.setCornerRadius(Ui.dp(activity, 22));
             dialog.getWindow().setBackgroundDrawable(win);
         }
@@ -859,15 +902,14 @@ final class ConversationHeaderView extends FrameLayout {
             List<String> voiceLabels,
             int selectedVoiceIndex,
             SettingsCallbacks cb) {
-        boolean dark = Ui.isDark(activity);
-        int bg = dark ? Color.parseColor("#17151F") : Color.parseColor("#FBF9FD");
+        int bg = Ui.panelColor(activity);
         ScrollView sv = new ScrollView(activity);
         LinearLayout box = Ui.vertical(activity);
-        box.setBackground(Ui.panelBackground(activity, bg, Ui.dividerColor(activity), 22));
+        box.setBackground(Ui.cardBackground(activity, 22));
         box.setPadding(Ui.dp(activity, 18), Ui.dp(activity, 18), Ui.dp(activity, 18), Ui.dp(activity, 18));
 
-        TextView head = Ui.text(activity, "Zoe Settings & Brain Routing", 17f, Ui.textColor(activity));
-        head.setTypeface(Ui.SANS_MEDIUM);
+        TextView head = Ui.text(activity, "Zoe Settings & Brain Routing", 18f, Ui.textColor(activity));
+        head.setTypeface(Ui.SERIF_DISPLAY);
         box.addView(head);
 
         box.addView(Ui.section(activity, "Brain Mode"));
@@ -949,9 +991,9 @@ final class ConversationHeaderView extends FrameLayout {
                 12f,
                 Ui.mutedColor(activity));
         box.addView(pricingNote);
-        Button sitePricingBtn = Ui.button(activity, "nuclide-research.com Pricing", Color.parseColor("#18B8BF"),
+        Button sitePricingBtn = Ui.button(activity, "nuclide-research.com Pricing", Ui.resolveColor(activity, Ui.CYAN),
                 v -> actions.onOpenBrowserUrl("https://nuclide-research.com/#pro-interactions"));
-        Button sponsorBtn = Ui.button(activity, "Sponsor (0% Fee)", Color.parseColor("#E11D48"),
+        Button sponsorBtn = Ui.button(activity, "Sponsor (0% Fee)", Ui.resolveColor(activity, Ui.RUBY),
                 v -> actions.onOpenBrowserUrl("https://github.com/sponsors/Nicholas-Michael-Kloster"));
         box.addView(Ui.buttonRow(activity, sitePricingBtn, sponsorBtn));
 
@@ -972,9 +1014,14 @@ final class ConversationHeaderView extends FrameLayout {
         tv.setTextSize(20f);
         tv.setTextColor(color);
         tv.setGravity(Gravity.CENTER);
+        tv.setMinWidth(Ui.dp(ctx, 48));
+        tv.setMinimumWidth(Ui.dp(ctx, 48));
+        tv.setMinHeight(Ui.dp(ctx, 48));
+        tv.setMinimumHeight(Ui.dp(ctx, 48));
         tv.setContentDescription(desc);
-        tv.setBackground(Ui.tonalPillDrawable(ctx, Color.TRANSPARENT, Ui.withAlpha(color, 34), 22));
-        tv.setOnClickListener(listener);
+        tv.setBackground(Ui.tonalPillDrawable(ctx, Color.TRANSPARENT, Ui.withAlpha(color, 34), 24));
+        Ui.attachPressSpring(tv);
+        tv.setOnClickListener(Ui.withHaptic(listener));
         return tv;
     }
 
@@ -985,12 +1032,17 @@ final class ConversationHeaderView extends FrameLayout {
         tv.setTextSize(textSp);
         tv.setTextColor(textColor);
         tv.setGravity(Gravity.CENTER);
+        tv.setMinWidth(Ui.dp(ctx, 48));
+        tv.setMinimumWidth(Ui.dp(ctx, 48));
+        tv.setMinHeight(Ui.dp(ctx, 48));
+        tv.setMinimumHeight(Ui.dp(ctx, 48));
         tv.setContentDescription(desc);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
         bg.setColor(fillColor);
         tv.setBackground(bg);
-        tv.setOnClickListener(listener);
+        Ui.attachPressSpring(tv);
+        tv.setOnClickListener(Ui.withHaptic(listener));
         return tv;
     }
 

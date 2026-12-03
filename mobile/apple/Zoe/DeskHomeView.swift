@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Google Gemini-inspired ultra-simple, ergonomic Home screen for Zoe.
-/// Built for effortless scanning and motor comfort for both adults and children with disabilities:
-/// - Borderless top bar (= menu, "Zoe Offline", Light/Dark toggle, Zoe Living Spark)
-/// - Calm breathing greeting ("Hi, I'm Zoe" / "Follow your curiosity.")
-/// - Open borderless 62pt icon + plain-English action rows (zero visual box walls)
-/// - Floating Gemini-style bottom action capsule (+ | Ask Zoe | Look | Live Talk)
+/// Symmetrical Illuminated Fine-Press Folio Home screen for Zoe.
+/// Built for effortless scanning and motor comfort for both adults and children:
+/// - Borderless top bar (= menu, "Zoe v1.0.0", Light/Dark toggle, Zoe official portrait crest)
+/// - Warm Creative Intelligence greeting ("Hi, I'm Zoe" / "Creative Intelligence · 9 Sisters" / "What shall we explore together today?")
+/// - Open borderless action rows and gilded folio cards
+/// - Floating bottom action capsule (+ | Ask Zoe | Look | Live Talk)
 struct DeskHomeView: View {
     @ObservedObject var store: ZappOrderStore
     @Binding var theme: ZoeticTheme
@@ -18,7 +18,6 @@ struct DeskHomeView: View {
     @State private var showQuickSheet = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(spacing: 0) {
@@ -53,20 +52,17 @@ struct DeskHomeView: View {
         .sheet(isPresented: $showQuickSheet) {
             QuickActionsSheet(
                 arranging: $arranging,
+                onOpenTalk: { onOpen(.talk) },
+                onOpenLive: { onOpen(.live) },
                 onOpenBrain: { onOpen(.brain) },
                 onOpenMapsSafety: { onOpen(.maps) },
-                onOpenSafeConvert: { onOpen(.safeconvert) },
-                onOpenGemini: {
-                    if let url = URL(string: "https://gemini.google.com") {
-                        openURL(url)
-                    }
-                }
+                onOpenSafeConvert: { onOpen(.safeconvert) }
             )
             .presentationDetents([.medium])
         }
     }
 
-    // MARK: Borderless Gemini Top Bar
+    // MARK: Borderless Folio Top Bar
 
     private func topBar(scrollProxy: ScrollViewProxy) -> some View {
         HStack(spacing: 6) {
@@ -86,13 +82,13 @@ struct DeskHomeView: View {
             } label: {
                 HStack(spacing: 6) {
                     Text("Zoe")
-                        .font(.system(size: 21, weight: .regular))
+                        .font(.system(size: 21, weight: .semibold, design: .serif))
                         .foregroundStyle(GemPalette.ink)
-                    Text("Beta")
-                        .font(.system(size: 16, weight: .regular))
+                    Text("v1.0.0")
+                        .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(GemPalette.muted)
                     Circle()
-                        .fill(GemPalette.cobalt)
+                        .fill(GemPalette.ruby)
                         .frame(width: 7, height: 7)
                         .offset(y: -4)
                 }
@@ -119,10 +115,7 @@ struct DeskHomeView: View {
                 arranging = false
                 withAnimation { scrollProxy.scrollTo("zoeHomeTop", anchor: .top) }
             } label: {
-                Image("RubySprout")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 30, height: 30)
+                ZoePortraitCrest(size: 32)
                     .frame(width: 48, height: 48)
             }
             .buttonStyle(.plain)
@@ -132,27 +125,34 @@ struct DeskHomeView: View {
         .padding(.top, 4)
     }
 
-    // MARK: Calm Breathing Hero with Zoe GEM-Ellipsis Anchor
+    // MARK: Warm Creative Intelligence Hero with Zoe Official Portrait Crest
 
     private func heroGreeting(scrollProxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Button {
-                arranging = false
-                withAnimation { scrollProxy.scrollTo("zoeHomeTop", anchor: .top) }
-            } label: {
-                Image("RubySprout")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 46, height: 46)
-                    .frame(minWidth: 48, minHeight: 48, alignment: .leading)
+            HStack(spacing: 12) {
+                Button {
+                    arranging = false
+                    withAnimation { scrollProxy.scrollTo("zoeHomeTop", anchor: .top) }
+                } label: {
+                    ZoePortraitCrest(size: 52)
+                        .frame(minWidth: 52, minHeight: 52, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Zoe home")
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Creative Intelligence · 9 Sisters")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(GemPalette.ochre)
+                    Text("Hi, I'm Zoe")
+                        .font(.system(size: 30, weight: .semibold, design: .serif))
+                        .foregroundStyle(GemPalette.greetingGradient)
+                        .accessibilityAddTraits(.isHeader)
+                }
             }
-            .buttonStyle(.plain)
-            .padding(.bottom, 4)
-            .accessibilityLabel("Zoe home")
-            Text("Hi, I'm Zoe")
-                .font(.system(size: 30, weight: .medium))
-                .foregroundStyle(GemPalette.greetingGradient)
-                .accessibilityAddTraits(.isHeader)
+            Text("What shall we explore together today?")
+                .font(.subheadline)
+                .foregroundStyle(GemPalette.muted)
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)
@@ -298,7 +298,7 @@ struct DeskHomeView: View {
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .padding(.horizontal, 10)
                             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(GemPalette.surface))
-                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(GemPalette.cobalt.opacity(0.35), lineWidth: 0.9))
+                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(GemPalette.ochre.opacity(0.40), lineWidth: 0.9))
                     }
                     .buttonStyle(.plain)
                 }
@@ -596,10 +596,11 @@ struct DeskHomeView: View {
 /// Clean Quick Actions sheet (opened from top '=' or bottom '+').
 struct QuickActionsSheet: View {
     @Binding var arranging: Bool
+    var onOpenTalk: () -> Void
+    var onOpenLive: () -> Void
     var onOpenBrain: () -> Void
     var onOpenMapsSafety: () -> Void
     var onOpenSafeConvert: () -> Void
-    var onOpenGemini: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -610,6 +611,14 @@ struct QuickActionsSheet: View {
                 .padding(.bottom, 4)
                 .accessibilityAddTraits(.isHeader)
 
+            quickRow("Talk with Zoe (9 Sisters)", helper: "Offline Creative Intelligence · $0.00", icon: "bubble.left.and.bubble.right", accent: GemPalette.ruby) {
+                dismiss()
+                onOpenTalk()
+            }
+            quickRow("Zoe Explore", helper: "Live voice orb, AR & guided camera", icon: "waveform.circle", accent: GemPalette.seafoam) {
+                dismiss()
+                onOpenLive()
+            }
             quickRow("Dorothy 3d brain", helper: "interactive mni152 3d brain, live mri & atlas", icon: "brain.head.profile", accent: GemPalette.ochre) {
                 dismiss()
                 onOpenBrain()
@@ -625,10 +634,6 @@ struct QuickActionsSheet: View {
             quickRow(arranging ? "Done arranging" : "Arrange Zapps", helper: "Put your favorites at the top", icon: "arrow.up.arrow.down", accent: GemPalette.ochre) {
                 arranging.toggle()
                 dismiss()
-            }
-            quickRow("Google Gemini", helper: "Open Gemini when you choose", icon: "sparkles", accent: GemPalette.cobalt) {
-                dismiss()
-                onOpenGemini()
             }
             Spacer(minLength: 8)
             Button("Close") { dismiss() }
@@ -668,17 +673,14 @@ struct AboutZoeSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
-                Image("RubySprout")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 44, height: 44)
+                ZoePortraitCrest(size: 52)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Zoe (beta)")
+                    Text("Zoe")
                         .font(.title2.weight(.semibold))
                         .foregroundStyle(GemPalette.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text("v0.9.6-beta · Offline-first & free")
+                    Text("v1.0.0 · Creative Intelligence · 9 Sisters")
                         .font(.footnote)
                         .foregroundStyle(GemPalette.muted)
                 }

@@ -21,7 +21,7 @@ import java.util.Locale;
  *
  * Constitutional Privacy Guarantee (CONSTITUTION.md):
  *   - All sensors start strictly OFF until user opt-in.
- *   - RF telemetry uses strictly coarse signal strength (dBm / level) — NEVER SSIDs, MACs, IMSI, IMEI,
+ *   - RF telemetry uses strictly coarse signal strength (dBm / level) - NEVER SSIDs, MACs, IMSI, IMEI,
  *     ICCID, or phone numbers.
  */
 final class SpatialTelemetryFusion {

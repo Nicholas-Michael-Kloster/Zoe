@@ -2,16 +2,16 @@ import AVFoundation
 import SwiftUI
 import UIKit
 
-/// Zoe Next-Gen Chat Interface for Apple (iPhone, iPad & iPhone Duo Fold · v0.4.0-beta):
-///   - Real user bubbles + Zoe GEM-anchored reply cards with collapsible Glass-Box Kloster telemetry
-///   - Top Brain Switcher (`Zoe Stem` offline · `Cloud AI` multi-provider BYOK for Gemini/Claude/ChatGPT/Grok)
+/// Zoe Next-Gen Chat Interface for Apple (iPhone, iPad & iPhone Duo Fold · v1.0.0):
+///   - Real user bubbles + Zoe portrait-crested reply cards with collapsible Glass-Box Kloster telemetry
+///   - Top Brain Switcher (`Zoe Stem` offline · `BYO Model` multi-provider optional keys for Gemini/Claude/ChatGPT/Grok)
 ///   - Persistent multi-thread private history, Approval-Gated Multi-Step Action Plans,
-///     and zero-key 1-tap handoff to Claude, Grok, ChatGPT & Gemini.
+///     and zero-key 1-tap handoff to external Claude, Grok, ChatGPT & Gemini.
 struct ConversationView: View {
     enum BrainMode: String, CaseIterable {
         case auto = "⚡ Auto"
         case stem = "Zoe Stem"
-        case cloud = "Cloud AI"
+        case cloud = "BYO Model"
     }
 
     var initialPrompt: String = ""
@@ -43,8 +43,8 @@ struct ConversationView: View {
     @State private var useNativeVoice = false
     @State private var torchOn = false
     @State private var typedMessage = ""
-    @State private var status = "⚡ Auto hybrid ready (offline-first · 9 Sisters + Clara ready)."
-    @State private var lastResponse = "Hi, I'm Zoe. What would you like to explore?"
+    @State private var status = "⚡ Auto ready (Creative Intelligence · 9 Sisters + Clara)."
+    @State private var lastResponse = "Hi, I'm Zoe. What shall we explore together today?"
     @State private var showBrainSheet = false
     @State private var showThreadsSheet = false
     @Environment(\.openURL) private var openURL
@@ -75,7 +75,7 @@ struct ConversationView: View {
                 HStack(spacing: 8) {
                     modeChip("⚡ Auto", selected: brainMode == .auto) {
                         brainMode = .auto
-                        status = "⚡ Auto hybrid active (offline-first + optional Cloud & Web)."
+                        status = "⚡ Auto ready (offline-first + optional BYO Model & Web)."
                     }
                     modeChip(webSearchEnabled ? "Web: on" : "Web: off", selected: webSearchEnabled) {
                         webSearchEnabled.toggle()
@@ -87,9 +87,9 @@ struct ConversationView: View {
                         brainMode = .stem
                         status = "Zoe Stem active (offline · Kloster A_0.08 + SHA-256 memory)."
                     }
-                    modeChip(activeProvider.displayName.components(separatedBy: " ").last ?? "Cloud AI", selected: brainMode == .cloud) {
+                    modeChip(activeProvider.displayName.components(separatedBy: " ").last ?? "BYO Model", selected: brainMode == .cloud) {
                         brainMode = .cloud
-                        status = "Cloud AI selected (\(activeProvider.displayName)). Tap Brain to set optional key."
+                        status = "BYO Model selected (\(activeProvider.displayName)). Tap Brain to set optional key."
                     }
                     modeChip("⚙ Brain", selected: false) { showBrainSheet = true }
                     modeChip("Threads", selected: false) { showThreadsSheet = true }
@@ -193,7 +193,7 @@ struct ConversationView: View {
                         .buttonStyle(GemPrimaryButtonStyle())
                     Button("Stop", action: stop)
                         .buttonStyle(GemKeycapButtonStyle())
-                    Menu("Ask AI ↗") {
+                    Menu("External ↗") {
                         Button("Claude (Prefill)") { openClaude(lastUserPrompt) }
                         Button("Grok") { if let u = URL(string: OsToolsBridge.grokWebUrl()) { openURL(u) } }
                         Button("ChatGPT") { if let u = URL(string: OsToolsBridge.chatGptWebUrl()) { openURL(u) } }
@@ -275,18 +275,15 @@ struct ConversationView: View {
     private var welcomeCanvas: some View {
         VStack(spacing: 12) {
             Button(action: { stop(); onGoHome() }) {
-                Image("RubySprout")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 52, height: 52)
+                ZoePortraitCrest(size: 58)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Return to Zoe home")
 
-            Text("Ask \(selectedSister.name) anything")
-                .font(.title2.weight(.semibold))
+            Text(selectedSister.key == "zoe" ? "Hi, I'm Zoe" : "Hi, I'm \(selectedSister.name)")
+                .font(.system(size: 26, weight: .semibold, design: .serif))
                 .foregroundStyle(GemPalette.greetingGradient)
-            Text("\(selectedSister.coordLabel) · \(selectedSister.role) · $0.00 Offline + Council")
+            Text("Creative Intelligence · \(selectedSister.coordLabel) · \(selectedSister.role) · $0.00 Offline + Council")
                 .font(.footnote)
                 .foregroundStyle(GemPalette.muted)
                 .multilineTextAlignment(.center)
@@ -319,7 +316,7 @@ struct ConversationView: View {
                     .textSelection(.enabled)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(GemPalette.cobalt.opacity(0.20)))
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(GemPalette.cobalt.opacity(0.18)))
             }
         } else {
             let msgSister = ZoeSisters.resolve(msg.sisterKey)
@@ -328,10 +325,10 @@ struct ConversationView: View {
                     Circle()
                         .fill(Color(hex: msgSister.accentHex))
                         .frame(width: 10, height: 10)
-                    Image("RubySprout").resizable().scaledToFit().frame(width: 20, height: 20)
+                    ZoePortraitCrest(size: 22)
                     Text(msg.provider.isEmpty ? "\(msgSister.name.uppercased()) · \(msgSister.coordLabel)" : msg.provider)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(GemPalette.cobalt)
+                        .foregroundStyle(GemPalette.ruby)
                 }
                 Text(msg.text)
                     .font(.body)
@@ -546,7 +543,7 @@ struct ConversationView: View {
         resumeVoice: Bool,
         reqId: UInt64
     ) {
-        status = "Routing via Rome :8774 (\(sister.name) · \(sister.coordLabel))…"
+        status = "\(sister.name) is gathering her thoughts via Rome :8774 (\(sister.coordLabel))…"
         Task {
             do {
                 let urlStr = try MultiAiClient.romeSisterChatUrl()
@@ -619,7 +616,7 @@ struct ConversationView: View {
     }
 
     private func askLiveWebAsync(prompt: String, sister: ZoeSisters.SisterProfile, resumeVoice: Bool, reqId: UInt64) {
-        status = "Searching live public web sources (HTTPS)…"
+        status = "\(sister.name) is gathering her thoughts with live public web sources…"
         Task {
             let sr = await fetchLiveWeb(prompt)
             await MainActor.run {
@@ -650,7 +647,7 @@ struct ConversationView: View {
     }
 
     private func askCloudAsync(provider: MultiAiClient.Provider, apiKey: String, prompt: String, sister: ZoeSisters.SisterProfile, useWeb: Bool, resumeVoice: Bool, reqId: UInt64) {
-        status = useWeb ? "Searching live web + asking \(provider.displayName) as \(sister.name)…" : "Asking \(provider.displayName) as \(sister.name)…"
+        status = useWeb ? "\(sister.name) is gathering her thoughts with live web + \(provider.displayName)…" : "\(sister.name) is gathering her thoughts via \(provider.displayName)…"
         let model = UserDefaults.standard.string(forKey: "zoe_ai_model_\(provider.rawValue)") ?? provider.defaultModel
         let historySnapshot = currentMessages
         Task {
@@ -907,7 +904,7 @@ struct BrainCouncilSheet: View {
                     Toggle("Clara Epistemic Balance Check", isOn: $includeClaraCheck)
                     Toggle("Rome Persona Loopback (:8774)", isOn: $useRomeLoopback)
                 }
-                Section("Cloud AI Provider (Optional BYOK)") {
+                Section("BYO Model Provider (Optional)") {
                     Picker("Provider", selection: $activeProvider) {
                         ForEach(MultiAiClient.Provider.allCases) { p in
                             Text(p.displayName).tag(p)

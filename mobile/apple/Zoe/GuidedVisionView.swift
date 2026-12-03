@@ -25,18 +25,22 @@ struct GuidedVisionView: View {
                     VStack(spacing: 8) {
                         Image(systemName: "eye")
                             .font(.system(size: 32, weight: .light))
-                            .foregroundStyle(GemPalette.cobalt)
+                            .foregroundStyle(GemPalette.ochre)
                         Text("Camera is off")
                             .font(.headline)
                             .foregroundStyle(.white)
-                        Text("Tap Start camera when you are ready.\nNothing is saved by Zoe.")
+                        Text("Tap Start camera when you are ready.\nNothing listens, watches, or saves without your tap.")
                             .font(.subheadline)
                             .multilineTextAlignment(.center)
-                            .foregroundStyle(Color.white.opacity(0.75))
+                            .foregroundStyle(Color.white.opacity(0.80))
                     }
                     .frame(maxWidth: .infinity, minHeight: 200)
                     .background(GemPalette.opticalGlass)
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .stroke(GemPalette.ochre.opacity(0.45), lineWidth: 1)
+                    )
                 }
 
                 Text(camera.status)
@@ -47,7 +51,7 @@ struct GuidedVisionView: View {
                     HStack(spacing: 8) {
                         Text(snap.formatHudBadge())
                             .font(.caption.monospaced().weight(.semibold))
-                            .foregroundStyle(snap.hazardAlertActive ? GemPalette.ochre : GemPalette.cobalt)
+                            .foregroundStyle(snap.hazardAlertActive ? GemPalette.ruby : GemPalette.seafoam)
                         Text("Advisory · ROI \(snap.smoothedRoi.formatCompact())")
                             .font(.caption2.monospaced())
                             .foregroundStyle(GemPalette.muted)
@@ -96,7 +100,7 @@ struct GuidedVisionView: View {
                         if !structuralNote.isEmpty {
                             Text(structuralNote)
                                 .font(.footnote)
-                                .foregroundStyle(GemPalette.cobalt)
+                                .foregroundStyle(GemPalette.seafoam)
                         }
                         HStack(spacing: 8) {
                             TextField("Teach Zoe object name…", text: $teachLabel)
@@ -116,7 +120,7 @@ struct GuidedVisionView: View {
                         Button("Silent Patent Structural Prior (CPC Physical)") {
                             runSilentPatentPrior()
                         }
-                        .buttonStyle(GemKeycapButtonStyle(accent: GemPalette.cobalt))
+                        .buttonStyle(GemKeycapButtonStyle(accent: GemPalette.seafoam))
                     }
                     .padding(.top, 8)
                 }
@@ -126,13 +130,13 @@ struct GuidedVisionView: View {
                 HStack(spacing: 10) {
                     ShareLink(item: camera.shareText)
                         .buttonStyle(GemKeycapButtonStyle())
-                    Button("Open Gemini") {
+                    Button("External Gemini") {
                         if let url = URL(string: "https://gemini.google.com") { openURL(url) }
                     }
-                    .buttonStyle(GemKeycapButtonStyle())
+                    .buttonStyle(GemKeycapButtonStyle(accent: GemPalette.ochre))
                 }
 
-                Text("Voice commands: inspect, repeat, stop, measure, battery, Gemini. Image labels are model outputs, not proof of identity or safety.")
+                Text("Voice commands: inspect, repeat, stop, measure, battery. Image labels are computational advisory outputs, not proof of identity or safety.")
                     .font(.footnote)
                     .foregroundStyle(GemPalette.muted)
             }

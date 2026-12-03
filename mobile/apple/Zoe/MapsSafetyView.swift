@@ -4,7 +4,7 @@ import MapKit
 import SwiftUI
 import UIKit
 
-/// Native Apple Location & Compass manager — starts strictly idle until the user taps
+/// Native Apple Location & Compass manager - starts strictly idle until the user taps
 /// "Locate once" or toggles "Live location: on", and stops automatically on leave.
 final class ZoeLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()

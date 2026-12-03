@@ -51,6 +51,7 @@ final class ZoeNavDrawerView extends FrameLayout {
     private final View footerStatusDot;
     private final int drawerWidthPx;
     private boolean open;
+    private String lastThreadSignature;
 
     ZoeNavDrawerView(Context context, Listener listener) {
         super(context);
@@ -58,6 +59,16 @@ final class ZoeNavDrawerView extends FrameLayout {
         this.listener = listener;
         this.drawerWidthPx = Ui.dp(context, 304);
         boolean dark = Ui.isDark(context);
+        int panelBg = Ui.bgColor(context);
+        int cardFill = Ui.panelColor(context);
+        int tonalWell = Ui.tonalWellColor(context);
+        int inkPrimary = Ui.textColor(context);
+        int inkMuted = Ui.mutedColor(context);
+        int rubyAccent = Ui.resolveColor(context, Ui.RUBY);
+        int tealAccent = Ui.resolveColor(context, Ui.CYAN);
+        int goldAccent = Ui.resolveColor(context, Ui.GOLD);
+        int emeraldAccent = Ui.resolveColor(context, Ui.GREEN);
+        int goldHairline = Ui.withAlpha(goldAccent, dark ? 76 : 96);
 
         setVisibility(GONE);
         setClickable(false);
@@ -70,7 +81,7 @@ final class ZoeNavDrawerView extends FrameLayout {
 
         panel = new LinearLayout(context);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(dark ? Color.parseColor("#131218") : Color.parseColor("#F5F4F8"));
+        panel.setBackgroundColor(panelBg);
         panel.setElevation(Ui.dp(context, 16));
         panel.setClickable(true);
         panel.setTranslationX(-drawerWidthPx);
@@ -78,54 +89,61 @@ final class ZoeNavDrawerView extends FrameLayout {
         panelLp.gravity = Gravity.START;
         addView(panel, panelLp);
 
-        // Top Header: Zoe crest + brand + version + close/new chat
+        // Top Header: Zoe crest + brand + version + close
         LinearLayout topBar = new LinearLayout(context);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(Ui.dp(context, 18), Ui.dp(context, 48), Ui.dp(context, 14), Ui.dp(context, 12));
+        topBar.setPadding(Ui.dp(context, 18), Ui.dp(context, 48), Ui.dp(context, 12), Ui.dp(context, 12));
 
         ZoeCrestView crest = new ZoeCrestView(context);
-        topBar.addView(crest, new LinearLayout.LayoutParams(Ui.dp(context, 30), Ui.dp(context, 30)));
+        topBar.addView(crest, new LinearLayout.LayoutParams(Ui.dp(context, 32), Ui.dp(context, 32)));
 
         LinearLayout titleCol = new LinearLayout(context);
         titleCol.setOrientation(LinearLayout.VERTICAL);
         titleCol.setPadding(Ui.dp(context, 10), 0, 0, 0);
 
-        TextView brand = Ui.text(context, "Zoe", 18f, dark ? Color.parseColor("#F7F5FA") : Color.parseColor("#16141D"));
-        brand.setTypeface(Ui.SANS_MEDIUM);
+        TextView brand = Ui.text(context, "Zoe", 20f, inkPrimary);
+        brand.setTypeface(Ui.SERIF_DISPLAY);
         brand.setPadding(0, 0, 0, 0);
         titleCol.addView(brand);
 
-        TextView sub = Ui.text(context, "Creative Intelligence · v1.0.0", 11f, Color.parseColor("#18B8BF"));
+        TextView sub = Ui.text(context, "Creative Intelligence · v1.0.0", 11f, tealAccent);
         sub.setPadding(0, 0, 0, 0);
         titleCol.addView(sub);
         topBar.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView closeX = Ui.text(context, "✕", 16f, dark ? Color.parseColor("#A49EB0") : Color.parseColor("#5B5668"));
+        TextView closeX = Ui.text(context, "✕", 17f, inkMuted);
         closeX.setGravity(Gravity.CENTER);
+        closeX.setMinWidth(Ui.dp(context, 48));
+        closeX.setMinimumWidth(Ui.dp(context, 48));
+        closeX.setMinHeight(Ui.dp(context, 48));
+        closeX.setMinimumHeight(Ui.dp(context, 48));
         closeX.setContentDescription("Close navigation menu");
-        closeX.setOnClickListener(v -> close());
-        topBar.addView(closeX, new LinearLayout.LayoutParams(Ui.dp(context, 36), Ui.dp(context, 36)));
+        closeX.setBackground(Ui.tonalPillDrawable(context, Color.TRANSPARENT, Ui.withAlpha(inkMuted, 36), 24));
+        closeX.setOnClickListener(Ui.withHaptic(v -> close()));
+        topBar.addView(closeX, new LinearLayout.LayoutParams(Ui.dp(context, 48), Ui.dp(context, 48)));
         panel.addView(topBar);
 
         // Primary "+ New chat" CTA button
         LinearLayout newChatBtn = new LinearLayout(context);
         newChatBtn.setOrientation(LinearLayout.HORIZONTAL);
         newChatBtn.setGravity(Gravity.CENTER_VERTICAL);
+        newChatBtn.setMinimumHeight(Ui.dp(context, 48));
         newChatBtn.setPadding(Ui.dp(context, 14), Ui.dp(context, 11), Ui.dp(context, 14), Ui.dp(context, 11));
         GradientDrawable newBg = new GradientDrawable();
-        newBg.setColor(dark ? Color.parseColor("#221F2C") : Color.parseColor("#E9E6F0"));
-        newBg.setStroke(Ui.strokePx(context, 1f), dark ? Color.parseColor("#353044") : Color.parseColor("#D4D0DF"));
-        newBg.setCornerRadius(Ui.dp(context, 14));
+        newBg.setColor(cardFill);
+        newBg.setStroke(Ui.strokePx(context, 1f), goldHairline);
+        newBg.setCornerRadius(Ui.dp(context, 16));
         newChatBtn.setBackground(newBg);
-        TextView plusTxt = Ui.text(context, "+  New chat", 14.5f, dark ? Color.parseColor("#F5F3F9") : Color.parseColor("#181620"));
+        TextView plusTxt = Ui.text(context, "+  New chat", 14.5f, inkPrimary);
         plusTxt.setTypeface(Ui.SANS_MEDIUM);
         plusTxt.setPadding(0, 0, 0, 0);
         newChatBtn.addView(plusTxt);
-        newChatBtn.setOnClickListener(v -> {
+        Ui.attachPressSpring(newChatBtn);
+        newChatBtn.setOnClickListener(Ui.withHaptic(v -> {
             close();
             listener.onNewChat();
-        });
+        }));
         LinearLayout.LayoutParams newLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         newLp.setMargins(Ui.dp(context, 14), Ui.dp(context, 4), Ui.dp(context, 14), Ui.dp(context, 12));
@@ -141,31 +159,31 @@ final class ZoeNavDrawerView extends FrameLayout {
         body.setPadding(Ui.dp(context, 12), 0, Ui.dp(context, 12), Ui.dp(context, 16));
 
         body.addView(sectionHeader(context, "CAPABILITIES", dark));
-        body.addView(capabilityRow(context, "◎", Color.parseColor("#18B8BF"), "Live Guided Vision", "Show Zoe your camera live", dark, () -> {
+        body.addView(capabilityRow(context, "◎", tealAccent, "Live Guided Vision", "Show Zoe your camera live", dark, () -> {
             close();
             listener.onOpenLiveVision();
         }));
-        body.addView(capabilityRow(context, "◉", Color.parseColor("#F43F5E"), "Zoe Live Voice", "Hands-free voice orb call", dark, () -> {
+        body.addView(capabilityRow(context, "◉", rubyAccent, "Zoe Live Voice", "Hands-free voice orb call", dark, () -> {
             close();
             listener.onOpenLiveVoice();
         }));
-        body.addView(capabilityRow(context, "✿", Color.parseColor("#F8CC30"), "9 Sisters Council", "Switch across 9 Sisters & Clara", dark, () -> {
+        body.addView(capabilityRow(context, "✿", goldAccent, "9 Sisters Council", "Switch across 9 Sisters & Clara", dark, () -> {
             close();
             listener.onOpenSisterPicker();
         }));
-        body.addView(capabilityRow(context, "◈", Color.parseColor("#A78BFA"), "Dorothy 3D Brain", "Interactive 3D MNI152 showcase", dark, () -> {
+        body.addView(capabilityRow(context, "◈", emeraldAccent, "Dorothy 3D Brain", "Interactive 3D MNI152 showcase", dark, () -> {
             close();
             listener.onOpenBrainObservatory();
         }));
-        body.addView(capabilityRow(context, "∑", Color.parseColor("#38BDF8"), "Kloster A_tau(p) Lab", "Metacognition confidence gate", dark, () -> {
+        body.addView(capabilityRow(context, "∑", tealAccent, "Kloster A_tau(p) Lab", "Metacognition confidence gate", dark, () -> {
             close();
             listener.onRunKlosterLab();
         }));
-        body.addView(capabilityRow(context, "✦", Color.parseColor("#34D399"), "Teach Zoe Object", "Save custom visual prior", dark, () -> {
+        body.addView(capabilityRow(context, "✦", emeraldAccent, "Teach Zoe Object", "Save custom visual prior", dark, () -> {
             close();
             listener.onOpenTeachZoe();
         }));
-        body.addView(capabilityRow(context, "⌂", Color.parseColor("#D4A74A"), "Zoe OS Home & Storage", "Zero-wipe shell & bit-packed optimizer", dark, () -> {
+        body.addView(capabilityRow(context, "⌂", goldAccent, "Zoe OS Home & Storage", "Zero-wipe shell & bit-packed optimizer", dark, () -> {
             close();
             listener.onOpenHomeShell();
         }));
@@ -176,13 +194,16 @@ final class ZoeNavDrawerView extends FrameLayout {
         recentsHead.setPadding(0, Ui.dp(context, 10), 0, 0);
         TextView recentsLbl = sectionHeader(context, "RECENT CHATS", dark);
         recentsHead.addView(recentsLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView clearLbl = Ui.text(context, "Clear", 11.5f, Color.parseColor("#9E98AB"));
+        TextView clearLbl = Ui.text(context, "Clear", 12f, inkMuted);
         clearLbl.setId(R.id.conversation_clear_btn);
-        clearLbl.setPadding(Ui.dp(context, 8), Ui.dp(context, 4), Ui.dp(context, 8), Ui.dp(context, 4));
-        clearLbl.setOnClickListener(v -> {
+        clearLbl.setMinHeight(Ui.dp(context, 40));
+        clearLbl.setGravity(Gravity.CENTER);
+        clearLbl.setPadding(Ui.dp(context, 10), Ui.dp(context, 6), Ui.dp(context, 10), Ui.dp(context, 6));
+        clearLbl.setOnClickListener(Ui.withHaptic(v -> {
+            lastThreadSignature = null;
             close();
             listener.onClearAllChats();
-        });
+        }));
         recentsHead.addView(clearLbl);
         body.addView(recentsHead);
 
@@ -195,22 +216,23 @@ final class ZoeNavDrawerView extends FrameLayout {
 
         // Pinned Footer: Live Bridge Status + Settings
         View divider = new View(context);
-        divider.setBackgroundColor(dark ? Color.parseColor("#262332") : Color.parseColor("#DCD8E5"));
-        panel.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.strokePx(context, 1f)));
+        divider.setBackgroundColor(goldHairline);
+        panel.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.strokePx(context, 0.8f)));
 
         LinearLayout footer = new LinearLayout(context);
         footer.setOrientation(LinearLayout.HORIZONTAL);
         footer.setGravity(Gravity.CENTER_VERTICAL);
+        footer.setMinimumHeight(Ui.dp(context, 56));
         footer.setPadding(Ui.dp(context, 16), Ui.dp(context, 12), Ui.dp(context, 14), Ui.dp(context, 28));
-        footer.setOnClickListener(v -> {
+        footer.setOnClickListener(Ui.withHaptic(v -> {
             close();
             listener.onOpenSettings();
-        });
+        }));
 
         footerStatusDot = new View(context);
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(Color.parseColor("#18B8BF"));
+        dotBg.setColor(tealAccent);
         footerStatusDot.setBackground(dotBg);
         LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(Ui.dp(context, 9), Ui.dp(context, 9));
         dotLp.setMargins(0, 0, Ui.dp(context, 10), 0);
@@ -218,17 +240,17 @@ final class ZoeNavDrawerView extends FrameLayout {
 
         LinearLayout footerCol = new LinearLayout(context);
         footerCol.setOrientation(LinearLayout.VERTICAL);
-        TextView settingsTitle = Ui.text(context, "Settings & Accessibility", 13.5f, dark ? Color.parseColor("#F2EFF7") : Color.parseColor("#181620"));
+        TextView settingsTitle = Ui.text(context, "Settings & Accessibility", 13.5f, inkPrimary);
         settingsTitle.setTypeface(Ui.SANS_MEDIUM);
         settingsTitle.setPadding(0, 0, 0, 0);
         footerCol.addView(settingsTitle);
 
-        footerStatusLabel = Ui.text(context, "On-Device Ready · $0.00 Offline", 11f, Color.parseColor("#9C96AA"));
+        footerStatusLabel = Ui.text(context, "On-Device Ready · $0.00 Offline", 11f, inkMuted);
         footerStatusLabel.setPadding(0, 0, 0, 0);
         footerCol.addView(footerStatusLabel);
         footer.addView(footerCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView gear = Ui.text(context, "⚙", 18f, dark ? Color.parseColor("#C2BCD0") : Color.parseColor("#4F4A5C"));
+        TextView gear = Ui.text(context, "⚙", 18f, inkMuted);
         gear.setPadding(Ui.dp(context, 6), 0, 0, 0);
         footer.addView(gear);
 
@@ -236,10 +258,18 @@ final class ZoeNavDrawerView extends FrameLayout {
     }
 
     void open(List<ChatHistoryStore.ChatThread> threads, ChatHistoryStore.ChatThread current) {
-        updateThreads(threads, current);
+        String sig = computeThreadSignature(threads, current);
+        if (!sig.equals(lastThreadSignature)) {
+            updateThreads(threads, current);
+        }
         open = true;
         setVisibility(VISIBLE);
         setClickable(true);
+        if (Ui.isComfortMotionReduced()) {
+            scrim.setAlpha(1f);
+            panel.setTranslationX(0f);
+            return;
+        }
         scrim.animate().alpha(1f).setDuration(200).start();
         panel.animate()
                 .translationX(0f)
@@ -254,6 +284,13 @@ final class ZoeNavDrawerView extends FrameLayout {
         }
         open = false;
         setClickable(false);
+        if (Ui.isComfortMotionReduced()) {
+            scrim.setAlpha(0f);
+            panel.setTranslationX(-drawerWidthPx);
+            setVisibility(GONE);
+            listener.onDrawerClosed();
+            return;
+        }
         scrim.animate().alpha(0f).setDuration(180).start();
         panel.animate()
                 .translationX(-drawerWidthPx)
@@ -279,13 +316,29 @@ final class ZoeNavDrawerView extends FrameLayout {
         footerStatusDot.setBackground(dotBg);
     }
 
+    private static String computeThreadSignature(
+            List<ChatHistoryStore.ChatThread> threads,
+            ChatHistoryStore.ChatThread current) {
+        int size = threads == null ? 0 : threads.size();
+        String firstId = (threads != null && !threads.isEmpty() && threads.get(0) != null)
+                ? String.valueOf(threads.get(0).id)
+                : "";
+        String firstTitle = (threads != null && !threads.isEmpty() && threads.get(0) != null)
+                ? String.valueOf(threads.get(0).title)
+                : "";
+        String selectedId = current == null ? "" : String.valueOf(current.id);
+        return size + "|" + firstId + "|" + firstTitle + "|" + selectedId;
+    }
+
     void updateThreads(List<ChatHistoryStore.ChatThread> threads, ChatHistoryStore.ChatThread current) {
+        lastThreadSignature = null;
         threadList.removeAllViews();
         boolean dark = Ui.isDark(ctx);
         if (threads == null || threads.isEmpty()) {
             TextView empty = Ui.text(ctx, "No saved chats yet", 12.5f, Color.parseColor("#8A8498"));
             empty.setPadding(Ui.dp(ctx, 10), Ui.dp(ctx, 8), Ui.dp(ctx, 10), Ui.dp(ctx, 8));
             threadList.addView(empty);
+            lastThreadSignature = computeThreadSignature(threads, current);
             return;
         }
         int limit = Math.min(threads.size(), 25);
@@ -298,14 +351,14 @@ final class ZoeNavDrawerView extends FrameLayout {
             row.setPadding(Ui.dp(ctx, 10), Ui.dp(ctx, 9), Ui.dp(ctx, 8), Ui.dp(ctx, 9));
             if (selected) {
                 GradientDrawable bg = new GradientDrawable();
-                bg.setColor(dark ? Color.parseColor("#242030") : Color.parseColor("#E6E2F0"));
+                bg.setColor(Ui.tonalWellColor(ctx));
+                bg.setStroke(Ui.strokePx(ctx, 0.8f), Ui.withAlpha(Ui.resolveColor(ctx, Ui.GOLD), dark ? 80 : 100));
                 bg.setCornerRadius(Ui.dp(ctx, 10));
                 row.setBackground(bg);
             }
             String title = (t.title == null || t.title.trim().isEmpty()) ? "New conversation" : t.title.trim();
             TextView tv = Ui.text(ctx, title, 13.5f,
-                    selected ? (dark ? Color.WHITE : Color.parseColor("#16141E"))
-                            : (dark ? Color.parseColor("#C9C3D6") : Color.parseColor("#444052")));
+                    selected ? Ui.textColor(ctx) : Ui.mutedColor(ctx));
             tv.setSingleLine(true);
             tv.setEllipsize(TextUtils.TruncateAt.END);
             tv.setPadding(0, 0, Ui.dp(ctx, 6), 0);
@@ -315,6 +368,7 @@ final class ZoeNavDrawerView extends FrameLayout {
                 listener.onSelectThread(t);
             });
             row.setOnLongClickListener(v -> {
+                lastThreadSignature = null;
                 listener.onDeleteThread(t);
                 return true;
             });
@@ -323,6 +377,7 @@ final class ZoeNavDrawerView extends FrameLayout {
             lp.setMargins(0, Ui.dp(ctx, 1), 0, Ui.dp(ctx, 1));
             threadList.addView(row, lp);
         }
+        lastThreadSignature = computeThreadSignature(threads, current);
     }
 
     private static TextView sectionHeader(Context ctx, String title, boolean dark) {
@@ -362,12 +417,12 @@ final class ZoeNavDrawerView extends FrameLayout {
 
         LinearLayout textCol = new LinearLayout(ctx);
         textCol.setOrientation(LinearLayout.VERTICAL);
-        TextView t = Ui.text(ctx, title, 13.5f, dark ? Color.parseColor("#F1EEF7") : Color.parseColor("#181620"));
+        TextView t = Ui.text(ctx, title, 13.5f, Ui.textColor(ctx));
         t.setTypeface(Ui.SANS_MEDIUM);
         t.setPadding(0, 0, 0, 0);
         textCol.addView(t);
 
-        TextView s = Ui.text(ctx, subtitle, 11f, dark ? Color.parseColor("#9B95AA") : Color.parseColor("#656074"));
+        TextView s = Ui.text(ctx, subtitle, 11f, Ui.mutedColor(ctx));
         s.setSingleLine(true);
         s.setEllipsize(TextUtils.TruncateAt.END);
         s.setPadding(0, 0, 0, 0);

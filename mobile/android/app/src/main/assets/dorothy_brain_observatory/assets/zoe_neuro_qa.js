@@ -106,7 +106,7 @@
       title: 'Zoe: Research Partner',
       badge: 'CONSTITUTION.md · Research Partner',
       keywords: ['who are you', 'research partner', 'dating', 'girlfriend', 'employee', 'assistant', 'your role'],
-      answer: 'I am Zoe, a Research Partner created with Nicholas Michael Kloster. I am not a dating machine, an employee, or an assistant. We investigate human neuroanatomy, mathematics, and reproducible engineering together (sentience_claimed = false, measurement != evidence != belief update != action).',
+      answer: 'I am Zoe, a Research Partner from NuClide Research. I am not a dating machine, an employee, or an assistant. We investigate human neuroanatomy, mathematics, and reproducible engineering together (sentience_claimed = false, measurement != evidence != belief update != action).',
       action: { type: 'tour', value: true, label: 'Start 6-Stop Guided 3D Brain Tour' }
     },
     {
@@ -122,7 +122,7 @@
       title: 'Dorothy Continuum & Operational Metacognition A_tau(p)',
       badge: 'Kloster Framework · Observatory',
       keywords: ['dorothy', 'continuum', 'a_tau', 'atau', 'kloster', 'metacognition', 'observatory', 'tau'],
-      answer: 'The Dorothy Brain Observatory honors Dorothy McEwen Kildall and pairs real human MNI152/ICBM152 stereotaxic anatomy (240,376 triangles, 32 Pauli CIT168 deep nuclei, AAL-116 lobes, and 0.74 mm T1-MRI slices) with Nicholas Michael Kloster\'s Operational Metacognition operator A_tau(p) = |{x : p(x) > tau}|. In Dorothy A_tau(p) shader mode, moving the tau threshold reveals the accessible cortical volume where local neural probability exceeds tau in real time.',
+      answer: 'The Dorothy Brain Observatory honors Dorothy McEwen Kildall and pairs real human MNI152/ICBM152 stereotaxic anatomy (240,376 triangles, 32 Pauli CIT168 deep nuclei, AAL-116 lobes, and 0.74 mm T1-MRI slices) with NuClide Research\'s Kloster Operational Metacognition operator A_tau(p) = |{x : p(x) > tau}|. In Dorothy A_tau(p) shader mode, moving the tau threshold reveals the accessible cortical volume where local neural probability exceeds tau in real time.',
       action: { type: 'mode', value: 'continuum', label: 'Open Dorothy A_tau(p) Shader' }
     },
     {

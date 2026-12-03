@@ -149,7 +149,7 @@ final class TripJournalStore {
             out.append(entry.paletteSummary.replace('\n', ' ')).append(" | ");
         }
         if (!entry.deviceAiDescription.isEmpty()) {
-            out.append("Device AI: ").append(entry.deviceAiDescription).append(" | ");
+            out.append("On-Device Vision: ").append(entry.deviceAiDescription).append(" | ");
         }
         if (!entry.cloudDescription.isEmpty()) {
             out.append("Online Cloud: ").append(entry.cloudDescription).append(" | ");
@@ -168,7 +168,7 @@ final class TripJournalStore {
         StringBuilder out = new StringBuilder("Zoe Trip Field Journal · ")
                 .append(entries.size())
                 .append(" explicitly saved sighting(s)\n")
-                .append("Private on-device observations; OCR/labels remain separate from AI descriptions.\n\n");
+                .append("Private on-device observations; OCR/labels remain separate from model descriptions.\n\n");
         for (int i = 0; i < entries.size(); i++) {
             Entry e = entries.get(i);
             out.append('#').append(i + 1).append(" · ").append(e.timestampIso);
@@ -189,7 +189,7 @@ final class TripJournalStore {
                 out.append("Labels: ").append(e.labels).append('\n');
             }
             if (!e.deviceAiDescription.isEmpty()) {
-                out.append("Device AI: ").append(e.deviceAiDescription).append('\n');
+                out.append("On-Device Vision: ").append(e.deviceAiDescription).append('\n');
             }
             if (!e.cloudDescription.isEmpty()) {
                 out.append("Online Cloud (Gemini): ").append(e.cloudDescription).append('\n');

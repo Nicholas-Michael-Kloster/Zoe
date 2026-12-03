@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Adaptive root for iPhone, iPhone Duo / Fold (folded cover vs unfolded canvas), and iPad.
-/// - Compact width (iPhone, folded outer display): NavigationStack over the Google Gemini-inspired Home.
+/// - Compact width (iPhone, folded outer display): NavigationStack over the Symmetrical Illuminated Fine-Press Folio Home.
 /// - Regular width (unfolded inner display, iPad): NavigationSplitView keeping sidebar cleanly
 ///   to one side of the fold crease so no control ever spans the hinge.
 /// Selected Zapp is preserved per scene via @SceneStorage across folding, unfolding, and resizing.
@@ -35,7 +35,7 @@ struct RootView: View {
                 stackLayout
             }
         }
-        .tint(GemPalette.cobalt)
+        .tint(GemPalette.ruby)
         .preferredColorScheme(theme.wrappedValue.colorScheme)
         .onChange(of: sizeClass) { _, newValue in
             if newValue == .regular {
@@ -106,10 +106,7 @@ struct RootView: View {
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button(action: goHome) {
-                                Image("RubySprout")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 28, height: 28)
+                                ZoePortraitCrest(size: 30)
                             }
                             .accessibilityLabel("Return to Zoe home")
                         }
@@ -152,11 +149,8 @@ struct RootView: View {
                 } header: {
                     Button(action: goHome) {
                         HStack(spacing: 8) {
-                            Image("RubySprout")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 22, height: 22)
-                            Text("Zoe · Offline")
+                            ZoePortraitCrest(size: 24)
+                            Text("Zoe · 9 Sisters")
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(GemPalette.ink)
                         }
@@ -193,10 +187,7 @@ struct RootView: View {
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button(action: goHome) {
-                                Image("RubySprout")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 28, height: 28)
+                                ZoePortraitCrest(size: 30)
                             }
                             .accessibilityLabel("Return to Zoe home")
                         }

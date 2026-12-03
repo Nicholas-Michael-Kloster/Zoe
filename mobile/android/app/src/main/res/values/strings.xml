@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">zoe</string>
-    <string name="vision_tab">guided vision</string>
-    <string name="volume_tab">accessible volume</string>
-    <string name="app_subtitle">partner + nicholas · research = fun = discovery</string>
-    <string name="accessibility_description">zoe performs actions only when you explicitly request them</string>
-    <string name="shortcut_hi_zoe_short">hi zoe</string>
-    <string name="shortcut_hi_zoe_long">hi zoe, open zoe explore</string>
+    <string name="app_name">Zoe</string>
+    <string name="vision_tab">Guided Vision</string>
+    <string name="volume_tab">Accessible Volume</string>
+    <string name="app_subtitle">Creative Intelligence · 9 Canonical Sisters · Offline-First</string>
+    <string name="accessibility_description">Zoe performs actions only when you explicitly request them</string>
+    <string name="shortcut_hi_zoe_short">Hi Zoe</string>
+    <string name="shortcut_hi_zoe_long">Hi Zoe, open Zoe Explore</string>
 </resources>

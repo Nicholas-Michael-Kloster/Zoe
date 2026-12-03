@@ -2,7 +2,7 @@ import ARKit
 import SceneKit
 import SwiftUI
 
-/// Zoe Explore - Simultaneous Live Camera, Native ARKit 3D Space Companion & Continuous Voice for Apple (v0.7.0-beta).
+/// Zoe Explore - Simultaneous Live Camera, Native ARKit 3D Space Companion & Continuous Voice for Apple (v1.0.0).
 struct ZoeLiveView: View {
     @StateObject private var speech = SpeechController()
     @StateObject private var speaker = Speaker()
@@ -178,7 +178,7 @@ struct ZoeLiveView: View {
                             Ellipse()
                                 .stroke(
                                     LinearGradient(
-                                        colors: [sisterAccent.opacity(0.85), GemPalette.seafoam.opacity(0.55), GemPalette.cobalt.opacity(0.45)],
+                                        colors: [sisterAccent.opacity(0.88), GemPalette.ochre.opacity(0.75), GemPalette.seafoam.opacity(0.55)],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     ),
@@ -188,10 +188,7 @@ struct ZoeLiveView: View {
                                 .rotationEffect(.degrees(pulse ? 26 : -14))
                                 .animation(.easeInOut(duration: 3.4).repeatForever(autoreverses: true), value: pulse)
 
-                            Image("RubySprout")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 64, height: 64)
+                            ZoePortraitCrest(size: 74)
                         }
                     }
                     .buttonStyle(.plain)
@@ -199,7 +196,7 @@ struct ZoeLiveView: View {
 
                     Text(stateLabel)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(GemPalette.cobalt)
+                        .foregroundStyle(GemPalette.ochre)
                     Spacer(minLength: 4)
                 }
 

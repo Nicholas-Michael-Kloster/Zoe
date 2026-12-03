@@ -21,18 +21,24 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.InputStream;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
- * Zoe Home Hero & Crimson 4-Stroke Flower Crest (v1.0.0).
+ * Zoe Home Hero & Gilded Medallion Crest (v1.0.0).
  *
- * Renders Zoe's crimson 4-stroke flower crest alongside {@code R.drawable.zoe_emblem},
- * the {@code "Hi, I'm Zoe"} greeting, the {@code "v1.0.0 · 9 Sisters"} badge, the interactive
- * Dorothy 3D Brain centerpiece card, and 1-tap launch cards for Live Guided Vision,
- * 9-Sister Voice Chat, and Look & Read.
+ * Renders Zoe's gilded portrait medallion ({@code R.drawable.zoe_official_portrait}),
+ * the {@code "Hi, I'm Zoe"} serif greeting, the {@code "v1.0.0 · 9 Sisters"} badge, the interactive
+ * Dorothy 3D Brain centerpiece card (decoded asynchronously with bounded {@code inSampleSize}),
+ * and 1-tap launch cards for Live Guided Vision, 9-Sister Voice Chat, and Look & Read.
  */
 final class HomeHeroView extends LinearLayout {
-    private static final int CRIMSON_STROKE = Color.rgb(230, 57, 86);
-    private static final int CRIMSON_DEEP = Color.rgb(184, 29, 56);
+    private static final int MAX_HERO_WIDTH_PX = 720;
+    private static final ExecutorService HERO_DECODE_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "zoe-hero-decode");
+        t.setDaemon(true);
+        return t;
+    });
 
     HomeHeroView(
             MainActivity host,
@@ -72,9 +78,9 @@ final class HomeHeroView extends LinearLayout {
         LinearLayout greetCol = Ui.vertical(host);
         greetCol.setBackgroundColor(Color.TRANSPARENT);
 
-        TextView greeting = Ui.text(host, "Hi, I'm Zoe", 26f, Ui.TEXT);
-        greeting.setTypeface(Ui.SANS_MEDIUM);
-        greeting.setLetterSpacing(-0.02f);
+        TextView greeting = Ui.text(host, "Hi, I'm Zoe", 27f, Ui.TEXT);
+        greeting.setTypeface(Ui.SERIF_DISPLAY);
+        greeting.setLetterSpacing(-0.015f);
         greeting.setPadding(0, 0, 0, 0);
         greeting.setContentDescription("Hi, I'm Zoe");
         Ui.applyGeminiGreetingShader(greeting);
@@ -166,11 +172,15 @@ final class HomeHeroView extends LinearLayout {
             Runnable onOpenBrainMedia) {
         LinearLayout card = Ui.vertical(activity);
         card.setId(R.id.home_dorothy_centerpiece);
-        int cardBgColor = Color.rgb(11, 17, 29);
+        boolean dark = Ui.isDark(activity);
+        int cardBgColor = Ui.panelColor(activity);
+        int goldColor = Ui.resolveColor(activity, Ui.GOLD);
+        int tealColor = Ui.resolveColor(activity, Ui.CYAN);
+        int emeraldColor = Ui.resolveColor(activity, Ui.GREEN);
         GradientDrawable cardBg = new GradientDrawable();
         cardBg.setColor(cardBgColor);
         cardBg.setCornerRadius(Ui.dp(activity, 26));
-        cardBg.setStroke(Ui.strokePx(activity, 1.1f), Color.argb(135, 245, 208, 120));
+        cardBg.setStroke(Ui.strokePx(activity, 1.1f), Ui.withAlpha(goldColor, dark ? 140 : 165));
         card.setBackground(cardBg);
         card.setElevation(Ui.dp(activity, 8));
         card.setClipToOutline(true);
@@ -182,7 +192,7 @@ final class HomeHeroView extends LinearLayout {
         });
 
         FrameLayout mediaFrame = new FrameLayout(activity);
-        mediaFrame.setBackgroundColor(Color.rgb(7, 11, 18));
+        mediaFrame.setBackgroundColor(Color.rgb(17, 7, 14));
         mediaFrame.setClickable(true);
         mediaFrame.setFocusable(true);
         mediaFrame.setContentDescription("Open Dorothy 3D Brain Observatory");
@@ -194,16 +204,24 @@ final class HomeHeroView extends LinearLayout {
 
         ImageView heroImg = new ImageView(activity);
         heroImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        Bitmap bmp = loadAssetBitmap(activity, "dorothy_brain_observatory/previews/hero_brain_card.jpg");
-        if (bmp == null) {
-            bmp = loadAssetBitmap(activity, "dorothy_brain_observatory/previews/01_hero_tissue.jpg");
-        }
-        if (bmp != null) {
-            heroImg.setImageBitmap(bmp);
-        } else {
-            heroImg.setImageResource(R.drawable.zoe_official_portrait);
-            heroImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        }
+        final Context appCtx = activity.getApplicationContext();
+        HERO_DECODE_EXECUTOR.execute(() -> {
+            Bitmap bmp = loadAssetBitmapBounded(appCtx, "dorothy_brain_observatory/previews/hero_brain_card.jpg", MAX_HERO_WIDTH_PX);
+            if (bmp == null) {
+                bmp = loadAssetBitmapBounded(appCtx, "dorothy_brain_observatory/previews/01_hero_tissue.jpg", MAX_HERO_WIDTH_PX);
+            }
+            final Bitmap finalBmp = bmp;
+            heroImg.post(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    return;
+                }
+                if (finalBmp != null) {
+                    heroImg.setImageBitmap(finalBmp);
+                } else {
+                    heroImg.setImageResource(R.drawable.zoe_official_portrait);
+                }
+            });
+        });
         int heroHeightDp = activity.getResources().getConfiguration().screenWidthDp >= 600 ? 240 : 196;
         mediaFrame.addView(heroImg, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(activity, heroHeightDp)));
@@ -211,7 +229,7 @@ final class HomeHeroView extends LinearLayout {
         View scrim = new View(activity);
         GradientDrawable scrimBg = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.argb(0, 7, 11, 18), Color.argb(65, 7, 11, 18), Color.argb(242, 11, 17, 29)});
+                new int[]{Color.argb(0, 17, 7, 14), Color.argb(65, 17, 7, 14), Color.argb(235, 17, 7, 14)});
         scrim.setBackground(scrimBg);
         mediaFrame.addView(scrim, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(activity, heroHeightDp)));
@@ -220,8 +238,8 @@ final class HomeHeroView extends LinearLayout {
         heroText.setBackgroundColor(Color.TRANSPARENT);
         heroText.setPadding(Ui.dp(activity, 16), 0, Ui.dp(activity, 16), Ui.dp(activity, 10));
         TextView heroTitle = Ui.text(activity, "Dorothy 3D Brain", 22f, Ui.TEXT);
-        heroTitle.setTextColor(Color.rgb(245, 208, 120));
-        heroTitle.setTypeface(Ui.SANS_BOLD);
+        heroTitle.setTextColor(Color.rgb(232, 192, 89));
+        heroTitle.setTypeface(Ui.SERIF_BOLD);
         heroTitle.setPadding(0, 0, 0, 0);
         heroText.addView(heroTitle);
 
@@ -240,12 +258,12 @@ final class HomeHeroView extends LinearLayout {
         openBrainBtn.setAllCaps(false);
         openBrainBtn.setTextSize(15.5f);
         openBrainBtn.setTypeface(Ui.SANS_BOLD);
-        openBrainBtn.setTextColor(Color.rgb(7, 11, 18));
+        openBrainBtn.setTextColor(Color.rgb(29, 19, 24));
         openBrainBtn.setMinHeight(Ui.dp(activity, 48));
         openBrainBtn.setMinimumHeight(Ui.dp(activity, 48));
         GradientDrawable goldBtnBg = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Color.rgb(245, 208, 120), Color.rgb(251, 191, 36)});
+                new int[]{Color.rgb(232, 192, 89), Color.rgb(212, 162, 58)});
         goldBtnBg.setCornerRadius(Ui.dp(activity, 24));
         openBrainBtn.setBackground(goldBtnBg);
         openBrainBtn.setStateListAnimator(null);
@@ -264,7 +282,7 @@ final class HomeHeroView extends LinearLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         subRowLp.setMargins(0, Ui.dp(activity, 8), 0, 0);
 
-        Button askBrainBtn = darkCardButton(activity, "Ask Zoe: Brain", Color.rgb(56, 189, 248),
+        Button askBrainBtn = darkCardButton(activity, "Ask Zoe: Brain", tealColor,
                 v -> {
                     if (onAskBrain != null) {
                         onAskBrain.run();
@@ -275,7 +293,7 @@ final class HomeHeroView extends LinearLayout {
         leftLp.setMargins(0, 0, Ui.dp(activity, 4), 0);
         subRow.addView(askBrainBtn, leftLp);
 
-        Button mediaBtn = darkCardButton(activity, "Videos & Gallery", Color.rgb(52, 211, 153),
+        Button mediaBtn = darkCardButton(activity, "Videos & Gallery", emeraldColor,
                 v -> {
                     if (onOpenBrainMedia != null) {
                         onOpenBrainMedia.run();
@@ -298,11 +316,11 @@ final class HomeHeroView extends LinearLayout {
         b.setTextSize(13.5f);
         b.setTypeface(Ui.SANS_MEDIUM);
         b.setTextColor(accentColor);
-        b.setMinHeight(Ui.dp(ctx, 44));
-        b.setMinimumHeight(Ui.dp(ctx, 44));
+        b.setMinHeight(Ui.dp(ctx, 48));
+        b.setMinimumHeight(Ui.dp(ctx, 48));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.rgb(20, 29, 46));
-        bg.setCornerRadius(Ui.dp(ctx, 22));
+        bg.setColor(Ui.tonalWellColor(ctx));
+        bg.setCornerRadius(Ui.dp(ctx, 24));
         bg.setStroke(Ui.strokePx(ctx, 0.9f), Ui.withAlpha(accentColor, 140));
         b.setBackground(bg);
         b.setStateListAnimator(null);
@@ -311,9 +329,19 @@ final class HomeHeroView extends LinearLayout {
         return b;
     }
 
-    private static Bitmap loadAssetBitmap(Context ctx, String assetPath) {
-        try (InputStream in = ctx.getAssets().open(assetPath)) {
-            return BitmapFactory.decodeStream(in);
+    private static Bitmap loadAssetBitmapBounded(Context ctx, String assetPath, int maxWidthPx) {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream in = ctx.getAssets().open(assetPath)) {
+                BitmapFactory.decodeStream(in, null, bounds);
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = ZoeCrestView.computeInSampleSize(bounds.outWidth, bounds.outHeight, maxWidthPx);
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
+            try (InputStream in = ctx.getAssets().open(assetPath)) {
+                return BitmapFactory.decodeStream(in, null, opts);
+            }
         } catch (Exception ignored) {
             return null;
         }

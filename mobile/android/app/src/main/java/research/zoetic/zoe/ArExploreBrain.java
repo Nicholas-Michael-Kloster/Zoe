@@ -12,7 +12,7 @@ import java.util.Locale;
  *   - Smooth 3D spring-damped flight from point to point in the user's real physical space
  *   - Autonomous surface/plane curiosity selection (chooses unvisited tables, desks, walls within 0.45m–3.2m)
  *   - Deduplicated 3D Spatial Discovery Journal (remembers objects & distances in meters so Zoe never repeats)
- *   - Grounded curious question generation ("I floated over near what looks like a guitar — do you play it?")
+ *   - Grounded curious question generation ("I floated over near what looks like a guitar - do you play it?")
  *     while strictly honoring CONSTITUTION.md (observations labeled honestly, sentience_claimed=false).
  */
 final class ArExploreBrain {

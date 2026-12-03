@@ -254,7 +254,7 @@ struct TrinityView: View {
                 plane("02 · Zoe mobile", text: model.mobileReport, color: GemPalette.cobalt)
                 plane("03 · Laptop Zoe", text: model.laptopReport, color: GemPalette.mulberry)
                 plane("Field notes", text: model.history, color: GemPalette.emerald)
-                Text("Observation ≠ evidence ≠ belief update ≠ action. Nicholas Michael Kloster alone created the original equation on March 6, 2026.")
+                Text("Observation ≠ evidence ≠ belief update ≠ action. NuClide Research - original March 6, 2026 Kloster equation.")
                     .font(.footnote)
                     .foregroundStyle(GemPalette.muted)
             }

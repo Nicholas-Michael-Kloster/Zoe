@@ -1,4 +1,4 @@
-/* Dorothy Brain Observatory — Real MNI152/ICBM152/CIT168 WebGL2 3D Navigable Brain
+/* Dorothy Brain Observatory - Real MNI152/ICBM152/CIT168 WebGL2 3D Navigable Brain
  * + Synchronized Real MNI152 Tri-Planar T1-MRI + Verified Plates + Dorothy Library Vault
  * 100% offline-capable (works directly via file:// with zero external network calls).
  */
@@ -696,7 +696,7 @@
     const pin = new THREE.Mesh(new THREE.SphereGeometry(3.1, 16, 12), new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.3, emissive: 0x78350f, emissiveIntensity: 0.35, clippingPlanes: activeClipPlanes }));
     pin.position.copy(mniToThree(0, -28, 3));
     pin.scale.set(0.9, 0.9, 1.35);
-    pin.userData = { kind: 'structure', key: 'Limbic', label: 'Pineal Gland (Epiphysis — Melatonin / Circadian)' };
+    pin.userData = { kind: 'structure', key: 'Limbic', label: 'Pineal Gland (Epiphysis - Melatonin / Circadian)' };
     gLimbic.add(pin); clickableMeshes.push(pin);
   }
 
@@ -796,7 +796,7 @@
       addTaperedTube(gVentricles,
         [[side * 17, -30, 14], [side * 26, -27, -2], [side * 28, -15, -14], [side * 24, -5, -18]],
         [3.4, 2.8, 2.1, 0.8],
-        { kind: 'structure', key: 'Ventricles', label: (side < 0 ? 'Left' : 'Right') + ' Lateral Ventricle — Temporal Horn' });
+        { kind: 'structure', key: 'Ventricles', label: (side < 0 ? 'Left' : 'Right') + ' Lateral Ventricle - Temporal Horn' });
       addTaperedTube(gVentricles, [[side * 7, 4, 13], [0, -2, 6]], [1.6, 1.5],
         { kind: 'structure', key: 'Ventricles', label: 'Interventricular Foramen of Monro' });
     }
@@ -856,7 +856,7 @@
     addArt([[-4, 14, -13], [4, 14, -13]], 0.95, 'Anterior Communicating Artery (ACom)');
   }
 
-  // 3F. ALL 12 BILATERAL CRANIAL NERVES (Exact verified origins — CN IV dorsal midbrain!)
+  // 3F. ALL 12 BILATERAL CRANIAL NERVES (Exact verified origins - CN IV dorsal midbrain!)
   {
     const cnMat = { color: 0xfde047, roughness: 0.32, emissive: 0x713f12, emissiveIntensity: 0.35 };
     for (const s of [-1, 1]) {
@@ -864,7 +864,7 @@
       const addCN = (pts, r, idx) => {
         const cn = ATLAS.cranialNerves[idx];
         addTube(gCranial, pts, r, 0xfde047, { segs: 16, radSegs: 8, mat: cnMat },
-          { kind: 'cranial', cnIndex: idx, key: 'CranialNerves', label: `${sn}${cn.id} — ${cn.name} Nerve` });
+          { kind: 'cranial', cnIndex: idx, key: 'CranialNerves', label: `${sn}${cn.id} - ${cn.name} Nerve` });
       };
       // CN I Olfactory bulb & tract
       addCN([[s * 10, 50, -19], [s * 9, 32, -19], [s * 8, 16, -17]], 1.4, 0);
@@ -951,7 +951,7 @@
   ATLAS.brodmann.forEach((ba, idx) => {
     const m = new THREE.Mesh(pinGeo, pinMatDefault.clone());
     m.position.copy(mniToThree(ba.mni[0], ba.mni[1], ba.mni[2]));
-    m.userData = { kind: 'brodmann', baIndex: idx, key: ba.lobe, label: `BA ${ba.ba} — ${ba.region}` };
+    m.userData = { kind: 'brodmann', baIndex: idx, key: ba.lobe, label: `BA ${ba.ba} - ${ba.region}` };
     gPins.add(m);
     clickableMeshes.push(m);
   });
@@ -1159,7 +1159,7 @@
     gCaliper.add(sp);
     const badge = document.getElementById('caliperBadge');
     if (caliperPts.length === 1) {
-      badge.textContent = `CAD Caliper: Point A (${mniPt.map(Math.round).join(', ')} mm) — click Point B to measure`;
+      badge.textContent = `CAD Caliper: Point A (${mniPt.map(Math.round).join(', ')} mm) - click Point B to measure`;
       badge.style.display = 'block';
     } else {
       const a = caliperPts[0], b = caliperPts[1];
@@ -2003,7 +2003,7 @@
     const lobeInfo = ATLAS.structures[ba.lobe] || ATLAS.structures.Frontal;
     document.getElementById('inspectorBody').innerHTML = `
       <div class="insp-badge">Brodmann Cytoarchitecture · ${esc(ba.lobe)} Lobe</div>
-      <h3 class="insp-title">BA ${esc(ba.ba)} — ${esc(ba.region)}</h3>
+      <h3 class="insp-title">BA ${esc(ba.ba)} - ${esc(ba.region)}</h3>
       <div class="insp-mni">Stereotaxic MNI152: <code>X=${ba.mni[0]}, Y=${ba.mni[1]}, Z=${ba.mni[2]} mm</code></div>
       <p class="insp-desc">${esc(ba.desc)}</p>
       <div class="insp-kv"><strong>Vascular Territory:</strong> ${esc(lobeInfo.vascular)}</div>
@@ -2017,7 +2017,7 @@
     if (!cn) return;
     document.getElementById('inspectorBody').innerHTML = `
       <div class="insp-badge">${esc(cn.modality)}</div>
-      <h3 class="insp-title">${esc(cn.id)} — ${esc(cn.name)} Nerve</h3>
+      <h3 class="insp-title">${esc(cn.id)} - ${esc(cn.name)} Nerve</h3>
       <div class="insp-mni">Origin MNI152: <code>X=${cn.mni[0]}, Y=${cn.mni[1]}, Z=${cn.mni[2]} mm</code></div>
       <div class="insp-kv"><strong>Anatomical Origin:</strong> ${esc(cn.origin)}</div>
       <div class="insp-kv"><strong>Skull Exit Foramen:</strong> ${esc(cn.foramen)}</div>
@@ -2047,7 +2047,7 @@
     oscSeed = idx + 1;
     document.getElementById('inspectorBody').innerHTML = `
       <div class="insp-badge">10–20 EEG &amp; Smart-Textile Sensor Cap</div>
-      <h3 class="insp-title">Electrode ${esc(el.id)} — ${esc(el.ba)}</h3>
+      <h3 class="insp-title">Electrode ${esc(el.id)} - ${esc(el.ba)}</h3>
       <div class="insp-mni">Stereotaxic MNI152: <code>X=${el.mni[0]}, Y=${el.mni[1]}, Z=${el.mni[2]} mm</code></div>
       <div class="insp-kv"><strong>Dominant Rhythm:</strong> ${esc(el.band)}</div>
       <canvas id="eegOsc" width="290" height="72" style="width:100%;height:72px;background:#060c16;border:1px solid #223049;border-radius:7px;margin:6px 0 10px;"></canvas>
@@ -2081,7 +2081,7 @@
       <div class="insp-kv"><strong>Regions &amp; Brodmann Areas:</strong> ${esc(vt.brodmann)}</div>
       <p class="insp-desc"><strong>Classical Functional Deficit Profile:</strong> ${esc(vt.deficit)}</p>
       <p class="insp-desc"><strong>Neurorehabilitation &amp; Plasticity:</strong> ${esc(vt.rehab)}</p>
-      <div class="insp-kv" style="font-size:0.72rem;color:#93a4be;"><strong>Scope Notice:</strong> Educational macroanatomical arterial territory model on standard ICBM152/MNI152 template only — not clinical stroke diagnosis or medical guidance.</div>
+      <div class="insp-kv" style="font-size:0.72rem;color:#93a4be;"><strong>Scope Notice:</strong> Educational macroanatomical arterial territory model on standard ICBM152/MNI152 template only - not clinical stroke diagnosis or medical guidance.</div>
       ${renderLinkedPlates(vt.plates)}
       ${renderLinkedBooks(vt.books)}
     `;
@@ -2238,7 +2238,7 @@
   // Quick Brodmann dropdown
   const baSel = document.getElementById('baQuickSelect');
   baSel.innerHTML = '<option value="">Jump to any of 52 Brodmann Areas...</option>' +
-    ATLAS.brodmann.map((b, i) => `<option value="${i}">BA ${esc(b.ba)} — ${esc(b.region)}</option>`).join('');
+    ATLAS.brodmann.map((b, i) => `<option value="${i}">BA ${esc(b.ba)} - ${esc(b.region)}</option>`).join('');
   baSel.addEventListener('change', () => {
     if (baSel.value !== '') window.flyToBrodmann(parseInt(baSel.value, 10));
   });
@@ -2335,7 +2335,7 @@
         <td>${b.ch}</td>
         <td>${b.img}</td>
         <td><span class="st st-${b.status}">${esc(b.status)}</span></td>
-        <td>${b.href ? `<a href="${esc(b.href)}" target="_blank" rel="noopener">Open</a>` : '—'}</td>
+        <td>${b.href ? `<a href="${esc(b.href)}" target="_blank" rel="noopener">Open</a>` : '-'}</td>
       </tr>`).join('');
 
     // NIRMT PDFs list
@@ -2588,7 +2588,7 @@
     else {
       const badge = document.getElementById('caliperBadge');
       if (badge) {
-        badge.textContent = 'CAD Stereotaxic Caliper ON — click any 2 points on the 3D brain to measure mm';
+        badge.textContent = 'CAD Stereotaxic Caliper ON - click any 2 points on the 3D brain to measure mm';
         badge.style.display = 'block';
       }
     }

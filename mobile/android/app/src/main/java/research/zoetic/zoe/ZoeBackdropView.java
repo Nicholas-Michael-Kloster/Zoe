@@ -9,13 +9,14 @@ import android.graphics.Shader;
 import android.view.View;
 
 /**
- * Google Gemini-inspired calm ambient canvas:
- * pure deep velvet night with a whisper-soft lower sapphire glow in Dark mode,
- * or spotless white with a gentle cool sky-blue mist in Light mode.
+ * Illuminated Fine-Press Folio ambient atelier canvas:
+ * Nocturnal Velvet (#11070E) with a gentle candlelit Ruby-Gold-Teal glow in Dark mode,
+ * or Archival Vellum (#F6EFE2) with a warm sunlit Gold-Ruby-Teal mist in Light mode.
  * Zero grids, zero dots, zero distracting visual noise.
  */
 final class ZoeBackdropView extends View {
-    private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint rubyGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tealGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int lastW = -1;
     private int lastH = -1;
     private boolean lastDark;
@@ -23,6 +24,7 @@ final class ZoeBackdropView extends View {
     ZoeBackdropView(Context context) {
         super(context);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
     @Override
@@ -41,21 +43,33 @@ final class ZoeBackdropView extends View {
             lastW = w;
             lastH = h;
             lastDark = dark;
-            float cx = w * 0.50f;
-            float cy = h * 0.80f;
-            float radius = Math.max(w, h) * 0.62f;
-            int centerColor = dark
-                    ? Color.argb(115, 24, 48, 108)   // Soft Google Gemini sapphire ambient glow
-                    : Color.argb(120, 224, 236, 255); // Whisper-soft Google sky-blue mist
-            int midColor = dark
-                    ? Color.argb(45, 34, 30, 82)
-                    : Color.argb(45, 242, 246, 255);
-            glowPaint.setShader(new RadialGradient(
-                    cx, cy, radius,
-                    new int[]{centerColor, midColor, Color.TRANSPARENT},
-                    new float[]{0f, 0.55f, 1f},
+
+            float radius = Math.max(w, h) * 0.65f;
+            int rubyCenter = dark
+                    ? Color.argb(66, 166, 28, 60)    // Candlelit Living Ruby glow
+                    : Color.argb(38, 212, 130, 90);  // Warm sunlit parchment blush
+            int goldMid = dark
+                    ? Color.argb(28, 232, 192, 89)   // Subtle Burnished Gold warmth
+                    : Color.argb(34, 184, 138, 46);  // Soft Vellum gold mist
+            rubyGlowPaint.setShader(new RadialGradient(
+                    w * 0.22f, h * 0.14f, radius,
+                    new int[]{rubyCenter, goldMid, Color.TRANSPARENT},
+                    new float[]{0f, 0.48f, 1f},
+                    Shader.TileMode.CLAMP));
+
+            int tealCenter = dark
+                    ? Color.argb(58, 21, 97, 109)    // Calm Peacock Teal atelier depth
+                    : Color.argb(34, 21, 97, 109);   // Whisper-soft Peacock Teal tint
+            int tealMid = dark
+                    ? Color.argb(22, 43, 196, 204)
+                    : Color.argb(14, 184, 138, 46);
+            tealGlowPaint.setShader(new RadialGradient(
+                    w * 0.80f, h * 0.82f, radius,
+                    new int[]{tealCenter, tealMid, Color.TRANSPARENT},
+                    new float[]{0f, 0.52f, 1f},
                     Shader.TileMode.CLAMP));
         }
-        canvas.drawRect(0, 0, w, h, glowPaint);
+        canvas.drawRect(0, 0, w, h, rubyGlowPaint);
+        canvas.drawRect(0, 0, w, h, tealGlowPaint);
     }
 }

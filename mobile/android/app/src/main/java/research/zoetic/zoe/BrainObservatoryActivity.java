@@ -82,47 +82,55 @@ public final class BrainObservatoryActivity extends ComponentActivity {
             initialFocusQuery = sanitizeBridgeText(focus, MAX_FOCUS_QUERY_CHARS);
         }
 
-        LinearLayout root = Ui.vertical(this);
-        root.setBackgroundColor(Color.rgb(7, 11, 18));
+        boolean dark = Ui.isDark(this);
+        int canvasColor = Color.rgb(17, 7, 14);
+        int barColor = dark ? Color.rgb(28, 14, 24) : Ui.panelColor(this);
+        int goldColor = Ui.resolveColor(this, Ui.GOLD);
+        int tealColor = Ui.resolveColor(this, Ui.CYAN);
 
-        // Clean borderless Zoe top bar: [←] Dorothy 3d brain  [ask zoe] [↺] [gem]
+        LinearLayout root = Ui.vertical(this);
+        root.setBackgroundColor(canvasColor);
+
+        // Clean Illuminated Folio top bar: [←] Dorothy 3D Brain  [Ask Zoe] [↺] [Crest]
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setBackgroundColor(Color.rgb(14, 20, 32));
+        topBar.setBackgroundColor(barColor);
         topBar.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
 
         Button backBtn = Ui.tonalIconButton(this, "←", "Back to Zoe Home", v -> finish());
-        LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
-        backLp.setMargins(0, 0, Ui.dp(this, 10), 0);
+        LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48));
+        backLp.setMargins(0, 0, Ui.dp(this, 8), 0);
         topBar.addView(backBtn, backLp);
 
-        TextView title = Ui.text(this, "Dorothy 3D Brain", 18f, Ui.TEXT);
-        title.setTextColor(Color.rgb(245, 208, 120));
-        title.setTypeface(Ui.SANS_MEDIUM);
+        TextView title = Ui.text(this, "Dorothy 3D Brain", 18.5f, Ui.TEXT);
+        title.setTextColor(goldColor);
+        title.setTypeface(Ui.SERIF_DISPLAY);
         title.setPadding(0, 0, 0, 0);
         topBar.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         Button askZoeBtn = new Button(this);
         askZoeBtn.setText("Ask Zoe");
         askZoeBtn.setAllCaps(false);
-        askZoeBtn.setTextSize(12.5f);
+        askZoeBtn.setTextSize(13f);
         askZoeBtn.setTypeface(Ui.SANS_MEDIUM);
-        askZoeBtn.setTextColor(Color.rgb(245, 208, 120));
-        askZoeBtn.setBackground(Ui.tonalPillDrawable(this, Color.rgb(20, 40, 66), Color.rgb(56, 189, 248), 18));
-        askZoeBtn.setPadding(Ui.dp(this, 11), 0, Ui.dp(this, 11), 0);
-        askZoeBtn.setMinHeight(Ui.dp(this, 36));
-        askZoeBtn.setMinimumHeight(Ui.dp(this, 36));
+        askZoeBtn.setTextColor(goldColor);
+        askZoeBtn.setBackground(Ui.outlinedPillDrawable(
+                this, Ui.tonalWellColor(this), Ui.withAlpha(goldColor, 120), tealColor, 20));
+        askZoeBtn.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
+        askZoeBtn.setMinHeight(Ui.dp(this, 44));
+        askZoeBtn.setMinimumHeight(Ui.dp(this, 44));
         askZoeBtn.setStateListAnimator(null);
         askZoeBtn.setContentDescription("Ask Zoe neuroscience questions");
-        askZoeBtn.setOnClickListener(v -> {
+        Ui.attachPressSpring(askZoeBtn);
+        askZoeBtn.setOnClickListener(Ui.withHaptic(v -> {
             if (webView != null) {
                 webView.evaluateJavascript("window.switchTab && window.switchTab('askzoe');", null);
             }
-        });
+        }));
         LinearLayout.LayoutParams askLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(this, 36));
-        askLp.setMargins(0, 0, Ui.dp(this, 6), 0);
+                LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(this, 44));
+        askLp.setMargins(0, 0, Ui.dp(this, 4), 0);
         topBar.addView(askZoeBtn, askLp);
 
         Button resetBtn = Ui.tonalIconButton(this, "↺", "Reset 3D Brain Camera View", v -> {
@@ -132,16 +140,16 @@ public final class BrainObservatoryActivity extends ComponentActivity {
                         null);
             }
         });
-        LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42));
-        resetLp.setMargins(0, 0, Ui.dp(this, 4), 0);
+        LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48));
+        resetLp.setMargins(0, 0, Ui.dp(this, 2), 0);
         topBar.addView(resetBtn, resetLp);
 
-        ImageView homeGem = Ui.gemHomeButton(this, 26, this::finish);
-        topBar.addView(homeGem, new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
+        ImageView homeGem = Ui.gemHomeButton(this, 28, this::finish);
+        topBar.addView(homeGem, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
         root.addView(topBar);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.rgb(7, 11, 18));
+        webView.setBackgroundColor(canvasColor);
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
 
         WebSettings settings = webView.getSettings();

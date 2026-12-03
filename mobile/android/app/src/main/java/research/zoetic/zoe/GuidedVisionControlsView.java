@@ -24,11 +24,11 @@ import java.util.Locale;
  * for {@link GuidedVisionView}.
  */
 final class GuidedVisionControlsView extends LinearLayout {
-    static final int ACCENT_MEMORY = Color.rgb(244, 114, 146);
-    static final int ACCENT_TEXT = Color.rgb(124, 180, 255);
-    static final int ACCENT_LABELS = Color.rgb(94, 234, 212);
-    static final int ACCENT_LIGHT = Color.rgb(247, 201, 110);
-    static final int ACCENT_DEEP = Color.rgb(92, 225, 230);
+    static final int ACCENT_MEMORY = Color.rgb(244, 63, 94);
+    static final int ACCENT_TEXT = Color.rgb(43, 196, 204);
+    static final int ACCENT_LABELS = Color.rgb(110, 231, 168);
+    static final int ACCENT_LIGHT = Color.rgb(232, 192, 89);
+    static final int ACCENT_DEEP = Color.rgb(21, 97, 109);
 
     interface Actions {
         void onStartLiveGuidedVision();
@@ -121,8 +121,8 @@ final class GuidedVisionControlsView extends LinearLayout {
         gemLp.setMargins(0, 0, 0, Ui.dp(activity, 12));
         emptyCameraPrompt.addView(gemIcon, gemLp);
 
-        TextView heroPrompt = Ui.text(activity, "Tap for Live Guided Vision", 17f, Ui.TEXT);
-        heroPrompt.setTypeface(Ui.SANS_MEDIUM);
+        TextView heroPrompt = Ui.text(activity, "Tap for Live Guided Vision", 17.5f, Ui.TEXT);
+        heroPrompt.setTypeface(Ui.SERIF_DISPLAY);
         heroPrompt.setGravity(Gravity.CENTER);
         emptyCameraPrompt.addView(heroPrompt);
 
@@ -308,8 +308,8 @@ final class GuidedVisionControlsView extends LinearLayout {
 
         if (DeviceAiController.hasRealAiCoreService(activity)) {
             moreOptionsDrawer.addView(Ui.buttonRow(activity,
-                    Ui.button(activity, "Check Device AI", Ui.CYAN, v -> actions.onCheckDeviceAi()),
-                    Ui.button(activity, "Enable AI Model", Ui.CYAN, v -> actions.onEnableDeviceAi())));
+                    Ui.button(activity, "Check On-Device Vision", Ui.CYAN, v -> actions.onCheckDeviceAi()),
+                    Ui.button(activity, "Enable Local Model", Ui.CYAN, v -> actions.onEnableDeviceAi())));
         }
 
         moreOptionsToggle = Ui.disclosureButton(activity, "More Options ▾", null);
@@ -325,16 +325,8 @@ final class GuidedVisionControlsView extends LinearLayout {
 
     private LinearLayout buildCategoryCard(String title, int accentColor) {
         boolean dark = Ui.isDark(activity);
-        int fillColor = dark
-                ? Color.argb(235,
-                        Math.min(255, 20 + Color.red(accentColor) / 14),
-                        Math.min(255, 22 + Color.green(accentColor) / 14),
-                        Math.min(255, 28 + Color.blue(accentColor) / 14))
-                : Color.argb(245,
-                        Math.max(0, 248 - (255 - Color.red(accentColor)) / 18),
-                        Math.max(0, 249 - (255 - Color.green(accentColor)) / 18),
-                        Math.max(0, 252 - (255 - Color.blue(accentColor)) / 18));
-        int strokeColor = Ui.withAlpha(accentColor, dark ? 105 : 145);
+        int fillColor = Ui.panelColor(activity);
+        int strokeColor = Ui.withAlpha(accentColor, dark ? 115 : 150);
 
         GradientDrawable cardBg = new GradientDrawable();
         cardBg.setColor(fillColor);

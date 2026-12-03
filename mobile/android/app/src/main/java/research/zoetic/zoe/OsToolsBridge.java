@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  * Uses built-in phone telemetry and official OS intents (Google Maps, Apple Maps,
  * Android Personal Safety / Emergency Info, Flashlight, Clock Timer/Alarm, and zero-key
  * handoffs to installed Claude, Grok, ChatGPT, and Gemini apps) with zero tracking SDKs
- * and zero silent execution — every action requires an explicit user tap.
+ * and zero silent execution - every action requires an explicit user tap.
  */
 final class OsToolsBridge {
     static final String GOOGLE_MAPS_PACKAGE = "com.google.android.apps.maps";

@@ -5,7 +5,7 @@ import java.util.Locale;
 /**
  * Opt-In "Hi Zoe" Hangout Wake-Word Detector (v0.6.0-beta).
  *
- * Strictly opt-in and visible under CONSTITUTION.md — never runs covertly in the background.
+ * Strictly opt-in and visible under CONSTITUTION.md - never runs covertly in the background.
  * When the user enables "Hi Zoe: on" inside Zoe Explore or Zoe Chat, recognizes natural
  * hangout greetings ("Hi Zoe", "Hey Zoe", "Hang out Zoe") and strips the wake phrase so
  * any trailing request is answered immediately without repeating yourself.

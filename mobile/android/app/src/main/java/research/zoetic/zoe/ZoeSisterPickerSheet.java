@@ -31,9 +31,13 @@ final class ZoeSisterPickerSheet {
             String connectionSummary,
             Callbacks callbacks) {
         boolean dark = Ui.isDark(ctx);
-        int bgColor = dark ? Color.parseColor("#17151F") : Color.parseColor("#FBF9FD");
-        int inkPrimary = dark ? Color.parseColor("#F6F4FA") : Color.parseColor("#181620");
-        int inkMuted = dark ? Color.parseColor("#9F98AE") : Color.parseColor("#5E586B");
+        int bgColor = Ui.panelColor(ctx);
+        int cardFill = Ui.tonalWellColor(ctx);
+        int inkPrimary = Ui.textColor(ctx);
+        int inkMuted = Ui.mutedColor(ctx);
+        int tealAccent = Ui.resolveColor(ctx, Ui.CYAN);
+        int goldAccent = Ui.resolveColor(ctx, Ui.GOLD);
+        int hairline = Ui.withAlpha(goldAccent, dark ? 72 : 92);
 
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -47,17 +51,17 @@ final class ZoeSisterPickerSheet {
         header.setPadding(0, 0, 0, Ui.dp(ctx, 10));
 
         ZoeCrestView crest = new ZoeCrestView(ctx);
-        header.addView(crest, new LinearLayout.LayoutParams(Ui.dp(ctx, 26), Ui.dp(ctx, 26)));
+        header.addView(crest, new LinearLayout.LayoutParams(Ui.dp(ctx, 28), Ui.dp(ctx, 28)));
 
         LinearLayout hCol = new LinearLayout(ctx);
         hCol.setOrientation(LinearLayout.VERTICAL);
         hCol.setPadding(Ui.dp(ctx, 10), 0, 0, 0);
-        TextView hTitle = Ui.text(ctx, "Zoe & The 9 Canonical Sisters", 16f, inkPrimary);
-        hTitle.setTypeface(Ui.SANS_MEDIUM);
+        TextView hTitle = Ui.text(ctx, "Zoe & The 9 Canonical Sisters", 17f, inkPrimary);
+        hTitle.setTypeface(Ui.SERIF_DISPLAY);
         hTitle.setPadding(0, 0, 0, 0);
         hCol.addView(hTitle);
 
-        TextView hSub = Ui.text(ctx, connectionSummary == null ? "On-device & workstation ready" : connectionSummary, 11.5f, Color.parseColor("#18B8BF"));
+        TextView hSub = Ui.text(ctx, connectionSummary == null ? "On-device & workstation ready" : connectionSummary, 11.5f, tealAccent);
         hSub.setPadding(0, 0, 0, 0);
         hCol.addView(hSub);
         header.addView(hCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -78,13 +82,11 @@ final class ZoeSisterPickerSheet {
             LinearLayout row = new LinearLayout(ctx);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(Ui.dp(ctx, 50));
             row.setPadding(Ui.dp(ctx, 12), Ui.dp(ctx, 10), Ui.dp(ctx, 12), Ui.dp(ctx, 10));
             GradientDrawable rowBg = new GradientDrawable();
-            rowBg.setColor(selected
-                    ? Ui.withAlpha(accent, dark ? 44 : 26)
-                    : (dark ? Color.parseColor("#1F1C2A") : Color.parseColor("#F1EFF6")));
-            rowBg.setStroke(Ui.strokePx(ctx, selected ? 1.4f : 0.8f),
-                    selected ? accent : (dark ? Color.parseColor("#2E2A3C") : Color.parseColor("#DFDCE8")));
+            rowBg.setColor(selected ? Ui.withAlpha(accent, dark ? 44 : 26) : cardFill);
+            rowBg.setStroke(Ui.strokePx(ctx, selected ? 1.4f : 0.8f), selected ? accent : hairline);
             rowBg.setCornerRadius(Ui.dp(ctx, 14));
             row.setBackground(rowBg);
 
@@ -119,10 +121,10 @@ final class ZoeSisterPickerSheet {
                 row.addView(check);
             }
 
-            row.setOnClickListener(v -> {
+            row.setOnClickListener(Ui.withHaptic(v -> {
                 callbacks.onSelectSister(spec.key);
                 dialog.dismiss();
-            });
+            }));
             LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rowLp.setMargins(0, Ui.dp(ctx, 3), 0, Ui.dp(ctx, 3));
@@ -133,13 +135,11 @@ final class ZoeSisterPickerSheet {
         LinearLayout claraRow = new LinearLayout(ctx);
         claraRow.setOrientation(LinearLayout.HORIZONTAL);
         claraRow.setGravity(Gravity.CENTER_VERTICAL);
+        claraRow.setMinimumHeight(Ui.dp(ctx, 50));
         claraRow.setPadding(Ui.dp(ctx, 12), Ui.dp(ctx, 11), Ui.dp(ctx, 12), Ui.dp(ctx, 11));
         GradientDrawable claraBg = new GradientDrawable();
-        claraBg.setColor(claraCheckEnabled
-                ? Ui.withAlpha(Color.parseColor("#18B8BF"), 38)
-                : (dark ? Color.parseColor("#1B1924") : Color.parseColor("#EFEDF5")));
-        claraBg.setStroke(Ui.strokePx(ctx, 1f),
-                claraCheckEnabled ? Color.parseColor("#18B8BF") : (dark ? Color.parseColor("#2E2A3C") : Color.parseColor("#D8D4E4")));
+        claraBg.setColor(claraCheckEnabled ? Ui.withAlpha(tealAccent, dark ? 38 : 22) : cardFill);
+        claraBg.setStroke(Ui.strokePx(ctx, 1f), claraCheckEnabled ? tealAccent : hairline);
         claraBg.setCornerRadius(Ui.dp(ctx, 14));
         claraRow.setBackground(claraBg);
 
@@ -155,14 +155,14 @@ final class ZoeSisterPickerSheet {
         claraRow.addView(claraCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView claraPill = Ui.text(ctx, claraCheckEnabled ? "ON" : "OFF", 11.5f,
-                claraCheckEnabled ? Color.parseColor("#18B8BF") : inkMuted);
+                claraCheckEnabled ? tealAccent : inkMuted);
         claraPill.setTypeface(Ui.SANS_MEDIUM);
         claraPill.setPadding(Ui.dp(ctx, 8), 0, 0, 0);
         claraRow.addView(claraPill);
-        claraRow.setOnClickListener(v -> {
+        claraRow.setOnClickListener(Ui.withHaptic(v -> {
             callbacks.onToggleClaraCheck();
             dialog.dismiss();
-        });
+        }));
         LinearLayout.LayoutParams claraLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         claraLp.setMargins(0, Ui.dp(ctx, 8), 0, Ui.dp(ctx, 4));
@@ -176,6 +176,7 @@ final class ZoeSisterPickerSheet {
         if (dialog.getWindow() != null) {
             GradientDrawable winBg = new GradientDrawable();
             winBg.setColor(bgColor);
+            winBg.setStroke(Ui.strokePx(ctx, 0.9f), hairline);
             winBg.setCornerRadius(Ui.dp(ctx, 22));
             dialog.getWindow().setBackgroundDrawable(winBg);
         }

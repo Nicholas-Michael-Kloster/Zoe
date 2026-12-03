@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zoe_background">#11070E</color>
+    <color name="zoe_panel">#1C0E18</color>
+    <color name="zoe_cyan">#2BC4CC</color>
+    <color name="zoe_ruby">#F43F5E</color>
+    <color name="zoe_gold">#E8C059</color>
+    <color name="zoe_text">#FAF3F5</color>
+</resources>

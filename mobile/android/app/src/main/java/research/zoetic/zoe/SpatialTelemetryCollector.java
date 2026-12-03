@@ -41,7 +41,7 @@ import java.util.List;
  *
  * Strictly opt-in (starts completely idle) and releases every hardware listener on stop().
  * Reads ONLY non-identifying local physical telemetry:
- *   - Camera2 rear & front lens physical characteristics (focal length, sensor size, FOV) — zero extra streams!
+ *   - Camera2 rear & front lens physical characteristics (focal length, sensor size, FOV) - zero extra streams!
  *   - Geomagnetic rotation compass + Barometer relative altitude + Ambient Light lux
  *   - Opt-in coarse/fine GPS -> local ENU metric grid (only if location permission already granted)
  *   - Wi-Fi link RSSI/frequency via NetworkCapabilities (zero SSID/BSSID/MAC!)
@@ -475,7 +475,7 @@ final class SpatialTelemetryCollector implements SensorEventListener {
                         }
                         TransportInfo ti = caps.getTransportInfo();
                         if (ti instanceof WifiInfo wifiInfo) {
-                            // Strictly RSSI & frequency band only — NEVER reads SSID or BSSID/MAC!
+                            // Strictly RSSI & frequency band only - NEVER reads SSID or BSSID/MAC!
                             int wr = wifiInfo.getRssi();
                             if (wr > -120 && wr < 0) {
                                 rssi = wr;

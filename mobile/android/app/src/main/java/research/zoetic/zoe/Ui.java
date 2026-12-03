@@ -38,11 +38,11 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import java.util.List;
 
 /**
- * Google Gemini-inspired Material 3 Expressive design system for Zoe.
+ * Symmetrical Illuminated Fine-Press Folio design system for Zoe.
  * Built for effortless human & child-with-disabilities ergonomics:
- *   - Follows system Light/Dark automatically (with 1-tap toggle)
- *   - Huge >= 48dp-62dp touch targets with generous spacing
- *   - Open borderless lists, high WCAG AAA contrast, plain language, multimodal icon + text cues
+ *   - Archival Vellum (Light) & Nocturnal Velvet (Dark) with 1-tap toggle
+ *   - Living Ruby, Peacock Teal, Burnished Gold & Botanical Emerald accents
+ *   - >= 48dp touch targets with generous spacing and Comfort Mode motion support
  */
 final class Ui {
     private static final String PREFS_NAME = "zoe_ui_prefs";
@@ -66,6 +66,8 @@ final class Ui {
     static final Typeface SANS_REGULAR = Typeface.create("sans-serif", Typeface.NORMAL);
     static final Typeface SANS_MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     static final Typeface SANS_BOLD = Typeface.create("sans-serif", Typeface.BOLD);
+    static final Typeface SERIF_DISPLAY = Typeface.create(Typeface.SERIF, Typeface.NORMAL);
+    static final Typeface SERIF_BOLD = Typeface.create(Typeface.SERIF, Typeface.BOLD);
 
     private Ui() {
     }
@@ -106,24 +108,24 @@ final class Ui {
         int rgb = token & 0x00FFFFFF;
         int resolvedRgb;
         switch (rgb) {
-            case 0x050811 -> resolvedRgb = dark ? 0x0E0F12 : 0xFFFFFF; // Google Gemini Canvas
+            case 0x050811 -> resolvedRgb = dark ? 0x11070E : 0xF6EFE2; // Nocturnal Velvet / Archival Vellum Canvas
             case 0x0B1222 -> {
-                resolvedRgb = dark ? 0x1E1F20 : 0xF0F4F9; // Google Gemini Elevated Pill / Card Surface
+                resolvedRgb = dark ? 0x1C0E18 : 0xFBF7EF; // Folio Elevated Card Surface
                 if (alpha == 226) {
                     alpha = 255;
                 }
             }
-            case 0x131E36 -> resolvedRgb = dark ? 0x2A2B2F : 0xE1E7F0; // Google Gemini Tonal Well
-            case 0x26385C -> resolvedRgb = dark ? 0x33353A : 0xDCE1E8; // Soft Hairline
-            case 0x48E5F0 -> resolvedRgb = dark ? 0x78D9EC : 0x007B83; // Google Teal
-            case 0xEF445A -> resolvedRgb = dark ? 0xF43F5E : 0xD62848; // Zoe Living Ruby
-            case 0xE8C16E -> resolvedRgb = dark ? 0xFDD663 : 0xB06000; // Google Warm Gold
-            case 0xF8E194 -> resolvedRgb = dark ? 0xFDE293 : 0x9A5000; // Status Amber
-            case 0xE498F6 -> resolvedRgb = dark ? 0xD7AEFB : 0x8430CE; // DeepMind Soft Violet
-            case 0x6EE7A8 -> resolvedRgb = dark ? 0x81C995 : 0x137333; // Google Botanical Green
-            case 0x2F6CD6 -> resolvedRgb = dark ? 0x8AB4F8 : 0x1A73E8; // Google DeepMind Blue
-            case 0xECF1F9 -> resolvedRgb = dark ? 0xE8EAED : 0x1F1F1F; // Primary Ink (WCAG AAA)
-            case 0x94A8C6 -> resolvedRgb = dark ? 0x9AA0A6 : 0x5F6368; // Secondary Muted Ink
+            case 0x131E36 -> resolvedRgb = dark ? 0x24121E : 0xEFE5D3; // Folio Tonal Well
+            case 0x26385C -> resolvedRgb = dark ? 0x3B2030 : 0xD8C7AF; // Warm Gold-Tinted Hairline
+            case 0x48E5F0 -> resolvedRgb = dark ? 0x2BC4CC : 0x15616D; // Peacock Teal
+            case 0xEF445A -> resolvedRgb = dark ? 0xF43F5E : 0xA61C3C; // Living Ruby
+            case 0xE8C16E -> resolvedRgb = dark ? 0xE8C059 : 0xB88A2E; // Burnished Gold
+            case 0xF8E194 -> resolvedRgb = dark ? 0xF3D37A : 0x9E721D; // Status Amber
+            case 0xE498F6 -> resolvedRgb = dark ? 0xF472B6 : 0x9D174D; // Atelier Rose
+            case 0x6EE7A8 -> resolvedRgb = dark ? 0x6EE7A8 : 0x1F5C45; // Botanical Emerald
+            case 0x2F6CD6 -> resolvedRgb = dark ? 0x2BC4CC : 0x15616D; // Peacock Teal Interactive Accent
+            case 0xECF1F9 -> resolvedRgb = dark ? 0xFAF3F5 : 0x1D1318; // Primary Ink (Ivory / Espresso)
+            case 0x94A8C6 -> resolvedRgb = dark ? 0xA48F98 : 0x76626B; // Muted Plum-Sepia Ink
             default -> {
                 return token;
             }
@@ -192,14 +194,19 @@ final class Ui {
         return frame;
     }
 
-    /** Gentle Google Gemini-style horizontal gradient headline (high contrast in both Light & Dark). */
+    /** Warm fine-press Ruby-Gold-Teal gradient headline (high contrast in both Vellum & Velvet). */
     static void applyGeminiGreetingShader(TextView view) {
         boolean dark = isDark(view.getContext());
-        int start = dark ? Color.rgb(138, 180, 248) : Color.rgb(26, 115, 232);
-        int mid = dark ? Color.rgb(197, 138, 249) : Color.rgb(147, 51, 234);
-        int end = dark ? Color.rgb(244, 114, 146) : Color.rgb(214, 40, 72);
+        int start = dark ? Color.rgb(244, 63, 94) : Color.rgb(166, 28, 60);
+        int mid = dark ? Color.rgb(232, 192, 89) : Color.rgb(184, 138, 46);
+        int end = dark ? Color.rgb(43, 196, 204) : Color.rgb(21, 97, 109);
         view.post(() -> {
             float width = Math.max(view.getWidth(), dp(view.getContext(), 220));
+            String cacheKey = width + ":" + dark;
+            if (cacheKey.equals(view.getTag(R.id.zoe_gem_home))) {
+                return;
+            }
+            view.setTag(R.id.zoe_gem_home, cacheKey);
             view.getPaint().setShader(new LinearGradient(
                     0f, 0f, width, 0f,
                     new int[]{start, mid, end},
@@ -551,8 +558,8 @@ final class Ui {
 
     static TextView heading(Context context, String value) {
         TextView view = text(context, value, 26f, TEXT);
-        view.setTypeface(SANS_MEDIUM);
-        view.setLetterSpacing(-0.02f);
+        view.setTypeface(SERIF_DISPLAY);
+        view.setLetterSpacing(-0.015f);
         ViewCompat.setAccessibilityHeading(view, true);
         return view;
     }
@@ -577,11 +584,11 @@ final class Ui {
         return button(context, label, COBALT, listener);
     }
 
-    /** Primary CTA pill: refined 48dp Material 3 Expressive stadium pill (never awkwardly wraps). */
+    /** Primary CTA pill: refined 48dp Living Ruby stadium pill with crisp high-contrast ink. */
     static Button primaryButton(Context context, String label, int accent, View.OnClickListener listener) {
         boolean dark = isDark(context);
-        int fill = dark ? Color.rgb(138, 180, 248) : Color.rgb(26, 115, 232);
-        int ink = dark ? Color.rgb(14, 15, 18) : Color.WHITE;
+        int fill = dark ? Color.rgb(244, 63, 94) : Color.rgb(166, 28, 60);
+        int ink = dark ? Color.rgb(17, 7, 14) : Color.WHITE;
         Button button = new Button(context);
         button.setText(label);
         button.setTextSize(14.5f);
@@ -691,12 +698,13 @@ final class Ui {
         return input;
     }
 
-    /** Soft Google Gemini elevated surface with whisper-thin glass edge definition. */
+    /** Soft Illuminated Folio surface with subtle Burnished Gold hairline definition. */
     static GradientDrawable cardBackground(Context context, int radiusDp) {
         boolean dark = isDark(context);
+        int goldBorder = dark ? Color.argb(68, 232, 192, 89) : Color.argb(95, 184, 138, 46);
         GradientDrawable background = new GradientDrawable();
         background.setColor(panelColor(context));
-        background.setStroke(strokePx(context, 0.75f), withAlpha(dividerColor(context), dark ? 80 : 120));
+        background.setStroke(strokePx(context, 0.85f), goldBorder);
         background.setCornerRadius(dp(context, radiusDp));
         return background;
     }
