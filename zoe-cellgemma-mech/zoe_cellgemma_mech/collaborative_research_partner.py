@@ -51,6 +51,7 @@ from .temporal_receptor_signaling import (
     AuditedEngagementSignalingModel,
     TemporalReceptorCellGemmaEngine,
     prove_theorem19_bce_hill_cascade_sympy,
+    prove_theorem20_recurrent_topic_specificity_sympy,
 )
 
 
@@ -372,9 +373,11 @@ def run_full_partner_verification_suite(output_json_path: Optional[Path] = None)
     )
     cbsi_ko_audit = ResidualBinarySentenceAnalyzer.run_in_silico_cbsi_firmware_knockout_audit()
 
-    # 9. Theorem 19 Temporal Hill-Langmuir Receptor-Engagement Cascade & BCE Calibration
+    # 9. Theorems 19 & 20 Temporal Hill-Langmuir Receptor-Engagement Cascade, BCE & Recurrent Topic SSM
     thm19 = prove_theorem19_bce_hill_cascade_sympy()
+    thm20 = prove_theorem20_recurrent_topic_specificity_sympy()
     audited_sec5 = AuditedEngagementSignalingModel.verify_section5_worked_example()
+    recurrent_topic_ex = AuditedEngagementSignalingModel.verify_recurrent_topic_worked_example()
     temporal_priming = TemporalReceptorCellGemmaEngine.evaluate_temporal_pulse_sequence(
         [
             {"HDAC1_INHIB": 2.0, "PIEZO1": 0.0},
@@ -382,9 +385,17 @@ def run_full_partner_verification_suite(output_json_path: Optional[Path] = None)
             {"HDAC1_INHIB": 1.5, "PIEZO1": 3.5},
         ]
     )
+    attention_gated_ssm = TemporalReceptorCellGemmaEngine.evaluate_attention_gated_pathway_state(
+        pulse_events=[
+            {"doses_um": {"HDAC1_INHIB": 3.0, "PIEZO1": 2.8}, "pathway_embedding": [1.0, 0.0], "washout_shock": 0.0},
+            {"doses_um": {"HDAC1_INHIB": 3.0, "PIEZO1": 3.2}, "pathway_embedding": [1.0, 0.0], "washout_shock": 0.0},
+            {"doses_um": {"EGFR": 0.6}, "pathway_embedding": [0.0, 1.0], "washout_shock": 0.0},
+        ],
+        candidate_pathway_embedding=[1.0, 0.0],
+    )
 
     report: Dict[str, Any] = {
-        "contract_id": "zoe-cellgemma-mech-ablation-cbsi-partner/v3",
+        "contract_id": "zoe-cellgemma-mech-ablation-cbsi-partner/v4",
         "cellgemma_model": CELLGEMMA_MODEL_ID,
         "supported_assay_heads_count": len(ASSAY_DECODER_HEADS),
         "official_cellgemma_heads_count": sum(1 for v in ASSAY_DECODER_HEADS.values() if v["official"]),
@@ -395,9 +406,12 @@ def run_full_partner_verification_suite(output_json_path: Optional[Path] = None)
         "theorem17_symbolic_proof": thm17,
         "theorem18_bio_binary_proof": thm18,
         "theorem19_temporal_receptor_bce_proof": thm19,
+        "theorem20_recurrent_topic_proof": thm20,
         "temporal_receptor_signaling": {
             "audited_engagement_worked_example": audited_sec5,
+            "audited_recurrent_topic_worked_example": recurrent_topic_ex,
             "sequential_epigenetic_priming_cascade": temporal_priming,
+            "attention_gated_pathway_ssm": attention_gated_ssm,
         },
         "behavioral_literature_and_sindy": {
             "coral_to_neuro_cross_disciplinary_matches": coral_query_matches,

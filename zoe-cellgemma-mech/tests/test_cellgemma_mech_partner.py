@@ -267,6 +267,29 @@ def test_theorem19_temporal_receptor_signaling_and_zoe_core_merge() -> None:
     assert fit["loss_monotonically_reduced"] is True
     assert fit["training_accuracy"] >= 0.90
 
+    # Verify Theorem 20 recurrent state-space decay (lambda = exp(-dt/tau)), 1.658 vector sum, & 85.0% vs 17.7% topic specificity
+    thm20 = zcm.prove_theorem20_recurrent_topic_specificity_sympy()
+    assert thm20["all_symbolic_checks_passed"] is True
+
+    rec_ex = zcm.AuditedEngagementSignalingModel.verify_recurrent_topic_worked_example()
+    assert rec_ex["global_unprojected_h3"] == [1.71, 0.9, 0.9, 1.658]
+    assert abs(rec_ex["logit_biology"] - 1.735) < 1e-6
+    assert abs(rec_ex["logit_gaming"] - (-1.54)) < 1e-6
+    assert abs(rec_ex["prob_biology"] - 0.850) < 0.001
+    assert abs(rec_ex["prob_gaming"] - 0.177) < 0.001
+    assert rec_ex["topic_specificity_separation"] > 0.67
+
+    gated = zcm.TemporalReceptorCellGemmaEngine.evaluate_attention_gated_pathway_state(
+        pulse_events=[
+            {"doses_um": {"HDAC1_INHIB": 3.0, "PIEZO1": 2.8}, "pathway_embedding": [1.0, 0.0], "washout_shock": 0.0},
+            {"doses_um": {"HDAC1_INHIB": 3.0, "PIEZO1": 3.2}, "pathway_embedding": [1.0, 0.0], "washout_shock": 0.0},
+            {"doses_um": {"EGFR": 0.6}, "pathway_embedding": [0.0, 1.0], "washout_shock": 0.0},
+        ],
+        candidate_pathway_embedding=[1.0, 0.0],
+    )
+    assert gated["trace"][0]["selective_lambda_t"] > gated["base_lambda"]
+    assert gated["final_conditioned_prob"] > 0.60
+
     # Verify direct merge into Zoe's core guiai.gem package
     guiai_root = PKG_ROOT.parent / "guiai-lab"
     if str(guiai_root) not in sys.path:
@@ -274,4 +297,5 @@ def test_theorem19_temporal_receptor_signaling_and_zoe_core_merge() -> None:
     from guiai.gem.zoe_collaborative_partner import ZoePartnerCore
     health = ZoePartnerCore.run_partner_health_check()
     assert health["all_theorems_verified"] is True
+    assert health["audited_recurrent_topic_example"]["global_unprojected_h3"][3] == 1.658
     assert health["mission"] == "Zoe: A Collaborative Research Partner"

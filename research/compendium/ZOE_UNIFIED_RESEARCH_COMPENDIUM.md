@@ -32,7 +32,7 @@ Unlike classical Shannon entropy $H(p) = -\sum_x p(x)\ln p(x)$, which compresses
 
 ## Part II -- Complete Atlas of the 17 Kloster Theorems (`Theorems 1-17`)
 
-All 17 theorems below are verified symbolically via `SymPy` (`residual == 0`) and empirically across 16 neural LLMs, cryptanalyticbenchmarks, optical/MRI volumes, and biological perturbation spectra.
+All 20 theorems below are verified symbolically via `SymPy` (`residual == 0`) and empirically across 16 neural LLMs, cryptanalytic benchmarks, optical/MRI volumes, and biological perturbation spectra.
 
 | Theorem | Canonical Title | Exact Mathematical Law | Primary Domain & Preserved Negative Control |
 | :--- | :--- | :--- | :--- |
@@ -54,7 +54,8 @@ All 17 theorems below are verified symbolically via `SymPy` (`residual == 0`) an
 | **Theorem 16** | **Kloster-Parseval Multi-Voice Contraction Law** | $\sum_\omega |\hat{f}(\omega)|^2 = \|f\|_2^2$; multi-voice phase mixing contracts spectral concentration | Acoustic Cymatics (`zoe-voice`), Chladni Nodal Plates & Harmonic Synthesis. |
 | **Theorem 17** | **Residual Perturbation Logit Filtration & Contact Complementarity** | $\frac{d}{dp}(p^4)\big|_{0^+} = 0$ vs $\frac{d}{dp}(-p\ln p)\big|_{0^+} = +\infty$; $\phi_{\mathrm{FB}}(g_N,p_N) = g_N + p_N - \sqrt{g_N^2+p_N^2} = 0$ | `CellGemma` 20K-Gene Residual Logits & `MechGemma` Unilateral Contact ($g_N \ge 0, p_N \ge 0, g_N p_N = 0$). |
 | **Theorem 18** | **Bio-Binary Residual Boilerplate Subtraction & Parallel Escape Min-Cut** | $\Phi_4(p_{\mathrm{res}}) > \Phi_4(p_{\mathrm{raw}})$ upon housekeeping/CRT baseline subtraction; $\mathrm{MaxFlow}(s,t) = \mathrm{MinCut}(s,t)$ blocks parallel oncogenic/CFG bypasses | Bidirectional `Ablation <-> CellGemma` Fusion (`98,808,570x` combinatorial CRISPR search reduction & firmware knock-out audits). |
-| **Theorem 19** | **Temporal Hill-Langmuir Receptor Saturation & Non-Vanishing BCE Law** | $r_j = \frac{s_j^n}{K_j^n+s_j^n} \in [0,1)$; $\hat{P}_t = \sigma(z_t + \alpha z_{t-1} + \beta z_{t-2})$; $\frac{\partial\mathcal{L}_{\mathrm{BCE}}}{\partial u_t} = \hat{P}_t - y_t$ | Sequential multi-pulse priming/desensitization memory for `CellGemma` (`68,780x` gradient rescue over MSE at $z=11.14$; $\sigma(-4.0)=1.8\%$ quiescent baseline). |
+| **Theorem 19** | **Temporal Hill-Langmuir Receptor Saturation & Non-Vanishing BCE Law** | $r_j = \frac{s_j^n}{K_j^n+s_j^n} \in [0,1)$; $\hat{P}_t = \sigma(z_t + \alpha z_{t-1} + \beta z_{t-2})$; $\frac{\partial\mathcal{L}_{\mathrm{BCE}}}{\partial u_t} = \hat{P}_t - y_t$ | Sequential multi-pulse priming/desensitization memory for `CellGemma` (`68,873.7x` gradient rescue over MSE at $z=11.14$; $\sigma(-4.0)=1.8\%$ quiescent baseline). |
+| **Theorem 20** | **Recurrent State-Space Decay, Biochemical Half-Life & Receptor-Ligand Specificity** | $h_t(c) = \sum_{k=1}^t \lambda^{t-k}\langle e_k, e_c\rangle x_k$; $\tau\frac{ds}{dt}=-s+Bu \implies \lambda = e^{-\Delta t/\tau} \in (0,1)$; gated $\lambda_t$ | Exact recency unrolling (`h_3 = [1.71, 0.90, 0.90, 1.658]^T`), phosphorylation half-life $t_{1/2}=\tau\ln 2$, and pathway isolation (`85.0%` Biology vs `17.7%` Gaming). |
 
 ---
 

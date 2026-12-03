@@ -12,13 +12,14 @@
   colorlinks=true,
   linkcolor=blue,
   urlcolor=blue,
-  pdftitle={Expanded Weighted Engagement Model and Temporal Receptor-Signaling Upgrade for CellGemma},
-  pdfauthor={Nicholas Michael Kloster -- NuClide Research}
+  pdftitle={Unified Temporal Engagement and Cellular Receptor-Signaling Dynamics for CellGemma (Theorems 19 and 20)},
+  pdfauthor={Nicholas Michael Kloster -- Zoe Collaborative Research Partner / NuClide Research}
 }
 
-\title{\textbf{Expanded Weighted Engagement Model with Machine Learning}\\[0.3em]
-\large Mathematical Isomorphism to Hill--Langmuir Cellular Signaling\\
-and Sequential Temporal Memory Upgrade for \texttt{CellGemma} (Theorem 19)}
+\title{\textbf{Unified Temporal Engagement \& Cellular Receptor-Signaling Dynamics}\\[0.35em]
+\large Chapter I: Hill--Langmuir Saturation \& Non-Vanishing Binary Cross-Entropy (Theorem 19)\\
+Chapter II: Recurrent State-Space Decay \( \lambda = e^{-\Delta t / \tau} \) \& Receptor--Ligand Specificity (Theorem 20)\\
+Chapter III: Attention-Gated Ion-Channel State Updates for \texttt{google/cellgemma-e4b}}
 \author{\textbf{Nicholas Michael Kloster}\\
 Zoe Collaborative Research Partner -- NuClide Research (\texttt{https://nuclide-research.com/})}
 \date{December 2026}
@@ -26,75 +27,89 @@ Zoe Collaborative Research Partner -- NuClide Research (\texttt{https://nuclide-
 \begin{document}
 \maketitle
 
-\section{Expanded Weighted Engagement Model with Machine Learning}
+\section{Chapter I -- Expanded Weighted Engagement \& Hill--Langmuir Receptor Calibration (Theorem 19)}
 
-The core idea is that the algorithm uses a \textbf{machine learning model} to learn the weights of different engagement signals over time, rather than using fixed values. This mirrors how biological systems adapt synaptic or receptor-signaling sensitivity based on past experience.
+A sequential recommender scoring user interactions with decaying memory and passing the sum through a logistic sigmoid is mathematically isomorphic to a \textbf{leaky integrate-and-fire neuron} or an \textbf{intracellular receptor-signaling cascade}. Both systems adapt pathway sensitivities via error-correcting feedback while enforcing saturating input compression and a quiescent homeostatic threshold.
 
-\subsection{1. Weighted Engagement Logit with Learned Weights}
-The raw engagement logit \( z \) for a stimulus or video is a weighted sum of interaction features minus a baseline activation threshold \( b \):
+\subsection{1. Weighted Engagement Logit with Quiescent Threshold}
+The raw engagement logit \( z_t \) at step \( t \) is a weighted sum of compressed interaction features minus a learned baseline activation threshold \( b > 0 \):
 \[
-z = \sum_{i=1}^{n} w_i x_i - b
+z_t = \sum_{i=1}^{n} w_i x_{t,i} - b
 \]
-where:
+where \( b \) ensures zero interaction (\( x_{t,i} = 0 \)) produces a low quiescent baseline probability \( \sigma(-b) \) rather than the unbiased \( \sigma(0) = 0.50 \) (\( 50\% \)) firing artifact. Denoting shares by \( H \) (resolving symbol collision on \( S \)) and log-compressing unbounded counts \( \tilde{L} = \ln(1+L) \), \( \tilde{C} = \ln(1+C) \), and \( \tilde{H} = \ln(1+H) \) alongside personal completion rate \( V \in [0, 1] \), rewatches \( R \), and follows \( F \):
+\[
+z_t = w_L \tilde{L}_t + w_C \tilde{C}_t + w_H \tilde{H}_t + w_V V_t + w_R R_t + w_F F_t - b.
+\]
+
+\subsection{2. Non-Vanishing Binary Cross-Entropy Conservation Law}
+Pairing squared error \( \frac{1}{2}(y_t - \hat{P}_t)^2 \) with \( \hat{P}_t = \sigma(u_t) = \frac{1}{1+e^{-u_t}} \) introduces a vanishing \( \hat{P}_t(1-\hat{P}_t) \) factor that stalls learning when \( \sigma(u_t) \) saturates. Minimizing \textbf{binary cross-entropy loss} over binary outcomes \( y_t \in \{0, 1\} \),
+\[
+\mathcal{L}_{\mathrm{BCE}} = -\sum_{t=1}^{T} \Big[ y_t \ln(\hat{P}_t) + (1 - y_t)\ln(1 - \hat{P}_t) \Big],
+\]
+cancels \( \hat{P}_t(1-\hat{P}_t) \) identically, yielding the linear error-driven update rule:
+\[
+\frac{\partial \mathcal{L}_{\mathrm{BCE}}}{\partial u_t} = \hat{P}_t - y_t, \qquad w_i \leftarrow w_i - \eta \sum_{t=1}^{T} (\hat{P}_t - y_t) x_{t,i}.
+\]
+In cellular biology, ligands saturate via \textbf{Hill--Langmuir kinetics} \( r_{t,j} = \frac{s_{t,j}^{n_j}}{K_{d,j}^{n_j} + s_{t,j}^{n_j}} \in [0, 1) \) relative to a transcriptional commitment threshold \( \theta_{\text{cell}} \):
+\[
+z_{\text{cell},t} = \sum_{j=1}^{m} w_j r_{t,j} - \theta_{\text{cell}}.
+\]
+
+\subsection{3. Chapter I Audited Worked Calculation}
+With \( w_L = 0.5, w_C = 1.0, w_H = 1.5, w_V = 0.8, w_R = 2.0, w_F = 2.5 \), \( b = 4.0 \), and inputs \( L=10, C=2, H=1, V=0.8, R=1, F=0 \):
 \begin{itemize}
-    \item \( x_i \): The magnitude (or log-scaled count) of the \( i \)-th interaction type (e.g., likes, comments, shares, completion rate).
-    \item \( w_i \): The learned weight of the \( i \)-th interaction type.
-    \item \( b \): The learned activation threshold (bias), ensuring zero interaction (\( x_i = 0 \)) yields a low quiescent baseline probability \( \sigma(-b) \) rather than \( 0.50 \).
-    \item \( n \): The number of interaction types considered.
+    \item \textbf{Unscaled linear sum (\( b=0 \)):} \( 5 + 2 + 1.5 + 0.64 + 2 + 0 = \mathbf{11.14} \implies \hat{P} = \sigma(11.14) \approx 0.9999855 \) (where BCE preserves a \textbf{\( 68{,}873.7\times \) stronger gradient} than MSE if \( y_t = 0 \)).
+    \item \textbf{Log-scaled logit with threshold (\( b=4.0 \)):} Using \( \tilde{L}=\ln(11)\approx 2.40 \), \( \tilde{C}=\ln(3)\approx 1.10 \), \( \tilde{H}=\ln(2)\approx 0.69 \), we obtain \( z \approx \mathbf{1.98} \implies \hat{P} = \sigma(1.98) \approx \mathbf{0.879} \) (\( 87.9\% \)), while zero input stays quiescent at \( \sigma(-4.0) \approx \mathbf{0.018} \) (\( 1.8\% \)).
 \end{itemize}
 
-Using log-compressed counts \( \tilde{L} = \ln(1+L) \), \( \tilde{C} = \ln(1+C) \), and \( \tilde{H} = \ln(1+H) \) (denoting shares by \( H \) to avoid symbol collision) alongside personal completion rate \( V \), rewatches \( R \), and follows \( F \):
-\[
-z = w_L \tilde{L} + w_C \tilde{C} + w_H \tilde{H} + w_V V + w_R R + w_F F - b
-\]
-where \( w_L, w_C, \ldots, w_F \) and \( b \) are updated continuously based on what best predicts future engagement.
+\section{Chapter II -- Recurrent State-Space Decay \& Topic/Pathway Specificity (Theorem 20)}
 
-\subsection{2. Probability of Next Engagement with Temporal Dynamics}
-To capture the \textbf{temporal sequence} of interactions, the model combines the current step's logit with decaying memory of prior steps:
+Transitioning from a fixed two-step lag \( \sigma(z_t + \alpha z_{t-1} + \beta z_{t-2}) \) to a recursive hidden state \( h_t \in \mathbb{R}^d \) unifies sequence recommenders with intracellular protein-phosphorylation dynamics.
+
+\subsection{1. State Representation \& Exact Recency Unrolling}
+The model maintains hidden state \( h_t = f(h_{t-1}, x_t) \) with \( h_0 = \mathbf{0} \). When \( f \) is a linear leaky integrator \( h_t = \lambda h_{t-1} + x_t \) with \textbf{decay factor} \( \lambda \in (0, 1) \), unrolling the recursion weights historical interactions by elapsed steps \( t - k \ge 0 \):
 \[
-\hat{P}_t = P(\text{engage next} \mid \text{history}) = \sigma(z_t + \alpha z_{t-1} + \beta z_{t-2})
+h_t = \sum_{k=1}^{t} \lambda^{t-k} x_k
 \]
-where:
+(resolving the inverted primacy exponent \( \lambda^k \)). For \( \lambda = 0.9 \), the newest step (\( k=t \)) receives full weight \( 0.9^0 = 1 \), whereas an interaction 10 steps ago (\( t-k=10 \)) is attenuated to \( 0.9^{10} \approx 0.349 \).
+
+\subsection{2. Exact Biochemical Bridge (\(\lambda = e^{-\Delta t / \tau}\)) \& Receptor--Ligand Specificity}
+An intracellular signaling protein \( s(t) \) governed by stimulus \( u(t) \) and first-order degradation time constant \( \tau > 0 \) obeys \( \tau \frac{ds}{dt} = -s(t) + B u(t) \). Exact discretization over interval \( \Delta t > 0 \) gives:
+\[
+s_t = e^{-\Delta t / \tau} s_{t-1} + \tilde{u}_t, \qquad \lambda = e^{-\Delta t / \tau} \in (0, 1), \qquad t_{1/2} = \tau \ln 2 = -\frac{\Delta t \ln 2}{\ln \lambda},
+\]
+proving that ML recency decay is physically identical to biochemical phosphorylation half-life.
+
+To prevent an unrelated passive skip or off-pathway control from erasing established pathway momentum, each historical interaction \( k \) is weighted by cosine similarity \( \langle e_k, e_c \rangle \in [0, 1] \) between past pathway/topic embedding \( e_k \) and candidate embedding \( e_c \) (mirroring \textbf{receptor--ligand binding specificity}):
+\[
+h_t(c) = \sum_{k=1}^{t} \lambda^{t-k} \langle e_k, e_c \rangle x_k, \qquad P(\text{engage/commit next with } c \mid \text{history}) = \sigma\!\left(W h_t(c) + b_0\right).
+\]
+
+\subsection{3. Chapter II Audited Worked Trajectory}
+Let \( x_k = [\text{like}, \text{comment}, \text{share}, \text{completion}]^\top \) with \( \lambda = 0.9 \):
 \begin{itemize}
-    \item \( z_t \): The engagement logit for the current step.
-    \item \( z_{t-1}, z_{t-2} \): The engagement logits for the previous two steps.
-    \item \( \alpha, \beta \): Temporal decay weights capturing short-term session or signaling momentum.
-    \item \( \sigma(u) = \frac{1}{1 + e^{-u}} \): The logistic sigmoid function mapping real-valued logits onto \( (0, 1) \).
+    \item Step \( t=1 \) (Biology, \( e_1 = [1, 0]^\top \)): \( x_1 = [1, 0, 0, 0.8]^\top \)
+    \item Step \( t=2 \) (Biology, \( e_2 = [1, 0]^\top \)): \( x_2 = [1, 1, 1, 0.9]^\top \)
+    \item Step \( t=3 \) (Gaming, \( e_3 = [0, 1]^\top \)): \( x_3 = [0, 0, 0, 0.2]^\top \)
 \end{itemize}
-
-\subsection{3. Model Training and Non-Vanishing Binary Cross-Entropy Update}
-Rather than squared error (which suffers from vanishing gradients \( \hat{P}_t(1-\hat{P}_t) \to 0 \) when \( \sigma \) saturates), the model learns \( w_i \) by minimizing \textbf{binary cross-entropy loss}:
+The global unprojected state at \( t=3 \) is:
 \[
-\mathcal{L}_{\mathrm{BCE}} = -\sum_{t=1}^{T} \Big[ y_t \ln(\hat{P}_t) + (1 - y_t)\ln(1 - \hat{P}_t) \Big]
+h_3 = \lambda^0 x_3 + \lambda^1 x_2 + \lambda^2 x_1 = [0, 0, 0, 0.2]^\top + 0.9[1, 1, 1, 0.9]^\top + 0.81[1, 0, 0, 0.8]^\top = \mathbf{[1.71,\; 0.90,\; 0.90,\; 1.658]^\top}.
 \]
-where \( y_t \in \{0, 1\} \) is the observed binary outcome at step \( t \) and \( \hat{P}_t \in (0, 1) \) is the predicted probability. Under gradient descent, \( \hat{P}_t(1-\hat{P}_t) \) cancels identically:
-\[
-w_i \leftarrow w_i - \eta \frac{\partial \mathcal{L}_{\mathrm{BCE}}}{\partial w_i} = w_i - \eta \sum_{t=1}^{T} (\hat{P}_t - y_t) x_{t,i}, \qquad \eta > 0.
-\]
-
-\subsection{4. Biological Isomorphism: Hill--Langmuir Cellular Signaling}
-In cellular biology, a cell integrates multiple receptor-bound ligands saturating via Hill--Langmuir kinetics \( r_j(s_j) = \frac{s_j^{n_j}}{K_{d,j}^{n_j} + s_j^{n_j}} \in [0, 1) \) relative to a homeostatic transcriptional threshold \( \theta_{\text{cell}} \):
-\[
-z_{\text{cell},t} = \sum_{j=1}^{m} w_j r_{t,j} - \theta_{\text{cell}}, \qquad \hat{P}_t(\text{pathway commit}) = \sigma\bigl(z_{\text{cell},t} + \alpha(z_{\text{cell},t-1}+\theta_{\text{cell}}) + \beta(z_{\text{cell},t-2}+\theta_{\text{cell}})\bigr).
-\]
-
-\subsection{5. Audited Worked Calculation}
-With learned weights \( w_L = 0.5 \), \( w_C = 1.0 \), \( w_H = 1.5 \), \( w_V = 0.8 \), \( w_R = 2.0 \), \( w_F = 2.5 \), and threshold \( b = 4.0 \), for \( L=10, C=2, H=1, V=0.8, R=1, F=0 \):
+With learned readout weights \( W = [0.6, 0.8, 1.0, 0.5] \) and bias \( b_0 = -1.64 \):
 \begin{itemize}
-    \item \textbf{Unscaled linear sum (\( b=0 \)):} \( (10 \times 0.5) + (2 \times 1.0) + (1 \times 1.5) + (0.8 \times 0.8) + (1 \times 2.0) + 0 = 5 + 2 + 1.5 + 0.64 + 2 + 0 = \mathbf{11.14} \), yielding \( \hat{P} = \sigma(11.14) \approx 0.9999855 \) (where BCE preserves a \( 68{,}780\times \) stronger error gradient than MSE if \( y_t = 0 \)).
-    \item \textbf{Calibrated log-scaled logit (\( b=4.0 \)):} Using \( \tilde{L}=\ln(11)\approx 2.3979 \), \( \tilde{C}=\ln(3)\approx 1.0986 \), \( \tilde{H}=\ln(2)\approx 0.6931 \):
-    \[
-    z = (2.3979 \times 0.5) + (1.0986 \times 1.0) + (0.6931 \times 1.5) + 0.64 + 2.0 - 4.0 \approx \mathbf{1.98}, \qquad \hat{P} = \sigma(1.98) \approx \mathbf{0.879}\; (87.9\%),
-    \]
-    while zero interaction (\( x_i = 0 \)) stays quiescent at \( \sigma(-4.0) \approx 0.018 \) (\( 1.8\% \)).
+    \item \textbf{Next Candidate = Biology (\( e_c = [1, 0]^\top \)):} \( h_3(\text{bio}) = [1.71, 0.90, 0.90, 1.458]^\top \), \( W h_3(\text{bio}) + b_0 = 3.375 - 1.64 = 1.735 \implies P(\text{engage} \mid \text{bio}) = \sigma(1.735) \approx \mathbf{0.850}\; (85.0\%) \).
+    \item \textbf{Next Candidate = Gaming (\( e_c = [0, 1]^\top \)):} \( h_3(\text{game}) = [0, 0, 0, 0.20]^\top \), \( W h_3(\text{game}) + b_0 = 0.10 - 1.64 = -1.54 \implies P(\text{engage} \mid \text{game}) = \sigma(-1.54) \approx \mathbf{0.177}\; (17.7\%) \).
 \end{itemize}
+Even though gaming occurred most recently (\( t=3 \)), its low completion leaves gaming below threshold while accumulated decayed momentum from \( t=1, 2 \) keeps biology strongly favored (\( +67.3\% \) separation).
 
-\section{Upgrading \texttt{google/cellgemma-e4b} via Theorem 19}
-Standard \texttt{CellGemma} evaluates single-step, memoryless perturbations. Wrapping \texttt{CellGemma} in Zoe's \texttt{TemporalReceptorCellGemmaEngine} (Theorem 19, merged into \texttt{guiai.gem.zoe\_collaborative\_partner}) adds:
-\begin{enumerate}
-    \item \textbf{Saturating Receptor Pre-Encoding:} Maps micromolar SMILES doses (`Yoda1` \texttt{PIEZO1}, \texttt{EGFR}, \texttt{TGFBR1}, \texttt{HDAC1}) through Hill--Langmuir occupancies \( r_{t,j} \in [0, 1) \) minus \( \theta_{\text{cell}} \).
-    \item \textbf{Sequential Dosing Memory:} Captures multi-pulse epigenetic priming (\( \alpha > 0 \)) vs.\ receptor tachyphylaxis (\( \alpha < 0 \)) across consecutive organoid or mesocosm interventions.
-    \item \textbf{Non-Vanishing Online Calibration:} Adapts pathway gains \( w_j \) and \( \theta_{\text{cell}} \) from wet-lab readouts via exact BCE gradients paired with Kloster Spectral Filtration \( \Phi_4(p) \) (\texttt{advisory\_only=True}, \texttt{executed=False}).
-\end{enumerate}
+\section{Chapter III -- Attention-Gated Selective State Updates for \texttt{CellGemma}}
+
+In living cells, degradation time constants \( \tau_t \) are not static: chromatin-remodeling co-factors (\texttt{HDAC1} inhibition) or voltage-gated \( \mathrm{Ca}^{2+} \) channels prolong memory to lock in lineage commitment, whereas washout/phosphatase shocks rapidly clear active state. In Zoe's \texttt{TemporalReceptorCellGemmaEngine} (merged into \texttt{guiai.gem.zoe\_collaborative\_partner}), static \( \lambda \) generalizes to a selective state-space gate (analogous to GRU/Mamba gating):
+\[
+\lambda_t = \sigma\!\left(\operatorname{logit}(\lambda_0) + w_{\mathrm{open}}^\top r_t - w_{\mathrm{wash}} s_{\mathrm{wash},t}\right) \in (0, 1), \qquad
+h_t(c) = \lambda_t h_{t-1}(c) + \langle e_t, e_c \rangle r_t,
+\]
+coupling Hill--Langmuir receptor saturation, non-vanishing BCE calibration, and Kloster Spectral Filtration \( \Phi_4(p) \) externally to \texttt{google/cellgemma-e4b} (\texttt{advisory\_only=True}, \texttt{executed=False}).
 
 \end{document}

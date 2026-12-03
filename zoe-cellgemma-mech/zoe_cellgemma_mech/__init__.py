@@ -76,6 +76,7 @@ from .temporal_receptor_signaling import (
     ReceptorChannelSpec,
     TemporalReceptorCellGemmaEngine,
     prove_theorem19_bce_hill_cascade_sympy,
+    prove_theorem20_recurrent_topic_specificity_sympy,
     stable_sigmoid,
 )
 
