@@ -116,6 +116,12 @@
             android:hardwareAccelerated="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
         <activity
+            android:name=".ZoeBodyPresenceActivity"
+            android:exported="false"
+            android:hardwareAccelerated="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:label="Zoe Living Presence" />
+        <activity
             android:name=".ZoeLiveActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"

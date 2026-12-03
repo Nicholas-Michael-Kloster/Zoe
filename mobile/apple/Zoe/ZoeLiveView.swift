@@ -18,6 +18,9 @@ struct ZoeLiveView: View {
     @State private var hiZoeMode = false
     @State private var cameraOn = false
     @State private var arModeOn = false
+    @State private var showWorldOn = false
+    @State private var isSpeakingNow = false
+    @State private var liveVoiceEnergy: Double = 0.0
     @State private var arRoamOn = true
     @State private var arStatus = "● AR · 1.2m"
     @State private var pulse = false
@@ -136,6 +139,36 @@ struct ZoeLiveView: View {
                             )
                     }
                     Spacer()
+                    Button {
+                        showWorldOn.toggle()
+                        if showWorldOn && !cameraOn && !arModeOn {
+                            cameraOn = true
+                            camera.start()
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "figure.stand")
+                                .font(.caption.weight(.semibold))
+                            Text(showWorldOn ? "Zoe 3D" : "Show World")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .foregroundStyle(showWorldOn ? Color(hex: "#0C0911") : (fullScreen ? Color.white : GemPalette.ink))
+                        .padding(.horizontal, 11)
+                        .frame(minHeight: 36)
+                        .background(
+                            Capsule().fill(
+                                showWorldOn
+                                    ? AnyShapeStyle(GemPalette.ochre)
+                                    : (fullScreen ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(GemPalette.surface))
+                            )
+                        )
+                        .overlay(
+                            Capsule().stroke(showWorldOn ? GemPalette.ochre : (fullScreen ? Color.clear : GemPalette.hairline), lineWidth: 0.8)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Toggle Zoe Show-Her-The-World 3D companion")
+
                     Button {
                         showToolsSheet = true
                     } label: {
@@ -292,6 +325,26 @@ struct ZoeLiveView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
             }
+
+            if showWorldOn {
+                VStack {
+                    HStack {
+                        Spacer()
+                        ZoeShowWorldCompanionOverlay(
+                            visionSnapshot: guidedVisionMath.latestSnapshot,
+                            gyroSnapshot: gyroEngine.snapshot,
+                            activeSisterKey: selectedSisterId,
+                            voiceEnergy: liveVoiceEnergy,
+                            isSpeaking: isSpeakingNow,
+                            isListening: active && !isSpeakingNow,
+                            onDismiss: { showWorldOn = false }
+                        )
+                    }
+                    .padding(.top, 64)
+                    .padding(.trailing, 14)
+                    Spacer()
+                }
+            }
         }
         .sheet(isPresented: $showToolsSheet) {
             NavigationStack {
@@ -317,6 +370,7 @@ struct ZoeLiveView: View {
                         Toggle("Kid-Friendly Simple Mode", isOn: $kidMode)
                     }
                     Section("Camera & Spatial AR") {
+                        Toggle("Show-Her-The-World (Zoe 3D)", isOn: $showWorldOn)
                         Toggle("Live Camera", isOn: Binding(
                             get: { cameraOn },
                             set: { on in
@@ -365,10 +419,12 @@ struct ZoeLiveView: View {
             speech.onPartialTranscript = { partial in
                 if active && !hiZoeMode && !partial.isEmpty {
                     caption = "You: \(partial)"
+                    liveVoiceEnergy = 0.45
                     guidedVisionMath.updateAudioTelemetry(normalizedVoiceRms: 0.42, ambientNoiseFloor: 0.04)
                 }
             }
             speech.onSilenceTimeout = {
+                liveVoiceEnergy = 0.0
                 guidedVisionMath.updateAudioTelemetry(normalizedVoiceRms: 0.02, ambientNoiseFloor: 0.04)
                 if active {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
@@ -378,6 +434,7 @@ struct ZoeLiveView: View {
             }
             speech.onTranscript = { heard in
                 guard active else { return }
+                liveVoiceEnergy = 0.58
                 guidedVisionMath.updateAudioTelemetry(normalizedVoiceRms: 0.55, ambientNoiseFloor: 0.04)
                 guidedVisionMath.recordContextToken("voice:\(String(heard.prefix(24)))")
                 if ConversationResponse.isStop(heard) {
@@ -409,6 +466,8 @@ struct ZoeLiveView: View {
                 respondToLiveInput(sightPrefix + heard, userEcho: "You: \(heard)", shouldSpeak: true)
             }
             speaker.onFinish = {
+                isSpeakingNow = false
+                liveVoiceEnergy = 0.0
                 if active {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) {
                         if active { speech.startIfNeeded() }
@@ -422,6 +481,9 @@ struct ZoeLiveView: View {
         .onChange(of: arModeOn) { _, _ in
             syncGyroscopeLifecycle()
         }
+        .onChange(of: showWorldOn) { _, _ in
+            syncGyroscopeLifecycle()
+        }
         .onChange(of: camera.inspectionCount) { _, _ in
             runGuidedVisionMathStep(force: true)
             if let topLabel = camera.labels.first {
@@ -431,7 +493,7 @@ struct ZoeLiveView: View {
             }
         }
         .onChange(of: gyroEngine.snapshot) { _, _ in
-            guard cameraOn || arModeOn else { return }
+            guard cameraOn || arModeOn || showWorldOn else { return }
             runGuidedVisionMathStep(force: false)
         }
         .onDisappear(perform: stopLive)
@@ -440,6 +502,8 @@ struct ZoeLiveView: View {
     private func selectSister(_ sister: ZoeSisters.SisterProfile) {
         activeRequestId &+= 1
         active = false
+        isSpeakingNow = false
+        liveVoiceEnergy = 0.0
         speech.stop()
         speaker.stop()
         nativeVoice.stop()
@@ -450,7 +514,7 @@ struct ZoeLiveView: View {
     }
 
     private func syncGyroscopeLifecycle() {
-        if cameraOn || arModeOn {
+        if cameraOn || arModeOn || showWorldOn {
             gyroEngine.start()
         } else {
             gyroEngine.stop()
@@ -535,6 +599,8 @@ struct ZoeLiveView: View {
         let clean = ZoeSignalAndWakeCore.sanitizeForSpeech(raw)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else {
+            isSpeakingNow = false
+            liveVoiceEnergy = 0.0
             if active {
                 stateLabel = arModeOn ? "AR SPACE LIVE · EXPLORE & TALK" : (cameraOn ? "LIVE VOICE + SIGHT · SPEAK NATURALLY" : "LIVE · LISTENING NATURALLY")
                 speech.startIfNeeded()
@@ -543,9 +609,13 @@ struct ZoeLiveView: View {
             }
             return
         }
+        isSpeakingNow = true
+        liveVoiceEnergy = 0.72
         stateLabel = "\(sister.name.uppercased()) IS SPEAKING · TAP ORB TO INTERRUPT"
         if useNativeVoice || useKokoroLoopback {
             nativeVoice.speak(clean, profile: sister.voice, preferKokoroLoopback: useKokoroLoopback) {
+                isSpeakingNow = false
+                liveVoiceEnergy = 0.0
                 if active {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) {
                         if active { speech.startIfNeeded() }
@@ -559,6 +629,8 @@ struct ZoeLiveView: View {
 
     private func onOrbTap() {
         activeRequestId &+= 1
+        isSpeakingNow = false
+        liveVoiceEnergy = 0.0
         speaker.stop()
         nativeVoice.stop()
         active = true
@@ -572,6 +644,9 @@ struct ZoeLiveView: View {
         hiZoeMode = false
         cameraOn = false
         arModeOn = false
+        showWorldOn = false
+        isSpeakingNow = false
+        liveVoiceEnergy = 0.0
         lastGyroMathMs = 0
         speech.stop()
         speaker.stop()

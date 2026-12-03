@@ -229,4 +229,7 @@
     <item name="conversation_sister_bar" type="id" />
     <item name="conversation_attach_bar" type="id" />
     <item name="conversation_teach_btn" type="id" />
+    <item name="home_open_body_btn" type="id" />
+    <item name="live_show_world_toggle" type="id" />
+    <item name="live_body_pip_container" type="id" />
 </resources>

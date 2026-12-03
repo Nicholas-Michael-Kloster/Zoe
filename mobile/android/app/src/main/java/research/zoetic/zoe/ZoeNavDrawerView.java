@@ -32,6 +32,7 @@ final class ZoeNavDrawerView extends FrameLayout {
         void onOpenLiveVoice();
         void onOpenSisterPicker();
         void onOpenBrainObservatory();
+        default void onOpenBodyPresence() {}
         void onRunKlosterLab();
         void onOpenTeachZoe();
         default void onOpenHomeShell() {}
@@ -175,6 +176,10 @@ final class ZoeNavDrawerView extends FrameLayout {
             close();
             listener.onOpenBrainObservatory();
         }));
+        body.addView(capabilityRow(context, "◇", goldAccent, "Zoe 3D Presence", "Offline Living Presence atelier", dark, () -> {
+            close();
+            listener.onOpenBodyPresence();
+        }));
         body.addView(capabilityRow(context, "∑", tealAccent, "Kloster A_tau(p) Lab", "Metacognition confidence gate", dark, () -> {
             close();
             listener.onRunKlosterLab();
@@ -245,7 +250,7 @@ final class ZoeNavDrawerView extends FrameLayout {
         settingsTitle.setPadding(0, 0, 0, 0);
         footerCol.addView(settingsTitle);
 
-        footerStatusLabel = Ui.text(context, "On-Device Ready · $0.00 Offline", 11f, inkMuted);
+        footerStatusLabel = Ui.text(context, "On-Device Ready · Offline Atelier", 11f, inkMuted);
         footerStatusLabel.setPadding(0, 0, 0, 0);
         footerCol.addView(footerStatusLabel);
         footer.addView(footerCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

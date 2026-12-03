@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *   - Slide-over navigation drawer with Capabilities (Live Vision, Live Voice Orb,
  *     9 Sisters Council, Dorothy 3D Brain, Kloster A_tau(p) Lab), Recent Chats & Settings
  *   - Real pixel-seeing POST /api/vision-chat routing, normalized :8765 gear (zero "gear3" 400s),
- *     Kokoro-82M :8766 / ZoeNativeVoice / OS TTS, and $0.00 offline Qwen 2.5 1.5B fallback
+ *     Kokoro-82M :8766 / ZoeNativeVoice / OS TTS, and offline Qwen 2.5 1.5B fallback
  */
 public final class ConversationActivity extends ComponentActivity implements ConversationHeaderView.Actions {
     static final String EXTRA_INITIAL_PROMPT = "zoe_initial_prompt";
@@ -230,6 +230,7 @@ public final class ConversationActivity extends ComponentActivity implements Con
     @Override public void onShowSettings() { openSettingsSheet(); }
     @Override public void onSelectSister(String key) { selectSister(key, true); }
     @Override public void onOpenBrainObservatory() { startActivity(new Intent(this, BrainObservatoryActivity.class)); }
+    @Override public void onOpenBodyPresence() { startActivity(new Intent(this, ZoeBodyPresenceActivity.class)); }
     @Override public void onOpenHomeShell() { startActivity(new Intent(this, ZoeHomeShellActivity.class)); }
     @Override public void onAttachCamera() { launchSystemChatCapture(false); }
     @Override public void onAttachGallery() { pickPhotoLauncher.launch(new String[]{"image/*"}); }
@@ -254,7 +255,7 @@ public final class ConversationActivity extends ComponentActivity implements Con
     @Override
     public void onOpenSisterPicker() {
         String conn = workstationFrontierReady ? "Workstation Pro Vision linked (" + workstationModelLabel + ")"
-                : (workstationReachable ? "Workstation linked (" + workstationModelLabel + ")" : "On-device Qwen 2.5 1.5B + $0.00 offline");
+                : (workstationReachable ? "Workstation linked (" + workstationModelLabel + ")" : "On-device Qwen 2.5 1.5B · Offline");
         ZoeSisterPickerSheet.show(this, activeSisterKey, claraCheckEnabled, conn, new ZoeSisterPickerSheet.Callbacks() {
             @Override public void onSelectSister(String key) { selectSister(key, true); }
             @Override public void onToggleClaraCheck() { onToggleClara(); }
@@ -681,7 +682,7 @@ public final class ConversationActivity extends ComponentActivity implements Con
                         ZoeUnifiedSettings.save(ConversationActivity.this,
                                 ZoeUnifiedSettings.load(ConversationActivity.this).withWebGroundingEnabled(webSearchEnabled));
                         ui.styleBrainModeStrip(brainMode.ordinal(), webSearchEnabled, workstationReachable, workstationFrontierReady);
-                        ui.setStatusBanner(webSearchEnabled ? "Live web ON (synced everywhere)" : "$0 Offline mode");
+                        ui.setStatusBanner(webSearchEnabled ? "Live web ON (synced everywhere)" : "Offline Atelier mode");
                     }
                     @Override public void onToggleCaptions() {
                         captionMode = !captionMode;

@@ -113,7 +113,7 @@ final class LiveHudOverlayView extends FrameLayout {
         TOGGLE_TYPE_BAR, TOGGLE_VOICE_ENGINE, TOGGLE_BIG_CAPTIONS, TOGGLE_HAPTICS,
         TOGGLE_SOUND_RADAR, TOGGLE_AUDIO_SONAR, TOGGLE_AR_ENGINE,
         DUAL_CAM_SWEEP, ECHO_PING, MAPS_WALK, GOOGLE_EARTH, SING_ZOE, TOGGLE_CLARA,
-        OPEN_CONTROL_DECK
+        OPEN_CONTROL_DECK, TOGGLE_SHOW_WORLD
     }
 
     interface Actions {
@@ -126,6 +126,8 @@ final class LiveHudOverlayView extends FrameLayout {
         void onSpatialArrived(ArExploreBrain.Vec3 worldPos, float distanceMeters, float tapU, float tapV, boolean userTapped);
         void onSpatialGesture(boolean isLongPress);
         default void onCameraPreviewTapped(float x, float y) {}
+        default void onShowWorldToggleFocal() {}
+        default void onOpenBodyPresenceFull() {}
     }
 
     interface TeachSubmit {
@@ -140,10 +142,14 @@ final class LiveHudOverlayView extends FrameLayout {
     final ZoeSpatialOverlayView spatialOverlayView;
     final ZoeGyroscopeHorizonView gyroHorizonView;
     final FrameLayout arSurfaceHost;
+    final FrameLayout showWorldPipContainer;
+    private final TextView showWorldFocalBadge;
+    private ZoeBodyPresenceWebView showWorldWebView;
 
     final LinearLayout foregroundRoot;
     final TextView liveHudPill;
     final Button recenterBtn;
+    final Button showWorldToggleBtn;
     final Button toolsBtn;
     final Button quickPhotoBtn;
     final Button quickGalleryBtn;
@@ -201,6 +207,10 @@ final class LiveHudOverlayView extends FrameLayout {
 
     private boolean moreToolsExpanded;
     private boolean toolsOpen;
+    private boolean showWorldActive;
+    private boolean showWorldSafetyRest;
+    private boolean showWorldPipPositioned;
+    private int showWorldFocalMm = ZoePresenceState.FOCAL_FACE_MM;
     private final Object frozenFrameLock = new Object();
     private Bitmap frozenFocusBitmap;
     private boolean frozenFrameIsPreviewSpace;
@@ -311,6 +321,45 @@ final class LiveHudOverlayView extends FrameLayout {
         fullScreenMediaLayer.addView(bottomScrim, new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(context, 210), Gravity.BOTTOM));
 
+        // Show-Her-The-World Draggable Transparent Atelier PiP (~136 x 196 dp)
+        showWorldPipContainer = new FrameLayout(context);
+        showWorldPipContainer.setId(R.id.live_body_pip_container);
+        showWorldPipContainer.setVisibility(View.GONE);
+        showWorldPipContainer.setBackgroundColor(Color.TRANSPARENT);
+        showWorldPipContainer.setClipToOutline(true);
+        showWorldPipContainer.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), Ui.dp(context, 18));
+            }
+        });
+        View pipHairlineFrame = new View(context);
+        GradientDrawable pipBorder = new GradientDrawable();
+        pipBorder.setColor(Color.argb(24, 12, 9, 17));
+        pipBorder.setStroke(Ui.strokePx(context, 0.9f), Color.argb(148, 232, 192, 89));
+        pipBorder.setCornerRadius(Ui.dp(context, 18));
+        pipHairlineFrame.setBackground(pipBorder);
+        showWorldPipContainer.addView(pipHairlineFrame, new LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        showWorldFocalBadge = Ui.text(context, "85 mm", 10f, Color.rgb(250, 243, 245));
+        showWorldFocalBadge.setTypeface(Ui.SANS_MEDIUM);
+        showWorldFocalBadge.setPadding(Ui.dp(context, 8), Ui.dp(context, 2), Ui.dp(context, 8), Ui.dp(context, 2));
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor(Color.argb(165, 17, 7, 14));
+        badgeBg.setStroke(Ui.strokePx(context, 0.7f), Color.argb(130, 232, 192, 89));
+        badgeBg.setCornerRadius(Ui.dp(context, 10));
+        showWorldFocalBadge.setBackground(badgeBg);
+        LayoutParams pipBadgeLp = new LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        pipBadgeLp.setMargins(0, 0, 0, Ui.dp(context, 8));
+        showWorldPipContainer.addView(showWorldFocalBadge, pipBadgeLp);
+
+        setupShowWorldPipGestures(context, actions, touchSlop);
+        LayoutParams pipLp = new LayoutParams(Ui.dp(context, 136), Ui.dp(context, 196), Gravity.TOP | Gravity.START);
+        fullScreenMediaLayer.addView(showWorldPipContainer, pipLp);
+
         addView(fullScreenMediaLayer, new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -351,6 +400,14 @@ final class LiveHudOverlayView extends FrameLayout {
         LinearLayout.LayoutParams hudLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
         hudLp.setMargins(Ui.dp(context, 6), 0, Ui.dp(context, 6), 0);
         topBar.addView(liveHudPill, hudLp);
+
+        showWorldToggleBtn = compactGlassButton(context, "3D", v -> actions.onHudAction(HudAction.TOGGLE_SHOW_WORLD));
+        showWorldToggleBtn.setId(R.id.live_show_world_toggle);
+        showWorldToggleBtn.setTextSize(12.5f);
+        showWorldToggleBtn.setContentDescription("Toggle Show Her The World 3D companion");
+        LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(Ui.dp(context, 38), iconSize);
+        swLp.setMargins(0, 0, Ui.dp(context, 4), 0);
+        topBar.addView(showWorldToggleBtn, swLp);
 
         quickPhotoBtn = compactGlassButton(context, "📷", v -> actions.onHudAction(HudAction.QUICK_PHOTO));
         quickPhotoBtn.setId(R.id.live_quick_photo_btn);
@@ -451,6 +508,7 @@ final class LiveHudOverlayView extends FrameLayout {
         bottomStack.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             int padBottom = Math.max(0, (b - t) + foregroundRoot.getPaddingBottom());
             observationBoxView.setBottomSafeInsetPx(padBottom);
+            clampShowWorldPipBounds();
         });
 
         captionView = Ui.text(context, "Hi, I'm Zoe. Tap Talk or Camera.", 15f, Color.WHITE);
@@ -1089,7 +1147,7 @@ final class LiveHudOverlayView extends FrameLayout {
                           OrbState orbState, String activeSisterKey, String liveTierBadge,
                           boolean largeCaptions, LiveVisionStreamEngine visionStream) {
         Context ctx = getContext();
-        boolean fullScreen = cameraOn || arModeOn || screenShareOn;
+        boolean fullScreen = cameraOn || arModeOn || screenShareOn || showWorldActive;
         idleBackdrop.setVisibility(fullScreen ? View.GONE : View.VISIBLE);
         fullScreenMediaLayer.setVisibility(fullScreen ? View.VISIBLE : View.GONE);
         idleCenterHost.setVisibility(fullScreen ? View.GONE : View.VISIBLE);
@@ -1103,7 +1161,22 @@ final class LiveHudOverlayView extends FrameLayout {
             frozenFrameView.setScaleType(ImageView.ScaleType.CENTER_CROP);
             if (cameraOn && !(arModeOn && !useHeavyArCore6Dof && isFocusFrameFrozen()) && !(arModeOn && useHeavyArCore6Dof)) {
                 cameraPreview.setVisibility(View.VISIBLE);
+            } else if (!cameraOn && !arModeOn) {
+                cameraPreview.setVisibility(View.GONE);
             }
+        }
+
+        showWorldPipContainer.setVisibility(showWorldActive ? View.VISIBLE : View.GONE);
+        int gold = Ui.resolveColor(ctx, Ui.GOLD);
+        showWorldToggleBtn.setText(showWorldActive ? "3D●" : "3D");
+        showWorldToggleBtn.setTextColor(showWorldActive ? Color.rgb(17, 7, 14) : Color.WHITE);
+        showWorldToggleBtn.setBackground(Ui.tonalPillDrawable(
+                ctx,
+                showWorldActive ? gold : Color.argb(175, 14, 18, 28),
+                gold,
+                20));
+        if (showWorldActive) {
+            clampShowWorldPipBounds();
         }
 
         boolean frozenBoxActive = arModeOn && !useHeavyArCore6Dof && isFocusFrameFrozen();
@@ -1157,6 +1230,201 @@ final class LiveHudOverlayView extends FrameLayout {
         if (orbState == OrbState.IDLE) {
             listenBtn.setText(callActive ? (micMuted ? "Unmute" : "Mute") : "Talk");
         }
+    }
+
+    private void setupShowWorldPipGestures(Context context, Actions actions, int touchSlop) {
+        final float[] dragState = new float[6]; // downRawX, downRawY, startTransX, startTransY, movedFlag, downTimeMs
+        final Runnable longPressTask = () -> {
+            if (dragState[4] == 0f && showWorldActive) {
+                dragState[4] = 2f;
+                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                actions.onOpenBodyPresenceFull();
+            }
+        };
+        showWorldPipContainer.setOnTouchListener((v, ev) -> {
+            if (ev == null || !showWorldActive) return false;
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN -> {
+                    dragState[0] = ev.getRawX();
+                    dragState[1] = ev.getRawY();
+                    dragState[2] = v.getTranslationX();
+                    dragState[3] = v.getTranslationY();
+                    dragState[4] = 0f;
+                    dragState[5] = ev.getDownTime();
+                    v.postDelayed(longPressTask, 520L);
+                    return true;
+                }
+                case MotionEvent.ACTION_MOVE -> {
+                    float dx = ev.getRawX() - dragState[0];
+                    float dy = ev.getRawY() - dragState[1];
+                    if (dx * dx + dy * dy > touchSlop * touchSlop) {
+                        v.removeCallbacks(longPressTask);
+                        dragState[4] = 1f;
+                    }
+                    if (dragState[4] == 1f) {
+                        v.setTranslationX(dragState[2] + dx);
+                        v.setTranslationY(dragState[3] + dy);
+                        clampShowWorldPipBounds();
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP -> {
+                    v.removeCallbacks(longPressTask);
+                    if (dragState[4] == 0f && (ev.getEventTime() - dragState[5]) < 450L) {
+                        actions.onShowWorldToggleFocal();
+                        v.performClick();
+                    } else if (dragState[4] == 1f) {
+                        snapShowWorldPipToHorizontalEdge();
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_CANCEL -> {
+                    v.removeCallbacks(longPressTask);
+                    return true;
+                }
+                default -> {
+                    return false;
+                }
+            }
+        });
+    }
+
+    void clampShowWorldPipBounds() {
+        int hostW = getWidth();
+        int hostH = getHeight();
+        if (hostW <= 0 || hostH <= 0) {
+            post(this::clampShowWorldPipBounds);
+            return;
+        }
+        int pipW = showWorldPipContainer.getLayoutParams() != null
+                ? showWorldPipContainer.getLayoutParams().width : Ui.dp(getContext(), 136);
+        int pipH = showWorldPipContainer.getLayoutParams() != null
+                ? showWorldPipContainer.getLayoutParams().height : Ui.dp(getContext(), 196);
+        int margin = Ui.dp(getContext(), 10);
+        int safeTop = Math.max(
+                Ui.dp(getContext(), 120),
+                (floatingSisterScroll != null && floatingSisterScroll.getBottom() > 0)
+                        ? floatingSisterScroll.getBottom() + Ui.dp(getContext(), 6)
+                        : Ui.dp(getContext(), 120));
+        int bottomReserve = (bottomStack != null && bottomStack.getHeight() > 0)
+                ? bottomStack.getHeight() + foregroundRoot.getPaddingBottom() + Ui.dp(getContext(), 8)
+                : Ui.dp(getContext(), 180);
+        int safeBottom = Math.max(safeTop + pipH, hostH - bottomReserve);
+
+        float minX = margin;
+        float maxX = Math.max(minX, hostW - pipW - margin);
+        float minY = safeTop;
+        float maxY = Math.max(minY, safeBottom - pipH);
+
+        if (!showWorldPipPositioned) {
+            showWorldPipPositioned = true;
+            showWorldPipContainer.setTranslationX(maxX);
+            showWorldPipContainer.setTranslationY(minY);
+            return;
+        }
+        float clampedX = Math.max(minX, Math.min(maxX, showWorldPipContainer.getTranslationX()));
+        float clampedY = Math.max(minY, Math.min(maxY, showWorldPipContainer.getTranslationY()));
+        showWorldPipContainer.setTranslationX(clampedX);
+        showWorldPipContainer.setTranslationY(clampedY);
+    }
+
+    private void snapShowWorldPipToHorizontalEdge() {
+        int hostW = getWidth();
+        int pipW = showWorldPipContainer.getWidth() > 0
+                ? showWorldPipContainer.getWidth() : Ui.dp(getContext(), 136);
+        int margin = Ui.dp(getContext(), 10);
+        float minX = margin;
+        float maxX = Math.max(minX, hostW - pipW - margin);
+        float targetX = (showWorldPipContainer.getTranslationX() + pipW * 0.5f) < (hostW * 0.5f)
+                ? minX : maxX;
+        showWorldPipContainer.animate()
+                .translationX(targetX)
+                .setDuration(180L)
+                .start();
+    }
+
+    void setShowWorldActive(boolean active, int focalLengthMm, String mode) {
+        this.showWorldActive = active;
+        this.showWorldFocalMm = ZoePresenceState.sanitizeFocalLengthMm(focalLengthMm);
+        showWorldFocalBadge.setText(this.showWorldFocalMm + " mm");
+        cameraPreview.setImplementationMode(active
+                ? PreviewView.ImplementationMode.COMPATIBLE
+                : PreviewView.ImplementationMode.PERFORMANCE);
+
+        if (active) {
+            if (showWorldWebView == null) {
+                showWorldWebView = new ZoeBodyPresenceWebView(getContext(), true);
+                showWorldWebView.setPassThroughTouch(true);
+                showWorldPipContainer.addView(showWorldWebView, 0, new LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            }
+            String cam = (this.showWorldFocalMm == ZoePresenceState.FOCAL_FULL_MM) ? "full" : "portrait";
+            showWorldWebView.loadPresence(
+                    mode,
+                    cam,
+                    this.showWorldFocalMm,
+                    ZoePresenceState.BACKDROP_TRANSPARENT,
+                    true,
+                    true);
+            showWorldPipContainer.setVisibility(View.VISIBLE);
+            showWorldPipContainer.setAlpha(showWorldSafetyRest ? 0.16f : 1.0f);
+            clampShowWorldPipBounds();
+        } else {
+            showWorldPipContainer.setVisibility(View.GONE);
+            destroyShowWorldWebView();
+        }
+    }
+
+    void setShowWorldFocalMm(int focalLengthMm) {
+        this.showWorldFocalMm = ZoePresenceState.sanitizeFocalLengthMm(focalLengthMm);
+        showWorldFocalBadge.setText(this.showWorldFocalMm + " mm");
+        if (showWorldWebView != null && showWorldActive) {
+            showWorldWebView.setFocalLengthMm(this.showWorldFocalMm);
+            showWorldWebView.setCameraPreset(
+                    this.showWorldFocalMm == ZoePresenceState.FOCAL_FULL_MM ? "full" : "portrait",
+                    false);
+        }
+    }
+
+    void pushShowWorldPresenceState(ZoePresenceState state) {
+        if (showWorldActive && showWorldWebView != null && state != null) {
+            showWorldWebView.pushPresenceState(state);
+        }
+    }
+
+    void updateShowWorldSafetyRest(boolean resting) {
+        if (this.showWorldSafetyRest == resting) return;
+        this.showWorldSafetyRest = resting;
+        if (showWorldActive) {
+            showWorldPipContainer.animate()
+                    .alpha(resting ? 0.16f : 1.0f)
+                    .setDuration(200L)
+                    .start();
+        }
+    }
+
+    void resumeShowWorldWebView() {
+        if (showWorldWebView != null) {
+            showWorldWebView.onHostResume();
+        }
+    }
+
+    void pauseShowWorldWebView() {
+        if (showWorldWebView != null) {
+            showWorldWebView.onHostPause();
+        }
+    }
+
+    void destroyShowWorldWebView() {
+        if (showWorldWebView != null) {
+            showWorldPipContainer.removeView(showWorldWebView);
+            showWorldWebView.destroy();
+            showWorldWebView = null;
+        }
+    }
+
+    boolean isShowWorldActive() {
+        return showWorldActive;
     }
 
     void styleDrawerButtons(ExploreAccessibility.Settings a11y, boolean cameraOn, boolean arModeOn,

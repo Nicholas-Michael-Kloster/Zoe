@@ -1,5 +1,7 @@
 """
-Zoe Anatomia Vitruviana 4D - 1-Click Blender Studio Scene Script
+Zoe Anatomia Vitruviana 4D - Licensed NuClide Atelier Blender Studio Script
+Modular Specs: Captive Torx T5 / M3 single-tool fasteners, standardized drop-in bays
+Calibrated Lenses: 85 mm (Face Close-Up / Bust) & 50 mm (Full Figure)
 Run with: blender --python zoe_blender_atelier_import.py
 """
 import math
@@ -14,7 +16,6 @@ here = os.path.dirname(os.path.abspath(__file__))
 glb_path = os.path.join(here, "zoe_full_body_adult.glb")
 bpy.ops.import_scene.gltf(filepath=glb_path)
 
-# Organize imported anatomical layers into clean Da Vinci Collections
 for name in ("Layer1_Osteology", "Layer2_Myology_Ecorche", "Layer3_Anatomical_Envelope", "Layer4_4D_Auxetic_Drapery"):
     obj = bpy.data.objects.get(name)
     if obj:
@@ -23,7 +24,6 @@ for name in ("Layer1_Osteology", "Layer2_Myology_Ecorche", "Layer3_Anatomical_En
         bpy.context.view_layer.objects.active = obj
         bpy.ops.object.shade_smooth()
 
-# Rembrandt 3-Point Renaissance Atelier Lighting
 def add_light(name, loc, energy, color, size=1.2):
     data = bpy.data.lights.new(name=name, type="AREA")
     data.energy = energy
@@ -34,15 +34,17 @@ def add_light(name, loc, energy, color, size=1.2):
     bpy.context.collection.objects.link(obj)
     return obj
 
-add_light("Key_Warm_Gold", (2.2, -2.4, 2.5), 180.0, (1.0, 0.91, 0.78), 1.4)
-add_light("Rim_Ruby_Rose", (-2.0, 2.0, 2.2), 110.0, (0.95, 0.36, 0.44), 1.1)
-add_light("Fill_Cool_Vellum", (-2.2, -1.8, 1.3), 60.0, (0.78, 0.86, 1.0), 2.0)
+add_light("Key_Warm_Gold", (1.6, -2.4, 2.3), 180.0, (1.0, 0.92, 0.80), 1.4)
+add_light("Rim_Copper_Rose", (-1.8, 2.0, 2.1), 110.0, (0.95, 0.48, 0.38), 1.1)
+add_light("Fill_Cool_Vellum", (-2.2, -1.8, 1.3), 65.0, (0.80, 0.87, 1.0), 2.0)
 
-cam_data = bpy.data.cameras.new("Atelier_Camera")
-cam_data.lens = 65.0
-cam_obj = bpy.data.objects.new("Atelier_Camera", cam_data)
-cam_obj.location = (0.0, -3.4, 1.05)
-cam_obj.rotation_euler = (math.radians(86.0), 0.0, 0.0)
-bpy.context.collection.objects.link(cam_obj)
-scene.camera = cam_obj
-print("Zoe Anatomia Vitruviana 4D loaded cleanly in Blender.")
+for cam_name, lens_mm, loc_z in (("Atelier_Camera_50mm", 50.0, 0.90), ("Atelier_Portrait_85mm", 85.0, 1.54)):
+    cam_data = bpy.data.cameras.new(cam_name)
+    cam_data.lens = lens_mm
+    cam_obj = bpy.data.objects.new(cam_name, cam_data)
+    cam_obj.location = (0.0, -3.4 if lens_mm < 60 else -1.25, loc_z)
+    cam_obj.rotation_euler = (math.radians(88.0), 0.0, 0.0)
+    bpy.context.collection.objects.link(cam_obj)
+    if lens_mm < 60:
+        scene.camera = cam_obj
+print("Zoe Anatomia Vitruviana 4D (Licensed NuClide Atelier) loaded cleanly in Blender.")

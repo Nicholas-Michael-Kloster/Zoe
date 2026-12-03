@@ -1,0 +1,125 @@
+{
+  "version": "4.0.0",
+  "stature_m": 1.6782,
+  "total_triangles": 153676,
+  "stride_floats": 21,
+  "elbow_L": [
+    0.1979,
+    1.0688,
+    0.0158
+  ],
+  "elbow_R": [
+    -0.2089,
+    1.0799,
+    0.0374
+  ],
+  "shoulder_L": [
+    0.1641,
+    1.3111,
+    0.0217
+  ],
+  "shoulder_R": [
+    -0.1601,
+    1.3192,
+    0.0217
+  ],
+  "neck_pivot": [
+    0.0049,
+    1.4616,
+    0.0195
+  ],
+  "head_pivot": [
+    0.0052,
+    1.5368,
+    0.0424
+  ],
+  "eye_L_pivot": [
+    0.0394,
+    1.566,
+    0.1232
+  ],
+  "eye_R_pivot": [
+    -0.0205,
+    1.5665,
+    0.1262
+  ],
+  "head_center": [
+    0.0052,
+    1.5918,
+    0.0574
+  ],
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "wet_lab_validation_required": true,
+    "sentience_claimed": false,
+    "zoe_clone_claimed": false,
+    "l5_agi_qualified": false
+  },
+  "meshes": {
+    "body": {
+      "vCount": 55784,
+      "iCount": 321072,
+      "vOffset": 0,
+      "iOffset": 4685856
+    },
+    "eyes": {
+      "vCount": 1076,
+      "iCount": 6120,
+      "vOffset": 5970144,
+      "iOffset": 6060528
+    },
+    "teeth": {
+      "vCount": 4810,
+      "iCount": 21936,
+      "vOffset": 6085008,
+      "iOffset": 6489048
+    },
+    "tearline": {
+      "vCount": 96,
+      "iCount": 360,
+      "vOffset": 6576792,
+      "iOffset": 6584856
+    },
+    "eyebrows": {
+      "vCount": 126,
+      "iCount": 576,
+      "vOffset": 6586296,
+      "iOffset": 6596880
+    },
+    "eyelashes": {
+      "vCount": 250,
+      "iCount": 1104,
+      "vOffset": 6599184,
+      "iOffset": 6620184
+    },
+    "hair": {
+      "vCount": 15033,
+      "iCount": 39804,
+      "vOffset": 6624600,
+      "iOffset": 7887372
+    },
+    "gown": {
+      "vCount": 6467,
+      "iCount": 32376,
+      "vOffset": 8046588,
+      "iOffset": 8589816
+    },
+    "skeleton": {
+      "vCount": 6556,
+      "iCount": 37104,
+      "vOffset": 8719320,
+      "iOffset": 9270024
+    },
+    "plinth": {
+      "vCount": 195,
+      "iCount": 576,
+      "vOffset": 9418440,
+      "iOffset": 9434820
+    }
+  },
+  "hair_asset": "packs/hair/o4saken_long01",
+  "hair_normal_asset": "packs/hair/o4saken_long01/o4saken_long01_nrm.png",
+  "license": "Mesh/target/texture assets derived from MakeHuman Community hm08 CC0 1.0 Universal Public Domain."
+}

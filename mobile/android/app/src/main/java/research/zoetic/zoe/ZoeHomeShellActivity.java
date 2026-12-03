@@ -190,11 +190,15 @@ public final class ZoeHomeShellActivity extends ComponentActivity {
         Button voiceBtn = buildPillButton("Talk to Zoe", Color.parseColor("#3B2F63"), Color.WHITE, v ->
                 startActivity(new Intent(this, ZoeLiveActivity.class)
                         .putExtra(ZoeLiveActivity.EXTRA_AUTO_START_LIVE, true)));
+        Button bodyBtn = buildPillButton("Zoe 3D", Color.parseColor("#9A6F22"), Color.WHITE, v ->
+                startActivity(new Intent(this, ZoeBodyPresenceActivity.class)));
+        bodyBtn.setId(R.id.home_open_body_btn);
         Button brainBtn = buildPillButton("3D Brain", Color.parseColor("#6D28D9"), Color.WHITE, v ->
                 startActivity(new Intent(this, BrainObservatoryActivity.class)));
 
         addWeighted(quickRow, visionBtn, 4);
         addWeighted(quickRow, voiceBtn, 4);
+        addWeighted(quickRow, bodyBtn, 4);
         addWeighted(quickRow, brainBtn, 0);
         root.addView(quickRow, qLp);
 
@@ -444,7 +448,7 @@ public final class ZoeHomeShellActivity extends ComponentActivity {
         addTogglePair(
                 "Voice: " + (unified.useNativeVoice ? "Zoe 44.1k" : "Kokoro/OS"), unified.useNativeVoice, onBg, offBg, offInk,
                 v -> updateUnified(unified.withUseNativeVoice(!unified.useNativeVoice)),
-                "Net: " + (unified.webGroundingEnabled ? "Web ON" : "$0 Offline"), unified.webGroundingEnabled, onBg, offBg, offInk,
+                "Net: " + (unified.webGroundingEnabled ? "Web ON" : "Offline"), unified.webGroundingEnabled, onBg, offBg, offInk,
                 v -> updateUnified(unified.withWebGroundingEnabled(!unified.webGroundingEnabled))
         );
         addTogglePair(

@@ -211,6 +211,21 @@
       "path": "components/Zoe-Autonomy/tests/test_l5_phase8.py",
       "category": "credentials",
       "reason": "Synthetic offline mock HTTP bearer token fixture ('mock_pilot_secret_token_32chars_ok') in L5 Phase 8 unit test."
+    },
+    {
+      "path": "zoe-body-studio/web_studio/assets/zoe_anatomia_v4.bin",
+      "category": "binaries",
+      "reason": "Self-authored WebGL2 geometry/index buffer compiled from MakeHuman CC0 1.0 Public Domain assets via compile_zoe_studio_v4.py."
+    },
+    {
+      "path": "mobile/android/app/src/main/assets/zoe_body/assets/zoe_anatomia_v4.bin",
+      "category": "binaries",
+      "reason": "Self-authored offline WebGL2 geometry/index buffer mirrored from zoe-body-studio/web_studio/assets/zoe_anatomia_v4.bin (CC0 1.0 derived)."
+    },
+    {
+      "path": "mobile/apple/Zoe/Resources/zoe_body/assets/zoe_anatomia_v4.bin",
+      "category": "binaries",
+      "reason": "Self-authored offline WebGL2 geometry/index buffer mirrored from zoe-body-studio/web_studio/assets/zoe_anatomia_v4.bin (CC0 1.0 derived)."
     }
   ]
 }

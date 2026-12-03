@@ -41,6 +41,16 @@ CONSTITUTIONAL_INVARIANTS: Dict[str, object] = {
     "l5_agi_qualified": False,
 }
 
+MODULAR_HARDWARE_SPECS: Dict[str, object] = {
+    "repairability_class": "Field-Serviceable Modular Atelier",
+    "fasteners": "Captive Torx T5 / M3 single-tool stainless & Ti-6Al-4V",
+    "expansion_bays": "Standardized drop-in expansion bays (head, thorax, forearm)",
+    "wear_cartridges": ["ceramic bearings", "braided tendons", "sensor pads"],
+    "adhesive_free": True,
+    "hardware_finish": "Brushed Ti-6Al-4V titanium & burnished champagne-gold",
+    "edition": "Licensed NuClide Atelier",
+}
+
 # Canonical Vitruvian 8-head adult proportions (meters, Y-up, floor at Y=0)
 ADULT_STATURE_M = 1.680
 HEAD_UNIT_M = ADULT_STATURE_M / 8.0  # 0.210 m
@@ -462,10 +472,10 @@ def build_zoe_body_layers(
         drape_parts.append(_make_capsule_segment(p_a, p_b, 0.028 * u, 0.028 * u, rings=4, sectors=8))
 
     specs = [
-        ("Layer1_Osteology", (0.92, 0.87, 0.76, 1.0), 0.05, 0.55, bone_parts),
-        ("Layer2_Myology_Ecorche", (0.76, 0.25, 0.22, 1.0), 0.04, 0.62, muscle_parts),
-        ("Layer3_Anatomical_Envelope", (0.95, 0.91, 0.84, 1.0), 0.02, 0.42, env_parts),
-        ("Layer4_4D_Auxetic_Drapery", (0.83, 0.65, 0.29, 0.92), 0.35, 0.36, drape_parts),
+        ("Layer1_Osteology", (0.91, 0.86, 0.76, 1.0), 0.04, 0.52, bone_parts),
+        ("Layer2_Myology_Ecorche", (0.72, 0.22, 0.20, 1.0), 0.03, 0.58, muscle_parts),
+        ("Layer3_Anatomical_Envelope", (0.94, 0.90, 0.84, 1.0), 0.02, 0.44, env_parts),
+        ("Layer4_4D_Auxetic_Drapery", (0.76, 0.62, 0.36, 0.94), 0.42, 0.34, drape_parts),
     ]
 
     layers: List[LayerMesh] = []
@@ -485,6 +495,7 @@ def build_zoe_body_layers(
 
     summary: Dict[str, object] = {
         "constitutional": CONSTITUTIONAL_INVARIANTS,
+        "modular_architecture": MODULAR_HARDWARE_SPECS,
         "stature_m": round(float(j["crown"][1]), 4),
         "growth_t": round(g, 3),
         "arm_flex_deg": round(float(arm_flex_deg), 2),
@@ -682,7 +693,9 @@ def export_obj_mtl(layers: List[LayerMesh], obj_path: str, mtl_path: str) -> Non
 def export_blender_studio_script(glb_filename: str, script_path: str) -> str:
     """Writes a 1-click Blender Python (bpy) studio scene script for Cycles/EEVEE rendering."""
     code = f'''"""
-Zoe Anatomia Vitruviana 4D - 1-Click Blender Studio Scene Script
+Zoe Anatomia Vitruviana 4D - Licensed NuClide Atelier Blender Studio Script
+Modular Specs: Captive Torx T5 / M3 single-tool fasteners, standardized drop-in bays
+Calibrated Lenses: 85 mm (Face Close-Up / Bust) & 50 mm (Full Figure)
 Run with: blender --python {os.path.basename(script_path)}
 """
 import math
@@ -697,7 +710,6 @@ here = os.path.dirname(os.path.abspath(__file__))
 glb_path = os.path.join(here, "{glb_filename}")
 bpy.ops.import_scene.gltf(filepath=glb_path)
 
-# Organize imported anatomical layers into clean Da Vinci Collections
 for name in ("Layer1_Osteology", "Layer2_Myology_Ecorche", "Layer3_Anatomical_Envelope", "Layer4_4D_Auxetic_Drapery"):
     obj = bpy.data.objects.get(name)
     if obj:
@@ -706,7 +718,6 @@ for name in ("Layer1_Osteology", "Layer2_Myology_Ecorche", "Layer3_Anatomical_En
         bpy.context.view_layer.objects.active = obj
         bpy.ops.object.shade_smooth()
 
-# Rembrandt 3-Point Renaissance Atelier Lighting
 def add_light(name, loc, energy, color, size=1.2):
     data = bpy.data.lights.new(name=name, type="AREA")
     data.energy = energy
@@ -717,18 +728,20 @@ def add_light(name, loc, energy, color, size=1.2):
     bpy.context.collection.objects.link(obj)
     return obj
 
-add_light("Key_Warm_Gold", (2.2, -2.4, 2.5), 180.0, (1.0, 0.91, 0.78), 1.4)
-add_light("Rim_Ruby_Rose", (-2.0, 2.0, 2.2), 110.0, (0.95, 0.36, 0.44), 1.1)
-add_light("Fill_Cool_Vellum", (-2.2, -1.8, 1.3), 60.0, (0.78, 0.86, 1.0), 2.0)
+add_light("Key_Warm_Gold", (1.6, -2.4, 2.3), 180.0, (1.0, 0.92, 0.80), 1.4)
+add_light("Rim_Copper_Rose", (-1.8, 2.0, 2.1), 110.0, (0.95, 0.48, 0.38), 1.1)
+add_light("Fill_Cool_Vellum", (-2.2, -1.8, 1.3), 65.0, (0.80, 0.87, 1.0), 2.0)
 
-cam_data = bpy.data.cameras.new("Atelier_Camera")
-cam_data.lens = 65.0
-cam_obj = bpy.data.objects.new("Atelier_Camera", cam_data)
-cam_obj.location = (0.0, -3.4, 1.05)
-cam_obj.rotation_euler = (math.radians(86.0), 0.0, 0.0)
-bpy.context.collection.objects.link(cam_obj)
-scene.camera = cam_obj
-print("Zoe Anatomia Vitruviana 4D loaded cleanly in Blender.")
+for cam_name, lens_mm, loc_z in (("Atelier_Camera_50mm", 50.0, 0.90), ("Atelier_Portrait_85mm", 85.0, 1.54)):
+    cam_data = bpy.data.cameras.new(cam_name)
+    cam_data.lens = lens_mm
+    cam_obj = bpy.data.objects.new(cam_name, cam_data)
+    cam_obj.location = (0.0, -3.4 if lens_mm < 60 else -1.25, loc_z)
+    cam_obj.rotation_euler = (math.radians(88.0), 0.0, 0.0)
+    bpy.context.collection.objects.link(cam_obj)
+    if lens_mm < 60:
+        scene.camera = cam_obj
+print("Zoe Anatomia Vitruviana 4D (Licensed NuClide Atelier) loaded cleanly in Blender.")
 '''
     with open(script_path, "w", encoding="utf-8") as fp:
         fp.write(code)
@@ -736,34 +749,33 @@ print("Zoe Anatomia Vitruviana 4D loaded cleanly in Blender.")
 
 
 def render_vitruvian_studio_plate(layers: List[LayerMesh], summary: Dict[str, object], png_path: str) -> str:
-    """Renders a 4-panel museum-grade Da Vinci Anatomical Strata Studio Plate (PNG, 100% solid faces)."""
+    """Renders a 4-panel haute-couture Da Vinci Anatomical Strata Studio Plate (PNG, 100% solid faces)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
-    fig = plt.figure(figsize=(15.5, 6.8), dpi=170, facecolor="#100D16")
+    fig = plt.figure(figsize=(15.5, 6.8), dpi=170, facecolor="#0C0911")
     titles = [
-        "I. Osteology (26-DOF + MNI152)",
-        "II. Ecorche Myology (Volume-Conserving)",
-        "III. Sculpted Surface Envelope",
-        "IV. 4D Auxetic Lattice & Drapery",
+        "I. OSTEOLOGY (26-DOF + MNI152)",
+        "II. ECORCHE MYOLOGY (VOL-CONSERVED)",
+        "III. CARRARA PORCELAIN ENVELOPE",
+        "IV. 4D AUXETIC COUTURE MANTLE",
     ]
-    light_dir = np.array([0.38, 0.42, 0.82], dtype=np.float64)
+    light_dir = np.array([0.42, 0.44, 0.79], dtype=np.float64)
     light_dir /= np.linalg.norm(light_dir)
-    rim_dir = np.array([-0.65, 0.30, -0.60], dtype=np.float64)
+    rim_dir = np.array([-0.65, 0.32, -0.58], dtype=np.float64)
     rim_dir /= np.linalg.norm(rim_dir)
 
-    # Panel layer recipes (each panel combines all triangles into ONE depth-sorted collection!)
     panel_recipes = [
-        [(0, 1.0)],                     # Panel I: Pure Osteology
-        [(0, 1.0), (1, 1.0)],           # Panel II: Osteology + Ecorche Myology
-        [(2, 1.0)],                     # Panel III: Full Sculpted Marble Anatomical Envelope
-        [(2, 1.0), (3, 0.96)],          # Panel IV: Sculpted Envelope + 4D Golden Auxetic Drapery
+        [(0, 1.0)],
+        [(0, 1.0), (1, 1.0)],
+        [(2, 1.0)],
+        [(2, 1.0), (3, 0.96)],
     ]
 
     for idx in range(4):
-        ax = fig.add_subplot(1, 4, idx + 1, projection="3d", facecolor="#100D16")
+        ax = fig.add_subplot(1, 4, idx + 1, projection="3d", facecolor="#0C0911")
         all_tris_mpl = []
         all_colors = []
         for layer_idx, alpha in panel_recipes[idx]:
@@ -771,15 +783,13 @@ def render_vitruvian_studio_plate(layers: List[LayerMesh], summary: Dict[str, ob
             tris = layer.vertices[layer.faces]
             v0, v1, v2 = tris[:, 0], tris[:, 1], tris[:, 2]
             fn = _normalize_rows(np.cross(v1 - v0, v2 - v0))
-            # Two-sided museum gallery lighting (frontal warm key + soft ruby rim)
             key = np.abs(fn @ light_dir)
             rim = np.abs(fn @ rim_dir)
-            shade = 0.36 + 0.56 * key + 0.16 * rim
+            shade = 0.34 + 0.58 * key + 0.16 * rim
             base_rgb = np.array(layer.rgba[:3], dtype=np.float64)
             cols = np.zeros((tris.shape[0], 4), dtype=np.float64)
             cols[:, :3] = np.clip(base_rgb[None, :] * shade[:, None], 0.0, 1.0)
             cols[:, 3] = alpha
-            # Map Y-up (X, Y, Z) -> matplotlib Z-up (X, Z, Y) so +Z faces front at azim = 90
             tris_mpl = np.stack([tris[:, :, 0], tris[:, :, 2], tris[:, :, 1]], axis=-1)
             all_tris_mpl.append(tris_mpl)
             all_colors.append(cols)
@@ -793,16 +803,15 @@ def render_vitruvian_studio_plate(layers: List[LayerMesh], summary: Dict[str, ob
         ax.set_ylim(-0.42, 0.42)
         ax.set_zlim(0.0, 1.72)
         ax.set_box_aspect((0.88, 0.88, 1.80))
-        # azim = 72..108 faces +Y in matplotlib (= +Z anatomical front!) with graceful 3/4 turn
         ax.view_init(elev=8, azim=78 + idx * 9)
         ax.set_axis_off()
-        ax.set_title(titles[idx], color="#E8CFA0", fontsize=10.5, pad=4, family="serif")
+        ax.set_title(titles[idx], color="#D9B675", fontsize=9.5, pad=6, family="serif")
 
     fig.suptitle(
-        f"ZOE ANATOMIA VITRUVIANA 4D  |  Stature {summary['stature_m']} m  |  "
-        f"{summary['total_triangles']:,} Triangles  |  26-DOF + Auxetic 4D Mantle  |  Computational Research Only",
+        f"NUCLIDE ATELIER  |  ZOE ANATOMIA VITRUVIANA v4  |  {summary['stature_m']} m  |  "
+        f"{summary['total_triangles']:,} CAD Tris  |  Creative Intelligence (Advisory Research Only)",
         color="#F6EFE2",
-        fontsize=11.5,
+        fontsize=10.5,
         y=0.96,
         family="serif",
     )
@@ -820,7 +829,7 @@ def sha384_file(path: str) -> str:
     return h.hexdigest()
 
 
-def build_all(out_dir: str) -> Dict[str, object]:
+def build_all(out_dir: str, overwrite_plate: bool = False) -> Dict[str, object]:
     os.makedirs(out_dir, exist_ok=True)
     layers, summary = build_zoe_body_layers(growth_t=1.0, arm_flex_deg=28.0, contrapposto_deg=6.0)
 
@@ -835,11 +844,35 @@ def build_all(out_dir: str) -> Dict[str, object]:
     stl_tris = export_binary_stl(layers, stl_path)
     export_obj_mtl(layers, obj_path, mtl_path)
     export_blender_studio_script("zoe_full_body_adult.glb", bpy_path)
-    render_vitruvian_studio_plate(layers, summary, png_path)
+    if overwrite_plate or not os.path.exists(png_path):
+        render_vitruvian_studio_plate(layers, summary, png_path)
+
+    v4_meta_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web_studio", "assets", "zoe_anatomia_v4.json")
+    web_tris = 0
+    hair_asset = "packs/hair/o4saken_long01"
+    hair_normal_asset = "packs/hair/o4saken_long01/o4saken_long01_nrm.png"
+    if os.path.exists(v4_meta_path):
+        with open(v4_meta_path, "r", encoding="utf-8") as wfp:
+            wmeta = json.load(wfp)
+            web_tris = int(wmeta.get("total_triangles", 0))
+            hair_asset = str(wmeta.get("hair_asset", hair_asset))
+            hair_normal_asset = str(wmeta.get("hair_normal_asset", hair_normal_asset))
 
     manifest = {
-        "summary": summary,
+        "schema": "nuclide.zoe_body_studio.manifest/v4",
+        "version": "4.0.0",
+        "stature_m": summary["stature_m"],
+        "vitruvian_head_ratio": summary["vitruvian_head_ratio"],
+        "mni152_cranial_mm": summary["mni152_cranial_mm"],
+        "total_web_triangles": web_tris,
         "stl_triangles": stl_tris,
+        "biceps_volume_ratio": summary["biceps_volume_ratio"],
+        "hair_asset": hair_asset,
+        "hair_normal_asset": hair_normal_asset,
+        "cc0_asset_provenance": "MakeHuman Community hm08 CC0 1.0 Universal Public Domain",
+        "modular_architecture": MODULAR_HARDWARE_SPECS,
+        "constitutional": CONSTITUTIONAL_INVARIANTS,
+        "summary": summary,
         "artifacts_sha384": {
             os.path.basename(p): {"bytes": os.path.getsize(p), "sha384": sha384_file(p)}
             for p in (glb_path, stl_path, obj_path, mtl_path, bpy_path, png_path)

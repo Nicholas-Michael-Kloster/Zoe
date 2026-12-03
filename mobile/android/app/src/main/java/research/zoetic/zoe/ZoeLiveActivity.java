@@ -56,16 +56,18 @@ public final class ZoeLiveActivity extends ComponentActivity
     static final String EXTRA_SISTER_ID = "zoe_sister_id";
     static final String EXTRA_GUIDED_VISION_MODE = "zoe_guided_vision_mode";
     static final String EXTRA_START_SCREENSHARE = "zoe_start_screenshare";
+    static final String EXTRA_SHOW_WORLD_MODE = "zoe_show_world_mode";
 
     private static final int PERM_REQ = 84;
     private static final long ECHO_GUARD_AEC_MS = 140L;
     private static final long ECHO_GUARD_NO_AEC_MS = 420L;
     private static final long WS_FIRST_DELTA_TIMEOUT_MS = 2_500L;
     private static final long CAPTION_IDLE_FADE_MS = 6_500L;
+    private static final long PRESENCE_PUSH_INTERVAL_MS = 55L;
 
     private enum PendingAction {
         NONE, START_LIVE_CAMERA_AND_VOICE, START_VOICE_ONLY, START_AR_SPACE,
-        START_HIZOE, START_CAMERA_ONLY, START_SPATIAL_FIELD,
+        START_HIZOE, START_CAMERA_ONLY, START_SPATIAL_FIELD, START_SHOW_WORLD,
         SCREENSHARE, TAKE_PHOTO, PICK_GALLERY, PERMISSION_PROMPT
     }
 
@@ -174,6 +176,10 @@ public final class ZoeLiveActivity extends ComponentActivity
     private boolean useNativeVoice;
     private boolean callActive;
     private boolean micMuted;
+    private boolean showWorldActive;
+    private int showWorldFocalMm = ZoePresenceState.FOCAL_FACE_MM;
+    private volatile float latestVoiceEnergy;
+    private long lastPresencePushMs;
     private boolean dualCamSweepPending;
     private boolean dualCamCaptureArmed;
     private boolean dualCamReturnToBack;
@@ -393,12 +399,24 @@ public final class ZoeLiveActivity extends ComponentActivity
         applyAccessibilitySettings(false);
         selectLiveSister(activeSisterKey, false);
         registerScreenCaptureListener();
+
+        boolean startShowWorld = getIntent() != null && getIntent().getBooleanExtra(EXTRA_SHOW_WORLD_MODE, false);
+        if (startShowWorld) {
+            showWorldActive = true;
+            hud.setShowWorldActive(true, showWorldFocalMm, "living");
+            syncGyroscopeState();
+        }
         refreshVisualAndDrawerState();
+        if (startShowWorld) {
+            pushShowWorldPresenceState(true);
+        }
 
         if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_START_SCREENSHARE, false)) {
             mainHandler.post(this::startScreenShareFlow);
         } else if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_AUTO_START_LIVE, false)) {
             mainHandler.post(this::startLiveCameraAndVoiceOnEntry);
+        } else if (startShowWorld) {
+            mainHandler.post(() -> setShowWorldActive(true, true));
         }
     }
 
@@ -509,7 +527,7 @@ public final class ZoeLiveActivity extends ComponentActivity
                 unifiedSettings = unifiedSettings.withWebGroundingEnabled(webOn);
                 ZoeUnifiedSettings.save(this, unifiedSettings);
                 refreshVisualAndDrawerState();
-                showCaption(webOn ? "Web grounding ON (synced everywhere)." : "Web grounding OFF ($0 offline).", false);
+                showCaption(webOn ? "Web grounding ON (synced everywhere)." : "Web grounding OFF (offline local).", false);
             }
             case TOGGLE_VOICE_ENGINE -> {
                 useNativeVoice = !useNativeVoice;
@@ -544,7 +562,80 @@ public final class ZoeLiveActivity extends ComponentActivity
                 hud.setToolsSheetOpen(false);
                 startActivity(new Intent(this, ZoeHomeShellActivity.class));
             }
+            case TOGGLE_SHOW_WORLD -> toggleShowWorldMode();
         }
+    }
+
+    @Override
+    public void onShowWorldToggleFocal() {
+        showWorldFocalMm = (showWorldFocalMm == ZoePresenceState.FOCAL_FACE_MM)
+                ? ZoePresenceState.FOCAL_FULL_MM
+                : ZoePresenceState.FOCAL_FACE_MM;
+        hud.setShowWorldFocalMm(showWorldFocalMm);
+        pushShowWorldPresenceState(true);
+        showCaption(showWorldFocalMm == ZoePresenceState.FOCAL_FACE_MM
+                ? "Zoe 3D: 85 mm Face portrait."
+                : "Zoe 3D: 50 mm Full figure.", false);
+    }
+
+    @Override
+    public void onOpenBodyPresenceFull() {
+        Intent body = new Intent(this, ZoeBodyPresenceActivity.class)
+                .putExtra(ZoeBodyPresenceActivity.EXTRA_START_FOCAL, showWorldFocalMm)
+                .putExtra(ZoeBodyPresenceActivity.EXTRA_START_CAM,
+                        showWorldFocalMm == ZoePresenceState.FOCAL_FULL_MM ? "full" : "portrait");
+        startActivity(body);
+    }
+
+    private void toggleShowWorldMode() {
+        setShowWorldActive(!showWorldActive, true);
+    }
+
+    private void setShowWorldActive(boolean active, boolean startCameraIfIdle) {
+        this.showWorldActive = active;
+        hud.setShowWorldActive(active, showWorldFocalMm, "living");
+        if (cameraOn && !screenShareOn) {
+            hud.cameraPreview.post(this::bindCameraPreview);
+        } else if (active && startCameraIfIdle && !cameraOn && !arModeOn && !screenShareOn) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                startCamera();
+            } else {
+                pendingAction = PendingAction.START_SHOW_WORLD;
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, PERM_REQ);
+            }
+        }
+        syncGyroscopeState();
+        refreshVisualAndDrawerState();
+        updateKeepScreenOn();
+        if (active) {
+            pushShowWorldPresenceState(true);
+            showCaption("Show-Her-The-World active. Tap Zoe to switch 85 mm / 50 mm.", false);
+        } else {
+            showCaption("Show-Her-The-World closed.", false);
+        }
+    }
+
+    private void pushShowWorldPresenceState(boolean force) {
+        if (!showWorldActive || hud == null || !isAlive()) return;
+        long nowMs = System.currentTimeMillis();
+        if (!force && (nowMs - lastPresencePushMs) < PRESENCE_PUSH_INTERVAL_MS) {
+            return;
+        }
+        lastPresencePushMs = nowMs;
+        ZoeGuidedVisionMathEngine.FrameStepSnapshot vSnap = guidedVisionMath.getLatestSnapshot();
+        ZoeGyroscopeEngine.Snapshot gSnap = gyroEngine != null
+                ? gyroEngine.getLatestSnapshot()
+                : ZoeGyroscopeEngine.Snapshot.neutral();
+        ZoePresenceState state = ZoePresenceState.fromVisionAndGyro(
+                vSnap,
+                gSnap,
+                currentOrbState.name(),
+                latestVoiceEnergy,
+                activeSisterKey,
+                ZoePresenceState.BACKDROP_TRANSPARENT,
+                showWorldFocalMm,
+                true);
+        hud.pushShowWorldPresenceState(state);
     }
 
     @Override public void onSelectSister(String sisterKey) { selectLiveSister(sisterKey, false); }
@@ -615,6 +706,9 @@ public final class ZoeLiveActivity extends ComponentActivity
         hud.orbView.setAccentColorOverride(spec.accentColorInt);
         ttsBridge.applyVoice(spec, a11y != null && a11y.kidFriendly ? 0.94f : 1.0f);
         refreshVisualAndDrawerState();
+        if (showWorldActive) {
+            pushShowWorldPresenceState(true);
+        }
         showCaption(speakGreeting ? (spec.displayLabel() + ": " + spec.greeting)
                 : (spec.displayLabel() + " active" + (cameraOn || arModeOn ? " · camera live" : "")), false);
     }
@@ -1479,9 +1573,13 @@ public final class ZoeLiveActivity extends ComponentActivity
                 @Override public boolean isHiZoeMode() { return hiZoeWakeMode; }
                 @Override public void onReady(long gen) { consecutiveErrors = 0; setOrbState(LiveHudOverlayView.OrbState.LISTENING, hiZoeWakeMode ? "WAITING FOR 'HI ZOE'" : "LISTENING…"); }
                 @Override public void onRms(long gen, float norm) {
+                    latestVoiceEnergy = Math.max(0f, Math.min(1f, norm));
                     guidedVisionMath.updateAudioTelemetry(norm, 0.04f);
                     hud.orbView.setAudioLevel(norm);
                     if (arModeOn && !useHeavyArCore6Dof) { hud.observationBoxView.setVoiceLevel(norm); hud.spatialOverlayView.setVoiceLevel(norm); }
+                    if (showWorldActive) {
+                        pushShowWorldPresenceState(false);
+                    }
                 }
                 @Override public void onPartial(long gen, String partial) {
                     if (partial != null && !partial.trim().isEmpty()) {
@@ -1865,7 +1963,7 @@ public final class ZoeLiveActivity extends ComponentActivity
 
     private void syncGyroscopeState() {
         if (gyroEngine == null) return;
-        boolean needGyro = (cameraOn || arModeOn) && !screenShareOn && isAlive();
+        boolean needGyro = (cameraOn || arModeOn || showWorldActive) && !screenShareOn && isAlive();
         if (needGyro) {
             if (!gyroEngine.isRunning()) {
                 gyroEngine.start(getCurrentDisplayRotation());
@@ -1885,10 +1983,17 @@ public final class ZoeLiveActivity extends ComponentActivity
         final boolean hasRotMat = (arModeOn && !useHeavyArCore6Dof && gyroEngine != null)
                 && gyroEngine.copyLatestRotationMatrix(externalRotMat);
         final float[] rotCopy = hasRotMat ? externalRotMat.clone() : null;
+        final boolean resting = snap.motionState == ZoeGyroscopeEngine.MotionState.TILTED_DOWN_REST
+                || LiveViewErgonomics.nextPosture(LiveViewErgonomics.Posture.ACTIVE_AR, snap.pitchDeg)
+                        == LiveViewErgonomics.Posture.SAFETY_REST;
         runOnUiThread(() -> {
             if (!isAlive() || hud == null) return;
             if (hud.gyroHorizonView.getVisibility() == View.VISIBLE) {
                 hud.gyroHorizonView.updateSnapshot(snap);
+            }
+            if (showWorldActive) {
+                hud.updateShowWorldSafetyRest(resting);
+                pushShowWorldPresenceState(false);
             }
             if (arModeOn && !useHeavyArCore6Dof) {
                 if (rotCopy != null) {
@@ -1967,6 +2072,9 @@ public final class ZoeLiveActivity extends ComponentActivity
             }
             if (risingHazard && a11y != null && a11y.hapticCues) {
                 ExploreAccessibility.pulseHaptic(this, ExploreAccessibility.HapticCue.DIRECTION_LOCK, true);
+            }
+            if (showWorldActive) {
+                pushShowWorldPresenceState(hazardTransition);
             }
         });
     }
@@ -2051,6 +2159,10 @@ public final class ZoeLiveActivity extends ComponentActivity
         }
         geminiLiveClient.close(); visionStream.reset(); resetGuidedVisionMathState(); activeTurnId.incrementAndGet();
         stopAudioOnly(); if (arModeOn) stopArSpace(); stopCamera();
+        if (showWorldActive) {
+            showWorldActive = false;
+            hud.setShowWorldActive(false, showWorldFocalMm, "living");
+        }
         ttsPipeline.setCommunicationMode(false);
         if (nativeVoice != null) nativeVoice.setCommunicationMode(false);
         releaseCommunicationAudioRoute();
@@ -2072,10 +2184,20 @@ public final class ZoeLiveActivity extends ComponentActivity
             case LISTENING -> "Listening..."; case SPEAKING -> "Interrupt"; case THINKING -> "Thinking...";
             default -> callActive ? (micMuted ? "Unmute" : "Mute") : "Talk";
         });
+        if (state == LiveHudOverlayView.OrbState.SPEAKING) {
+            latestVoiceEnergy = Math.max(latestVoiceEnergy, 0.55f);
+        } else if (state == LiveHudOverlayView.OrbState.LISTENING) {
+            latestVoiceEnergy = Math.max(latestVoiceEnergy, 0.12f);
+        } else {
+            latestVoiceEnergy = 0f;
+        }
+        if (showWorldActive) {
+            pushShowWorldPresenceState(true);
+        }
     }
 
     private void updateKeepScreenOn() {
-        if (callActive || cameraOn || arModeOn || screenShareOn) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (callActive || cameraOn || arModeOn || screenShareOn || showWorldActive) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
@@ -2090,6 +2212,7 @@ public final class ZoeLiveActivity extends ComponentActivity
     @Override public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         hud.applyResponsiveOrbSize(newConfig, spatialTelemetry, useFrontCamera);
+        hud.clampShowWorldPipBounds();
         int rot = getCurrentDisplayRotation();
         cameraCtl.updateTargetRotation(rot);
         if (gyroEngine != null) gyroEngine.updateDisplayRotation(rot);
@@ -2106,7 +2229,7 @@ public final class ZoeLiveActivity extends ComponentActivity
             case START_AR_SPACE -> { if (cam) startArSpaceAndVoice(mic && !a11y.muteSpokenTts); }
             case START_VOICE_ONLY -> { if (mic) beginContinuousVoiceSession(); }
             case START_HIZOE -> { if (mic) { hiZoeWakeMode = true; micMuted = false; callActive = true; scheduleListeningRearm(150L); } }
-            case START_CAMERA_ONLY -> { if (cam) startCamera(); }
+            case START_CAMERA_ONLY, START_SHOW_WORLD -> { if (cam) startCamera(); }
             case START_SPATIAL_FIELD -> activateSpatialFieldNow();
             case SCREENSHARE -> launchScreenCaptureConsent();
             default -> {}
@@ -2138,6 +2261,10 @@ public final class ZoeLiveActivity extends ComponentActivity
         if (arSurfaceView != null && arModeOn && useHeavyArCore6Dof) {
             arSurfaceView.onResume();
         }
+        if (showWorldActive && hud != null) {
+            hud.resumeShowWorldWebView();
+            pushShowWorldPresenceState(true);
+        }
         syncGyroscopeState();
         executor.execute(() -> {
             bridge.probe(this, studioClient);
@@ -2156,6 +2283,9 @@ public final class ZoeLiveActivity extends ComponentActivity
         if (arSurfaceView != null && arModeOn && useHeavyArCore6Dof) {
             arSurfaceView.onPause();
         }
+        if (showWorldActive && hud != null) {
+            hud.pauseShowWorldWebView();
+        }
         super.onPause();
     }
 
@@ -2163,7 +2293,7 @@ public final class ZoeLiveActivity extends ComponentActivity
         super.onStop();
         boolean preserve = LiveSessionLogic.shouldPreserveSessionOnStop(
                 isFinishing(), screenShareOn, pendingAction != PendingAction.NONE);
-        if (!preserve && (callActive || cameraOn || arModeOn || spatialFieldOn || screenShareOn)) {
+        if (!preserve && (callActive || cameraOn || arModeOn || spatialFieldOn || screenShareOn || showWorldActive)) {
             stopLiveCall();
         }
     }
@@ -2174,6 +2304,7 @@ public final class ZoeLiveActivity extends ComponentActivity
             ZoeScreenCaptureService.stopCapture(this);
         }
         mainHandler.removeCallbacksAndMessages(null); curiosityHelper.clear(); hud.clearFrozenFrame();
+        hud.destroyShowWorldWebView();
         callActive = false; screenShareOn = false; activeTurnId.incrementAndGet();
         resetGuidedVisionMathState();
         stopAudioOnly(); if (arModeOn) stopArSpace(); stopCamera();

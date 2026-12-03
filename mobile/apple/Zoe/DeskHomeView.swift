@@ -52,6 +52,7 @@ struct DeskHomeView: View {
         .sheet(isPresented: $showQuickSheet) {
             QuickActionsSheet(
                 arranging: $arranging,
+                onOpenBody: { onOpen(.body) },
                 onOpenTalk: { onOpen(.talk) },
                 onOpenLive: { onOpen(.live) },
                 onOpenBrain: { onOpen(.brain) },
@@ -149,6 +150,26 @@ struct DeskHomeView: View {
                         .foregroundStyle(GemPalette.greetingGradient)
                         .accessibilityAddTraits(.isHeader)
                 }
+
+                Spacer(minLength: 6)
+
+                Button {
+                    onOpen(.body)
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "figure.stand")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text("Zoe 3D")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(GemPalette.ink)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 36)
+                    .background(Capsule().fill(GemPalette.surface))
+                    .overlay(Capsule().stroke(GemPalette.ochre.opacity(0.55), lineWidth: 0.9))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Open Zoe 3D Presence")
             }
             Text("What shall we explore together today?")
                 .font(.subheadline)
@@ -596,6 +617,7 @@ struct DeskHomeView: View {
 /// Clean Quick Actions sheet (opened from top '=' or bottom '+').
 struct QuickActionsSheet: View {
     @Binding var arranging: Bool
+    var onOpenBody: () -> Void
     var onOpenTalk: () -> Void
     var onOpenLive: () -> Void
     var onOpenBrain: () -> Void
@@ -611,7 +633,11 @@ struct QuickActionsSheet: View {
                 .padding(.bottom, 4)
                 .accessibilityAddTraits(.isHeader)
 
-            quickRow("Talk with Zoe (9 Sisters)", helper: "Offline Creative Intelligence · $0.00", icon: "bubble.left.and.bubble.right", accent: GemPalette.ruby) {
+            quickRow("Zoe 3D Presence", helper: "Living atelier portrait & full figure", icon: "figure.stand", accent: GemPalette.ruby) {
+                dismiss()
+                onOpenBody()
+            }
+            quickRow("Talk with Zoe (9 Sisters)", helper: "Offline Creative Intelligence · NuClide Atelier", icon: "bubble.left.and.bubble.right", accent: GemPalette.ruby) {
                 dismiss()
                 onOpenTalk()
             }

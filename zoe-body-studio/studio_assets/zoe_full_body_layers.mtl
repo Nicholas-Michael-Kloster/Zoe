@@ -1,17 +1,21 @@
-# Zoe Anatomia Vitruviana 4D v3 Materials
-newmtl layer1_osteology_skeleton
-Kd 0.8800 0.8300 0.7200
-Ks 0.2500 0.2500 0.2500
-Ns 48.0
-newmtl layer2_ecorche_myology
-Kd 0.6800 0.1900 0.1600
-Ks 0.2500 0.2500 0.2500
-Ns 48.0
-newmtl layer3_living_surface_hair
-Kd 0.8700 0.7200 0.6200
-Ks 0.2500 0.2500 0.2500
-Ns 48.0
-newmtl layer4_venetian_silk_gown
-Kd 0.5800 0.1100 0.1600
-Ks 0.2500 0.2500 0.2500
-Ns 48.0
+# Zoe Anatomia Vitruviana 4D Materials
+newmtl Layer1_Osteology_Mat
+Kd 0.9100 0.8600 0.7600
+d 1.0000
+Ns 64.0
+
+newmtl Layer2_Myology_Ecorche_Mat
+Kd 0.7200 0.2200 0.2000
+d 1.0000
+Ns 64.0
+
+newmtl Layer3_Anatomical_Envelope_Mat
+Kd 0.9400 0.9000 0.8400
+d 1.0000
+Ns 64.0
+
+newmtl Layer4_4D_Auxetic_Drapery_Mat
+Kd 0.7600 0.6200 0.3600
+d 0.9400
+Ns 64.0
+

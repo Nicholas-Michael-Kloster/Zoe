@@ -37,6 +37,8 @@ public final class MainActivity extends ComponentActivity {
                     .putExtra(ZoeLiveActivity.EXTRA_GUIDED_VISION_MODE, true);
         } else if ("brain".equals(requested)) {
             target = new Intent(this, BrainObservatoryActivity.class);
+        } else if ("body".equals(requested)) {
+            target = new Intent(this, ZoeBodyPresenceActivity.class);
         } else if ("shell".equals(requested)) {
             target = new Intent(this, ZoeHomeShellActivity.class);
         } else {
@@ -80,6 +82,10 @@ public final class MainActivity extends ComponentActivity {
 
     void openBrainObservatory() {
         openBrainObservatory("", "");
+    }
+
+    void openBodyPresence() {
+        startActivity(new Intent(this, ZoeBodyPresenceActivity.class));
     }
 
     void openBrainObservatory(String startTab, String focusQuery) {

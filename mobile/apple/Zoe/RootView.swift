@@ -247,6 +247,7 @@ struct ZappScreen: View {
     @ViewBuilder
     private var content: some View {
         switch zapp {
+        case .body: ZoeBodyPresenceView(onOpenTalk: { onOpenZapp(.talk) })
         case .brain: DorothyBrainObservatoryView(initialTab: brainInitialTab, focusQuery: brainFocusQuery)
         case .vision: GuidedVisionView(selection: $selection)
         case .talk:

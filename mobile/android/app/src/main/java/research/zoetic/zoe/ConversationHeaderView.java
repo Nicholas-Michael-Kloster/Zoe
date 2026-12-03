@@ -53,6 +53,7 @@ final class ConversationHeaderView extends FrameLayout {
         void onOpenLiveVision();
         void onOpenLiveVoice();
         void onOpenBrainObservatory();
+        default void onOpenBodyPresence() {}
         void onRunKlosterLab();
         default void onOpenHomeShell() {}
         void onSelectThread(ChatHistoryStore.ChatThread thread);
@@ -399,6 +400,7 @@ final class ConversationHeaderView extends FrameLayout {
             @Override public void onOpenLiveVoice() { actions.onOpenLiveVoice(); }
             @Override public void onOpenSisterPicker() { actions.onOpenSisterPicker(); }
             @Override public void onOpenBrainObservatory() { actions.onOpenBrainObservatory(); }
+            @Override public void onOpenBodyPresence() { actions.onOpenBodyPresence(); }
             @Override public void onRunKlosterLab() { actions.onRunKlosterLab(); }
             @Override public void onOpenTeachZoe() { actions.onTeachAttachment(); }
             @Override public void onOpenHomeShell() { actions.onOpenHomeShell(); }
@@ -794,7 +796,7 @@ final class ConversationHeaderView extends FrameLayout {
         int dotColor = frontierReady ? emerald : (workstationReachable ? teal : gold);
         String label = frontierReady
                 ? "Workstation Pro Vision Linked"
-                : (workstationReachable ? "Workstation Lab Linked" : "On-Device Ready · $0.00 Offline");
+                : (workstationReachable ? "Workstation Lab Linked" : "On-Device Ready · Offline Atelier");
         updateConnectionIndicator(label, dotColor);
     }
 
@@ -833,6 +835,7 @@ final class ConversationHeaderView extends FrameLayout {
         root.addView(sheetRow("◎", ruby, "Live Guided Vision", "Full-bleed real-time camera & voice", ink, muted, () -> { dialog.dismiss(); onOpenLiveVision.run(); }));
         root.addView(sheetRow("✦", emerald, "Teach Zoe Object", "Save attached photo to visual memory", ink, muted, () -> { dialog.dismiss(); onTeachObject.run(); }));
         root.addView(sheetRow("◈", gold, "Dorothy 3D Brain", "Interactive 3D MNI152 observatory", ink, muted, () -> { dialog.dismiss(); onOpenBrain.run(); }));
+        root.addView(sheetRow("◇", gold, "Zoe 3D Presence", "Offline Living Presence atelier", ink, muted, () -> { dialog.dismiss(); actions.onOpenBodyPresence(); }));
         root.addView(sheetRow("✿", ruby, "Switch Sister", "Choose among Zoe, 9 Sisters & Clara", ink, muted, () -> { dialog.dismiss(); onSwitchSister.run(); }));
         root.addView(sheetRow("⚙", muted, "Settings & Modes", "Brain routing, accessibility & theme", ink, muted, () -> { dialog.dismiss(); onOpenSettings.run(); }));
 
@@ -983,16 +986,16 @@ final class ConversationHeaderView extends FrameLayout {
                 keyField.getText().toString(),
                 modelField.getText().toString())));
 
-        box.addView(Ui.section(activity, "Zoe App Pricing & Support"));
+        box.addView(Ui.section(activity, "NuClide Atelier · Creative Intelligence"));
         TextView pricingNote = Ui.text(
                 activity,
-                "Open Core: $0 forever (offline 1.5B, 9 Sisters, 3D Brain, accessibility & BYOK). "
-                        + "Signed Store Edition: $4.99 one-time (no subscription). 0% fee patronage via GitHub Sponsors.",
+                "Commercial Atelier & Studio Licensing: on-device 1.5B, 9 Sisters Council, Dorothy 3D Brain, Zoe Living Presence, accessibility, and optional BYOK. "
+                        + "Atelier hardware kits & commercial licenses at nuclide-research.com/shop/.",
                 12f,
                 Ui.mutedColor(activity));
         box.addView(pricingNote);
-        Button sitePricingBtn = Ui.button(activity, "nuclide-research.com Pricing", Ui.resolveColor(activity, Ui.CYAN),
-                v -> actions.onOpenBrowserUrl("https://nuclide-research.com/#pro-interactions"));
+        Button sitePricingBtn = Ui.button(activity, "nuclide-research.com/shop/", Ui.resolveColor(activity, Ui.CYAN),
+                v -> actions.onOpenBrowserUrl("https://nuclide-research.com/shop/"));
         Button sponsorBtn = Ui.button(activity, "Sponsor (0% Fee)", Ui.resolveColor(activity, Ui.RUBY),
                 v -> actions.onOpenBrowserUrl("https://github.com/sponsors/Nicholas-Michael-Kloster"));
         box.addView(Ui.buttonRow(activity, sitePricingBtn, sponsorBtn));

@@ -1,24 +1,24 @@
-# Zoe Anatomia Vitruviana 4D (v3 Photorealistic PBR Studio)
+# Zoe Anatomia Vitruviana 4D (v4 Photorealistic Haute-Couture Atelier)
 
-**9-Sister Council:** Lead **Tetra** `(1, 0)`, Support **Sage** `(-1, 1)`, Verifier **Mono** `(2, -1)`, Coordinator **Zoe** `(0, 0)`.
+**9-Sister Council:** Lead **Zoe** `(0, 0)`, Support **Eliza** `(0, 1)`, Verifier **Mono** `(2, -1)`, 3D Digital Human Specialist **Tetra** `(1, 0)`, Optics/Presence Specialist **Lumen** `(-1, 0)`.
 
 **Constitutional Framing:** Open computational anatomical visualization and personal 3D/4D CAD research only (`advisory_only=True`, `clinical_action_authorized=False`, `cure_claim=False`, `wet_lab_validation_required=True`, `sentience_claimed=False`, `zoe_clone_claimed=False`, `l5_agi_qualified=False`). Branded strictly as **Creative Intelligence**.
 
-## v3 Photorealistic Upgrade
-Rebuilt from v1 capsule geometry into a **67,776-triangle photorealistic 60 FPS WebGL2 PBR anatomy studio** and matching 4-layer CAD/CGI export suite:
-- **Layer 1 - Articulated Osteology (`23,328` tris):** Sculpted cranium, facial bones, zygomatic arches, jaw mandible, 24 continuous vertebrae, sternum, 10 thoracic rib pairs, S-curved clavicles, scapulae, iliac pelvis, patellae, fibulae, and 5-ray articulated hands & feet locked to exact anatomical joints.
-- **Layer 2 - Da Vinci Striated Ecorche Myology:** Anatomically oriented red muscle fascicles + pearlescent tendons & aponeuroses revealed cleanly via a real-time stepped sagittal cutaway (`Da Vinci Split Peel`).
-- **Layer 3 - Living Sculpted Surface, Dual-Shell Eyes & Flowing Hair:** Master-sculpted anatomical body (`1.680 m` exact 8-head Vitruvian stature), dual-shell high-poly eyeballs (inner luminous hazel-amber iris/sclera + outer wet refractive cornea with dual studio catchlights), alpha-blended eyebrows & eyelashes, two-pass Kajiya-Kay chestnut-auburn hair, Cook-Torrance GGX PBR skin + pre-integrated RGB subsurface scattering, 4D morphogenetic child-to-adult growth morph, and volume-conserving forearm flexion (`biceps_volume_ratio = 1.0000`).
-- **Layer 4 - Tailored Venetian Crimson Velvet-Silk Gown & Bernini Marble Drapery (`10,792` tris):** Barycentric `.mhclo`-fitted Renaissance dress with burnished antique-gold waist sash and zero skin clipping, plus Carrara Marble and Florentine Bronze museum finishes.
+## v4 Photorealistic Atelier Upgrade
+Upgraded into a **153,676-triangle photorealistic WebGL2 digital human atelier** (`Licensed NuClide Atelier` / `Commercial Atelier Edition`) with matching 4-layer CAD/CGI export suite and `window.ZoeBodyBridge` mobile presence contract:
+- **Loop Subdivision & Micro-Anatomy:** Smooth Loop triangle subdivision on the watertight CC0 body surface (`107,024` tris) preserving UV seams, subtle asymmetrical facial micro-sculpting (`0.3 - 0.8 mm`), natural contrapposto posture (grounded soles at `Y = 0.0`), and physiologically relaxed curled fingers.
+- **Pre-Integrated Skin & Chiaroscuro Optics:** `1024x1024` tangent-space micro-pore skin normal map (`zoe_skin_normal.png`), baked mesh-cavity AO + multi-scale T-zone/cheek roughness + dermal thickness (`zoe_skin_ao_rough.png`), `256x64` Pre-Integrated Skin Scattering LUT (`zoe_skin_lut.png`), dual-lobe GGX specular, L2 Spherical Harmonics studio IBL, and `1024x1024` directional shadow mapping with 5-tap PCF.
+- **Corneal Parallax Eyes, Tear Meniscus & Dental Occlusion:** High-poly eyes with `zoe_ocular_iris.png` (almond hazel-emerald iris stroma + golden-hazel inner collarette), corneal parallax refraction (`IOR = 1.376`), limbal ring, upper-eyelid/lash shadow, lower tear-line meniscus (`tearline`), `teeth_base` with darkened oral cavity, micro-saccades, and calibrated full-closure blinking (`blinkOverride` + barycentric `.mhclo` lash/brow propagation).
+- **Layered Volumetric Hair & Haute-Couture Drapery:** `o4saken_long01` layered volumetric hair (`13,268` tris) parted cleanly off forehead & temples into Renaissance copper-mahogany waves (`#7D3218` / `#551F10`) with tangent normal flow (`zoe_hair_nrm.png`) and Marschner/Chiang dual-scattering; pleated Venetian crimson velvet-silk couture drapery with brushed `Ti-6Al-4V` titanium & burnished champagne-gold clasp hardware; calibrated `85 mm` / `50 mm` lenses, offscreen `RGBA16F` DoF/ACES post-process, and exact transparent-backdrop alpha preservation.
+- **Modular Upgradeability & Single-Tool Repairability (Commercial Atelier Edition):** Captive single-tool fasteners (`Torx T5 / M3`), standardized drop-in expansion bays, and field-replaceable wear cartridges (`ceramic bearings`, `braided tendons`, `sensor pads`) with zero permanent adhesives.
 
 ## Deliverables
-- `studio_assets/zoe_full_body_adult.glb` - 4-layer binary glTF 2.0 sculpture
-- `studio_assets/zoe_full_body_adult.stl` - 3D-printable adult sculpture (`41,848` tris)
-- `studio_assets/zoe_full_body_layers.obj` & `.mtl` - Layered Wavefront export
-- `studio_assets/zoe_blender_atelier_import.py` - 1-click Blender studio importer
-- `studio_assets/zoe_vitruvian_anatomy_plate.png` - 4-panel museum studio plate
-- `studio_assets/zoe_body_manifest.json` - CNSA 2.0 SHA-384 receipts
-- `web_studio/` - Zero-CDN strict-CSP 60 FPS WebGL2 PBR studio (live at `https://nuclide-research.com/body/`)
+- `compile_zoe_studio_v4.py` - v4 CC0 compiler & texture baker
+- `zoe_humanoid_body_builder.py` - 4-layer CAD/glTF/STL/OBJ/Blender builder & studio plate renderer
+- `studio_assets/zoe_full_body_adult.glb` & `.stl` & `.obj`/`.mtl`
+- `studio_assets/zoe_vitruvian_anatomy_plate.png` & `zoe_body_manifest.json` (`4.0.0`)
+- `web_studio/` - Zero-CDN strict-CSP WebGL2 Atelier (`index.html`, `body.css`, `body.js`, `assets/zoe_anatomia_v4.{bin,json}`)
+- `unreal_blender_pipeline/` - Clean-room UE5 & Blender Cycles/EEVEE setup scripts
 
 ## CC0 1.0 Public Domain Asset Provenance
-Base human mesh (`hm08`), morphological targets, eye/brow/lash/hair/dress meshes, and base textures are derived from **MakeHuman Community CC0 1.0 Universal Public Domain** assets (`LICENSE.ASSETS.md`, released September 2020 under CC0 1.0). Zero AGPL/GPL MakeHuman source code is included; all compilers, posing, osteology geometry, texture grading, and WebGL2 PBR shaders are original NuClide Research implementations.
+Base human mesh (`hm08`), morphological targets, eye/teeth/brow/lash/hair/dress meshes, and base textures are derived from **MakeHuman Community CC0 1.0 Universal Public Domain** assets. Zero AGPL/GPL source code is included; all compilers, subdivision, posing, texture baking, osteology geometry, and WebGL2 PBR shaders are original NuClide Research implementations.

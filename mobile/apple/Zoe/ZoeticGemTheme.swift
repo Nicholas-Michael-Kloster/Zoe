@@ -111,12 +111,13 @@ enum GemPalette {
 // MARK: - Zapps
 
 enum ZappID: String, CaseIterable, Identifiable {
-    case brain, vision, talk, live, creative, arcade, vault, maps, volume, trinity, device, safeconvert
+    case body, brain, vision, talk, live, creative, arcade, vault, maps, volume, trinity, device, safeconvert
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .body: return "Zoe 3D Presence"
         case .brain: return "Dorothy 3d brain"
         case .vision: return "Guided vision"
         case .talk: return "Talk"
@@ -134,6 +135,7 @@ enum ZappID: String, CaseIterable, Identifiable {
 
     var simpleHelper: String {
         switch self {
+        case .body: return "Living atelier portrait & full figure"
         case .brain: return "interactive 3d brain, live mri & atlas"
         case .vision: return "Look around & read aloud"
         case .talk: return "Chat, voice & 9 Sisters"
@@ -151,6 +153,7 @@ enum ZappID: String, CaseIterable, Identifiable {
 
     var systemImage: String {
         switch self {
+        case .body: return "figure.stand"
         case .brain: return "brain.head.profile"
         case .vision: return "eye"
         case .talk: return "bubble.left.and.bubble.right"
@@ -168,9 +171,9 @@ enum ZappID: String, CaseIterable, Identifiable {
 
     var accent: Color {
         switch self {
+        case .body, .talk, .safeconvert: return GemPalette.ruby
         case .brain, .creative: return GemPalette.ochre
         case .vision, .live, .trinity: return GemPalette.cobalt
-        case .talk, .safeconvert: return GemPalette.ruby
         case .arcade, .volume, .device: return GemPalette.emerald
         case .vault, .maps: return GemPalette.seafoam
         }

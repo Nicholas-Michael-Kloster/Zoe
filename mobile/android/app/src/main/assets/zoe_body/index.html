@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <title>Zoe Anatomia Vitruviana 4D - NuClide Research Atelier</title>
+  <meta name="description" content="Haute-couture WebGL2 anatomical sculpture of Zoe Creative Intelligence with pre-integrated skin scattering, corneal parallax optics, 4D morphogenetic growth, and Da Vinci ecorche deconstruction.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./body.css">
+</head>
+<body>
+  <canvas id="glCanvas" aria-label="Interactive 3D/4D photorealistic anatomical sculpture of Zoe"></canvas>
+
+  <aside class="panel panel-left" aria-label="Atelier Studio Controls">
+    <div class="nav-row">
+      <a class="back-link" href="../index.html">&larr; Folio</a>
+      <a class="plate-link" href="../shop/index.html#checkout">Licensing</a>
+      <a class="plate-link" href="../assets/plates/zoe-vitruvian-anatomy-plate.png" target="_blank" rel="noopener">Atelier Plate</a>
+    </div>
+    <p class="eyebrow">NUCLIDE ATELIER &middot; 9 SISTERS COUNCIL</p>
+    <h1>Zoe Anatomia v4</h1>
+    <p class="subtitle">Haute-couture digital human study with pre-integrated dermal scatter, corneal refraction, anisotropic silk-hair, and Da Vinci ecorche deconstruction.</p>
+
+    <div class="row-2">
+      <button type="button" id="btnPlay" class="active">Pause Orbit</button>
+      <button type="button" id="btnTheme">Archival Vellum</button>
+    </div>
+
+    <div class="section-label">Anatomical Stratum &amp; Finish</div>
+    <div class="mode-grid">
+      <button type="button" data-mode="living" class="active">Living Silk</button>
+      <button type="button" data-mode="marble">Carrara Marble</button>
+      <button type="button" data-mode="split">Da Vinci Split</button>
+      <button type="button" data-mode="ecorche">Full Ecorche</button>
+      <button type="button" data-mode="skeleton">Osteology</button>
+      <button type="button" data-mode="bronze">Florentine Bronze</button>
+    </div>
+
+    <div class="section-label">Optical Framing</div>
+    <div class="cam-grid">
+      <button type="button" data-cam="full" class="active">Full Figure</button>
+      <button type="button" data-cam="portrait">Face 85 mm</button>
+      <button type="button" data-cam="bust">Atelier Bust</button>
+      <button type="button" data-cam="profile">Profile 85 mm</button>
+      <button type="button" data-cam="torso">Torso &amp; Ecorche</button>
+      <button type="button" data-cam="back">Back &amp; Hair</button>
+    </div>
+
+    <div class="section-label">Sculpt &amp; 4D Morph Controls</div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>Da Vinci Split Peel</span><span id="vPeel">0%</span></div>
+      <input type="range" id="slPeel" min="0" max="100" value="0">
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>Venetian Silk Couture</span><span id="vDrapery">100%</span></div>
+      <input type="range" id="slDrapery" min="0" max="100" value="100">
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>4D Morphogenetic Growth</span><span id="vGrowth">100%</span></div>
+      <input type="range" id="slGrowth" min="0" max="100" value="100">
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>Arm Flexion (Vol-Conserved)</span><span id="vFlex">0 deg</span></div>
+      <input type="range" id="slFlex" min="0" max="75" value="0">
+    </div>
+  </aside>
+
+  <aside class="panel panel-right" aria-label="Atelier Telemetry">
+    <div class="section-label top-zero">Biomechanical &amp; Optical Telemetry</div>
+    <div class="metric"><span>Geometry</span><strong id="mTris">Loading...</strong></div>
+    <div class="metric"><span>Stature</span><strong id="mStature">1.680 m</strong></div>
+    <div class="metric"><span>Canon &amp; Base</span><strong>8.0 Heads &middot; CC0 1.0</strong></div>
+    <div class="metric"><span>Dermal Optics</span><strong>Dual GGX + Skin LUT</strong></div>
+    <div class="metric"><span>Lens Calibration</span><strong id="mFocal">50 mm</strong></div>
+    <div class="metric"><span>Biceps Vol Ratio</span><strong id="mVol">1.0000 (conserved)</strong></div>
+    <div class="metric"><span>Modular Service</span><strong>Single-Tool T5 / M3</strong></div>
+    <div class="metric"><span>Active Stratum</span><strong id="mMode">Living Silk</strong></div>
+    <div class="metric"><span>Render Engine</span><strong id="mStatus">Initializing...</strong></div>
+    <div class="badge">Licensed NuClide Atelier &middot; Creative Intelligence</div>
+  </aside>
+
+  <div class="hint">Drag to orbit 360 deg &middot; Scroll to zoom &middot; Hover to guide gaze &middot; Try Face 85 mm or Da Vinci Split</div>
+  <script src="./body.js"></script>
+</body>
+</html>

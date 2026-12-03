@@ -128,7 +128,8 @@ final class HomeView extends ScrollView {
                 activity::showVision,
                 activity::openBrainObservatory,
                 () -> activity.openBrainObservatory("askzoe", ""),
-                () -> activity.openBrainObservatory("media", ""));
+                () -> activity.openBrainObservatory("media", ""),
+                activity::openBodyPresence);
         content.addView(heroView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -276,6 +277,11 @@ final class HomeView extends ScrollView {
 
         final AlertDialog dialog = new AlertDialog.Builder(ctx).setView(sheetScroll).create();
 
+        box.addView(Ui.geminiActionRow(ctx, "Zoe 3D Presence", "Offline Living Presence Atelier (85 mm & 50 mm)",
+                R.drawable.ic_zoe_gem, Ui.GOLD, v -> {
+                    dialog.dismiss();
+                    host.openBodyPresence();
+                }));
         box.addView(Ui.geminiActionRow(ctx, "Dorothy 3D Brain", "Interactive MNI152 3D Brain, Circuits, EEG & Videos",
                 R.drawable.ic_zoe_gem, Ui.GOLD, v -> {
                     dialog.dismiss();

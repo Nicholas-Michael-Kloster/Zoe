@@ -48,6 +48,18 @@ final class HomeHeroView extends LinearLayout {
             Runnable onOpenBrain,
             Runnable onAskBrain,
             Runnable onOpenBrainMedia) {
+        this(host, onOpenChat, onOpenLiveVision, onOpenLookAndRead, onOpenBrain, onAskBrain, onOpenBrainMedia, null);
+    }
+
+    HomeHeroView(
+            MainActivity host,
+            Runnable onOpenChat,
+            Runnable onOpenLiveVision,
+            Runnable onOpenLookAndRead,
+            Runnable onOpenBrain,
+            Runnable onAskBrain,
+            Runnable onOpenBrainMedia,
+            Runnable onOpenBodyPresence) {
         super(host);
         setOrientation(VERTICAL);
         setBackgroundColor(Color.TRANSPARENT);
@@ -103,7 +115,7 @@ final class HomeHeroView extends LinearLayout {
         cardLp.setMargins(Ui.dp(host, 16), Ui.dp(host, 2), Ui.dp(host, 16), Ui.dp(host, 10));
         addView(brainCard, cardLp);
 
-        // 3. Clean 1-Tap Access Cards (Live Guided Vision · 9-Sister Voice Chat · Look & Read)
+        // 3. Clean 1-Tap Access Cards (Live Guided Vision · 9-Sister Voice Chat · Zoe 3D · Look & Read)
         LinearLayout quickCards = new LinearLayout(host);
         quickCards.setId(R.id.home_quick_cards);
         quickCards.setOrientation(HORIZONTAL);
@@ -113,17 +125,21 @@ final class HomeHeroView extends LinearLayout {
         qcLp.setMargins(Ui.dp(host, 16), 0, Ui.dp(host, 16), Ui.dp(host, 12));
 
         quickCards.addView(buildLaunchTile(host, "Live Vision", "Camera + AEC", Ui.RUBY,
-                "Open Live Guided Vision call", onOpenLiveVision), tileLp(host, 0));
+                "Open Live Guided Vision call", onOpenLiveVision), tileLp(host, 0, 4));
         quickCards.addView(buildLaunchTile(host, "9 Sisters", "Voice + Chat", Ui.CYAN,
-                "Open 9-Sister Voice Chat", onOpenChat), tileLp(host, 1));
-        quickCards.addView(buildLaunchTile(host, "Look & Read", "Photo + OCR", Ui.GOLD,
-                "Look and read with Guided Vision", onOpenLookAndRead), tileLp(host, 2));
+                "Open 9-Sister Voice Chat", onOpenChat), tileLp(host, 1, 4));
+        LinearLayout bodyTile = buildLaunchTile(host, "Zoe 3D", "Living Atelier", Ui.GOLD,
+                "Open Zoe 3D Living Presence", onOpenBodyPresence != null ? onOpenBodyPresence : host::openBodyPresence);
+        bodyTile.setId(R.id.home_open_body_btn);
+        quickCards.addView(bodyTile, tileLp(host, 2, 4));
+        quickCards.addView(buildLaunchTile(host, "Look & Read", "Photo + OCR", Ui.GREEN,
+                "Look and read with Guided Vision", onOpenLookAndRead), tileLp(host, 3, 4));
         addView(quickCards, qcLp);
     }
 
-    private static LinearLayout.LayoutParams tileLp(Context ctx, int idx) {
+    private static LinearLayout.LayoutParams tileLp(Context ctx, int idx, int total) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.0f);
-        lp.setMargins(idx == 0 ? 0 : Ui.dp(ctx, 4), 0, idx == 2 ? 0 : Ui.dp(ctx, 4), 0);
+        lp.setMargins(idx == 0 ? 0 : Ui.dp(ctx, 3), 0, idx == total - 1 ? 0 : Ui.dp(ctx, 3), 0);
         return lp;
     }
 
