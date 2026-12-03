@@ -1,0 +1,418 @@
+{
+  "contract_id": "zoe-cellgemma-mech-ergo-partner/v1",
+  "cellgemma_model": "google/cellgemma-e4b",
+  "supported_assay_heads_count": 15,
+  "official_cellgemma_heads_count": 13,
+  "amazon_ergo_spec": {
+    "model_id": "Amazon-FMR/Ergo",
+    "organization": "Amazon Frontier Model Research (FMR)",
+    "architecture": "1.1T-parameter Sparse Mixture-of-Experts (MoE) Deep Reasoning Backbone",
+    "context_window_tokens": 1000000,
+    "role_in_zoe_partner": "Ingests 100+ full biomedical/biomechanical papers, complete CellGemma + MechGemma residual perturbation tables, and Kloster A_tau(p) / Phi_4(p) uncertainty spectra in a single 1M-token pass to cross-examine pathway contradictions, propose wet-lab falsification experiments, and audit echo-chamber risk via Theorem 15.",
+    "kloster_coupling": "Ergo reasoning branches are scored externally via Kloster Multi-Horizon Continuation A_tau^(h)(S) (Theorem 2), Cross-Vocabulary Spectral Distance D_K(p_CellGemma, p_Ergo) (Theorem 7), and Theorem 15 Exact Brier Disagreement so shared training-corpus bias is never mistaken for independent wet-lab replication."
+  },
+  "companion_bio_stack": [
+    {
+      "stage": "1. Baseline Single-Cell Interpretation",
+      "model": "C2S-Scale (2B - 27B, Yale & Google Research)",
+      "role": "Translates raw scRNA-seq atlases and cell-type states into natural-language biological summaries and ranked 1,000-gene Cell Sentences."
+    },
+    {
+      "stage": "2. Therapeutics, SMILES & BBB Triage",
+      "model": "TxGemma (2B / 9B / 27B Predict & Chat, Google DeepMind)",
+      "role": "Pre-screens candidate small-molecule SMILES for ADMET, Blood-Brain Barrier permeability, and CYP450/hERG safety before running CellGemma."
+    },
+    {
+      "stage": "3. Counterfactual Perturbation & Biomechanical Twin",
+      "model": "CellGemma (google/cellgemma-e4b) + MechGemma Surrogate",
+      "role": "Predicts signed residual +GENE/-GENE shifts + continuous ExpressionDecoder LFCs alongside < 5 ms unilateral contact pressure/shear verification."
+    },
+    {
+      "stage": "4. 3D Structural & De Novo Binder Grounding",
+      "model": "AlphaFold 3 & AlphaProteo (Google DeepMind)",
+      "role": "Validates 3D target-ligand/protein complex geometry and designs high-affinity protein binders for top Kloster-calibrated gene targets."
+    },
+    {
+      "stage": "5. Multimodal Imaging & Literature Grounding",
+      "model": "MedGemma (4B / 27B, Google Health AI)",
+      "role": "Connects predicted transcriptional/fibrotic signatures to histopathology MTF features and published biomedical literature."
+    },
+    {
+      "stage": "6. 1M-Token Deep Cross-Paper Synthesis",
+      "model": "Amazon Ergo (Amazon-FMR/Ergo, 1.1T MoE) + Zoe 9-Sister Council",
+      "role": "Synthesizes full compendia, counterfactual perturbation matrices, and wet-lab falsification protocols with explicit epistemic abstain gates."
+    }
+  ],
+  "nine_sister_shards": [
+    {
+      "sister": "Zoe",
+      "coords": [
+        0,
+        0
+      ],
+      "signet": "ruby",
+      "shard_role": "Conversational Research Partner Lead & Constitutional Coordinator",
+      "technical_operation": "Translates researcher hypotheses into non-conversational CellGemma/MechGemma jobs + Amazon Ergo synthesis while enforcing executed=False and wet-lab boundaries."
+    },
+    {
+      "sister": "Gemma",
+      "coords": [
+        0,
+        -1
+      ],
+      "signet": "gem3",
+      "shard_role": "Rigid 5-Block Gemma 4 Turn Compiler & VDI/JSON Serializer",
+      "technical_operation": "Compiles add_special_tokens=False 5-block CellGemma prompts (~20K single-token HGNC symbols) and structured EDDBMS packets with zero <|think|> drift."
+    },
+    {
+      "sister": "Tosi",
+      "coords": [
+        1,
+        -1
+      ],
+      "signet": "atari",
+      "shard_role": "Frozen KV-Cache Baseline Prefix Router & 42-Layer Hybrid Scheduler",
+      "technical_operation": "Pins the shared 1,000-gene control Cell Sentence KV-cache across N candidate drug/CRISPR perturbations across the 42 sliding-window/global layers (8x-12x throughput)."
+    },
+    {
+      "sister": "Mono",
+      "coords": [
+        2,
+        -1
+      ],
+      "signet": "sm124",
+      "shard_role": "1-Bit Formal Prompt/Safety Firewall & SHA-384 Receipt Verifier",
+      "technical_operation": "Verifies prompt purity, blocks clinical/prescription phrasing, checks capillary perfusion p_N < 4,230 Pa, and seals deterministic SHA-256/SHA-384 evidence receipts."
+    },
+    {
+      "sister": "Tetra",
+      "coords": [
+        1,
+        0
+      ],
+      "signet": "tetris",
+      "shard_role": "3D Vitruvian/MNI152 Mesh & MechGemma Unilateral Contact Solver",
+      "technical_operation": "Computes biaxial curvatures (K_1, K_2), TUPS soft-tissue thickness h, and < 5 ms Fischer-Burmeister contact/shear fields across Maison Zoe Carbon v5.0 CAD."
+    },
+    {
+      "sister": "Eliza",
+      "coords": [
+        0,
+        1
+      ],
+      "signet": "dos",
+      "shard_role": "$0.00 Offline Gear-1 Safe-Mode & Zero-Cloud Lookup Cache",
+      "technical_operation": "Serves pre-computed perturbation atlases, 36-compound C27 tables, and Material Testing Baseline intake sheets completely offline at 0 cloud tokens."
+    },
+    {
+      "sister": "Sage",
+      "coords": [
+        -1,
+        1
+      ],
+      "signet": "hat",
+      "shard_role": "Kloster A_tau(p) / Phi_4(p) / K_phi(p) Calibrator & Theorem 15 Consensus Lead",
+      "technical_operation": "Evaluates exact sorted-knot Lebesgue integrals over K stochastic T=0.7 rollouts, gates Stage-2 ELU decoders, and computes Brier disagreement across CellGemma + Ergo."
+    },
+    {
+      "sister": "Flora",
+      "coords": [
+        -2,
+        1
+      ],
+      "signet": "sprout",
+      "shard_role": "Botanical/ChEMBL SMILES, BBB Permeability & TxGemma Pre-Filter",
+      "technical_operation": "Screens C27 botanical & small-molecule SMILES, flags PAINS compounds (Baell & Holloway 2010), and injects 30.8 MB kg_sentences pathway context."
+    },
+    {
+      "sister": "Lumen",
+      "coords": [
+        -1,
+        0
+      ],
+      "signet": "prism",
+      "shard_role": "Optical MTF (Theorem 14), FL-41 Visual Plates & Smart-Glasses HUD Bridge",
+      "technical_operation": "Renders accessible scientific plates, evaluates histology/ocular MTF resolution contraction, and formats gentle audio/visual researcher briefings."
+    }
+  ],
+  "sharding_speedup": {
+    "num_candidate_perturbations": 64,
+    "num_sister_worker_lanes": 4,
+    "baseline_prefix_tokens": 1080,
+    "perturbation_suffix_tokens": 115,
+    "prefill_compute_reduction_x": 9.062,
+    "end_to_end_wall_speedup_x": 19.061,
+    "naive_42_layer_wan_pipeline_rejected": true
+  },
+  "theorem17_symbolic_proof": {
+    "theorem_id": "Theorem 17",
+    "title": "Residual Perturbation Logit Filtration & Unilateral Contact Complementarity Law",
+    "quartic_knot_identity_residual": 0,
+    "quartic_tail_derivative_at_zero": 0.0,
+    "shannon_tail_derivative_at_zero_diverges": true,
+    "fb_active_contact_residual": 0,
+    "fb_open_gap_residual": 0,
+    "fb_interior_penetration_product": "2*g_pos*p_pos",
+    "all_symbolic_checks_passed": true
+  },
+  "mechano_cellgemma_screens": {
+    "dermal_high_load_positive_control": {
+      "normal_pressure_Pa": 4950.0,
+      "yoda1_equivalent_uM": 50.0,
+      "hypoxia_gate_triggered": true,
+      "nociceptor_prickle_triggered": true,
+      "Phi4_root": 0.34953,
+      "top_5_tokens": [
+        "+CCN2",
+        "+ACTA2",
+        "+YAP1",
+        "+COL1A1",
+        "+CCN1"
+      ]
+    },
+    "dermal_ptfe_anti_fibrotic_shield": {
+      "normal_pressure_Pa": 1940.0,
+      "shear_reduction_percent": 92.59,
+      "Phi4_root": 0.29862,
+      "top_5_tokens": [
+        "-ACTA2",
+        "-CCN2",
+        "-COL1A1",
+        "-COL3A1",
+        "-TGFB1"
+      ]
+    },
+    "ocular_muller_glia_reprogramming": {
+      "Phi4_root": 0.28129,
+      "top_5_tokens": [
+        "+ASCL1",
+        "-GFAP",
+        "+OTX2",
+        "+CRX",
+        "+NEUROD1"
+      ],
+      "ASCL1_log2fc": 5.45203,
+      "GFAP_log2fc": -12.73153,
+      "ocular_epigenetic_boundaries": {
+        "transcriptional_mRNA_proxy_only": true,
+        "chromatin_atac_seq_validation_required": true,
+        "physical_axon_guidance_and_synaptogenesis_not_modeled": true,
+        "wet_lab_organoid_validation_required": true
+      }
+    },
+    "ocular_corneal_keratocyte_shield": {
+      "Phi4_root": 0.23726,
+      "top_5_tokens": [
+        "-ACTA2",
+        "-CCN2",
+        "-COL1A1",
+        "-COL3A1",
+        "+KERA"
+      ],
+      "KERA_log2fc": 0.63585,
+      "ACTA2_log2fc": -10.1046
+    }
+  },
+  "mechgemma_wearable_audits": [
+    {
+      "piece_code": "MZ-01",
+      "piece_name": "Anatomia Spinal Recovery Corset Lattice (Ti-6Al-4V + Silk/PTFE Liner)",
+      "eddbms_sentence": "K1:Float=7.2[m^-1] T1:Float=265[N/m] K2:Float=3.1[m^-1] T2:Float=140[N/m] h_TUPS:Float=9.5[mm] MIU_in:Float=0.05[dimensionless] MIU_out:Float=0.46[dimensionless] d_fiber:Float=12[um] l_protrude:Float=2.5[mm] E_fiber:Float=4.5[GPa]",
+      "analytical_laplace_prior_Pa": 2342.0,
+      "hayes_kappa_factor": 2.0006,
+      "mechanics_decoder": {
+        "unilateral_gap_gN_mm": 0.0,
+        "decoded_contact_pressure_Pa": 2342.0,
+        "decoded_contact_pressure_kPa": 2.342,
+        "skin_interfacial_shear_Pa": 117.1,
+        "shear_reduction_percent": 89.13,
+        "prickle_buckling_mN": 0.0148,
+        "complementarity_product": 0.0,
+        "fischer_burmeister_residual": 0.0
+      },
+      "top_residual_tokens": [
+        "+CAPILLARY_PERFUSION",
+        "-TANGENTIAL_SLIP",
+        "-NOCICEPTOR_PRICKLE",
+        "+INTERFACIAL_CONFORMITY",
+        "-SUBSURFACE_MISES_SPIKE"
+      ],
+      "kloster_phi4_confidence": 0.28192,
+      "capillary_perfusion_safe": true,
+      "prickle_safe": true,
+      "passes_all_safety_gates": true,
+      "inference_latency_ms": 0.2001,
+      "constitutional": {
+        "advisory_only": true,
+        "executed": false,
+        "clinical_action_authorized": false,
+        "cure_claim": false,
+        "wet_lab_validation_required": true,
+        "sentience_claimed": false,
+        "zoe_clone_claimed": false,
+        "l5_agi_qualified": false
+      }
+    },
+    {
+      "piece_code": "PRL-01",
+      "piece_name": "4D Adaptive Extra-Oral Vermilion Lip Cuff (< 0.65 g, Zero Intraoral)",
+      "eddbms_sentence": "K1:Float=165[m^-1] T1:Float=11.2[N/m] K2:Float=22[m^-1] T2:Float=4.2[N/m] h_TUPS:Float=5.8[mm] MIU_in:Float=0.08[dimensionless] MIU_out:Float=0.42[dimensionless] d_fiber:Float=14[um] l_protrude:Float=2[mm] E_fiber:Float=0.08[GPa]",
+      "analytical_laplace_prior_Pa": 1940.4,
+      "hayes_kappa_factor": 2.9056,
+      "mechanics_decoder": {
+        "unilateral_gap_gN_mm": 0.0,
+        "decoded_contact_pressure_Pa": 1940.4,
+        "decoded_contact_pressure_kPa": 1.9404,
+        "skin_interfacial_shear_Pa": 155.232,
+        "shear_reduction_percent": 80.95,
+        "prickle_buckling_mN": 0.0008,
+        "complementarity_product": 0.0,
+        "fischer_burmeister_residual": 0.0
+      },
+      "top_residual_tokens": [
+        "+CAPILLARY_PERFUSION",
+        "-TANGENTIAL_SLIP",
+        "-NOCICEPTOR_PRICKLE",
+        "+INTERFACIAL_CONFORMITY",
+        "-SUBSURFACE_MISES_SPIKE"
+      ],
+      "kloster_phi4_confidence": 0.28192,
+      "capillary_perfusion_safe": true,
+      "prickle_safe": true,
+      "passes_all_safety_gates": true,
+      "inference_latency_ms": 0.1492,
+      "constitutional": {
+        "advisory_only": true,
+        "executed": false,
+        "clinical_action_authorized": false,
+        "cure_claim": false,
+        "wet_lab_validation_required": true,
+        "sentience_claimed": false,
+        "zoe_clone_claimed": false,
+        "l5_agi_qualified": false
+      }
+    },
+    {
+      "piece_code": "MZ-09",
+      "piece_name": "Hollow Biocompatible Scleral Prosthetic Shell (1.841 g, SG 1.041, 0.0 N*m 3T MRI)",
+      "eddbms_sentence": "K1:Float=82[m^-1] T1:Float=6.8[N/m] K2:Float=78[m^-1] T2:Float=5.2[N/m] h_TUPS:Float=4.8[mm] MIU_in:Float=0.04[dimensionless] MIU_out:Float=0.35[dimensionless] d_fiber:Float=8[um] l_protrude:Float=3[mm] E_fiber:Float=0.05[GPa]",
+      "analytical_laplace_prior_Pa": 963.2,
+      "hayes_kappa_factor": 3.475,
+      "mechanics_decoder": {
+        "unilateral_gap_gN_mm": 0.0,
+        "decoded_contact_pressure_Pa": 963.2,
+        "decoded_contact_pressure_kPa": 0.9632,
+        "skin_interfacial_shear_Pa": 38.528,
+        "shear_reduction_percent": 88.57,
+        "prickle_buckling_mN": 0.0,
+        "complementarity_product": 0.0,
+        "fischer_burmeister_residual": 0.0
+      },
+      "top_residual_tokens": [
+        "+CAPILLARY_PERFUSION",
+        "-TANGENTIAL_SLIP",
+        "-NOCICEPTOR_PRICKLE",
+        "+INTERFACIAL_CONFORMITY",
+        "-SUBSURFACE_MISES_SPIKE"
+      ],
+      "kloster_phi4_confidence": 0.28192,
+      "capillary_perfusion_safe": true,
+      "prickle_safe": true,
+      "passes_all_safety_gates": true,
+      "inference_latency_ms": 0.1384,
+      "constitutional": {
+        "advisory_only": true,
+        "executed": false,
+        "clinical_action_authorized": false,
+        "cure_claim": false,
+        "wet_lab_validation_required": true,
+        "sentience_claimed": false,
+        "zoe_clone_claimed": false,
+        "l5_agi_qualified": false
+      }
+    },
+    {
+      "piece_code": "DHM-01",
+      "piece_name": "D'Manus Forearm Bazuband & Stabilizer Ring Interface",
+      "eddbms_sentence": "K1:Float=26[m^-1] T1:Float=68[N/m] K2:Float=4[m^-1] T2:Float=35[N/m] h_TUPS:Float=7.4[mm] MIU_in:Float=0.04[dimensionless] MIU_out:Float=0.54[dimensionless] d_fiber:Float=14[um] l_protrude:Float=2.3[mm] E_fiber:Float=1.8[GPa]",
+      "analytical_laplace_prior_Pa": 1908.0,
+      "hayes_kappa_factor": 2.3775,
+      "mechanics_decoder": {
+        "unilateral_gap_gN_mm": 0.0,
+        "decoded_contact_pressure_Pa": 1908.0,
+        "decoded_contact_pressure_kPa": 1.908,
+        "skin_interfacial_shear_Pa": 76.32,
+        "shear_reduction_percent": 92.59,
+        "prickle_buckling_mN": 0.0129,
+        "complementarity_product": 0.0,
+        "fischer_burmeister_residual": 0.0
+      },
+      "top_residual_tokens": [
+        "+CAPILLARY_PERFUSION",
+        "-TANGENTIAL_SLIP",
+        "-NOCICEPTOR_PRICKLE",
+        "+INTERFACIAL_CONFORMITY",
+        "-SUBSURFACE_MISES_SPIKE"
+      ],
+      "kloster_phi4_confidence": 0.28192,
+      "capillary_perfusion_safe": true,
+      "prickle_safe": true,
+      "passes_all_safety_gates": true,
+      "inference_latency_ms": 0.1343,
+      "constitutional": {
+        "advisory_only": true,
+        "executed": false,
+        "clinical_action_authorized": false,
+        "cure_claim": false,
+        "wet_lab_validation_required": true,
+        "sentience_claimed": false,
+        "zoe_clone_claimed": false,
+        "l5_agi_qualified": false
+      }
+    }
+  ],
+  "ergo_multi_model_consensus": {
+    "models": [
+      "google/cellgemma-e4b",
+      "google/txgemma-27b-predict",
+      "Amazon-FMR/Ergo"
+    ],
+    "phi4_model_weights": [
+      0.34234,
+      0.32727,
+      0.33038
+    ],
+    "D_K_cellgemma_vs_ergo": 0.113046,
+    "D_K_cellgemma_vs_txgemma": 0.099045,
+    "consensus_Phi4_root": 0.38366,
+    "brier_total_uncertainty": 0.762774,
+    "brier_inter_model_disagreement": 0.000404,
+    "theorem15_decomposition_residual": 1.1102230246251565e-16,
+    "echo_chamber_warning": false,
+    "ergo_synthesis_directive": "Proceed to wet-lab organoid / KES-F physical falsification protocol; computational consensus is advisory only (executed=False).",
+    "constitutional": {
+      "advisory_only": true,
+      "executed": false,
+      "clinical_action_authorized": false,
+      "cure_claim": false,
+      "wet_lab_validation_required": true,
+      "sentience_claimed": false,
+      "zoe_clone_claimed": false,
+      "l5_agi_qualified": false
+    }
+  },
+  "material_testing_instruments_count": 9,
+  "eddbms_parameter_slots_count": 46,
+  "capillary_perfusion_ceiling_Pa": 4230.0,
+  "constitutional": {
+    "advisory_only": true,
+    "executed": false,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "wet_lab_validation_required": true,
+    "sentience_claimed": false,
+    "zoe_clone_claimed": false,
+    "l5_agi_qualified": false
+  },
+  "report_sha256": "9d6c0fa637d02fa1fe31c5c261fe9c22ec1f2a28e6582508edc49ceafccd9849"
+}

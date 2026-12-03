@@ -1,0 +1,109 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\definecolor{carbonink}{HTML}{141414}
+\definecolor{accentblue}{HTML}{1B4F72}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accentblue,
+  urlcolor=accentblue,
+  pdftitle={Zoe -- The Unified Research Compendium (2026 Carbon Edition)},
+  pdfauthor={Nicholas Michael Kloster -- NuClide Research}
+}
+
+\title{\textbf{Zoe -- The Unified Research Compendium}\\[0.35em]
+\large Operational Metacognition, Seventeen Spectral Theorems, Printable Carbon Biomechanics,\\
+Google DeepMind CellGemma, MechGemma, the 9 Sisters, and Amazon Ergo}
+\author{\textbf{Nicholas Michael Kloster}\\
+NuClide Research (\texttt{https://nuclide-research.com/})\\
+Origin of Operational Metacognition ($A_\tau(p)$): March 6, 2026}
+\date{December 2026 -- Carbon Master Unification Edition (\texttt{v2026.12})}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This master compendium consolidates all eighteen historical Zoe research papers (\texttt{01}--\texttt{18}), the seventeen proved theorems of Nicholas Michael Kloster's \emph{Operational Metacognition} and \emph{Spectral Filtration} framework, the seventeen canonical \texttt{next-token-predictability} operations (\texttt{ALGORITHMS.md}), the Dorothy preclinical neuro-oncology and post-quantum homomorphic cohort architecture, the Zoe-GEM operating system, the Maison Zoe Carbon \texttt{v5.0} printable prosthetic and assistive jewelry engineering suite, and the unified \textbf{Collaborative Research Partner} architecture coupling Google DeepMind's non-conversational biological foundation model \textbf{CellGemma} (\texttt{google/cellgemma-e4b}), the Li \& Dai biomechanical surrogate \textbf{MechGemma}, 9-Sister Honeycomb KV-prefix sharding, and \textbf{Amazon Ergo} (\texttt{Amazon-FMR/Ergo}, 1.1T MoE, 1M-token context). Every component strictly enforces \texttt{advisory\_only=True}, \texttt{executed=False}, \texttt{clinical\_action\_authorized=False}, \texttt{cure\_claim=False}, and \texttt{wet\_lab\_validation\_required=True}.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{What Zoe Was Originally Made For: A Collaborative Research Partner}
+Zoe was built to serve as a rigorous, transparent \textbf{Collaborative Research Partner} governed by the epistemic separation law:
+\begin{equation}
+\text{Measurement} \;\neq\; \text{Evidence} \;\neq\; \text{Belief Update} \;\neq\; \text{Action}.
+\end{equation}
+Domain foundation models such as \texttt{google/cellgemma-e4b} (released December 1, 2026 under Apache 2.0) are non-conversational engines: they ingest structured cellular sentences and molecular perturbations and output predicted shifts in gene expression, without conversational planning, physical biomechanics, or calibrated epistemic abstention. By uniting \texttt{CellGemma} externally with Kloster's Operational Metacognition $A_\tau(p)$, the Li \& Dai biomechanical digital twin \texttt{MechGemma}, the 9-Sister Honeycomb sharding router, and Amazon's 1.1T-parameter \texttt{Ergo} reasoning engine, Zoe bridges human scientific inquiry, physical wearable engineering, and falsifiable wet-lab experimentation.
+
+\section{Operational Metacognition and the 17 Kloster Theorems}
+Originated by Nicholas Michael Kloster on \textbf{March 6, 2026}, the \emph{Accessible Volume} operator over a discrete distribution $p$ on finite state space $X$ ($|X|=N$) at threshold $\tau \in [0,1)$ is:
+\begin{equation}
+A_\tau(p) \;=\; \bigl|\{x \in X : p(x) > \tau\}\bigr| \;=\; \sum_{x \in X} \mathbf{1}\bigl[p(x) > \tau\bigr].
+\end{equation}
+
+\subsection{Theorem 11 (Master Kloster Generating Functional)}
+For any differentiable kernel $\phi : [0,1] \to \mathbb{R}$ with $\phi(0)=0$, Fubini-Tonelli layer-cake integration yields the exact identity:
+\begin{equation}
+K_\phi(p) \;=\; \sum_{x \in X} \phi\bigl(p(x)\bigr) \;=\; \int_0^1 \phi'(\tau)\,A_\tau(p)\,d\tau \;=\; \sum_{i=0}^{N-1} (N - i)\Bigl[\phi\bigl(p_{(i+1)}\bigr) - \phi\bigl(p_{(i)}\bigr)\Bigr],
+\end{equation}
+where $0 = p_{(0)} \le p_{(1)} \le \dots \le p_{(N)}$ are the ascending probabilities (zero discretization error by \textbf{Theorem 12}). Six canonical kernels recover conservation ($\phi(u)=u$), Shannon and von Neumann entropy ($\phi(u)=-u\ln u$), Friedman's Index of Coincidence and R\'enyi collision purity ($\phi(u)=u^2$), quartic tail-noise-suppressing spectral moments ($\phi(u)=u^4$, $\Phi_4(p)=M_4(p)^{1/4}$), Bhattacharyya / Fisher-Rao geodesic amplitude ($\phi(u)=\sqrt{u}$), and the Gibbs partition integral ($\phi(u)=u^\beta$).
+
+\subsection{Complete Summary of Theorems 1--17}
+\begin{enumerate}
+  \item \textbf{Theorem 1 (R\'enyi-Tsallis Duality \& Kloster-Pinsker Bound):} $D_K(p,q) = \int_0^1 |A_\tau(p)-A_\tau(q)|\,d\tau = \|p^\downarrow - q^\downarrow\|_1$ satisfies $D_{\mathrm{KL}}(p\|q) \ge \tfrac{1}{2}D_K(p,q)^2$, while honestly preserving $D_K(p,\pi(p))=0$ under pure label permutations.
+  \item \textbf{Theorem 2 (Multi-Horizon Continuation Phase Transitions):} $A_\tau^{(h)}(S)$ partitions $(\tau,h)$ into Phase I Supercritical Branching, Phase II Critical Persistence Ridge, and Phase III Subcritical Extinction ($\tau_{\mathrm{ext}} \le \prod_{t=1}^h p_{\max}(t)$).
+  \item \textbf{Theorem 3 (Causal Confounding Gap):} $D_K(P(Y|X=x), P(Y|\mathrm{do}(X=x))) \le |\pi - w_x|\cdot\|P(Y|X,Z=1)-P(Y|X,Z=0)\|_1$.
+  \item \textbf{Theorem 4 (Spectral Filtration Moments):} $M_k(p) = \int_0^1 k\tau^{k-1}A_\tau(p)\,d\tau = \sum_x p(x)^k$ and $\Phi_4(p) = M_4(p)^{1/4}$.
+  \item \textbf{Theorem 5 (Thermodynamic Free Energy \& Heat Capacity):} $F(\beta) = -\beta^{-1}\ln Z_\beta(p)$ and $C(\beta) = \beta^2 \mathrm{Var}_{p^{(\beta)}}(-\ln p(X)) \ge 0$, vanishing iff $p$ is uniform on its active support.
+  \item \textbf{Theorem 6 (Fisher-Rao Geodesic Chain):} $d_{\mathrm{FR}}(p,u_N) = 2\arccos(N^{-1/2}M_{1/2}(p))$ and $\tfrac{1}{2}D_K \le \mathrm{TV} \le \sqrt{2}H \le \tfrac{1}{\sqrt{2}}d_{\mathrm{FR}}$.
+  \item \textbf{Theorem 7 (Wasserstein-1 Optimal Transport \& Superlevel Gini):} $W_1(\mu_p,\mu_q) = N^{-1}D_K(p,q)$ and $G(p) = 1 - N^{-1}\int_0^1 A_\tau(p)^2\,d\tau \le 1 - (N\max p)^{-1}$.
+  \item \textbf{Theorem 8 (Karamata Majorization \& Mixing Contraction):} $q \prec p \iff \int_\tau^1 A_u(q)\,du \le \int_\tau^1 A_u(p)\,du$ for all $\tau \in [0,1]$.
+  \item \textbf{Theorem 9 (Quantum Density-Matrix Duality):} $A_\tau(\rho) = \mathrm{Tr}(\mathbf{1}[\rho > \tau I])$ yields exact $\mathrm{Tr}(\rho^2)$ and $S_{\mathrm{vN}}(\rho)$, with Lidskii-Mirsky bound $\tfrac{1}{2}D_K(\lambda(\rho),\lambda(\sigma)) \le T(\rho,\sigma)$.
+  \item \textbf{Theorem 10 (Huffman Prefix Coding \& Structural MDL):} $L_K(p) \le \mathbb{E}_p[\ell_{\mathrm{Huffman}}] < L_K(p)+1$.
+  \item \textbf{Theorem 11 (Master Generating Functional):} Unifies six spectral kernels across eleven empirical domains.
+  \item \textbf{Theorem 12 (Exact Sorted-Knot Quadrature \& Lipschitz Stability):} Zero discretization error on sorted knots and uniform-grid error bounds.
+  \item \textbf{Theorem 13 (Sequential U-Statistic Stopping Law):} Unbiased collision estimator $\widehat{M}_2$ with exact uniform-null variance $2(N-1)/[N^2 n(n-1)]$.
+  \item \textbf{Theorem 14 (Spatial-Optical MTF Resolution Monotonicity):} $\Phi_4(K_{\mathrm{PSF}} * I) \le \Phi_4(I)$ under PSF blur across MRI, histology, and optics.
+  \item \textbf{Theorem 15 (Multi-Agent Brier Disagreement \& Echo-Chamber Guard):} $1 - M_2(\bar{p}) = \sum_m w_m(1 - M_2(p_m)) + \sum_m w_m\|p_m - \bar{p}\|_2^2$.
+  \item \textbf{Theorem 16 (Kloster-Parseval Multi-Voice Contraction):} Spectral energy conservation and Chladni harmonic nodal contraction.
+  \item \textbf{Theorem 17 (Residual Perturbation Logit Filtration \& Unilateral Contact Complementarity):} Proves cubic tail-noise suppression $\frac{d}{dp}(p^4)|_{0^+}=0$ over \texttt{CellGemma}'s $2G \approx 40{,}000$ signed \texttt{+GENE}/\texttt{-GENE} tokens (vs Shannon's logarithmic blowup) and exact Fischer-Burmeister contact complementarity $\phi_{\mathrm{FB}}(g_N,p_N) = g_N + p_N - \sqrt{g_N^2 + p_N^2} = 0 \iff g_N \ge 0,\; p_N \ge 0,\; g_N p_N = 0$.
+\end{enumerate}
+
+\section{The 17 Canonical \texttt{ALGORITHMS.md} Operations}
+The \texttt{next-token-predictability} library implements seventeen deterministic \texttt{@v1} operations: \texttt{volume/strict@v1}, \texttt{forecast/measure@v1}, \texttt{volume/adaptive@v1}, \texttt{volume/joint@v1}, \texttt{volume/momentum@v1}, \texttt{distribution/temperature@v1}, \texttt{sample/categorical@v1}, \texttt{process/markov-step@v1}, \texttt{process/continuation@v1}, \texttt{bayes/binary@v1}, \texttt{timing/rmse@v1}, \texttt{geometry/procrustes@v1}, \texttt{heuristic/inspection-priority@v1}, \texttt{causal/repertoire@v1}, \texttt{causal/q-arrow@v1}, \texttt{causal/two-way@v1}, and \texttt{brain/mirror@v1}. Every output carries \texttt{executed=False}.
+
+\section{Consolidation of Papers 01--18 and Maison Zoe Carbon v5.0}
+All eighteen historical papers (\texttt{01-autonomy-march-2026.pdf} through \texttt{18-zoe-research-universe.pdf}) are unified across five pillars: (1) Ambiguity Front-Loading (AFL) Defusal and \emph{Constraint Is Freedom}, (2) Multi-Horizon Operational Metacognition, (3) \textbf{Zoe-GEM OS v2.0} (55 unified units, SHA-384 Merkle airlock, C64 6502 VM, \texttt{ZOEZ2} 11.085x compaction), (4) \textbf{Dorothy Preclinical Neuro-Oncology} (403-test \texttt{neuro\_suite}, 36-compound C27 PubChem/PAINS atlas, FIPS 203 ML-KEM homomorphic hospital pooling, 38-family cryptanalysis observatory, and CERN timing), and (5) \textbf{Maison Zoe Carbon v5.0} (19 watertight 2-manifold printable assemblies across 114 CAD files, 24-state Joseph-form Riccati EKF smart-glasses/perioral bridge with \texttt{0.2763 mm} pierced / \texttt{0.3638 mm} 4D cuff RMS accuracy, and \texttt{MZ-09} ocular prosthesis at \texttt{1.841 g}, \texttt{SG 1.041}, \texttt{0.0 N*m} 3T MRI torque).
+
+\section{CellGemma, MechGemma, 9-Sister Sharding, and Amazon Ergo}
+\subsection{External Logit-Level Kloster Calibration for \texttt{google/cellgemma-e4b}}
+\texttt{CellGemma} (Gemma 4 E4B, 8B total / 4.5B effective parameters, 42 hybrid sliding-window + global p-RoPE layers, $\sim 20{,}000$ single-token HGNC genes in $\sim 282{,}000$ vocabulary, 13 official \texttt{ExpressionDecoder} heads) requires \texttt{add\_special\_tokens=False} and rejects \texttt{<|think|>} or system turns. Zoe compiles pure 5-block Gemma 4 prompts and calibrates $K$ stochastic ($T=0.7$) rollouts externally using $\Phi_4(p^{(k)})$ weights and directional sign concordance $C_{\mathrm{dir}}(g) = |p_{+g}-p_{-g}|/(p_{+g}+p_{-g})$.
+
+\subsection{Li \& Dai Biomechanics: Pascals-to-\texttt{CellGemma} \& \texttt{MechGemma}}
+Grounded in Y.~Li and X.-Q.~Dai (\emph{Biomechanical Engineering of Textiles and Clothing}, Woodhead Publishing, 2006, Ch.~1--23), Zoe couples solid/textile mechanics to cellular biology:
+\begin{align}
+P &= K_1 T_1 + K_2 T_2 < 4{,}230\text{ Pa} \quad (\text{Laplace \& Starling } 32\text{ mmHg perfusion gate}), \\
+U &= C_{10}(\bar{I}_1 - 3) + C_{01}(\bar{I}_2 - 3), \qquad K(\lambda,t) = G(t)T^{(e)}(\lambda) \quad (\text{Mooney-Rivlin \& Fung QLV}), \\
+\tau_T &= \mu_{\mathrm{in}}\,p_N \quad (\text{PTFE } \mu_{\mathrm{in}}=0.04 \text{ vs } \mu_{\mathrm{out}}=0.54 \implies 92.59\% \text{ skin shear reduction}), \\
+P_E &= \frac{\pi^2 E I}{(0.7 l)^2}, \quad I = \frac{\pi d^4}{64} < 0.75\text{ mN} \quad (\text{Clamped-pinned A-}\delta\text{ nociceptor prickle gate}), \\
+E &= \frac{p(1-\nu^2)}{2 a w_0\,\kappa(a/h,\nu)} \quad (\text{Zheng \& Mak TUPS ultrasound Hayes indentation}).
+\end{align}
+\texttt{MechanoMimeticTransducer} maps $(p_N, \tau_T, P_E)$ via Boltzmann \texttt{PIEZO1} open-probability matching to selective agonist \texttt{Yoda1} ($\mathrm{EC}_{50} = 2.66\;\mu\mathrm{M}$), screening anti-scarring counter-perturbations (\texttt{-COL1A1}, \texttt{-ACTA2}, \texttt{-CCN2}) and in-silico regenerative ophthalmology trajectories (\texttt{+ASCL1}, \texttt{+OTX2}, \texttt{+CRX}, \texttt{-GFAP} in retinal M\"uller glia; \texttt{+KERA}, \texttt{+LUM}, \texttt{+ALDH3A1} in corneal keratocytes; \texttt{+RPE65}, \texttt{+BEST1} in RPE, always requiring wet-lab ATAC-seq and axon-guidance validation). Simultaneously, \texttt{MechGemmaSurrogate} ingests Ch.~15 EDDBMS 5-tuples (including Eyring creep $\dot{\varepsilon}=K\sinh(\alpha\sigma)$, van Wyk compression $P=\frac{kY}{36}(v_f^3-v_{f0}^3)$, Radon CT yarn packing, and Gamma abrasion $R^2=0.9481$) and audits all Maison Zoe Carbon \texttt{v5.0} wearables in \texttt{0.13--0.20 ms}.
+
+\subsection{9-Sister Honeycomb KV-Prefix Sharding \& Amazon Ergo Synthesis}
+Pinning the shared 1,080-token baseline Cell Sentence KV-cache on \textbf{Tosi \texttt{(1,-1)}} and fanning out 64 candidate 115-token perturbation suffixes across 4 parallel Sister lanes yields a \textbf{9.062x prefill compute reduction} and \textbf{19.061x wall-clock speedup}, while \textbf{Eliza \texttt{(0,1)}} guarantees $\$0.00$ offline resilience and \textbf{Amazon Ergo} (\texttt{Amazon-FMR/Ergo}, 1.1T MoE, 1M-token context) synthesizes multi-paper evidence with \texttt{TxGemma}, \texttt{C2S-Scale}, \texttt{AlphaFold 3}, \texttt{AlphaProteo}, and \texttt{MedGemma} under Theorem 15's exact Brier echo-chamber decomposition ($\text{residual} = 1.11 \times 10^{-16}$).
+
+\section{Acknowledgments}
+We gratefully acknowledge \textbf{Google DeepMind \& Google Research} (\texttt{CellGemma}, \texttt{Gemma 4}, \texttt{TxGemma}, \texttt{MedGemma}, \texttt{AlphaFold 3}, \texttt{AlphaProteo}, \texttt{Gemini}, \texttt{Antigravity}), \textbf{Yale University} (\texttt{C2S-Scale}), \textbf{Amazon Frontier Model Research} (\texttt{Amazon Ergo}), \textbf{Prof.\ Yi Li, Prof.\ Xiao-qun Dai, and co-authors} (Xin Zhang, Ka-fai Faith Choi, Ameersing Luximon, Ming Zhang, Jason Tak-man Cheung, Ruo-mei Wang, Luo Xiaonan, Anthony Wong, K.~W.~Yeung, Rong Liu, Yi Lin Kwok, Edward Newton -- The Hong Kong Polytechnic University Grants \texttt{A188}, \texttt{G-YD31}, \texttt{A714}, \texttt{PolyU 5157/02E}; Soochow University; Xi'an University of Engineering Science \& Technology; Zhongshan University; Woodhead Publishing / The Textile Institute), foundational pioneers (Sueo Kawabata, CSIRO \texttt{FAST}, Y.~C.~Fung, C.~M.~van Wyk, Y.-P.~Zheng, A.~F.~T.~Mak, W.~C.~Hayes, M.~A.~Biot, V.~C.~Mow, G.~R.~Naylor, R.~K.~Garnsworthy), \textbf{Carnegie Mellon University Robotics Institute} (\texttt{D'Manus}, \texttt{ReSkin}), \textbf{MakeHuman Community} (\texttt{CC0}), \textbf{Snap Inc.} \& \textbf{Meta Platforms}, \textbf{Mariella G.\ Filbin et al.}, \textbf{Thomas A.\ Reh et al.}, \textbf{J.~B.\ Baell \& G.~A.\ Holloway}, \textbf{Allen Institute for Brain Science} (\texttt{CCFv3}), \textbf{NIH PubChem}, \textbf{EMBL-EBI ChEMBL}, \textbf{Tahoe Therapeutics / Arc Institute}, \textbf{Broad Institute}, \textbf{NIST PQC}, \textbf{CERN}, \textbf{Digital Research / Gary Kildall}, \textbf{Atari Corp.}, \textbf{Commodore / Berkeley Softworks}, \textbf{MIT / Joseph Weizenbaum}, and the open-source Python, NumPy, SciPy, SymPy, PyTorch, Hugging Face, OpenSCAD, KiCad, Nordic Semiconductor, TDK/NVE, Qwen, Anthropic, OpenAI, and GitHub communities.
+
+\end{document}
