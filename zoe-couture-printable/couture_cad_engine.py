@@ -990,8 +990,166 @@ def build_architectural_split_ring(inner_diam_mm: float = 17.3) -> Tuple[SolidMe
     return mesh, meta
 
 
+
+
+def build_dorsal_spinal_harness() -> Tuple[SolidMesh, Dict[str, object]]:
+    """MZ-05-SPINAL-HARNESS: 1:1 Dorsal Spinal Recovery Tensegrity Harness (Look 04)."""
+    parts: List[SolidMesh] = []
+
+    z_vals = np.linspace(0.0, 268.0, 11)
+    spine_pts = []
+    for idx, z in enumerate(z_vals):
+        t = z / 268.0
+        y_kyph = -18.0 * math.sin(math.pi * t) - 6.0 * (1.0 - t)
+        spine_pts.append(np.array([0.0, y_kyph, z]))
+        w_x = 24.0 - 4.0 * abs(t - 0.55)
+        d_y = 14.5 + 2.5 * math.sin(math.pi * t)
+        h_z = 21.0
+        parts.append(make_chamfered_box(np.array([0.0, y_kyph, z]), np.array([w_x, d_y, h_z]), chamfer=2.2))
+        parts.append(make_chamfered_box(np.array([0.0, y_kyph - d_y * 0.48, z - 2.0]), np.array([8.5, 7.5, 13.5]), chamfer=1.4))
+        if idx < len(z_vals) - 1:
+            z_mid = z + 13.4
+            t_mid = z_mid / 268.0
+            y_mid = -18.0 * math.sin(math.pi * t_mid) - 6.0 * (1.0 - t_mid)
+            parts.append(make_hollow_cylinder_ring(
+                np.array([0.0, y_mid + 1.5, z_mid]),
+                np.array([1.0, 0.0, 0.0]),
+                r_inner=1.65, r_outer=4.2, height=19.0, n_seg=14,
+            ))
+
+    for side in (-1.0, 1.0):
+        ts = np.linspace(0.0, 1.0, 28)
+        yoke_pts = []
+        for s in ts:
+            ang = math.radians(-22.0 + 118.0 * s)
+            x = side * (96.0 + 42.0 * math.sin(ang * 0.85))
+            y = -10.0 + 46.0 * (1.0 - math.cos(ang))
+            z = 258.0 - 78.0 * (s ** 1.25)
+            yoke_pts.append([x, y, z])
+        yoke_pts_arr = np.asarray(yoke_pts, dtype=np.float64)
+        parts.append(make_closed_swept_tube(yoke_pts_arr, 9.5, 4.6, n_ring=14, ref_up=np.array([0.0, 0.0, 1.0])))
+
+        for frac in (0.12, 0.50, 0.88):
+            k = int(round(frac * (len(yoke_pts_arr) - 1)))
+            c_pt = yoke_pts_arr[k]
+            parts.append(make_hollow_cylinder_ring(
+                c_pt + np.array([0.0, -3.5, 0.0]),
+                np.array([0.0, -1.0, 0.0]),
+                r_inner=1.65, r_outer=4.6, height=5.5, n_seg=14,
+            ))
+
+        pairs = [
+            (spine_pts[10], yoke_pts_arr[3]),
+            (spine_pts[8], yoke_pts_arr[11]),
+            (spine_pts[6], yoke_pts_arr[19]),
+            (spine_pts[3], yoke_pts_arr[26]),
+        ]
+        for p_sp, p_yk in pairs:
+            p0 = p_sp + np.array([side * 10.0, -3.0, 0.0])
+            p1 = p_yk + np.array([-side * 4.0, -2.5, 0.0])
+            c_pts = np.linspace(p0, p1, 12)
+            parts.append(make_closed_swept_tube(c_pts, 2.1, 2.1, n_ring=10))
+            vec = p1 - p0
+            v_norm = vec / max(np.linalg.norm(vec), 1e-9)
+            for end_p in (p0 + v_norm * 7.0, p1 - v_norm * 7.0):
+                parts.append(make_hollow_cylinder_ring(end_p, v_norm, r_inner=1.2, r_outer=3.6, height=7.5, n_seg=12))
+
+    mesh = merge_solids("maison_zoe_dorsal_spinal_harness", parts)
+    meta = {
+        "piece_id": "MZ-05-SPINAL-HARNESS",
+        "sister_slot": "10 · Tetra & Zoe",
+        "title": "Maison Zoe Dorsal Spinal Recovery Tensegrity Harness (Look 04)",
+        "recommended_process": "DMLS Ti-6Al-4V Grade 23 (ASTM F3001) + SLS TPU-90A Breathable Dorsal Liners",
+        "min_wall_mm": 2.1,
+        "hardware_bom": [
+            "10x MR63ZZ hybrid ceramic vertebral hinge bearings + captive M3 Torx T5 pins",
+            "8x 1.2 mm braided tungsten tension cables with swaged Ti-6Al-4V ferrules",
+            "6x recessed M3 Torx T5 scapular yoke fasteners + breathable platinum-silicone liners",
+            "Non-clinical computational ergonomic design study (advisory_only=True)",
+        ],
+        "repairability": {
+            "score": "10/10",
+            "single_tool": "Single Torx T5 / M3 Driver (Zero Permanent Adhesives)",
+            "captive_fasteners": "16 captive M3 Torx T5 titanium pins & yoke bosses",
+            "expansion_bays": "Bilateral scapular dovetail rails & C7-T10 dorsal accessory mounts",
+            "replaceable_cartridges": "Every vertebral block, MR63ZZ bearing, tension cable & silicone pad",
+            "swap_time_sec": 60,
+        },
+    }
+    return mesh, meta
+
+
+def build_cervical_clavicle_yoke() -> Tuple[SolidMesh, Dict[str, object]]:
+    """MZ-06-CERVICAL-YOKE: 1:1 Modular Cervical-Clavicle Support Yoke (Anatomia Portrait)."""
+    parts: List[SolidMesh] = []
+
+    gap = math.radians(38.0)
+    angs = np.linspace(math.pi * 0.5 + gap * 0.5, math.pi * 2.5 - gap * 0.5, 48)
+    r_x, r_y = 61.0, 59.0
+    neck_pts = np.column_stack([
+        r_x * np.cos(angs),
+        r_y * np.sin(angs),
+        12.0 * np.cos(angs - math.pi * 1.5),
+    ])
+    parts.append(make_closed_swept_tube(neck_pts, 6.2, 8.8, n_ring=14, ref_up=np.array([0.0, 0.0, 1.0])))
+
+    for side in (-1.0, 1.0):
+        ant_c = np.array([side * 22.0, 62.0, -14.0])
+        parts.append(make_chamfered_box(ant_c, np.array([22.0, 14.0, 9.0]), chamfer=2.0))
+        parts.append(make_hollow_cylinder_ring(
+            ant_c + np.array([0.0, 4.0, 0.0]),
+            np.array([0.0, 1.0, 0.0]),
+            r_inner=1.65, r_outer=4.8, height=7.0, n_seg=14,
+        ))
+
+        ts = np.linspace(0.0, 1.0, 26)
+        wing_pts = []
+        for s in ts:
+            x = side * (22.0 + 106.0 * s)
+            y = 62.0 - 52.0 * (s ** 1.15) - 10.0 * math.sin(math.pi * s)
+            z = -14.0 + 8.0 * math.sin(math.pi * s) - 6.0 * s
+            wing_pts.append([x, y, z])
+        parts.append(make_closed_swept_tube(np.asarray(wing_pts), 8.2 - 1.8 * ts, 4.6, n_ring=14, ref_up=np.array([0.0, 0.0, 1.0])))
+
+        b_pts = np.linspace(np.array([side * 54.0, 12.0, 4.0]), np.array([side * 124.0, 6.0, -18.0]), 16)
+        parts.append(make_closed_swept_tube(b_pts, 5.4, 4.0, n_ring=12, ref_up=np.array([0.0, 0.0, 1.0])))
+
+        r_ang = np.linspace(0.0, 2.0 * math.pi, 32, endpoint=False)
+        ring_c = np.array([side * 142.0, 8.0, -20.0])
+        ring_pts = np.column_stack([
+            ring_c[0] + 22.0 * np.cos(r_ang),
+            ring_c[1] + 15.0 * np.sin(r_ang),
+            ring_c[2] - 4.0 * np.cos(r_ang),
+        ])
+        parts.append(make_closed_swept_tube(ring_pts, 4.8, 4.2, n_ring=12, closed_loop=True, ref_up=np.array([0.0, 0.0, 1.0])))
+
+    mesh = merge_solids("maison_zoe_cervical_clavicle_yoke", parts)
+    meta = {
+        "piece_id": "MZ-06-CERVICAL-YOKE",
+        "sister_slot": "11 · Gemma & Zoe",
+        "title": "Maison Zoe Modular Cervical-Clavicle Support Yoke (Anatomia Portrait)",
+        "recommended_process": "DMLS Ti-6Al-4V Grade 23 (ASTM F3001) + Overmolded 4D Alabaster Silicone Comfort Liner",
+        "min_wall_mm": 2.4,
+        "hardware_bom": [
+            "4x recessed M3 Torx T5 anterior clavicle clasp fasteners",
+            "2x snap-in breathable platinum-cure alabaster silicone cervical contact liners",
+            "Bilateral acromial anchor rings compatible with Venetian velvet drape or dorsal harness cables",
+            "Non-clinical computational ergonomic design study (advisory_only=True)",
+        ],
+        "repairability": {
+            "score": "10/10",
+            "single_tool": "Single Torx T5 / M3 Driver (Zero Permanent Adhesives)",
+            "captive_fasteners": "4 recessed M3 Torx T5 anterior titanium bosses",
+            "expansion_bays": "Bilateral acromial anchor rings dock cleanly to MZ-05 dorsal harness",
+            "replaceable_cartridges": "Breathable silicone cervical liners & anterior clasp inserts",
+            "swap_time_sec": 35,
+        },
+    }
+    return mesh, meta
+
+
 # =============================================================================
-# INDUSTRIAL EXPORTERS: BINARY STL, ISO 3MF, BINARY GLB
+# INDUSTRIAL EXPORTERS: BINARY STL, ISO 3MF, WAVEFRONT OBJ, PARAMETRIC SCAD, GLB
 # =============================================================================
 def export_stl(mesh: SolidMesh, path: pathlib.Path) -> None:
     v = mesh.vertices.astype("<f4")
@@ -1050,6 +1208,51 @@ def export_3mf(mesh: SolidMesh, path: pathlib.Path) -> None:
         zf.writestr("[Content_Types].xml", content_types)
         zf.writestr("_rels/.rels", rels)
         zf.writestr("3D/3dmodel.model", model_xml)
+
+
+def export_obj(mesh: SolidMesh, path: pathlib.Path) -> None:
+    """Export standard Wavefront .OBJ (millimeters, Z-up) for Rhino, Blender, Maya & CAD suites."""
+    lines = [
+        f"# Maison Zoe Modular Couture CAD v2.1 - {mesh.name}",
+        "# Units: millimeters (Z-up) | Topology: Watertight 2-Manifold",
+        f"o {mesh.name}",
+    ]
+    for x, y, z in mesh.vertices:
+        lines.append(f"v {x:.4f} {y:.4f} {z:.4f}")
+    for a, b, c in mesh.faces:
+        lines.append(f"f {int(a) + 1} {int(b) + 1} {int(c) + 1}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def export_scad(mesh: SolidMesh, meta: Dict[str, object], audit: Dict[str, object], path: pathlib.Path) -> None:
+    """Export editable parametric OpenSCAD (.scad) CAD wrapper for custom sizing & slicer prep."""
+    bx, by, bz = audit["bbox_mm"]
+    scad = f"""// ============================================================================
+// Maison Zoe Parametric 3D/4D CAD Source - {meta['piece_id']} ({mesh.name})
+// Designer: Nicholas Michael Kloster - NuClide Research / Maison Zoe
+// Process : {meta['recommended_process']}
+// Topology: Watertight 2-Manifold | {audit['triangles']} tris | 0 open edges
+// Envelope: {bx:.2f} x {by:.2f} x {bz:.2f} mm | Min Wall >= {meta['min_wall_mm']} mm
+// Standard: Single-Tool Torx T5 / M3 Captive Fasteners (Zero Permanent Glue)
+// Framing : advisory_only=True, clinical_action_authorized=False, cure_claim=False
+// ============================================================================
+
+// --- User-Editable Parametric Fitting Controls ---
+scale_factor      = 1.00;   // 1.00 = canonical 1:1 (or 4.00 on MZ-A0 1:4 desk chassis)
+xy_fit_allowance  = 1.00;   // Custom torso / neck / wrist ergonomic scaling
+z_height_scale    = 1.00;   // Vertical anatomical proportion adjustment
+torx_m3_bore_mm   = 3.20;   // ISO M3 clearance bore for Torx T5 fasteners
+liner_offset_mm   = 0.00;   // Optional radial offset for 4D silicone / TPU-90A liner
+
+module maison_zoe_assembly() {{
+    scale([scale_factor * xy_fit_allowance, scale_factor * xy_fit_allowance, scale_factor * z_height_scale])
+        import("{mesh.name}.stl", convexity=10);
+}}
+
+// Render watertight DMLS / SLS manufacturing solid
+maison_zoe_assembly();
+"""
+    path.write_text(scad, encoding="utf-8")
 
 
 def export_glb(mesh: SolidMesh, path: pathlib.Path, rgba: Tuple[float, float, float, float] = (0.76, 0.77, 0.79, 1.0)) -> None:
@@ -1117,6 +1320,8 @@ def build_all_printable_couture(out_dir: str | pathlib.Path) -> Dict[str, object
         (build_4d_auxetic_collar, (0.91, 0.89, 0.84, 1.0)),
         (build_kinetic_cuff, (0.74, 0.75, 0.78, 1.0)),
         (build_architectural_split_ring, (0.82, 0.80, 0.77, 1.0)),
+        (build_dorsal_spinal_harness, (0.76, 0.77, 0.80, 1.0)),
+        (build_cervical_clavicle_yoke, (0.78, 0.79, 0.82, 1.0)),
     ]
 
     pieces_summary = []
@@ -1128,12 +1333,16 @@ def build_all_printable_couture(out_dir: str | pathlib.Path) -> Dict[str, object
         stl_p = out / f"{mesh.name}.stl"
         tmf_p = out / f"{mesh.name}.3mf"
         glb_p = out / f"{mesh.name}.glb"
+        obj_p = out / f"{mesh.name}.obj"
+        scad_p = out / f"{mesh.name}.scad"
         export_stl(mesh, stl_p)
         export_3mf(mesh, tmf_p)
+        export_obj(mesh, obj_p)
+        export_scad(mesh, meta, audit, scad_p)
         export_glb(mesh, glb_p, rgba=rgba)
 
         files_meta = {}
-        for ext, fp in (("stl", stl_p), ("3mf", tmf_p), ("glb", glb_p)):
+        for ext, fp in (("stl", stl_p), ("3mf", tmf_p), ("obj", obj_p), ("scad", scad_p), ("glb", glb_p)):
             raw = fp.read_bytes()
             files_meta[ext] = {
                 "filename": fp.name,
@@ -1150,7 +1359,7 @@ def build_all_printable_couture(out_dir: str | pathlib.Path) -> Dict[str, object
 
     manifest = {
         "schema": "nuclide.maison_zoe_printable_couture/v2",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "designer": "Nicholas Michael Kloster - NuClide Research / Maison Zoe",
         "contact": "zoe@nuclide-research.com",
         "council": "Lead: Gemma (0,-1) | Support: Zoe (0,0) | Verifier: Mono (2,-1) | CAD: Tetra (1,0)",

@@ -1,6 +1,6 @@
 {
   "schema": "nuclide.maison_zoe_printable_couture/v2",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "designer": "Nicholas Michael Kloster - NuClide Research / Maison Zoe",
   "contact": "zoe@nuclide-research.com",
   "council": "Lead: Gemma (0,-1) | Support: Zoe (0,0) | Verifier: Mono (2,-1) | CAD: Tetra (1,0)",
@@ -64,7 +64,17 @@
         "3mf": {
           "filename": "maison_zoe_full_human_anatomy.3mf",
           "bytes": 74479,
-          "sha384": "fe395b6d72b64133b80bc534f63d58b0e6ded0350aca93d84c831d9376610ee2e25a01c5623080c11cdd453a73fc3ebd"
+          "sha384": "447464a9e9819cb1a7c2c2aec5370d6cea875f9cc0094a51fbbb411e1995c6e9b113f5749ea650ef4ee5693d6582c904"
+        },
+        "obj": {
+          "filename": "maison_zoe_full_human_anatomy.obj",
+          "bytes": 238907,
+          "sha384": "b057ac1e5872abb88e34e10098d96d218f97ecd7a80a76785a707385fdf992afb6a853c0425e44c433a9e77b050e3585"
+        },
+        "scad": {
+          "filename": "maison_zoe_full_human_anatomy.scad",
+          "bytes": 1449,
+          "sha384": "edb9d333d7df89fcef1bf809f2742fc5770c99aeff7476b4108ea346b588a98c3943fe99707275b29cedc3ebee410dcc"
         },
         "glb": {
           "filename": "maison_zoe_full_human_anatomy.glb",
@@ -120,7 +130,17 @@
         "3mf": {
           "filename": "maison_zoe_cranial_cervical_module.3mf",
           "bytes": 60337,
-          "sha384": "ebc294c90647a07c6d8b95a7694b7cea762a71441f3fb578b23f92ec19e3c2cdbaeb9258e0d3abd0915486b5d4ca38d2"
+          "sha384": "4a4fa63933ba8be73cb8e455aa97d394052999585f6e938438a9fa41130179a721e830fc697704bd24980646e5f3bf8d"
+        },
+        "obj": {
+          "filename": "maison_zoe_cranial_cervical_module.obj",
+          "bytes": 181936,
+          "sha384": "2a5074bf055bc65c307a83edc79150b37c9ea24233f4db872927e280290befeeae4f9e67b317abe3a5ade4e4cec91703"
+        },
+        "scad": {
+          "filename": "maison_zoe_cranial_cervical_module.scad",
+          "bytes": 1410,
+          "sha384": "e6f4a26111a94a22e49144567a3e9631724f85eb85c637b72c2d0f6d8d80a327aec97b81eb2ca0956a30493078d891f7"
         },
         "glb": {
           "filename": "maison_zoe_cranial_cervical_module.glb",
@@ -176,7 +196,17 @@
         "3mf": {
           "filename": "maison_zoe_titanium_spine_corset.3mf",
           "bytes": 111340,
-          "sha384": "b79936b49017f18eeca049752fae7f3bc6e34637867655f1743f3431895275e6cde64e06808d0dc5420d085e5174b4ae"
+          "sha384": "e3b1d43410461e3b785f8a1e1ddf2c2f8c1c0d3f6bb23130e93d9c9a568d64a4a341f9e15d2c7270c8e4edaedfac6872"
+        },
+        "obj": {
+          "filename": "maison_zoe_titanium_spine_corset.obj",
+          "bytes": 345754,
+          "sha384": "5857da4d2a5d2952372155d07328b7f0327cbdf23439a21f63b16448e0a3cc7f110e21e983ce28e83f0cf1c097ecc7e7"
+        },
+        "scad": {
+          "filename": "maison_zoe_titanium_spine_corset.scad",
+          "bytes": 1426,
+          "sha384": "e0d37c2d9dc282e62f4eddbd53b6b5f6fd7628960485f444b239c89b70210bc10d820113055ec9052e6e8a7970c20576"
         },
         "glb": {
           "filename": "maison_zoe_titanium_spine_corset.glb",
@@ -232,7 +262,17 @@
         "3mf": {
           "filename": "maison_zoe_pelvic_girdle_module.3mf",
           "bytes": 50689,
-          "sha384": "371b935c8631a74a14cd9cfa841eae100e06f54591155a53b000030f888ced18da1b5266c35ac5b6a6d2e9697dc963fe"
+          "sha384": "827786cbda191bfbe24b62f1fad917f714e8f2022000c217778baf0fb0fd8e5ca3c49183a5cdec390445d81bdc60ef9f"
+        },
+        "obj": {
+          "filename": "maison_zoe_pelvic_girdle_module.obj",
+          "bytes": 121028,
+          "sha384": "3818e95bf770c13b9ac60628d64e6a832d344857eb9e0a26c2beb5444378cb6c018ea496e7f3cffe114313f7a6599a24"
+        },
+        "scad": {
+          "filename": "maison_zoe_pelvic_girdle_module.scad",
+          "bytes": 1416,
+          "sha384": "63bbbc43f3bc2121e9cec45fcf394c8ed74a880534ae510b44204b2ff32573b689fd40590750a0d325b1f7378c4e93db"
         },
         "glb": {
           "filename": "maison_zoe_pelvic_girdle_module.glb",
@@ -288,7 +328,17 @@
         "3mf": {
           "filename": "maison_zoe_arm_dmanus5_module.3mf",
           "bytes": 43966,
-          "sha384": "ae4d732c523852324375e2b792674eb3d44a98af93163d1df8ce51246ebbef2727f6db264a7d437ccd54b1c50b245956"
+          "sha384": "8386a9e869e159aac9cf28dc454c8d91cd56e6ca63e261450fef938f6bc0b656c4770900b9fa9b6925b1ee9e7bcbe047"
+        },
+        "obj": {
+          "filename": "maison_zoe_arm_dmanus5_module.obj",
+          "bytes": 132352,
+          "sha384": "296d6628e14fbe0185f0899ba9af33cdf49eca32fa7a5d025e2fab8b2256a3c1d07513590db90a0c099ff7b64bb98c47"
+        },
+        "scad": {
+          "filename": "maison_zoe_arm_dmanus5_module.scad",
+          "bytes": 1437,
+          "sha384": "ca57c714b542e761adc2c1404c6dddd22e5d04f45b2c5809df2af571b723452cdc3706badb13f68d6e34378d324fa76e"
         },
         "glb": {
           "filename": "maison_zoe_arm_dmanus5_module.glb",
@@ -344,7 +394,17 @@
         "3mf": {
           "filename": "maison_zoe_lower_limb_foot_module.3mf",
           "bytes": 32115,
-          "sha384": "bf3d4345feea45c9d4845216174a4e30c579e757925d70c902b63a39f97e86fb08d51852b3e4f1cdc8ce7d9af9fa9dcb"
+          "sha384": "974a7bd0b5a2c0f4498d37782cb1f26931682b9c6caf32bdbf6e5d96eb33b9fdf6b16e891a30f159d75de67d107057fc"
+        },
+        "obj": {
+          "filename": "maison_zoe_lower_limb_foot_module.obj",
+          "bytes": 79652,
+          "sha384": "d264799b15e9a25358c3e033170195c580542e6c33c8b7f997722923fd8c1dac8620c3acb2743964ee7a44db6b8b1983"
+        },
+        "scad": {
+          "filename": "maison_zoe_lower_limb_foot_module.scad",
+          "bytes": 1442,
+          "sha384": "f18169196b0904f4aefc65f0ce9d629e0c9773befb166d4792c39c08943306016e4482c7ff85e9ab35a35067595699df"
         },
         "glb": {
           "filename": "maison_zoe_lower_limb_foot_module.glb",
@@ -400,7 +460,17 @@
         "3mf": {
           "filename": "maison_zoe_4d_auxetic_collar.3mf",
           "bytes": 96842,
-          "sha384": "3997530b8fe6d954c862cc6816c125438163e917c811a6b421f7fd214b946580799ba6d33bd6e040df71590e903b9838"
+          "sha384": "60922599bf676d0ebfe0169f1c59ce10187448699480dd6e1c9634b60eb646e6baccca86ddea85478fee8ba3995c822a"
+        },
+        "obj": {
+          "filename": "maison_zoe_4d_auxetic_collar.obj",
+          "bytes": 255599,
+          "sha384": "10c5de4bf3dd500491c8290594f3f8e8f2a2e672bd4482c4326e97f9f2fb47b5e66590e071830bdc4ca96181d737ee7d"
+        },
+        "scad": {
+          "filename": "maison_zoe_4d_auxetic_collar.scad",
+          "bytes": 1426,
+          "sha384": "7fada2e649d7e71cabcf487b4497ef81fabb10f2a119578e9a2c6194bbb3eaddf48d103733734e9b1ddea54817ad8fa9"
         },
         "glb": {
           "filename": "maison_zoe_4d_auxetic_collar.glb",
@@ -455,7 +525,17 @@
         "3mf": {
           "filename": "maison_zoe_kinetic_cuff.3mf",
           "bytes": 69144,
-          "sha384": "80feef42c85e5dfa121f62a09ec1581f541bf9b5783024efb4818c49220a292230d805d55327eded839c645a58cfc454"
+          "sha384": "b79ddf6d2210bd689fc9d9a0559f8b1ae676fe93ea3f603d6d345b6fb38c203f177813010ed2e884daa674441ac4bf78"
+        },
+        "obj": {
+          "filename": "maison_zoe_kinetic_cuff.obj",
+          "bytes": 190492,
+          "sha384": "f7fe7343d0da1cc133349c6f65fc0b3da1b46967af6c46349bc2fe41bec6b8f20a4d10b965effd410206b3824aad986d"
+        },
+        "scad": {
+          "filename": "maison_zoe_kinetic_cuff.scad",
+          "bytes": 1388,
+          "sha384": "23a5d6310df164b94023c75c5eabcff24a6027e0ed692e1403ded098db12a1f1fb1ad0b95b31b19a74669a4a9e8331fb"
         },
         "glb": {
           "filename": "maison_zoe_kinetic_cuff.glb",
@@ -510,12 +590,156 @@
         "3mf": {
           "filename": "maison_zoe_split_ring.3mf",
           "bytes": 23696,
-          "sha384": "dc10d35f18badf7dbaffc979d4fa01508597ba39423454a275b588ae94f70a256920ef27f0d783ffb57e3e1532a089a6"
+          "sha384": "4df32828301d4b6d8a67570aba4c4c0c054a515cab7522663cfa1e3c68ff71711564b49857b8f6ebc667bbacc821236c"
+        },
+        "obj": {
+          "filename": "maison_zoe_split_ring.obj",
+          "bytes": 65114,
+          "sha384": "904c0c2bfd76faacd55399651e4de0db44758afc98c653a09c7125d51b6a116a3660bba80c0ef2f86a54a7f16c10a38f"
+        },
+        "scad": {
+          "filename": "maison_zoe_split_ring.scad",
+          "bytes": 1408,
+          "sha384": "b1819c914520d5b3610f15e7e6603c998179692b98bbfbd6ce66c5ad4b80de111ea18ec3bf99fe248df3552bc9af3db3"
         },
         "glb": {
           "filename": "maison_zoe_split_ring.glb",
           "bytes": 59596,
           "sha384": "839b615913f7e3e00f0f08053728ea9cc837288719bbb341f094950f1bf13d9a40631d665b11ef3a499c87732be6b153"
+        }
+      }
+    },
+    {
+      "piece_id": "MZ-05-SPINAL-HARNESS",
+      "sister_slot": "10 \u00b7 Tetra & Zoe",
+      "title": "Maison Zoe Dorsal Spinal Recovery Tensegrity Harness (Look 04)",
+      "recommended_process": "DMLS Ti-6Al-4V Grade 23 (ASTM F3001) + SLS TPU-90A Breathable Dorsal Liners",
+      "min_wall_mm": 2.1,
+      "hardware_bom": [
+        "10x MR63ZZ hybrid ceramic vertebral hinge bearings + captive M3 Torx T5 pins",
+        "8x 1.2 mm braided tungsten tension cables with swaged Ti-6Al-4V ferrules",
+        "6x recessed M3 Torx T5 scapular yoke fasteners + breathable platinum-silicone liners",
+        "Non-clinical computational ergonomic design study (advisory_only=True)"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Single Torx T5 / M3 Driver (Zero Permanent Adhesives)",
+        "captive_fasteners": "16 captive M3 Torx T5 titanium pins & yoke bosses",
+        "expansion_bays": "Bilateral scapular dovetail rails & C7-T10 dorsal accessory mounts",
+        "replaceable_cartridges": "Every vertebral block, MR63ZZ bearing, tension cable & silicone pad",
+        "swap_time_sec": 60
+      },
+      "mesh_name": "maison_zoe_dorsal_spinal_harness",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 4176,
+        "triangles": 8224,
+        "volume_cm3": 147.587,
+        "surface_area_cm2": 661.89,
+        "bbox_mm": [
+          285.18,
+          80.49,
+          289.0
+        ],
+        "mass_ti6al4v_g": 653.81,
+        "mass_pa12_g": 149.06,
+        "mass_tpu90a_g": 174.15
+      },
+      "files": {
+        "stl": {
+          "filename": "maison_zoe_dorsal_spinal_harness.stl",
+          "bytes": 411284,
+          "sha384": "716eb4f0fe58c73fb50d163c317c858a9761fd525c89023d34b173ade101a3f5786ec9cae638839d60b40de87cb932cf"
+        },
+        "3mf": {
+          "filename": "maison_zoe_dorsal_spinal_harness.3mf",
+          "bytes": 93604,
+          "sha384": "53a1f8ffe52f4b75c1e403fe1dcab1c98d753bb4cf0791da74d95e24180af2b7ce37e5dc7358ec47bfa1737e4690c515"
+        },
+        "obj": {
+          "filename": "maison_zoe_dorsal_spinal_harness.obj",
+          "bytes": 249275,
+          "sha384": "f9c09d820024160095964d52138b9710d64f6c010290f65327b31da03c093d1d65fe17b96755b1aab26df070aaaa215b"
+        },
+        "scad": {
+          "filename": "maison_zoe_dorsal_spinal_harness.scad",
+          "bytes": 1446,
+          "sha384": "d7ecb57ade586619c1e7079068e4e61ed9033dccbbe4b4e4847a295b3c582d55a547d722777c6b77457529a19e66cb64"
+        },
+        "glb": {
+          "filename": "maison_zoe_dorsal_spinal_harness.glb",
+          "bytes": 200012,
+          "sha384": "2eed844763ced93a900bff9ac0cd7e6dfd96b62659f6cbb343e79f7f1b9e4525f7b1e71e35b3ed9a1ee7f5211dc424f9"
+        }
+      }
+    },
+    {
+      "piece_id": "MZ-06-CERVICAL-YOKE",
+      "sister_slot": "11 \u00b7 Gemma & Zoe",
+      "title": "Maison Zoe Modular Cervical-Clavicle Support Yoke (Anatomia Portrait)",
+      "recommended_process": "DMLS Ti-6Al-4V Grade 23 (ASTM F3001) + Overmolded 4D Alabaster Silicone Comfort Liner",
+      "min_wall_mm": 2.4,
+      "hardware_bom": [
+        "4x recessed M3 Torx T5 anterior clavicle clasp fasteners",
+        "2x snap-in breathable platinum-cure alabaster silicone cervical contact liners",
+        "Bilateral acromial anchor rings compatible with Venetian velvet drape or dorsal harness cables",
+        "Non-clinical computational ergonomic design study (advisory_only=True)"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Single Torx T5 / M3 Driver (Zero Permanent Adhesives)",
+        "captive_fasteners": "4 recessed M3 Torx T5 anterior titanium bosses",
+        "expansion_bays": "Bilateral acromial anchor rings dock cleanly to MZ-05 dorsal harness",
+        "replaceable_cartridges": "Breathable silicone cervical liners & anterior clasp inserts",
+        "swap_time_sec": 35
+      },
+      "mesh_name": "maison_zoe_cervical_clavicle_yoke",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 2742,
+        "triangles": 5456,
+        "volume_cm3": 89.895,
+        "surface_area_cm2": 409.91,
+        "bbox_mm": [
+          337.56,
+          135.21,
+          48.77
+        ],
+        "mass_ti6al4v_g": 398.23,
+        "mass_pa12_g": 90.79,
+        "mass_tpu90a_g": 106.08
+      },
+      "files": {
+        "stl": {
+          "filename": "maison_zoe_cervical_clavicle_yoke.stl",
+          "bytes": 272884,
+          "sha384": "75e2e0a7689c2a5004e4fd7df8ddd06534218094c296c126cd61302d16ee186f018b7a9eeb5134a1fb2086e7b1b3eac1"
+        },
+        "3mf": {
+          "filename": "maison_zoe_cervical_clavicle_yoke.3mf",
+          "bytes": 61511,
+          "sha384": "2bcf68150741429bc70c296299b5087e43ffde222aace7ce0e673a26958e0a2a106cfba14eb916470c3200af321d17b5"
+        },
+        "obj": {
+          "filename": "maison_zoe_cervical_clavicle_yoke.obj",
+          "bytes": 161270,
+          "sha384": "8e401451208769750f54c6112f5c411b2dd317803838b6210d06251f812aaa8a2d2df41f9dda75eec28ad8d1d67ac13f"
+        },
+        "scad": {
+          "filename": "maison_zoe_cervical_clavicle_yoke.scad",
+          "bytes": 1457,
+          "sha384": "31b82d094559429b9b5e8b99c6055abd62ef6edc2e5edbad913a1be74ca64c9e89bfa5efe963da4e7cf8a32b2c96e612"
+        },
+        "glb": {
+          "filename": "maison_zoe_cervical_clavicle_yoke.glb",
+          "bytes": 132384,
+          "sha384": "623c2d87047f35f673aa0c1e0a1065c30f714b9f2f5a50bc51086d6912d3d7582801d16b6a3645cb239ec6fe9e03bc3c"
         }
       }
     }
