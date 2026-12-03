@@ -1,0 +1,37 @@
+{
+  "constitutional_flags": {
+    "advisory_only": true,
+    "ai_branding_on_zoe": false,
+    "brand_identity": "Creative Intelligence",
+    "clinical_action_authorized": false,
+    "cloud_tokens_used": 0,
+    "cure_claim": false,
+    "experimental_only": true,
+    "external_actions": 0,
+    "l5_agi_qualified": false,
+    "sentience_claimed": false,
+    "wet_lab_validation_required": true,
+    "zoe_clone_claimed": false
+  },
+  "contract_id": "zoe-university-odyssey-manifest/v1",
+  "files": [
+    {
+      "path": "verified_snapshot.json",
+      "sha256": "0cc8a613711f81e50b649a54089fcff6f054834da423fe862c121f8f20cd79e2",
+      "sha384": "51a1725f29f94f103a2b8fbdf95ae16409b4f45d76a1b1916f3af83e96bf8a4b61e79921e0466634ce6539001c063a4f",
+      "sha3_384": "a445d992acf077abf8856e3157c5305f4d7c9639a9b8ef1822e92eb0c670f8d52da152989b6f28e2ba8609f03fd3b950",
+      "size_bytes": 39288
+    }
+  ],
+  "generated_at_utc": "2026-12-03T01:57:01Z",
+  "hash_suite": "NSA-CNSA-2.0 (SHA-384 / SHA3-384 + SHA-256)",
+  "merkle_root_sha384": "77f6cb4da2522ede0e583e8098f5d7ea4c0b2a944108bc6630ee34dc42fcd9e10dcc033b88fe8f5c7403835cfd31e92e",
+  "provenance": {
+    "canonical_bytes": 978,
+    "contract_id": "zoe-university-odyssey-manifest/v1",
+    "sha256": "33c4fe8829f9b469b9217da1d028282347c0463c216c76595ed29e031cdb9ea9",
+    "sha384": "ca2407ba5ae5942e69921cece3423b8f55c89a1b56534f7e94e6b9b9991ccf9beb2628600093fd0c1f58c4f6befb0e35",
+    "sha3_384": "0648d0926a8f99f5d3fd5d4fe21fed8bac0a34cb01e36fab3f3a51812c56f1acfa981266bf633feada71ef26c9631962",
+    "suite": "NSA-CNSA-2.0 (SHA-384 / SHA3-384 + SHA-256)"
+  }
+}

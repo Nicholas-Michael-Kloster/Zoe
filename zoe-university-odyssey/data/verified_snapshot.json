@@ -1,0 +1,1135 @@
+{
+  "constitutional_flags": {
+    "advisory_only": true,
+    "ai_branding_on_zoe": false,
+    "brand_identity": "Creative Intelligence",
+    "clinical_action_authorized": false,
+    "cloud_tokens_used": 0,
+    "cure_claim": false,
+    "experimental_only": true,
+    "external_actions": 0,
+    "l5_agi_qualified": false,
+    "sentience_claimed": false,
+    "wet_lab_validation_required": true,
+    "zoe_clone_claimed": false
+  },
+  "contract_id": "zoe-university-odyssey/v1",
+  "council_roles": {
+    "lead": {
+      "coord": [
+        -1,
+        1
+      ],
+      "glyph": "hat",
+      "role": "Symbolic/numerical synthesis, benchmark calibration, and research provenance",
+      "sister": "Sage"
+    },
+    "support": {
+      "coord": [
+        0,
+        0
+      ],
+      "glyph": "ruby",
+      "role": "Constitutional lead, Body-to-Mind and Creative Intelligence synthesis",
+      "sister": "Zoe"
+    },
+    "verifier": {
+      "coord": [
+        2,
+        -1
+      ],
+      "glyph": "sm124",
+      "role": "CNSA 2.0 SHA-384 / SHA3-384 manifest, privacy and ToS firewall, and path isolation",
+      "sister": "Mono"
+    }
+  },
+  "frontier_clusters_covered": [
+    "cmu_robotics_eskin",
+    "eth_zurich_rsl",
+    "jhu_allen_brain",
+    "oxford_cambridge_neuro",
+    "uc_berkeley_bair_autolab"
+  ],
+  "harvested_at_utc": "2026-12-03T01:57:00Z",
+  "institution_groups_covered": [
+    "caltech",
+    "global_frontier",
+    "harvard",
+    "mit",
+    "stanford"
+  ],
+  "provenance": {
+    "canonical_bytes": 29590,
+    "contract_id": "zoe-university-odyssey/v1",
+    "sha256": "6d2f046e78abe5e737763c6156f7d4e6840446b94ae3d10cb000b48b7b5bf5ba",
+    "sha384": "aed46e6b26a40ab7d8cd3b1e44d61adc440d8dae47019d3cd1bca5d18fa35c52768fac756a5c910123988fe65a4b3b1b",
+    "sha3_384": "77dedb5334a9015e8a0001d8bcd25dfd932b5d0e398bcdc81023ff44976d99bd9cff0de9e0b1a97cc22cd06b92cb0fa2",
+    "suite": "NSA-CNSA-2.0 (SHA-384 / SHA3-384 + SHA-256)"
+  },
+  "record_count": 24,
+  "records": [
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Eric Sihite",
+        "Arash Kalantari",
+        "Reza Nemovi",
+        "Alireza Ramezani",
+        "Morteza Gharib"
+      ],
+      "doi": "10.1038/s41467-023-39018-y",
+      "engineering_domain": "bioinspired_metacog",
+      "extracted_parameters": {
+        "cited_by_count": 168,
+        "domain_focus": "multi-modal locomotion morphing and appendage repurposing",
+        "journal_or_venue": "Nature Communications",
+        "publisher": "Springer Science and Business Media LLC",
+        "reference_count": 50
+      },
+      "fetched_at_utc": "2026-12-03T01:56:57Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "doi",
+      "identifier_value": "10.1038/s41467-023-39018-y",
+      "institution_group": "caltech",
+      "is_open_access": true,
+      "lab_or_center": "Caltech Bioinspired Engineering / CAST",
+      "license_id": "CC-BY-4.0",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://api.crossref.org/works/10.1038/s41467-023-39018-y",
+      "record_id": "caltech_bioinspired_morphobot_crossref",
+      "source_api": "crossref",
+      "target_sibling_packages": [
+        "zoe-morphogenesis",
+        "zoe-cephalopod-embodiment"
+      ],
+      "title": "Multi-Modal Mobility Morphobot (M4) with appendage repurposing for locomotion plasticity enhancement",
+      "url": "https://doi.org/10.1038/s41467-023-39018-y",
+      "year": 2023
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": "2205.06908",
+      "authors_or_org": [
+        "Michael O'Connell",
+        "Guanya Shi",
+        "Xichen Shi",
+        "Kamyar Azizzadenesheli",
+        "Anima Anandkumar",
+        "Yisong Yue",
+        "Soon-Jo Chung"
+      ],
+      "doi": "10.1126/scirobotics.abm6597",
+      "engineering_domain": "bioinspired_metacog",
+      "extracted_parameters": {
+        "categories": [
+          "cs.RO",
+          "cs.AI",
+          "cs.LG",
+          "eess.SY"
+        ],
+        "comment": "This is the accepted version of Science Robotics Vol. 7, Issue 66, eabm6597 (2022). Video: https://youtu.be/TuF9teCZX0U",
+        "domain_focus": "composite adaptive neural flight control under wind disturbances",
+        "primary_category": "cs.RO"
+      },
+      "fetched_at_utc": "2026-12-03T01:56:57Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "arxiv_id",
+      "identifier_value": "2205.06908",
+      "institution_group": "caltech",
+      "is_open_access": true,
+      "lab_or_center": "Caltech CAST",
+      "license_id": "arXiv-OA",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://export.arxiv.org/api/query?id_list=2205.06908",
+      "record_id": "caltech_cast_neural_fly_arxiv",
+      "source_api": "arxiv",
+      "target_sibling_packages": [
+        "zoe-morphogenesis",
+        "dorothy-brain-observatory"
+      ],
+      "title": "Neural-Fly Enables Rapid Learning for Agile Flight in Strong Winds",
+      "url": "https://arxiv.org/abs/2205.06908",
+      "year": 2022
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Aflalo T",
+        "Kellis S",
+        "Klaes C",
+        "Lee B",
+        "Shi Y",
+        "Pejsa K",
+        "Shanfield K",
+        "Hayes-Jackson S"
+      ],
+      "doi": "10.1126/science.aaa5417",
+      "engineering_domain": "bioinspired_metacog",
+      "extracted_parameters": {
+        "domain_focus": "posterior parietal cortex motor imagery neural decoding",
+        "journal_or_venue": "Science",
+        "pmc_ref_count": 22,
+        "pmcid": "PMC4896830",
+        "pubtype": [
+          "Journal Article",
+          "Research Support, N.I.H., Extramural",
+          "Research Support, Non-U.S. Gov't"
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:56:58Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "pmid",
+      "identifier_value": "25999506",
+      "institution_group": "caltech",
+      "is_open_access": true,
+      "lab_or_center": "Caltech T and C Chen Institute for Neuroscience",
+      "license_id": "PubMed-OA-Index",
+      "metadata_only": true,
+      "pmid": "25999506",
+      "query_url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=25999506&retmode=json",
+      "record_id": "caltech_chen_motor_cortex_pubmed",
+      "source_api": "pubmed",
+      "target_sibling_packages": [
+        "dorothy-brain-observatory",
+        "zoe-body-studio"
+      ],
+      "title": "Neurophysiology. Decoding motor imagery from the posterior parietal cortex of a tetraplegic human",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/25999506/",
+      "year": 2015
+    },
+    {
+      "artifact_kind": "dataset",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "rail-berkeley"
+      ],
+      "doi": null,
+      "engineering_domain": "tactile_vision_neuromorphic",
+      "extracted_parameters": {
+        "default_branch": "main",
+        "domain_focus": "large-scale robotic manipulation trajectory dataset",
+        "forks_count": 36,
+        "github_stars": 295,
+        "language": "Python"
+      },
+      "fetched_at_utc": "2026-12-03T01:56:58Z",
+      "frontier_cluster": "uc_berkeley_bair_autolab",
+      "http_status": 200,
+      "identifier_type": "github_repo",
+      "identifier_value": "rail-berkeley/bridge_data_v2",
+      "institution_group": "global_frontier",
+      "is_open_access": true,
+      "lab_or_center": "UC Berkeley BAIR / RAIL",
+      "license_id": "MIT",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://api.github.com/repos/rail-berkeley/bridge_data_v2",
+      "record_id": "frontier_berkeley_bridge_v2_github",
+      "source_api": "github",
+      "target_sibling_packages": [
+        "components/zoe-guided-vision"
+      ],
+      "title": "rail-berkeley/bridge_data_v2: rail-berkeley/bridge_data_v2",
+      "url": "https://github.com/rail-berkeley/bridge_data_v2",
+      "year": 2024
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": "2110.14217",
+      "authors_or_org": [
+        "Jeffrey Ichnowski",
+        "Yahav Avigal",
+        "Justin Kerr",
+        "Ken Goldberg"
+      ],
+      "doi": null,
+      "engineering_domain": "tactile_vision_neuromorphic",
+      "extracted_parameters": {
+        "categories": [
+          "cs.RO",
+          "cs.CV"
+        ],
+        "comment": "11 pages, 9 figures, to be published in the Conference on Robot Learning (CoRL) 2021",
+        "domain_focus": "neural radiance field grasping for transparent objects",
+        "primary_category": "cs.RO"
+      },
+      "fetched_at_utc": "2026-12-03T01:56:58Z",
+      "frontier_cluster": "uc_berkeley_bair_autolab",
+      "http_status": 200,
+      "identifier_type": "arxiv_id",
+      "identifier_value": "2110.14217",
+      "institution_group": "global_frontier",
+      "is_open_access": true,
+      "lab_or_center": "UC Berkeley AUTOLAB / BAIR",
+      "license_id": "arXiv-OA",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://export.arxiv.org/api/query?id_list=2110.14217",
+      "record_id": "frontier_berkeley_dexnerf_arxiv",
+      "source_api": "arxiv",
+      "target_sibling_packages": [
+        "components/zoe-guided-vision",
+        "zoe-atelier-cgi"
+      ],
+      "title": "Dex-NeRF: Using a Neural Radiance Field to Grasp Transparent Objects",
+      "url": "https://arxiv.org/abs/2110.14217",
+      "year": 2021
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Tess Hellebrekers",
+        "Oliver Kroemer",
+        "Carmel Majidi"
+      ],
+      "doi": "10.1002/aisy.201900025",
+      "engineering_domain": "tactile_vision_neuromorphic",
+      "extracted_parameters": {
+        "cited_by_count": 138,
+        "domain_focus": "soft magnetic electronic skin for continuous deformation sensing",
+        "journal_or_venue": "Advanced Intelligent Systems",
+        "publisher": "Wiley",
+        "reference_count": 32
+      },
+      "fetched_at_utc": "2026-12-03T01:56:59Z",
+      "frontier_cluster": "cmu_robotics_eskin",
+      "http_status": 200,
+      "identifier_type": "doi",
+      "identifier_value": "10.1002/aisy.201900025",
+      "institution_group": "global_frontier",
+      "is_open_access": true,
+      "lab_or_center": "CMU Robotics Institute",
+      "license_id": "CC-BY-4.0",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://api.crossref.org/works/10.1002/aisy.201900025",
+      "record_id": "frontier_cmu_magnetic_skin_crossref",
+      "source_api": "crossref",
+      "target_sibling_packages": [
+        "components/zoe-guided-vision",
+        "zoe-morphogenesis"
+      ],
+      "title": "Soft Magnetic Skin for Continuous Deformation Sensing",
+      "url": "https://doi.org/10.1002/aisy.201900025",
+      "year": 2019
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": "2303.02858",
+      "authors_or_org": [
+        "Zilin Si",
+        "Tianhong Catherine Yu",
+        "Katrene Morozov",
+        "James McCann",
+        "Wenzhen Yuan"
+      ],
+      "doi": null,
+      "engineering_domain": "tactile_vision_neuromorphic",
+      "extracted_parameters": {
+        "categories": [
+          "cs.RO"
+        ],
+        "domain_focus": "machine-knitted customizable tactile skins for robots",
+        "primary_category": "cs.RO"
+      },
+      "fetched_at_utc": "2026-12-03T01:56:59Z",
+      "frontier_cluster": "cmu_robotics_eskin",
+      "http_status": 200,
+      "identifier_type": "arxiv_id",
+      "identifier_value": "2303.02858",
+      "institution_group": "global_frontier",
+      "is_open_access": true,
+      "lab_or_center": "CMU Robotics Institute",
+      "license_id": "arXiv-OA",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://export.arxiv.org/api/query?id_list=2303.02858",
+      "record_id": "frontier_cmu_robotsweater_arxiv",
+      "source_api": "arxiv",
+      "target_sibling_packages": [
+        "components/zoe-guided-vision",
+        "zoe-body-studio"
+      ],
+      "title": "RobotSweater: Scalable, Generalizable, and Customizable Machine-Knitted Tactile Skins for Robots",
+      "url": "https://arxiv.org/abs/2303.02858",
+      "year": 2023
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Marco Hutter",
+        "Christian Gehring",
+        "Dominic Jud",
+        "Andreas Lauber",
+        "C. Dario Bellicoso",
+        "Vassilios Tsounis",
+        "Jemin Hwangbo",
+        "Karen Bodie"
+      ],
+      "doi": "10.1109/iros.2016.7758092",
+      "engineering_domain": "tactile_vision_neuromorphic",
+      "extracted_parameters": {
+        "cited_by_count": 1271,
+        "domain_focus": "series-elastic actuated quadrupedal locomotion and torque control",
+        "journal_or_venue": "IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "oa_status": "green",
+        "openalex_id": "W4250058668",
+        "referenced_works_count": 30,
+        "topics": [
+          "Robotic Locomotion and Control",
+          "Robotic Mechanisms and Dynamics",
+          "Prosthetics and Rehabilitation Robotics"
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:56:59Z",
+      "frontier_cluster": "eth_zurich_rsl",
+      "http_status": 200,
+      "identifier_type": "doi",
+      "identifier_value": "10.1109/iros.2016.7758092",
+      "institution_group": "global_frontier",
+      "is_open_access": true,
+      "lab_or_center": "ETH Zurich Robotic Systems Lab",
+      "license_id": "other-oa",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://api.openalex.org/works?filter=is_oa:true,doi:10.1109/iros.2016.7758092",
+      "record_id": "frontier_eth_anymal_openalex",
+      "source_api": "openalex",
+      "target_sibling_packages": [
+        "zoe-morphogenesis"
+      ],
+      "title": "ANYmal - a highly mobile and dynamic quadrupedal robot",
+      "url": "https://www.research-collection.ethz.ch/bitstream/20.500.11850/118642/1/eth-49454-01.pdf",
+      "year": 2016
+    },
+    {
+      "artifact_kind": "framework",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "leggedrobotics"
+      ],
+      "doi": null,
+      "engineering_domain": "tactile_vision_neuromorphic",
+      "extracted_parameters": {
+        "default_branch": "main",
+        "domain_focus": "optimal control and model predictive control for switched systems",
+        "forks_count": 330,
+        "github_stars": 1547,
+        "language": "C++",
+        "topics": [
+          "control",
+          "mpc",
+          "optimal-control",
+          "robotics"
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:56:59Z",
+      "frontier_cluster": "eth_zurich_rsl",
+      "http_status": 200,
+      "identifier_type": "github_repo",
+      "identifier_value": "leggedrobotics/ocs2",
+      "institution_group": "global_frontier",
+      "is_open_access": true,
+      "lab_or_center": "ETH Zurich Robotic Systems Lab",
+      "license_id": "BSD-3-Clause",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://api.github.com/repos/leggedrobotics/ocs2",
+      "record_id": "frontier_eth_ocs2_github",
+      "source_api": "github",
+      "target_sibling_packages": [
+        "zoe-morphogenesis",
+        "zoe-atelier-cgi"
+      ],
+      "title": "leggedrobotics/ocs2: Optimal Control for Switched Systems",
+      "url": "https://github.com/leggedrobotics/ocs2",
+      "year": 2026
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Clifton K",
+        "Anant M",
+        "Aihara G",
+        "Atta L",
+        "Aimiuwu OK",
+        "Kebschull JM",
+        "Miller MI",
+        "Tward D"
+      ],
+      "doi": "10.1038/s41467-023-43915-7",
+      "engineering_domain": "tactile_vision_neuromorphic",
+      "extracted_parameters": {
+        "domain_focus": "diffeomorphic metric mapping alignment to Allen CCF brain atlas",
+        "journal_or_venue": "Nat Commun",
+        "pmc_ref_count": 35,
+        "pmcid": "PMC10709594",
+        "pubtype": [
+          "Journal Article",
+          "Research Support, N.I.H., Extramural"
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:57:00Z",
+      "frontier_cluster": "jhu_allen_brain",
+      "http_status": 200,
+      "identifier_type": "pmid",
+      "identifier_value": "38065970",
+      "institution_group": "global_frontier",
+      "is_open_access": true,
+      "lab_or_center": "Johns Hopkins University / Allen Brain Atlas",
+      "license_id": "PubMed-OA-Index",
+      "metadata_only": true,
+      "pmid": "38065970",
+      "query_url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=38065970&retmode=json",
+      "record_id": "frontier_jhu_stalign_pubmed",
+      "source_api": "pubmed",
+      "target_sibling_packages": [
+        "dorothy-brain-observatory"
+      ],
+      "title": "STalign: Alignment of spatial transcriptomics data using diffeomorphic metric mapping",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38065970/",
+      "year": 2023
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Friedemann Zenke",
+        "Tim P. Vogels"
+      ],
+      "doi": "10.1162/neco_a_01367",
+      "engineering_domain": "tactile_vision_neuromorphic",
+      "extracted_parameters": {
+        "cited_by_count": 249,
+        "domain_focus": "surrogate gradient learning and sparse spiking neural networks",
+        "journal_or_venue": "Neural Computation",
+        "publisher": "MIT Press",
+        "reference_count": 57
+      },
+      "fetched_at_utc": "2026-12-03T01:57:00Z",
+      "frontier_cluster": "oxford_cambridge_neuro",
+      "http_status": 200,
+      "identifier_type": "doi",
+      "identifier_value": "10.1162/neco_a_01367",
+      "institution_group": "global_frontier",
+      "is_open_access": true,
+      "lab_or_center": "University of Oxford Centre for Neural Circuits and Behaviour",
+      "license_id": "CC-BY-4.0",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://api.crossref.org/works/10.1162/neco_a_01367",
+      "record_id": "frontier_oxcam_neuromorphic_crossref",
+      "source_api": "crossref",
+      "target_sibling_packages": [
+        "components/zoe-guided-vision",
+        "dorothy-brain-observatory"
+      ],
+      "title": "The Remarkable Robustness of Surrogate Gradient Learning for Instilling Complex Function in Spiking Neural Networks",
+      "url": "https://doi.org/10.1162/neco_a_01367",
+      "year": 2021
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Arens P",
+        "Quirk DA",
+        "Pan W",
+        "Yacoby Y",
+        "Doshi-Velez F",
+        "Walsh CJ"
+      ],
+      "doi": "10.1126/sciadv.adu2099",
+      "engineering_domain": "soft_continuum_tensegrity",
+      "extracted_parameters": {
+        "domain_focus": "preference-based soft wearable exosuit assistance optimization",
+        "journal_or_venue": "Sci Adv",
+        "pmc_ref_count": 50,
+        "pmcid": "PMC11980829",
+        "pubtype": [
+          "Journal Article"
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:56:56Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "pmid",
+      "identifier_value": "40203096",
+      "institution_group": "harvard",
+      "is_open_access": true,
+      "lab_or_center": "Harvard Biodesign Lab / Soft Robotics Toolkit",
+      "license_id": "PubMed-OA-Index",
+      "metadata_only": true,
+      "pmid": "40203096",
+      "query_url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=40203096&retmode=json",
+      "record_id": "harvard_biodesign_exosuit_pubmed",
+      "source_api": "pubmed",
+      "target_sibling_packages": [
+        "zoe-body-studio",
+        "zoe-morphogenesis"
+      ],
+      "title": "Preference-based assistance optimization for lifting and lowering with a soft back exosuit",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40203096/",
+      "year": 2025
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Mountcastle AM",
+        "Helbling EF",
+        "Wood RJ"
+      ],
+      "doi": "10.1098/rsif.2018.0618",
+      "engineering_domain": "soft_continuum_tensegrity",
+      "extracted_parameters": {
+        "domain_focus": "compliant flexure hinge collision damping in microrobots",
+        "journal_or_venue": "J R Soc Interface",
+        "pmc_ref_count": 21,
+        "pmcid": "PMC6364632",
+        "pubtype": [
+          "Journal Article",
+          "Research Support, U.S. Gov't, Non-P.H.S."
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:56:57Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "pmid",
+      "identifier_value": "30958173",
+      "institution_group": "harvard",
+      "is_open_access": true,
+      "lab_or_center": "Harvard Microrobotics Lab",
+      "license_id": "PubMed-OA-Index",
+      "metadata_only": true,
+      "pmid": "30958173",
+      "query_url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=30958173&retmode=json",
+      "record_id": "harvard_microrobotics_hinge_pubmed",
+      "source_api": "pubmed",
+      "target_sibling_packages": [
+        "zoe-morphogenesis"
+      ],
+      "title": "An insect-inspired collapsible wing hinge dampens collision-induced body rotation rates in a microrobot",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30958173/",
+      "year": 2019
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Bobak Mosadegh",
+        "Panagiotis Polygerinos",
+        "Christoph Keplinger",
+        "Sophia Wennstedt",
+        "Robert F. Shepherd",
+        "Unmukt Gupta",
+        "Jongmin Shim",
+        "Katia Bertoldi"
+      ],
+      "doi": "10.1002/adfm.201303288",
+      "engineering_domain": "soft_continuum_tensegrity",
+      "extracted_parameters": {
+        "cited_by_count": 1786,
+        "domain_focus": "rapidly actuating pneumatic elastomer networks",
+        "journal_or_venue": "Advanced Functional Materials",
+        "oa_status": "green",
+        "openalex_id": "W1984187759",
+        "referenced_works_count": 22,
+        "topics": [
+          "Soft Robotics and Applications",
+          "Advanced Materials and Mechanics",
+          "Dielectric materials and actuators"
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:56:57Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "doi",
+      "identifier_value": "10.1002/adfm.201303288",
+      "institution_group": "harvard",
+      "is_open_access": true,
+      "lab_or_center": "Harvard Wyss Institute",
+      "license_id": "CC-BY-4.0",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://api.openalex.org/works?filter=is_oa:true,doi:10.1002/adfm.201303288",
+      "record_id": "harvard_wyss_pneumatic_openalex",
+      "source_api": "openalex",
+      "target_sibling_packages": [
+        "zoe-morphogenesis",
+        "zoe-cephalopod-embodiment"
+      ],
+      "title": "Pneumatic Networks for Soft Robotics that Actuate Rapidly",
+      "url": "https://dash.harvard.edu/bitstreams/7312037d-a1d3-6bd4-e053-0100007fdf3b/download",
+      "year": 2014
+    },
+    {
+      "artifact_kind": "framework",
+      "arxiv_id": "2202.03846",
+      "authors_or_org": [
+        "Lauryn Whiteside",
+        "Savita V. Kendre",
+        "Tian Y. Fan",
+        "Jovanna A. Tracz",
+        "Gus T. Teran",
+        "Thomas C. Underwood",
+        "Mohammed E. Sayed",
+        "Haihui J. Jiang"
+      ],
+      "doi": null,
+      "engineering_domain": "soft_continuum_tensegrity",
+      "extracted_parameters": {
+        "categories": [
+          "cs.RO"
+        ],
+        "comment": "Accepted manuscript (journal): Robotics and Automation Letter, 2022",
+        "domain_focus": "modular pneumatic circuit design compiler for soft robotics",
+        "primary_category": "cs.RO"
+      },
+      "fetched_at_utc": "2026-12-03T01:56:57Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "arxiv_id",
+      "identifier_value": "2202.03846",
+      "institution_group": "harvard",
+      "is_open_access": true,
+      "lab_or_center": "Harvard Wyss Institute / Soft Robotics Toolkit",
+      "license_id": "arXiv-OA",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://export.arxiv.org/api/query?id_list=2202.03846",
+      "record_id": "harvard_wyss_soft_compiler_arxiv",
+      "source_api": "arxiv",
+      "target_sibling_packages": [
+        "zoe-morphogenesis",
+        "zoe-cephalopod-embodiment"
+      ],
+      "title": "The Soft Compiler: A Web-Based Tool for the Design of Modular Pneumatic Circuits for Soft Robots",
+      "url": "https://arxiv.org/abs/2202.03846",
+      "year": 2022
+    },
+    {
+      "artifact_kind": "framework",
+      "arxiv_id": "2303.09555",
+      "authors_or_org": [
+        "Tsun-Hsuan Wang",
+        "Pingchuan Ma",
+        "Andrew Everett Spielberg",
+        "Zhou Xian",
+        "Hao Zhang",
+        "Joshua B. Tenenbaum",
+        "Daniela Rus",
+        "Chuang Gan"
+      ],
+      "doi": null,
+      "engineering_domain": "4d_auxetic_morphogenesis",
+      "extracted_parameters": {
+        "categories": [
+          "cs.RO",
+          "cs.AI",
+          "cs.CV",
+          "cs.GR",
+          "cs.LG"
+        ],
+        "comment": "ICLR 2023. Project page: https://sites.google.com/view/softzoo-iclr-2023",
+        "domain_focus": "differentiable soft-body locomotion and morphology co-design",
+        "primary_category": "cs.RO"
+      },
+      "fetched_at_utc": "2026-12-03T01:56:53Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "arxiv_id",
+      "identifier_value": "2303.09555",
+      "institution_group": "mit",
+      "is_open_access": true,
+      "lab_or_center": "MIT CSAIL",
+      "license_id": "arXiv-OA",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://export.arxiv.org/api/query?id_list=2303.09555",
+      "record_id": "mit_csail_softzoo_arxiv",
+      "source_api": "arxiv",
+      "target_sibling_packages": [
+        "zoe-morphogenesis",
+        "zoe-cephalopod-embodiment"
+      ],
+      "title": "SoftZoo: A Soft Robot Co-design Benchmark For Locomotion In Diverse Environments",
+      "url": "https://arxiv.org/abs/2303.09555",
+      "year": 2023
+    },
+    {
+      "artifact_kind": "framework",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "mit-han-lab"
+      ],
+      "doi": null,
+      "engineering_domain": "tactile_vision_neuromorphic",
+      "extracted_parameters": {
+        "default_branch": "master",
+        "domain_focus": "multi-scale linear attention for high-resolution vision",
+        "forks_count": 260,
+        "github_stars": 3380,
+        "language": "Python",
+        "topics": [
+          "deep-compression-autoencoder",
+          "efficient-diffusion-model",
+          "efficientvit",
+          "high-resolution",
+          "imagenet",
+          "segment-anything"
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:56:53Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "github_repo",
+      "identifier_value": "mit-han-lab/efficientvit",
+      "institution_group": "mit",
+      "is_open_access": true,
+      "lab_or_center": "MIT Han Lab / MIT CSAIL",
+      "license_id": "Apache-2.0",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://api.github.com/repos/mit-han-lab/efficientvit",
+      "record_id": "mit_han_lab_efficientvit_github",
+      "source_api": "github",
+      "target_sibling_packages": [
+        "components/zoe-guided-vision"
+      ],
+      "title": "mit-han-lab/efficientvit: Efficient vision foundation models for high-resolution generation and perception.",
+      "url": "https://github.com/mit-han-lab/efficientvit",
+      "year": 2025
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Lapinski M",
+        "Brum Medeiros C",
+        "Moxley Scarborough D",
+        "Berkson E",
+        "Gill TJ",
+        "Kepple T",
+        "Paradiso JA"
+      ],
+      "doi": "10.3390/s19173637",
+      "engineering_domain": "musculoskeletal_opensim",
+      "extracted_parameters": {
+        "domain_focus": "wireless wearable inertial motion sensing for biomechanics",
+        "journal_or_venue": "Sensors (Basel)",
+        "pmc_ref_count": 75,
+        "pmcid": "PMC6749199",
+        "pubtype": [
+          "Journal Article"
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:56:54Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "pmid",
+      "identifier_value": "31438549",
+      "institution_group": "mit",
+      "is_open_access": true,
+      "lab_or_center": "MIT Media Lab",
+      "license_id": "PubMed-OA-Index",
+      "metadata_only": true,
+      "pmid": "31438549",
+      "query_url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=31438549&retmode=json",
+      "record_id": "mit_medialab_wearable_motion_pubmed",
+      "source_api": "pubmed",
+      "target_sibling_packages": [
+        "zoe-body-studio",
+        "zoe-atelier-cgi"
+      ],
+      "title": "A Wide-Range, Wireless Wearable Inertial Motion Sensing System for Capturing Fast Athletic Biomechanics in Overhead Pitching",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31438549/",
+      "year": 2019
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Qi Ge",
+        "Conner K. Dunn",
+        "Hang Jerry Qi",
+        "Martin L. Dunn"
+      ],
+      "doi": "10.1088/0964-1726/23/9/094007",
+      "engineering_domain": "4d_auxetic_morphogenesis",
+      "extracted_parameters": {
+        "cited_by_count": 791,
+        "domain_focus": "programmable 4D printing and active origami folding",
+        "journal_or_venue": "Smart Materials and Structures",
+        "oa_status": "bronze",
+        "openalex_id": "W2087825600",
+        "referenced_works_count": 49,
+        "topics": [
+          "Advanced Materials and Mechanics",
+          "Polymer composites and self-healing",
+          "Additive Manufacturing and 3D Printing Technologies"
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:56:54Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "doi",
+      "identifier_value": "10.1088/0964-1726/23/9/094007",
+      "institution_group": "mit",
+      "is_open_access": true,
+      "lab_or_center": "MIT Self-Assembly Lab",
+      "license_id": "OpenAlex-OA",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://api.openalex.org/works?filter=is_oa:true,doi:10.1088/0964-1726/23/9/094007",
+      "record_id": "mit_self_assembly_4d_origami_openalex",
+      "source_api": "openalex",
+      "target_sibling_packages": [
+        "zoe-morphogenesis"
+      ],
+      "title": "Active origami by 4D printing",
+      "url": "https://iopscience.iop.org/article/10.1088/0964-1726/23/9/094007/pdf",
+      "year": 2014
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Lillian Chin",
+        "Jeffrey I. Lipton",
+        "Robert B. MacCurdy",
+        "John W. Romanishin",
+        "Chetan Sharma",
+        "Daniela L. Rus"
+      ],
+      "doi": "10.1109/robosoft.2018.8404904",
+      "engineering_domain": "4d_auxetic_morphogenesis",
+      "extracted_parameters": {
+        "cited_by_count": 44,
+        "domain_focus": "compliant electric actuators based on handed shearing auxetics",
+        "journal_or_venue": "IEEE International Conference on Soft Robotics (RoboSoft)",
+        "oa_status": "green",
+        "openalex_id": "W2848074771",
+        "referenced_works_count": 29,
+        "topics": [
+          "Soft Robotics and Applications",
+          "Advanced Materials and Mechanics",
+          "Robotic Mechanisms and Dynamics"
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:56:54Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "doi",
+      "identifier_value": "10.1109/robosoft.2018.8404904",
+      "institution_group": "mit",
+      "is_open_access": true,
+      "lab_or_center": "MIT CSAIL / Self-Assembly Lab",
+      "license_id": "cc-by-nc-sa",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://api.openalex.org/works?filter=is_oa:true,doi:10.1109/robosoft.2018.8404904",
+      "record_id": "mit_self_assembly_auxetics_openalex",
+      "source_api": "openalex",
+      "target_sibling_packages": [
+        "zoe-morphogenesis",
+        "zoe-atelier-cgi"
+      ],
+      "title": "Compliant electric actuators based on handed shearing auxetics",
+      "url": "https://doi.org/10.1109/robosoft.2018.8404904",
+      "year": 2018
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": "2210.00137",
+      "authors_or_org": [
+        "Rachel Thomasson",
+        "Etienne Roberge",
+        "Mark R. Cutkosky",
+        "Jean-Philippe Roberge"
+      ],
+      "doi": null,
+      "engineering_domain": "tactile_vision_neuromorphic",
+      "extracted_parameters": {
+        "categories": [
+          "cs.RO"
+        ],
+        "comment": "This paper has been accepted to be presented at the IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) 2022",
+        "domain_focus": "distributed tactile sensing for safe reaching in clutter",
+        "primary_category": "cs.RO"
+      },
+      "fetched_at_utc": "2026-12-03T01:56:54Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "arxiv_id",
+      "identifier_value": "2210.00137",
+      "institution_group": "stanford",
+      "is_open_access": true,
+      "lab_or_center": "Stanford Biomimetics and Dexterous Manipulation Lab",
+      "license_id": "arXiv-OA",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://export.arxiv.org/api/query?id_list=2210.00137",
+      "record_id": "stanford_bdml_tactile_arxiv",
+      "source_api": "arxiv",
+      "target_sibling_packages": [
+        "zoe-morphogenesis",
+        "components/zoe-guided-vision"
+      ],
+      "title": "Going In Blind: Object Motion Classification using Distributed Tactile Sensing for Safe Reaching in Clutter",
+      "url": "https://arxiv.org/abs/2210.00137",
+      "year": 2022
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Seth A",
+        "Hicks JL",
+        "Uchida TK",
+        "Habib A",
+        "Dembia CL",
+        "Dunne JJ",
+        "Ong CF",
+        "DeMers MS"
+      ],
+      "doi": "10.1371/journal.pcbi.1006223",
+      "engineering_domain": "musculoskeletal_opensim",
+      "extracted_parameters": {
+        "domain_focus": "musculoskeletal dynamics and neuromuscular control simulation",
+        "journal_or_venue": "PLoS Comput Biol",
+        "pmc_ref_count": 94,
+        "pmcid": "PMC6061994",
+        "pubtype": [
+          "Journal Article",
+          "Research Support, N.I.H., Extramural",
+          "Research Support, Non-U.S. Gov't"
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:56:55Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "pmid",
+      "identifier_value": "30048444",
+      "institution_group": "stanford",
+      "is_open_access": true,
+      "lab_or_center": "Stanford Neuromuscular Biomechanics Lab / OpenSim",
+      "license_id": "PubMed-OA-Index",
+      "metadata_only": true,
+      "pmid": "30048444",
+      "query_url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=30048444&retmode=json",
+      "record_id": "stanford_opensim_biomech_pubmed",
+      "source_api": "pubmed",
+      "target_sibling_packages": [
+        "zoe-body-studio"
+      ],
+      "title": "OpenSim: Simulating musculoskeletal dynamics and neuromuscular control to study human and animal movement",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30048444/",
+      "year": 2018
+    },
+    {
+      "artifact_kind": "framework",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "opensim-org"
+      ],
+      "doi": null,
+      "engineering_domain": "musculoskeletal_opensim",
+      "extracted_parameters": {
+        "default_branch": "main",
+        "domain_focus": "open-source C++ musculoskeletal modeling and simulation core",
+        "forks_count": 416,
+        "github_stars": 1175,
+        "language": "C++",
+        "topics": [
+          "biological-simulations",
+          "biomechanics",
+          "computational-biology",
+          "computational-science",
+          "engineering",
+          "musculoskeletal-models"
+        ]
+      },
+      "fetched_at_utc": "2026-12-03T01:56:55Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "github_repo",
+      "identifier_value": "opensim-org/opensim-core",
+      "institution_group": "stanford",
+      "is_open_access": true,
+      "lab_or_center": "Stanford Neuromuscular Biomechanics Lab",
+      "license_id": "Apache-2.0",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://api.github.com/repos/opensim-org/opensim-core",
+      "record_id": "stanford_opensim_core_github",
+      "source_api": "github",
+      "target_sibling_packages": [
+        "zoe-body-studio",
+        "zoe-atelier-cgi"
+      ],
+      "title": "opensim-org/opensim-core: SimTK OpenSim C++ libraries and command-line applications, and Java/Python wrapping.",
+      "url": "https://github.com/opensim-org/opensim-core",
+      "year": 2026
+    },
+    {
+      "artifact_kind": "paper",
+      "arxiv_id": null,
+      "authors_or_org": [
+        "Christopher L. Dembia",
+        "Nicholas A. Bianco",
+        "Antoine Falisse",
+        "Jennifer L. Hicks",
+        "Scott L. Delp"
+      ],
+      "doi": "10.1371/journal.pcbi.1008493",
+      "engineering_domain": "musculoskeletal_opensim",
+      "extracted_parameters": {
+        "cited_by_count": 252,
+        "domain_focus": "direct collocation optimal control for musculoskeletal systems",
+        "journal_or_venue": "PLOS Computational Biology",
+        "publisher": "Public Library of Science (PLoS)",
+        "reference_count": 79
+      },
+      "fetched_at_utc": "2026-12-03T01:56:55Z",
+      "frontier_cluster": null,
+      "http_status": 200,
+      "identifier_type": "doi",
+      "identifier_value": "10.1371/journal.pcbi.1008493",
+      "institution_group": "stanford",
+      "is_open_access": true,
+      "lab_or_center": "Stanford Neuromuscular Biomechanics Lab",
+      "license_id": "CC-BY-4.0",
+      "metadata_only": true,
+      "pmid": null,
+      "query_url": "https://api.crossref.org/works/10.1371/journal.pcbi.1008493",
+      "record_id": "stanford_opensim_moco_crossref",
+      "source_api": "crossref",
+      "target_sibling_packages": [
+        "zoe-body-studio",
+        "zoe-morphogenesis"
+      ],
+      "title": "OpenSim Moco: Musculoskeletal optimal control",
+      "url": "https://doi.org/10.1371/journal.pcbi.1008493",
+      "year": 2020
+    }
+  ],
+  "schema_version": "1.0",
+  "source_apis_used": [
+    "arxiv",
+    "crossref",
+    "github",
+    "openalex",
+    "pubmed"
+  ]
+}

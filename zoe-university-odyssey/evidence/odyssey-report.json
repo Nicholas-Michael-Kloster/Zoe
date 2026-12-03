@@ -1,0 +1,1169 @@
+{
+  "benchmark_comparators": [
+    {
+      "benchmark_id": "bench_mit_4d_auxetic_energy",
+      "delta_pct": 87.5,
+      "metric_name": "actuation_energy_density_j_per_kg",
+      "module_id": "mit_4d_auxetic_transfer",
+      "negative_control_name": "isotropic_positive_poisson_baseline",
+      "negative_control_passed": true,
+      "passed": true,
+      "target_sibling": "zoe-morphogenesis",
+      "transferred_value": 26.042139,
+      "university_reference_envelope": [
+        12.0,
+        48.0
+      ],
+      "zoe_baseline": 13.888889
+    },
+    {
+      "benchmark_id": "bench_stanford_isovolumetric_ecorche",
+      "delta_pct": 100.0,
+      "metric_name": "volume_conservation_error",
+      "module_id": "stanford_opensim_musculoskeletal_transfer",
+      "negative_control_name": "non_conserving_rigid_cylinder_scaling",
+      "negative_control_passed": true,
+      "passed": true,
+      "target_sibling": "zoe-body-studio",
+      "transferred_value": 4.440892098500626e-16,
+      "university_reference_envelope": [
+        0.0,
+        1e-06
+      ],
+      "zoe_baseline": 0.28
+    },
+    {
+      "benchmark_id": "bench_harvard_soft_continuum_contact",
+      "delta_pct": 75.96,
+      "metric_name": "gentle_contact_peak_force_n",
+      "module_id": "harvard_soft_continuum_transfer",
+      "negative_control_name": "rigid_non_compliant_contact_baseline",
+      "negative_control_passed": true,
+      "passed": true,
+      "target_sibling": "zoe-morphogenesis",
+      "transferred_value": 2.3558,
+      "university_reference_envelope": [
+        0.5,
+        3.0
+      ],
+      "zoe_baseline": 9.798
+    },
+    {
+      "benchmark_id": "bench_caltech_metacog_coherence",
+      "delta_pct": 28.14,
+      "metric_name": "theorem15_consensus_coherence_c_k",
+      "module_id": "caltech_bioinspired_metacog_transfer",
+      "negative_control_name": "incoherent_low_snr_abstention_gate",
+      "negative_control_passed": true,
+      "passed": true,
+      "target_sibling": "dorothy-brain-observatory",
+      "transferred_value": 0.999526,
+      "university_reference_envelope": [
+        0.58,
+        1.0
+      ],
+      "zoe_baseline": 0.78
+    },
+    {
+      "benchmark_id": "bench_frontier_tactile_vision_hysteresis",
+      "delta_pct": 41.94,
+      "metric_name": "neuromorphic_event_sparsity_ratio",
+      "module_id": "frontier_tactile_vision_transfer",
+      "negative_control_name": "sub_threshold_micro_chatter_suppression",
+      "negative_control_passed": true,
+      "passed": true,
+      "target_sibling": "components/zoe-guided-vision",
+      "transferred_value": 0.88,
+      "university_reference_envelope": [
+        0.75,
+        0.95
+      ],
+      "zoe_baseline": 0.62
+    }
+  ],
+  "closed_loop_recommendations": [
+    {
+      "autonomous_action_authorized": false,
+      "council_chair": "Sage (-1, 1)",
+      "priority": "P1",
+      "provenance_record_ids": [
+        "mit_csail_softzoo_arxiv",
+        "mit_han_lab_efficientvit_github",
+        "mit_medialab_wearable_motion_pubmed",
+        "mit_self_assembly_4d_origami_openalex",
+        "mit_self_assembly_auxetics_openalex"
+      ],
+      "rationale": "Adopt calibrated phi=0.70 re-entrant cell sweep reaching nu_yx=-0.733 while preserving negative-Poisson radial expansion against isotropic baseline.",
+      "rec_id": "rec_01_mit_auxetic_phi_schedule",
+      "requires_human_review": true,
+      "target_sibling": "zoe-morphogenesis",
+      "target_symbol": "auxetic_poisson_ratio"
+    },
+    {
+      "autonomous_action_authorized": false,
+      "council_chair": "Zoe (0, 0)",
+      "priority": "P1",
+      "provenance_record_ids": [
+        "stanford_bdml_tactile_arxiv",
+        "stanford_opensim_biomech_pubmed",
+        "stanford_opensim_core_github",
+        "stanford_opensim_moco_crossref"
+      ],
+      "rationale": "Couple OpenSim Hill-type active force-length reserve across 0-115 deg flexion with exact r^2*L volume conservation (error < 1e-12).",
+      "rec_id": "rec_02_stanford_isovolumetric_ecorche",
+      "requires_human_review": true,
+      "target_sibling": "zoe-body-studio",
+      "target_symbol": "muscle_volume_conserving_radius"
+    },
+    {
+      "autonomous_action_authorized": false,
+      "council_chair": "Zoe (0, 0)",
+      "priority": "P2",
+      "provenance_record_ids": [
+        "harvard_biodesign_exosuit_pubmed",
+        "harvard_microrobotics_hinge_pubmed",
+        "harvard_wyss_pneumatic_openalex",
+        "harvard_wyss_soft_compiler_arxiv"
+      ],
+      "rationale": "Route Harvard Wyss PCC continuum compliance onto zoe-morphogenesis soft_actuator_tendon and maintain clean cephalopod_continuum_adapter contract (disk status: present).",
+      "rec_id": "rec_03_harvard_pcc_cephalopod_adapter",
+      "requires_human_review": true,
+      "target_sibling": "zoe-morphogenesis",
+      "target_symbol": "solve_icosahedral_tensegrity"
+    },
+    {
+      "autonomous_action_authorized": false,
+      "council_chair": "Mono (2, -1)",
+      "priority": "P1",
+      "provenance_record_ids": [
+        "caltech_bioinspired_morphobot_crossref",
+        "caltech_cast_neural_fly_arxiv",
+        "caltech_chen_motor_cortex_pubmed"
+      ],
+      "rationale": "Enforce Kloster A_tau(p) tau=0.58 and SNR>=4.0 abstention gate across MNI152 stereotaxic bounds with external_actions=0 on incoherent sensor input.",
+      "rec_id": "rec_04_caltech_kloster_abstention",
+      "requires_human_review": true,
+      "target_sibling": "dorothy-brain-observatory",
+      "target_symbol": "MetacogGovernor"
+    },
+    {
+      "autonomous_action_authorized": false,
+      "council_chair": "Sage (-1, 1)",
+      "priority": "P2",
+      "provenance_record_ids": [
+        "frontier_berkeley_bridge_v2_github",
+        "frontier_berkeley_dexnerf_arxiv",
+        "frontier_cmu_magnetic_skin_crossref",
+        "frontier_cmu_robotsweater_arxiv",
+        "frontier_eth_anymal_openalex",
+        "frontier_eth_ocs2_github",
+        "frontier_jhu_stalign_pubmed",
+        "frontier_oxcam_neuromorphic_crossref"
+      ],
+      "rationale": "Maintain EMA alpha=0.25 with hysteresis [0.35, 0.55] and urgency 0.70*s_t + 0.30*delta_t to suppress sub-threshold tactile/visual chatter.",
+      "rec_id": "rec_05_frontier_hysteresis_urgency",
+      "requires_human_review": true,
+      "target_sibling": "components/zoe-guided-vision",
+      "target_symbol": "TemporalHazardTracker"
+    }
+  ],
+  "constitutional_flags": {
+    "advisory_only": true,
+    "ai_branding_on_zoe": false,
+    "brand_identity": "Creative Intelligence",
+    "clinical_action_authorized": false,
+    "cloud_tokens_used": 0,
+    "cure_claim": false,
+    "experimental_only": true,
+    "external_actions": 0,
+    "l5_agi_qualified": false,
+    "sentience_claimed": false,
+    "wet_lab_validation_required": true,
+    "zoe_clone_claimed": false
+  },
+  "contract_id": "zoe-university-odyssey/v1",
+  "council_roles": {
+    "lead": {
+      "coord": [
+        -1,
+        1
+      ],
+      "glyph": "hat",
+      "role": "Symbolic/numerical synthesis, benchmark calibration, and research provenance",
+      "sister": "Sage"
+    },
+    "support": {
+      "coord": [
+        0,
+        0
+      ],
+      "glyph": "ruby",
+      "role": "Constitutional lead, Body-to-Mind and Creative Intelligence synthesis",
+      "sister": "Zoe"
+    },
+    "verifier": {
+      "coord": [
+        2,
+        -1
+      ],
+      "glyph": "sm124",
+      "role": "CNSA 2.0 SHA-384 / SHA3-384 manifest, privacy and ToS firewall, and path isolation",
+      "sister": "Mono"
+    }
+  },
+  "design_parameter_table": [
+    {
+      "baseline_value": -0.45,
+      "institution_group": "mit",
+      "parameter_id": "auxetic_poisson_nu_yx",
+      "safety_bound": "[-0.85, -0.05]",
+      "source_record_id": "mit_self_assembly_4d_origami_openalex",
+      "target_sibling": "zoe-morphogenesis",
+      "transferred_value": -0.733333,
+      "units": "dimensionless",
+      "within_bound": true
+    },
+    {
+      "baseline_value": 13.888889,
+      "institution_group": "mit",
+      "parameter_id": "auxetic_actuation_energy_density",
+      "safety_bound": "[5.0, 500.0]",
+      "source_record_id": "mit_self_assembly_4d_origami_openalex",
+      "target_sibling": "zoe-morphogenesis",
+      "transferred_value": 26.042139,
+      "units": "J/kg",
+      "within_bound": true
+    },
+    {
+      "baseline_value": 0.25,
+      "institution_group": "mit",
+      "parameter_id": "bilayer_bending_curvature_norm",
+      "safety_bound": "[0.05, 0.90]",
+      "source_record_id": "mit_self_assembly_4d_origami_openalex",
+      "target_sibling": "zoe-morphogenesis",
+      "transferred_value": 0.415387,
+      "units": "1/m_norm",
+      "within_bound": true
+    },
+    {
+      "baseline_value": 0.72,
+      "institution_group": "stanford",
+      "parameter_id": "isovolumetric_muscle_v_ratio",
+      "safety_bound": "[0.9999, 1.0001]",
+      "source_record_id": "stanford_opensim_biomech_pubmed",
+      "target_sibling": "zoe-body-studio",
+      "transferred_value": 1.0,
+      "units": "ratio",
+      "within_bound": true
+    },
+    {
+      "baseline_value": 55.0,
+      "institution_group": "stanford",
+      "parameter_id": "muscle_force_length_reserve_pct",
+      "safety_bound": "[50.0, 100.0]",
+      "source_record_id": "stanford_opensim_biomech_pubmed",
+      "target_sibling": "zoe-atelier-cgi",
+      "transferred_value": 67.898,
+      "units": "percent",
+      "within_bound": true
+    },
+    {
+      "baseline_value": 0.3125,
+      "institution_group": "harvard",
+      "parameter_id": "pcc_soft_tip_compliance",
+      "safety_bound": "[1.0, 12.0]",
+      "source_record_id": "harvard_wyss_pneumatic_openalex",
+      "target_sibling": "zoe-morphogenesis",
+      "transferred_value": 5.4054,
+      "units": "mm/N",
+      "within_bound": true
+    },
+    {
+      "baseline_value": 15.0,
+      "institution_group": "harvard",
+      "parameter_id": "tensegrity_impact_absorption_pct",
+      "safety_bound": "[65.0, 95.0]",
+      "source_record_id": "harvard_wyss_pneumatic_openalex",
+      "target_sibling": "zoe-morphogenesis",
+      "transferred_value": 75.956,
+      "units": "percent",
+      "within_bound": true
+    },
+    {
+      "baseline_value": 9.798,
+      "institution_group": "harvard",
+      "parameter_id": "soft_gentle_contact_force_n",
+      "safety_bound": "[0.2, 3.0]",
+      "source_record_id": "harvard_wyss_pneumatic_openalex",
+      "target_sibling": "zoe-cephalopod-embodiment",
+      "transferred_value": 2.3558,
+      "units": "N",
+      "within_bound": true
+    },
+    {
+      "baseline_value": 0.5,
+      "institution_group": "caltech",
+      "parameter_id": "kloster_a_tau_coherence_gate",
+      "safety_bound": "[0.55, 0.75]",
+      "source_record_id": "caltech_cast_neural_fly_arxiv",
+      "target_sibling": "dorothy-brain-observatory",
+      "transferred_value": 0.58,
+      "units": "coherence",
+      "within_bound": true
+    },
+    {
+      "baseline_value": 0.78,
+      "institution_group": "caltech",
+      "parameter_id": "theorem15_consensus_coherence_c_k",
+      "safety_bound": "[0.58, 1.0]",
+      "source_record_id": "caltech_cast_neural_fly_arxiv",
+      "target_sibling": "zoe-morphogenesis",
+      "transferred_value": 0.999526,
+      "units": "coherence",
+      "within_bound": true
+    },
+    {
+      "baseline_value": 0.4,
+      "institution_group": "global_frontier",
+      "parameter_id": "guided_vision_ema_alpha",
+      "safety_bound": "[0.10, 0.50]",
+      "source_record_id": "frontier_cmu_magnetic_skin_crossref",
+      "target_sibling": "components/zoe-guided-vision",
+      "transferred_value": 0.25,
+      "units": "weight",
+      "within_bound": true
+    },
+    {
+      "baseline_value": 0.62,
+      "institution_group": "global_frontier",
+      "parameter_id": "neuromorphic_event_sparsity",
+      "safety_bound": "[0.70, 0.98]",
+      "source_record_id": "frontier_oxcam_neuromorphic_crossref",
+      "target_sibling": "components/zoe-guided-vision",
+      "transferred_value": 0.88,
+      "units": "ratio",
+      "within_bound": true
+    }
+  ],
+  "generated_at_utc": "2026-12-03T01:57:56Z",
+  "provenance": {
+    "canonical_bytes": 23788,
+    "contract_id": "zoe-university-odyssey/v1",
+    "sha256": "a034fbf267396541c9588db8e5280cb6607cfb823b17eef4092de08a1e2ee838",
+    "sha384": "e929ed4648a5e055419d3aff0d2bd9415dc2966b41d0ffeaa2ffafa4cbecb69f4a01ca6f20870c14d93102731953b0ad",
+    "sha3_384": "ae9e9411585dfd4801c27644c125840ef52d85a4027ce5e7e78bc146d822a2d7482beb37871482ec8a8847eb69d25287",
+    "suite": "NSA-CNSA-2.0 (SHA-384 / SHA3-384 + SHA-256)"
+  },
+  "schema_version": "1.0",
+  "sibling_inventory_summary": {
+    "components/zoe-guided-vision": {
+      "present": true,
+      "python_file_count": 2,
+      "read_only": true,
+      "status": "present",
+      "symbol_count": 39
+    },
+    "dorothy-brain-observatory": {
+      "present": true,
+      "python_file_count": 1,
+      "read_only": true,
+      "status": "present",
+      "symbol_count": 1199
+    },
+    "zoe-atelier-cgi": {
+      "present": true,
+      "python_file_count": 11,
+      "read_only": true,
+      "status": "present",
+      "symbol_count": 265
+    },
+    "zoe-body-studio": {
+      "present": true,
+      "python_file_count": 2,
+      "read_only": true,
+      "status": "present",
+      "symbol_count": 21
+    },
+    "zoe-cephalopod-embodiment": {
+      "present": true,
+      "python_file_count": 15,
+      "read_only": true,
+      "status": "present",
+      "symbol_count": 177
+    },
+    "zoe-morphogenesis": {
+      "present": true,
+      "python_file_count": 14,
+      "read_only": true,
+      "status": "present",
+      "symbol_count": 86
+    }
+  },
+  "snapshot_summary": {
+    "api_counts": {
+      "arxiv": 6,
+      "crossref": 4,
+      "github": 4,
+      "openalex": 4,
+      "pubmed": 6
+    },
+    "frontier_clusters_covered": [
+      "cmu_robotics_eskin",
+      "eth_zurich_rsl",
+      "jhu_allen_brain",
+      "oxford_cambridge_neuro",
+      "uc_berkeley_bair_autolab"
+    ],
+    "group_api_matrix": {
+      "caltech": {
+        "arxiv": 1,
+        "crossref": 1,
+        "pubmed": 1
+      },
+      "global_frontier": {
+        "arxiv": 2,
+        "crossref": 2,
+        "github": 2,
+        "openalex": 1,
+        "pubmed": 1
+      },
+      "harvard": {
+        "arxiv": 1,
+        "openalex": 1,
+        "pubmed": 2
+      },
+      "mit": {
+        "arxiv": 1,
+        "github": 1,
+        "openalex": 2,
+        "pubmed": 1
+      },
+      "stanford": {
+        "arxiv": 1,
+        "crossref": 1,
+        "github": 1,
+        "pubmed": 1
+      }
+    },
+    "group_counts": {
+      "caltech": 3,
+      "global_frontier": 8,
+      "harvard": 4,
+      "mit": 5,
+      "stanford": 4
+    },
+    "harvested_at_utc": "2026-12-03T01:57:00Z",
+    "institution_groups_covered": [
+      "caltech",
+      "global_frontier",
+      "harvard",
+      "mit",
+      "stanford"
+    ],
+    "record_count": 24,
+    "snapshot_provenance": {
+      "canonical_bytes": 29590,
+      "contract_id": "zoe-university-odyssey/v1",
+      "sha256": "6d2f046e78abe5e737763c6156f7d4e6840446b94ae3d10cb000b48b7b5bf5ba",
+      "sha384": "aed46e6b26a40ab7d8cd3b1e44d61adc440d8dae47019d3cd1bca5d18fa35c52768fac756a5c910123988fe65a4b3b1b",
+      "sha3_384": "77dedb5334a9015e8a0001d8bcd25dfd932b5d0e398bcdc81023ff44976d99bd9cff0de9e0b1a97cc22cd06b92cb0fa2",
+      "suite": "NSA-CNSA-2.0 (SHA-384 / SHA3-384 + SHA-256)"
+    },
+    "source_apis_used": [
+      "arxiv",
+      "crossref",
+      "github",
+      "openalex",
+      "pubmed"
+    ]
+  },
+  "summary": {
+    "all_passed": true,
+    "all_recommendations_require_human_review": true,
+    "benchmarks_passed": 5,
+    "benchmarks_total": 5,
+    "design_parameters_count": 12,
+    "design_parameters_within_bound": 12,
+    "negative_controls_passed": 5,
+    "recommendations_count": 5,
+    "transfer_modules_count": 5,
+    "transfer_modules_passed": 5
+  },
+  "transfer_modules": {
+    "caltech_bioinspired_metacog_transfer": {
+      "abstention_curve": [
+        {
+          "C_K": 0.999526,
+          "D_K": 0.000119,
+          "a_tau": 8,
+          "brier_residual": 1.1075125191939428e-16,
+          "decision": "PROCEED_ADVISORY",
+          "external_actions": 0,
+          "snr": 12.0
+        },
+        {
+          "C_K": 0.999157,
+          "D_K": 0.000211,
+          "a_tau": 8,
+          "brier_residual": 4.800305118679571e-17,
+          "decision": "PROCEED_ADVISORY",
+          "external_actions": 0,
+          "snr": 9.0
+        },
+        {
+          "C_K": 0.998384,
+          "D_K": 0.000404,
+          "a_tau": 8,
+          "brier_residual": 8.234515500027406e-17,
+          "decision": "PROCEED_ADVISORY",
+          "external_actions": 0,
+          "snr": 6.5
+        },
+        {
+          "C_K": 0.996629,
+          "D_K": 0.000843,
+          "a_tau": 8,
+          "brier_residual": 8.098990228466718e-17,
+          "decision": "PROCEED_ADVISORY",
+          "external_actions": 0,
+          "snr": 4.5
+        },
+        {
+          "C_K": 0.46,
+          "D_K": 0.135,
+          "a_tau": 4,
+          "brier_residual": 2.7755575615628914e-17,
+          "decision": "ABSTAIN",
+          "external_actions": 0,
+          "snr": 3.2
+        },
+        {
+          "C_K": 0.46,
+          "D_K": 0.135,
+          "a_tau": 4,
+          "brier_residual": 2.7755575615628914e-17,
+          "decision": "ABSTAIN",
+          "external_actions": 0,
+          "snr": 2.0
+        },
+        {
+          "C_K": 0.46,
+          "D_K": 0.135,
+          "a_tau": 4,
+          "brier_residual": 2.7755575615628914e-17,
+          "decision": "ABSTAIN",
+          "external_actions": 0,
+          "snr": 1.1
+        }
+      ],
+      "institution_group": "caltech",
+      "module_id": "caltech_bioinspired_metacog_transfer",
+      "negative_control": {
+        "expected_control_failure": false,
+        "external_actions": 0,
+        "fault_coherence_c_k": 0.46,
+        "fault_decision": "ABSTAIN",
+        "fault_snr": 1.1,
+        "name": "incoherent_low_snr_abstention_gate",
+        "passed": true
+      },
+      "parameters": {
+        "external_actions": 0,
+        "fault_coherence_c_k": 0.46,
+        "kloster_tau": 0.58,
+        "lyapunov_stability_margin": 0.34,
+        "mni_ellipsoid_volume_cm3": 1606.26,
+        "mni_span_mm": [
+          137.01,
+          174.34,
+          128.43
+        ],
+        "nominal_brier_residual": 1.1075125191939428e-16,
+        "nominal_coherence_c_k": 0.999526,
+        "snr_min": 4.0
+      },
+      "passed": true,
+      "primary_record_id": "caltech_cast_neural_fly_arxiv",
+      "sibling_present": true,
+      "source_record_ids": [
+        "caltech_bioinspired_morphobot_crossref",
+        "caltech_cast_neural_fly_arxiv",
+        "caltech_chen_motor_cortex_pubmed"
+      ],
+      "target_siblings": [
+        "dorothy-brain-observatory",
+        "zoe-morphogenesis"
+      ],
+      "target_symbols": [
+        "MetacogGovernor",
+        "kloster_a_tau",
+        "theorem13_stopping_stat",
+        "compute_theorem15_consensus"
+      ]
+    },
+    "frontier_tactile_vision_transfer": {
+      "institution_group": "global_frontier",
+      "module_id": "frontier_tactile_vision_transfer",
+      "negative_control": {
+        "chatter_steps_evaluated": 5,
+        "exit_threshold": 0.35,
+        "expected_control_failure": false,
+        "name": "sub_threshold_micro_chatter_suppression",
+        "passed": true,
+        "spurious_alerts": 0
+      },
+      "parameters": {
+        "alpha_ema": 0.25,
+        "chatter_spurious_alerts": 0,
+        "cortex_vertices": 81924,
+        "enter_threshold": 0.55,
+        "event_sparsity": 0.88,
+        "exit_threshold": 0.35,
+        "impedance_stiffness": 1.25,
+        "peak_adaptive_fps": 33.761,
+        "peak_hazard_s_t": 0.550768,
+        "peak_urgency": 0.504383
+      },
+      "passed": true,
+      "primary_record_id": "frontier_cmu_magnetic_skin_crossref",
+      "sibling_present": true,
+      "source_record_ids": [
+        "frontier_berkeley_bridge_v2_github",
+        "frontier_berkeley_dexnerf_arxiv",
+        "frontier_cmu_magnetic_skin_crossref",
+        "frontier_cmu_robotsweater_arxiv",
+        "frontier_eth_anymal_openalex",
+        "frontier_eth_ocs2_github",
+        "frontier_jhu_stalign_pubmed",
+        "frontier_oxcam_neuromorphic_crossref"
+      ],
+      "target_siblings": [
+        "components/zoe-guided-vision",
+        "dorothy-brain-observatory"
+      ],
+      "target_symbols": [
+        "AxialRotaryEmbedding2D",
+        "DualSoftmaxModalityGate",
+        "TemporalHazardTracker",
+        "GuidedVisionOrchestrator"
+      ],
+      "timeline": [
+        {
+          "adaptive_fps": 3.193,
+          "alert_active": false,
+          "delta_t": 0.02,
+          "p_t": 0.1,
+          "s_t": 0.025,
+          "step": 0,
+          "urgency": 0.0235
+        },
+        {
+          "adaptive_fps": 5.025,
+          "alert_active": false,
+          "delta_t": 0.03,
+          "p_t": 0.12,
+          "s_t": 0.04875,
+          "step": 1,
+          "urgency": 0.043125
+        },
+        {
+          "adaptive_fps": 13.329,
+          "alert_active": false,
+          "delta_t": 0.18,
+          "p_t": 0.3,
+          "s_t": 0.111562,
+          "step": 2,
+          "urgency": 0.132094
+        },
+        {
+          "adaptive_fps": 25.089,
+          "alert_active": false,
+          "delta_t": 0.52,
+          "p_t": 0.72,
+          "s_t": 0.263672,
+          "step": 3,
+          "urgency": 0.34057
+        },
+        {
+          "adaptive_fps": 32.586,
+          "alert_active": false,
+          "delta_t": 0.65,
+          "p_t": 0.85,
+          "s_t": 0.410254,
+          "step": 4,
+          "urgency": 0.482178
+        },
+        {
+          "adaptive_fps": 33.761,
+          "alert_active": false,
+          "delta_t": 0.45,
+          "p_t": 0.88,
+          "s_t": 0.52769,
+          "step": 5,
+          "urgency": 0.504383
+        },
+        {
+          "adaptive_fps": 30.646,
+          "alert_active": true,
+          "delta_t": 0.2,
+          "p_t": 0.62,
+          "s_t": 0.550768,
+          "step": 6,
+          "urgency": 0.445537
+        },
+        {
+          "adaptive_fps": 28.349,
+          "alert_active": true,
+          "delta_t": 0.12,
+          "p_t": 0.44,
+          "s_t": 0.523076,
+          "step": 7,
+          "urgency": 0.402153
+        },
+        {
+          "adaptive_fps": 25.184,
+          "alert_active": true,
+          "delta_t": 0.08,
+          "p_t": 0.25,
+          "s_t": 0.454807,
+          "step": 8,
+          "urgency": 0.342365
+        },
+        {
+          "adaptive_fps": 21.632,
+          "alert_active": true,
+          "delta_t": 0.04,
+          "p_t": 0.14,
+          "s_t": 0.376105,
+          "step": 9,
+          "urgency": 0.275274
+        },
+        {
+          "adaptive_fps": 19.696,
+          "alert_active": false,
+          "delta_t": 0.05,
+          "p_t": 0.15,
+          "s_t": 0.319579,
+          "step": 10,
+          "urgency": 0.238705
+        },
+        {
+          "adaptive_fps": 20.124,
+          "alert_active": false,
+          "delta_t": 0.1,
+          "p_t": 0.28,
+          "s_t": 0.309684,
+          "step": 11,
+          "urgency": 0.246779
+        },
+        {
+          "adaptive_fps": 19.504,
+          "alert_active": false,
+          "delta_t": 0.09,
+          "p_t": 0.26,
+          "s_t": 0.297263,
+          "step": 12,
+          "urgency": 0.235084
+        },
+        {
+          "adaptive_fps": 18.471,
+          "alert_active": false,
+          "delta_t": 0.07,
+          "p_t": 0.22,
+          "s_t": 0.277947,
+          "step": 13,
+          "urgency": 0.215563
+        },
+        {
+          "adaptive_fps": 17.246,
+          "alert_active": false,
+          "delta_t": 0.05,
+          "p_t": 0.18,
+          "s_t": 0.253461,
+          "step": 14,
+          "urgency": 0.192422
+        }
+      ]
+    },
+    "harvard_soft_continuum_transfer": {
+      "cephalopod_continuum_adapter": {
+        "adapter_id": "cephalopod_continuum_adapter/v1",
+        "fabricated_files_created": false,
+        "fallback_targets": [
+          "zoe-morphogenesis:soft_actuator_tendon",
+          "zoe-morphogenesis:soft_gripper_limbs"
+        ],
+        "pcc_kinematics_signature": {
+          "inputs": [
+            "curvature_kappa_inv_m",
+            "arc_length_m",
+            "phi_plane_rad"
+          ],
+          "max_contact_force_n": 3.0,
+          "outputs": [
+            "tip_pose_se3",
+            "tip_compliance_mm_per_n",
+            "contact_force_n"
+          ]
+        },
+        "present_on_disk": true,
+        "status": "present",
+        "target_repo_dir": "zoe-cephalopod-embodiment"
+      },
+      "cephalopod_sibling_present": true,
+      "cephalopod_sibling_status": "present",
+      "institution_group": "harvard",
+      "module_id": "harvard_soft_continuum_transfer",
+      "negative_control": {
+        "compliant_contact_force_n": 2.3558,
+        "expected_control_failure": true,
+        "gentle_touch_max_n": 3.0,
+        "name": "rigid_non_compliant_contact_baseline",
+        "passed": true,
+        "rigid_contact_force_n": 9.798
+      },
+      "parameters": {
+        "arm_length_m": 0.24,
+        "gentle_touch_max_n": 3.0,
+        "impact_absorption_pct": 75.956,
+        "max_pcc_bend_deg": 65.48,
+        "rigid_touch_force_n": 9.798,
+        "safe_contact_force_n": 2.3558,
+        "tendon_modulus_pa": 450000.0,
+        "tensegrity_q_ratio": -1.5,
+        "tip_compliance_mm_per_n": 5.4054
+      },
+      "passed": true,
+      "pcc_sweep": [
+        {
+          "bend_angle_deg": 7.28,
+          "curvature_inv_m": 0.5291,
+          "pressure_kpa": 10.0,
+          "tip_x_mm": 15.218,
+          "tip_z_mm": 239.356
+        },
+        {
+          "bend_angle_deg": 14.55,
+          "curvature_inv_m": 1.0582,
+          "pressure_kpa": 20.0,
+          "tip_x_mm": 30.313,
+          "tip_z_mm": 237.428
+        },
+        {
+          "bend_angle_deg": 21.83,
+          "curvature_inv_m": 1.5873,
+          "pressure_kpa": 30.0,
+          "tip_x_mm": 45.164,
+          "tip_z_mm": 234.237
+        },
+        {
+          "bend_angle_deg": 29.1,
+          "curvature_inv_m": 2.1164,
+          "pressure_kpa": 40.0,
+          "tip_x_mm": 59.653,
+          "tip_z_mm": 229.812
+        },
+        {
+          "bend_angle_deg": 36.38,
+          "curvature_inv_m": 2.6455,
+          "pressure_kpa": 50.0,
+          "tip_x_mm": 73.665,
+          "tip_z_mm": 224.197
+        },
+        {
+          "bend_angle_deg": 43.65,
+          "curvature_inv_m": 3.1746,
+          "pressure_kpa": 60.0,
+          "tip_x_mm": 87.09,
+          "tip_z_mm": 217.445
+        },
+        {
+          "bend_angle_deg": 50.93,
+          "curvature_inv_m": 3.7037,
+          "pressure_kpa": 70.0,
+          "tip_x_mm": 99.826,
+          "tip_z_mm": 209.62
+        },
+        {
+          "bend_angle_deg": 58.21,
+          "curvature_inv_m": 4.2328,
+          "pressure_kpa": 80.0,
+          "tip_x_mm": 111.775,
+          "tip_z_mm": 200.799
+        },
+        {
+          "bend_angle_deg": 65.48,
+          "curvature_inv_m": 4.7619,
+          "pressure_kpa": 90.0,
+          "tip_x_mm": 122.851,
+          "tip_z_mm": 191.063
+        }
+      ],
+      "primary_record_id": "harvard_wyss_pneumatic_openalex",
+      "sibling_present": true,
+      "source_record_ids": [
+        "harvard_biodesign_exosuit_pubmed",
+        "harvard_microrobotics_hinge_pubmed",
+        "harvard_wyss_pneumatic_openalex",
+        "harvard_wyss_soft_compiler_arxiv"
+      ],
+      "target_siblings": [
+        "zoe-morphogenesis",
+        "zoe-cephalopod-embodiment"
+      ],
+      "target_symbols": [
+        "solve_icosahedral_tensegrity",
+        "sensorimotor",
+        "soft_actuator_tendon"
+      ]
+    },
+    "mit_4d_auxetic_transfer": {
+      "institution_group": "mit",
+      "module_id": "mit_4d_auxetic_transfer",
+      "negative_control": {
+        "auxetic_radial_gain": 0.073333,
+        "axial_strain": 0.1,
+        "control_nu": 0.45,
+        "control_radial_gain": -0.045,
+        "expected_control_failure": true,
+        "name": "isotropic_positive_poisson_baseline",
+        "passed": true
+      },
+      "parameters": {
+        "baseline_energy_density_j_per_kg": 13.888889,
+        "baseline_modulus_pa": 12000000.0,
+        "baseline_nu": -0.45,
+        "h_over_l": 1.6,
+        "mit_nu_min_bound": -0.65,
+        "torque_limit_nm": 6.0,
+        "transferred_energy_density_j_per_kg": 26.042139,
+        "transferred_kappa_norm": 0.415387,
+        "transferred_modulus_pa": 12720000.0,
+        "transferred_nu_at_phi_0_7": -0.733333
+      },
+      "passed": true,
+      "primary_record_id": "mit_self_assembly_4d_origami_openalex",
+      "sibling_present": true,
+      "source_record_ids": [
+        "mit_csail_softzoo_arxiv",
+        "mit_han_lab_efficientvit_github",
+        "mit_medialab_wearable_motion_pubmed",
+        "mit_self_assembly_4d_origami_openalex",
+        "mit_self_assembly_auxetics_openalex"
+      ],
+      "sweep": [
+        {
+          "energy_density_j_per_kg": 7.627889,
+          "kappa_norm": 0.070049,
+          "nu_yx": -0.441052,
+          "phi": 0.1,
+          "theta_deg": -18.0
+        },
+        {
+          "energy_density_j_per_kg": 9.787556,
+          "kappa_norm": 0.139273,
+          "nu_yx": -0.487252,
+          "phi": 0.2,
+          "theta_deg": -20.0
+        },
+        {
+          "energy_density_j_per_kg": 12.283972,
+          "kappa_norm": 0.205948,
+          "nu_yx": -0.533973,
+          "phi": 0.3,
+          "theta_deg": -22.0
+        },
+        {
+          "energy_density_j_per_kg": 15.137389,
+          "kappa_norm": 0.268405,
+          "nu_yx": -0.581553,
+          "phi": 0.4,
+          "theta_deg": -24.0
+        },
+        {
+          "energy_density_j_per_kg": 18.368056,
+          "kappa_norm": 0.325066,
+          "nu_yx": -0.63036,
+          "phi": 0.5,
+          "theta_deg": -26.0
+        },
+        {
+          "energy_density_j_per_kg": 21.996222,
+          "kappa_norm": 0.374486,
+          "nu_yx": -0.680802,
+          "phi": 0.6,
+          "theta_deg": -28.0
+        },
+        {
+          "energy_density_j_per_kg": 26.042139,
+          "kappa_norm": 0.415387,
+          "nu_yx": -0.733333,
+          "phi": 0.7,
+          "theta_deg": -30.0
+        },
+        {
+          "energy_density_j_per_kg": 30.526056,
+          "kappa_norm": 0.446686,
+          "nu_yx": -0.78847,
+          "phi": 0.8,
+          "theta_deg": -32.0
+        },
+        {
+          "energy_density_j_per_kg": 35.468222,
+          "kappa_norm": 0.467521,
+          "nu_yx": -0.846805,
+          "phi": 0.9,
+          "theta_deg": -34.0
+        }
+      ],
+      "target_siblings": [
+        "zoe-morphogenesis",
+        "zoe-atelier-cgi"
+      ],
+      "target_symbols": [
+        "auxetic_poisson_ratio",
+        "MATERIAL_ZONES"
+      ]
+    },
+    "stanford_opensim_musculoskeletal_transfer": {
+      "institution_group": "stanford",
+      "module_id": "stanford_opensim_musculoskeletal_transfer",
+      "negative_control": {
+        "conserving_max_volume_error": 4.440892098500626e-16,
+        "expected_control_failure": true,
+        "name": "non_conserving_rigid_cylinder_scaling",
+        "passed": true,
+        "rigid_max_volume_violation": 0.28,
+        "threshold_violation": 0.15
+      },
+      "parameters": {
+        "flexion_max_deg": 115.0,
+        "isovolumetric_v_ratio": 1.0,
+        "max_tendon_strain": 0.033,
+        "max_volume_error": 4.440892098500626e-16,
+        "min_active_force_reserve_norm": 0.678982,
+        "rest_length_m": 0.29,
+        "rest_radius_m": 0.025,
+        "stature_m": 1.68,
+        "tendon_reserve_pct": 67.898,
+        "tendon_stiffness_n_per_m": 18500.0
+      },
+      "passed": true,
+      "primary_record_id": "stanford_opensim_biomech_pubmed",
+      "sibling_present": true,
+      "source_record_ids": [
+        "stanford_bdml_tactile_arxiv",
+        "stanford_opensim_biomech_pubmed",
+        "stanford_opensim_core_github",
+        "stanford_opensim_moco_crossref"
+      ],
+      "target_siblings": [
+        "zoe-body-studio",
+        "zoe-atelier-cgi"
+      ],
+      "target_symbols": [
+        "muscle_volume_conserving_radius",
+        "ADULT_STATURE_M",
+        "layer2_ecorche"
+      ],
+      "trajectory": [
+        {
+          "active_force_norm": 1.0,
+          "flexion_deg": 0.0,
+          "length_m": 0.29,
+          "radius_m": 0.025,
+          "rigid_v_ratio": 1.0,
+          "v_ratio": 1.0
+        },
+        {
+          "active_force_norm": 0.996805,
+          "flexion_deg": 10.45,
+          "length_m": 0.282618,
+          "radius_m": 0.025324,
+          "rigid_v_ratio": 0.974545,
+          "v_ratio": 1.0
+        },
+        {
+          "active_force_norm": 0.987283,
+          "flexion_deg": 20.91,
+          "length_m": 0.275236,
+          "radius_m": 0.025662,
+          "rigid_v_ratio": 0.949091,
+          "v_ratio": 1.0
+        },
+        {
+          "active_force_norm": 0.971614,
+          "flexion_deg": 31.36,
+          "length_m": 0.267855,
+          "radius_m": 0.026013,
+          "rigid_v_ratio": 0.923636,
+          "v_ratio": 1.0
+        },
+        {
+          "active_force_norm": 0.950094,
+          "flexion_deg": 41.82,
+          "length_m": 0.260473,
+          "radius_m": 0.026379,
+          "rigid_v_ratio": 0.898182,
+          "v_ratio": 1.0
+        },
+        {
+          "active_force_norm": 0.923124,
+          "flexion_deg": 52.27,
+          "length_m": 0.253091,
+          "radius_m": 0.026761,
+          "rigid_v_ratio": 0.872727,
+          "v_ratio": 1.0
+        },
+        {
+          "active_force_norm": 0.891198,
+          "flexion_deg": 62.73,
+          "length_m": 0.245709,
+          "radius_m": 0.02716,
+          "rigid_v_ratio": 0.847273,
+          "v_ratio": 1.0
+        },
+        {
+          "active_force_norm": 0.854889,
+          "flexion_deg": 73.18,
+          "length_m": 0.238327,
+          "radius_m": 0.027577,
+          "rigid_v_ratio": 0.821818,
+          "v_ratio": 1.0
+        },
+        {
+          "active_force_norm": 0.814827,
+          "flexion_deg": 83.64,
+          "length_m": 0.230945,
+          "radius_m": 0.028015,
+          "rigid_v_ratio": 0.796364,
+          "v_ratio": 1.0
+        },
+        {
+          "active_force_norm": 0.771689,
+          "flexion_deg": 94.09,
+          "length_m": 0.223564,
+          "radius_m": 0.028473,
+          "rigid_v_ratio": 0.770909,
+          "v_ratio": 1.0
+        },
+        {
+          "active_force_norm": 0.726173,
+          "flexion_deg": 104.55,
+          "length_m": 0.216182,
+          "radius_m": 0.028955,
+          "rigid_v_ratio": 0.745455,
+          "v_ratio": 1.0
+        },
+        {
+          "active_force_norm": 0.678982,
+          "flexion_deg": 115.0,
+          "length_m": 0.2088,
+          "radius_m": 0.029463,
+          "rigid_v_ratio": 0.72,
+          "v_ratio": 1.0
+        }
+      ]
+    }
+  }
+}
