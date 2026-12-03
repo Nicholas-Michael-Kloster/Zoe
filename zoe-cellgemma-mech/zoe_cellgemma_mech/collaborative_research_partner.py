@@ -34,6 +34,19 @@ from .mechgemma_surrogate import (
     MechGemmaSurrogate,
     MechanoMimeticTransducer,
 )
+from .behavioral_index_and_sindy import (
+    BehavioralLiteratureIndex,
+    GlioblastomaPlasticityAndCoralEngines,
+)
+from .cbsi_mz01_wetware_bridge import (
+    run_cbsi_mz01_closed_loop,
+    screen_anti_gliotic_cleft_hydrogels,
+)
+from .ablation_cellgemma_fusion import (
+    RegulatoryDominatorMinCutEngine,
+    ResidualBinarySentenceAnalyzer,
+    prove_theorem18_bio_binary_duality_sympy,
+)
 
 
 AMAZON_ERGO_SPEC: Dict[str, Any] = {
@@ -316,8 +329,46 @@ def run_full_partner_verification_suite(output_json_path: Optional[Path] = None)
 
     baseline_template = build_material_testing_baseline_json()
 
+    # 6. Behavioral Literature Vector Index + SINDy Symbolic Regression (Glioblastoma PDE & Coral Bleaching ODE)
+    lit_idx = BehavioralLiteratureIndex.build_reference_cross_disciplinary_corpus()
+    coral_query_matches = lit_idx.search_by_behavior(
+        {"HSPA1A": 1.60, "SOD2": 1.75, "CAT": 1.35, "BCL2": 1.18, "DDIT3": -1.50, "CASP3": -1.55},
+        query_keywords=("scleractinian", "zooxanthellae", "mesocosm"),
+        top_k=3,
+    )
+    gbm_low_bbb = GlioblastomaPlasticityAndCoralEngines.simulate_glioblastoma_gpnmb_bbb_pde(
+        drug_bbb_permeability_ratio=0.08, gpnmb_surface_boost_fold=2.4
+    )
+    gbm_high_bbb = GlioblastomaPlasticityAndCoralEngines.simulate_glioblastoma_gpnmb_bbb_pde(
+        drug_bbb_permeability_ratio=0.78, gpnmb_surface_boost_fold=2.8
+    )
+    coral_sindy = GlioblastomaPlasticityAndCoralEngines.discover_coral_bleaching_bifurcation_ode()
+
+    # 7. NCL-SPEC-CBSI-MZ01 4-Channel Optical-Redox Wetware-CMOS Spinal Bridge + Hydrogel Pre-Screen
+    cbsi_sim = run_cbsi_mz01_closed_loop(duration_ms=2000)
+    hydrogel_ranking = screen_anti_gliotic_cleft_hydrogels()
+
+    # 8. Bidirectional Ablation <-> CellGemma Fusion (Theorem 18)
+    thm18 = prove_theorem18_bio_binary_duality_sympy()
+    gbm_mincut = RegulatoryDominatorMinCutEngine.audit_glioblastoma_escape_network()
+    fw_residual = ResidualBinarySentenceAnalyzer.analyze_stripped_firmware_residual(
+        observed_primitive_counts={
+            "CRT_INIT_PROLOGUE": 42.0, "LIBC_MEMCPY_SAFE": 88.0, "LIBC_MALLOC_ARENA": 65.0,
+            "RTOS_IDLE_TICK": 50.0, "STACK_CANARY_PROLOGUE": 74.0, "PRINTF_FORMAT_CONST": 38.0,
+            "ELF_PLT_RESOLVE": 55.0, "PTHREAD_MUTEX_LOCK": 44.0, "HMAC_SHA512_VERIFY": 0.0,
+            "NONCE_MONOTONIC_GUARD": 0.0, "UNAUTH_CMD_DISPATCH": 14.0, "RAW_MMIO_DAC_WRITE": 9.0,
+        },
+        runtime_baseline_counts={
+            "CRT_INIT_PROLOGUE": 42.0, "LIBC_MEMCPY_SAFE": 88.0, "LIBC_MALLOC_ARENA": 65.0,
+            "RTOS_IDLE_TICK": 50.0, "STACK_CANARY_PROLOGUE": 74.0, "PRINTF_FORMAT_CONST": 38.0,
+            "ELF_PLT_RESOLVE": 55.0, "PTHREAD_MUTEX_LOCK": 44.0, "HMAC_SHA512_VERIFY": 12.0,
+            "NONCE_MONOTONIC_GUARD": 8.0, "UNAUTH_CMD_DISPATCH": 0.0, "RAW_MMIO_DAC_WRITE": 1.0,
+        },
+    )
+    cbsi_ko_audit = ResidualBinarySentenceAnalyzer.run_in_silico_cbsi_firmware_knockout_audit()
+
     report: Dict[str, Any] = {
-        "contract_id": "zoe-cellgemma-mech-ergo-partner/v1",
+        "contract_id": "zoe-cellgemma-mech-ablation-cbsi-partner/v2",
         "cellgemma_model": CELLGEMMA_MODEL_ID,
         "supported_assay_heads_count": len(ASSAY_DECODER_HEADS),
         "official_cellgemma_heads_count": sum(1 for v in ASSAY_DECODER_HEADS.values() if v["official"]),
@@ -326,6 +377,31 @@ def run_full_partner_verification_suite(output_json_path: Optional[Path] = None)
         "nine_sister_shards": NINE_SISTER_CELLGEMMA_SHARDS,
         "sharding_speedup": sharding_metrics,
         "theorem17_symbolic_proof": thm17,
+        "theorem18_bio_binary_proof": thm18,
+        "behavioral_literature_and_sindy": {
+            "coral_to_neuro_cross_disciplinary_matches": coral_query_matches,
+            "glioblastoma_low_bbb_escape_control": gbm_low_bbb,
+            "glioblastoma_high_bbb_gpnmb_clearance": gbm_high_bbb,
+            "coral_holobiont_sindy_bifurcation": coral_sindy,
+        },
+        "cbsi_mz01_wetware_bridge": {
+            "spec_id": cbsi_sim["spec_id"],
+            "liner_audit": cbsi_sim["liner_audit"],
+            "auth_pulses_accepted": cbsi_sim["auth_pulses_accepted"],
+            "corrupted_hmac_spoof_dropped": cbsi_sim["corrupted_hmac_spoof_dropped"],
+            "replayed_nonce_dropped": cbsi_sim["replayed_nonce_dropped"],
+            "spad_blanking_zero_optical_bleed": cbsi_sim["spad_blanking_zero_optical_bleed"],
+            "electrolysis_margin_V": cbsi_sim["electrolysis_margin_V"],
+            "final_o2_uM": cbsi_sim["final_o2_uM"],
+            "final_redox_pA": cbsi_sim["final_redox_pA"],
+            "final_660nm_pwm": cbsi_sim["final_660nm_pwm"],
+            "anti_gliotic_hydrogel_ranking": hydrogel_ranking,
+        },
+        "ablation_cellgemma_bidirectional_fusion": {
+            "ablation_to_cellgemma_gbm_mincut": gbm_mincut,
+            "cellgemma_to_ablation_firmware_residual": fw_residual,
+            "cbsi_firmware_knockout_counterfactuals": cbsi_ko_audit,
+        },
         "mechano_cellgemma_screens": {
             "dermal_high_load_positive_control": {
                 "normal_pressure_Pa": dermal_high_load["biomechanics"]["normal_pressure_Pa"],

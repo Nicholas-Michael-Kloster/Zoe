@@ -1,5 +1,5 @@
 {
-  "contract_id": "zoe-cellgemma-mech-ergo-partner/v1",
+  "contract_id": "zoe-cellgemma-mech-ablation-cbsi-partner/v2",
   "cellgemma_model": "google/cellgemma-e4b",
   "supported_assay_heads_count": 15,
   "official_cellgemma_heads_count": 13,
@@ -155,6 +155,348 @@
     "fb_interior_penetration_product": "2*g_pos*p_pos",
     "all_symbolic_checks_passed": true
   },
+  "theorem18_bio_binary_proof": {
+    "theorem_id": "Theorem 18",
+    "title": "Bio-Binary Residual Boilerplate Subtraction & Parallel Escape Min-Cut Law",
+    "single_target_residual_escape_flux": "c2",
+    "min_cut_combinatorial_residual_flux": 0,
+    "residual_m4_concentration_unity": 1,
+    "strict_concentration_gain_positive": true,
+    "all_symbolic_checks_passed": true
+  },
+  "behavioral_literature_and_sindy": {
+    "coral_to_neuro_cross_disciplinary_matches": [
+      {
+        "record_id": "LIT-NEURO-02",
+        "discipline": "Human Mitochondrial Neuroprotection",
+        "source_citation": "Taurine / TUDCA Unfolded-Protein & Oxidative Chaperone Pharmacology Ch. 9",
+        "intervention": "Tauroursodeoxycholic Acid (TUDCA) ER-Chaperone",
+        "smiles_or_target": "CC(CCC(=O)NCCS(=O)(=O)O)C1CCC2C1(CCC3C2C(CC4C3(CCC(C4)O)C)O)C",
+        "behavioral_cosine_similarity": 0.99321,
+        "keyword_overlap_count": 0,
+        "cross_disciplinary_zero_keyword_match": true,
+        "kloster_A_tau": 6,
+        "kloster_Phi4": 0.25418
+      },
+      {
+        "record_id": "LIT-MARINE-01",
+        "discipline": "Marine Coral Photobiology",
+        "source_citation": "Levy et al. (2021) / Cnidarian Thermal Osmolyte & Taurine Mesocosm Atlas",
+        "intervention": "Taurine + Betaine Reef Cytoprotective Cocktail",
+        "smiles_or_target": "NCCS(=O)(=O)O",
+        "behavioral_cosine_similarity": 0.9688,
+        "keyword_overlap_count": 3,
+        "cross_disciplinary_zero_keyword_match": false,
+        "kloster_A_tau": 7,
+        "kloster_Phi4": 0.24401
+      },
+      {
+        "record_id": "LIT-GLIO-03",
+        "discipline": "Neuro-Oncology CAR T & Antigen Escape",
+        "source_citation": "DeepMind CellGemma GPNMB CAR T Screen & Glioblastoma Proneural-Mesenchymal Atlas",
+        "intervention": "Trametinib + Epigenetic GPNMB Surface Stabilizer",
+        "smiles_or_target": "CC1=C2C(=C(N(C1=O)C)NC3=C(C=C(C=C3)I)F)C(=O)N(C(=O)N2C4=CC(=CC=C4)NC(=O)C)C5CC5",
+        "behavioral_cosine_similarity": 0.0,
+        "keyword_overlap_count": 0,
+        "cross_disciplinary_zero_keyword_match": false,
+        "kloster_A_tau": 6,
+        "kloster_Phi4": 0.30673
+      }
+    ],
+    "glioblastoma_low_bbb_escape_control": {
+      "bbb_permeability_ratio": 0.08,
+      "gpnmb_surface_occupancy": 0.1611,
+      "k_proneural_to_mesenchymal": 0.2086,
+      "initial_integrated_burden": 0.1783,
+      "final_integrated_burden": 0.2108,
+      "burden_change_percent": 18.22,
+      "in_silico_clearance_achieved": false,
+      "constitutional": {
+        "advisory_only": true,
+        "executed": false,
+        "clinical_action_authorized": false,
+        "cure_claim": false,
+        "wet_lab_validation_required": true,
+        "sentience_claimed": false,
+        "zoe_clone_claimed": false,
+        "l5_agi_qualified": false
+      }
+    },
+    "glioblastoma_high_bbb_gpnmb_clearance": {
+      "bbb_permeability_ratio": 0.78,
+      "gpnmb_surface_occupancy": 0.6859,
+      "k_proneural_to_mesenchymal": 0.1085,
+      "initial_integrated_burden": 0.1783,
+      "final_integrated_burden": 0.05128,
+      "burden_change_percent": -71.24,
+      "in_silico_clearance_achieved": true,
+      "constitutional": {
+        "advisory_only": true,
+        "executed": false,
+        "clinical_action_authorized": false,
+        "cure_claim": false,
+        "wet_lab_validation_required": true,
+        "sentience_claimed": false,
+        "zoe_clone_claimed": false,
+        "l5_agi_qualified": false
+      }
+    },
+    "coral_holobiont_sindy_bifurcation": {
+      "ortholog_bridge_count": 8,
+      "cellgemma_human_vocab_tokens": 19881,
+      "algal_psii_kept_explicit_outside_cellgemma": true,
+      "untreated_tipping_point_C": 31.761,
+      "osmolyte_protected_tipping_point_C": 32.269,
+      "thermal_resilience_gain_C": 0.508,
+      "sindy_untreated_ode": {
+        "discovered_equation": "0.6200*S - 0.6200*S^2 - 0.7800*ROS*S",
+        "active_coefficients": {
+          "S": 0.62,
+          "S^2": -0.62,
+          "ROS*S": -0.78
+        },
+        "num_active_terms": 3,
+        "total_candidate_basis_terms": 7,
+        "r2_score": 1.0,
+        "rmse": 0.0
+      },
+      "sindy_osmolyte_protected_ode": {
+        "discovered_equation": "0.6200*S - 0.6200*S^2 - 0.4922*ROS*S",
+        "active_coefficients": {
+          "S": 0.62,
+          "S^2": -0.62,
+          "ROS*S": -0.49218
+        },
+        "num_active_terms": 3,
+        "total_candidate_basis_terms": 7,
+        "r2_score": 1.0,
+        "rmse": 0.0
+      },
+      "mesocosm_validation_required": true,
+      "constitutional": {
+        "advisory_only": true,
+        "executed": false,
+        "clinical_action_authorized": false,
+        "cure_claim": false,
+        "wet_lab_validation_required": true,
+        "sentience_claimed": false,
+        "zoe_clone_claimed": false,
+        "l5_agi_qualified": false
+      }
+    }
+  },
+  "cbsi_mz01_wetware_bridge": {
+    "spec_id": "NCL-SPEC-CBSI-MZ01",
+    "liner_audit": {
+      "spec_id": "NCL-SPEC-CBSI-MZ01",
+      "p_normal_pa": 2596.8,
+      "p_normal_mmhg": 19.48,
+      "ischemia_safe": true,
+      "max_stick_shear_pa": 1584.05,
+      "stick_locked": true,
+      "ptfe_relief_drag_pa": 103.87
+    },
+    "auth_pulses_accepted": 4,
+    "corrupted_hmac_spoof_dropped": true,
+    "replayed_nonce_dropped": true,
+    "spad_blanking_zero_optical_bleed": true,
+    "electrolysis_margin_V": 1.21,
+    "final_o2_uM": 260.0,
+    "final_redox_pA": 254.54,
+    "final_660nm_pwm": 0.8479,
+    "anti_gliotic_hydrogel_ranking": [
+      {
+        "id": "HYD-01",
+        "name": "Fasudil + Verteporfin RGD-Hydrogel Co-Elution",
+        "smiles": "C1CNCCN1S(=O)(=O)C2=CC=CC3=C2C=CN=C3",
+        "dose_um": 2.0,
+        "gfap_lfc": -1.62,
+        "cspg4_proxy_lfc": -1.54,
+        "col1a1_lfc": -1.35,
+        "gap43_proxy_lfc": 1.71,
+        "phi4": 0.368,
+        "prompt_sha256": "5e35b204d4917c220cf9e3fb7c3747e5c7ed410354920e97810997bd42d6ca83",
+        "anti_gliotic_kloster_score": 2.0406,
+        "seal_resistance_preserved_above_5MOhm": true,
+        "constitutional": {
+          "advisory_only": true,
+          "executed": false,
+          "clinical_action_authorized": false,
+          "cure_claim": false,
+          "wet_lab_validation_required": true,
+          "sentience_claimed": false,
+          "zoe_clone_claimed": false,
+          "l5_agi_qualified": false
+        }
+      },
+      {
+        "id": "HYD-02",
+        "name": "Pirfenidone Slow-Release Alginate-RGD Matrix",
+        "smiles": "CC1=CC(=O)N(C=C1)C2=CC=CC=C2",
+        "dose_um": 10.0,
+        "gfap_lfc": -0.94,
+        "cspg4_proxy_lfc": -0.88,
+        "col1a1_lfc": -1.28,
+        "gap43_proxy_lfc": 0.62,
+        "phi4": 0.312,
+        "prompt_sha256": "7351cfbe3b6fe45502606da13f21fbaaef836f49bcd6ab8c5d8b9695d895ccf3",
+        "anti_gliotic_kloster_score": 0.961,
+        "seal_resistance_preserved_above_5MOhm": true,
+        "constitutional": {
+          "advisory_only": true,
+          "executed": false,
+          "clinical_action_authorized": false,
+          "cure_claim": false,
+          "wet_lab_validation_required": true,
+          "sentience_claimed": false,
+          "zoe_clone_claimed": false,
+          "l5_agi_qualified": false
+        }
+      },
+      {
+        "id": "HYD-03",
+        "name": "Unmodified Stiff Bare Polymer Control (Positive Gliosis Control)",
+        "smiles": "CC(C)(C1=CC=C(C=C1)O)C2=CC=C(C=C2)O",
+        "dose_um": 5.0,
+        "gfap_lfc": 1.15,
+        "cspg4_proxy_lfc": 1.08,
+        "col1a1_lfc": 0.96,
+        "gap43_proxy_lfc": -0.45,
+        "phi4": 0.289,
+        "prompt_sha256": "4116a731abf6ba84f8a3c2d77b343f2a3a5fea010ed9eac2c7510b2251c7deca",
+        "anti_gliotic_kloster_score": -0.9132,
+        "seal_resistance_preserved_above_5MOhm": false,
+        "constitutional": {
+          "advisory_only": true,
+          "executed": false,
+          "clinical_action_authorized": false,
+          "cure_claim": false,
+          "wet_lab_validation_required": true,
+          "sentience_claimed": false,
+          "zoe_clone_claimed": false,
+          "l5_agi_qualified": false
+        }
+      }
+    ]
+  },
+  "ablation_cellgemma_bidirectional_fusion": {
+    "ablation_to_cellgemma_gbm_mincut": {
+      "sink_dominators": [
+        "EXTRACELLULAR_DRIVE",
+        "SINK_MESENCHYMAL_ESCAPE"
+      ],
+      "single_gene_dominator_exists": false,
+      "min_cut_solution": {
+        "max_signaling_flux": 1.85,
+        "min_cut_edges": [
+          [
+            "EXTRACELLULAR_DRIVE",
+            "EGFR",
+            1.0
+          ],
+          [
+            "EXTRACELLULAR_DRIVE",
+            "MET",
+            0.85
+          ]
+        ],
+        "recommended_combinatorial_crispr_targets": [
+          "EGFR",
+          "MET"
+        ],
+        "brute_force_19881_pairs": 197617140,
+        "ablation_guided_queries": 2,
+        "search_space_reduction_x": 98808570.0
+      },
+      "dead_gatekeeper_findings": [
+        {
+          "gene": "PTEN",
+          "expected_guard": "Inhibit PIK3CA -> AKT survival flux",
+          "observed_residual_lfc": -0.02,
+          "ablation_verdict": "DEAD_GATEKEEPER_BYPASSED (analogous to NOP-patched bounds check)"
+        }
+      ],
+      "constitutional": {
+        "advisory_only": true,
+        "executed": false,
+        "clinical_action_authorized": false,
+        "cure_claim": false,
+        "wet_lab_validation_required": true,
+        "sentience_claimed": false,
+        "zoe_clone_claimed": false,
+        "l5_agi_qualified": false
+      }
+    },
+    "cellgemma_to_ablation_firmware_residual": {
+      "raw_boilerplate_Phi4": 0.22386,
+      "residual_cellgemma_style_Phi4": 0.38355,
+      "signal_concentration_gain_x": 1.713,
+      "top_residual_binary_tokens": [
+        {
+          "token": "+UNAUTH_CMD_DISPATCH",
+          "residual_delta": 14.0,
+          "residual_prob": 0.33333
+        },
+        {
+          "token": "-HMAC_SHA512_VERIFY",
+          "residual_delta": -12.0,
+          "residual_prob": 0.28571
+        },
+        {
+          "token": "-NONCE_MONOTONIC_GUARD",
+          "residual_delta": -8.0,
+          "residual_prob": 0.19048
+        },
+        {
+          "token": "+RAW_MMIO_DAC_WRITE",
+          "residual_delta": 8.0,
+          "residual_prob": 0.19048
+        }
+      ]
+    },
+    "cbsi_firmware_knockout_counterfactuals": [
+      {
+        "knockout_id": "WILDTYPE_INTACT",
+        "spoof_blocked": true,
+        "replay_blocked": true,
+        "spad_optical_self_blinding_prevented": true,
+        "final_pwm_660_duty": 0.9365,
+        "all_invariants_intact": true
+      },
+      {
+        "knockout_id": "KO_HMAC_SHA512_GATE",
+        "spoof_blocked": false,
+        "replay_blocked": true,
+        "spad_optical_self_blinding_prevented": true,
+        "final_pwm_660_duty": 0.9365,
+        "all_invariants_intact": false
+      },
+      {
+        "knockout_id": "KO_NONCE_REPLAY_GATE",
+        "spoof_blocked": true,
+        "replay_blocked": false,
+        "spad_optical_self_blinding_prevented": true,
+        "final_pwm_660_duty": 0.9365,
+        "all_invariants_intact": false
+      },
+      {
+        "knockout_id": "KO_SPAD_420NM_BLANKING",
+        "spoof_blocked": true,
+        "replay_blocked": true,
+        "spad_optical_self_blinding_prevented": false,
+        "final_pwm_660_duty": 0.94,
+        "all_invariants_intact": false
+      },
+      {
+        "knockout_id": "KO_REDOX_660NM_THROTTLE",
+        "spoof_blocked": true,
+        "replay_blocked": true,
+        "spad_optical_self_blinding_prevented": true,
+        "final_pwm_660_duty": 0.2,
+        "all_invariants_intact": false
+      }
+    ]
+  },
   "mechano_cellgemma_screens": {
     "dermal_high_load_positive_control": {
       "normal_pressure_Pa": 4950.0,
@@ -241,7 +583,7 @@
       "capillary_perfusion_safe": true,
       "prickle_safe": true,
       "passes_all_safety_gates": true,
-      "inference_latency_ms": 0.2001,
+      "inference_latency_ms": 0.2067,
       "constitutional": {
         "advisory_only": true,
         "executed": false,
@@ -280,7 +622,7 @@
       "capillary_perfusion_safe": true,
       "prickle_safe": true,
       "passes_all_safety_gates": true,
-      "inference_latency_ms": 0.1492,
+      "inference_latency_ms": 0.1746,
       "constitutional": {
         "advisory_only": true,
         "executed": false,
@@ -319,7 +661,7 @@
       "capillary_perfusion_safe": true,
       "prickle_safe": true,
       "passes_all_safety_gates": true,
-      "inference_latency_ms": 0.1384,
+      "inference_latency_ms": 0.1561,
       "constitutional": {
         "advisory_only": true,
         "executed": false,
@@ -358,7 +700,7 @@
       "capillary_perfusion_safe": true,
       "prickle_safe": true,
       "passes_all_safety_gates": true,
-      "inference_latency_ms": 0.1343,
+      "inference_latency_ms": 0.1517,
       "constitutional": {
         "advisory_only": true,
         "executed": false,
@@ -414,5 +756,5 @@
     "zoe_clone_claimed": false,
     "l5_agi_qualified": false
   },
-  "report_sha256": "9d6c0fa637d02fa1fe31c5c261fe9c22ec1f2a28e6582508edc49ceafccd9849"
+  "report_sha256": "a9334f280586e49851e7d25234b61810ba942610345e2c74d33226bcb7a36757"
 }

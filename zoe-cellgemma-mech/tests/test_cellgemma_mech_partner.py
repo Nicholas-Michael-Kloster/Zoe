@@ -157,3 +157,84 @@ def test_mechgemma_wearable_catalog_and_partner_suite(tmp_path: Path) -> None:
     md = zcm.build_material_testing_baseline_markdown()
     assert "\u2014" not in md
     assert "KES-FB1" in md and "FAST-1-4" in md and "SKIN-IN-VIVO-SUITE" in md
+
+
+def test_behavioral_literature_index_and_sindy_symbolic_regression() -> None:
+    idx = zcm.BehavioralLiteratureIndex.build_reference_cross_disciplinary_corpus()
+    matches = idx.search_by_behavior(
+        {"HSPA1A": 1.60, "SOD2": 1.75, "CAT": 1.35, "BCL2": 1.18, "SLC4A4": 0.92, "DDIT3": -1.50, "CASP3": -1.55},
+        query_keywords=("scleractinian", "zooxanthellae", "mesocosm"),
+        top_k=3,
+    )
+    assert matches[0]["record_id"] == "LIT-MARINE-01"
+    # Second match is Human Mitochondrial Neuroprotection with ZERO shared keywords but >0.95 behavioral cosine!
+    assert matches[1]["record_id"] == "LIT-NEURO-02"
+    assert matches[1]["keyword_overlap_count"] == 0
+    assert matches[1]["cross_disciplinary_zero_keyword_match"] is True
+    assert matches[1]["behavioral_cosine_similarity"] > 0.95
+
+    # Glioblastoma GPNMB + BBB transport PDE lesson (low BBB escapes vs high BBB clears)
+    low_bbb = zcm.GlioblastomaPlasticityAndCoralEngines.simulate_glioblastoma_gpnmb_bbb_pde(0.08, 2.4)
+    high_bbb = zcm.GlioblastomaPlasticityAndCoralEngines.simulate_glioblastoma_gpnmb_bbb_pde(0.78, 2.8)
+    assert low_bbb["in_silico_clearance_achieved"] is False
+    assert high_bbb["in_silico_clearance_achieved"] is True
+
+    # Coral 1:1 ortholog bridge + STLSQ sparse symbolic regression (R^2 > 0.9999)
+    coral = zcm.GlioblastomaPlasticityAndCoralEngines.discover_coral_bleaching_bifurcation_ode()
+    assert coral["algal_psii_kept_explicit_outside_cellgemma"] is True
+    assert coral["thermal_resilience_gain_C"] > 0.45
+    assert coral["sindy_untreated_ode"]["r2_score"] > 0.9999
+    assert coral["sindy_untreated_ode"]["num_active_terms"] == 3
+
+
+def test_cbsi_mz01_wetware_cmos_loop_and_hydrogel_prescreen() -> None:
+    sim = zcm.run_cbsi_mz01_closed_loop(duration_ms=2000)
+    assert sim["liner_audit"]["ischemia_safe"] is True
+    assert sim["liner_audit"]["stick_locked"] is True
+    assert sim["auth_pulses_accepted"] == 4
+    assert sim["corrupted_hmac_spoof_dropped"] is True
+    assert sim["replayed_nonce_dropped"] is True
+    assert sim["spad_blanking_zero_optical_bleed"] is True
+    assert sim["electrolysis_margin_V"] > 1.20
+
+    hydrogels = zcm.screen_anti_gliotic_cleft_hydrogels()
+    assert hydrogels[0]["id"] == "HYD-01"
+    assert hydrogels[0]["seal_resistance_preserved_above_5MOhm"] is True
+    assert hydrogels[-1]["id"] == "HYD-03"
+    assert hydrogels[-1]["seal_resistance_preserved_above_5MOhm"] is False
+
+
+def test_ablation_cellgemma_bidirectional_fusion_and_theorem18() -> None:
+    thm18 = zcm.prove_theorem18_bio_binary_duality_sympy()
+    assert thm18["all_symbolic_checks_passed"] is True
+
+    # Direction 1: Ablation -> CellGemma min-cut breaks parallel EGFR + MET escape (>98M x search reduction)
+    escape = zcm.RegulatoryDominatorMinCutEngine.audit_glioblastoma_escape_network()
+    assert escape["single_gene_dominator_exists"] is False
+    assert escape["min_cut_solution"]["search_space_reduction_x"] > 50_000_000
+    assert escape["dead_gatekeeper_findings"][0]["gene"] == "PTEN"
+
+    # Direction 2: CellGemma -> Ablation runtime mean-shift subtraction boosts Phi_4 concentration > 2.0x
+    fw = zcm.ResidualBinarySentenceAnalyzer.analyze_stripped_firmware_residual(
+        observed_primitive_counts={
+            "CRT_INIT_PROLOGUE": 80.0, "LIBC_MEMCPY_SAFE": 95.0, "LIBC_MALLOC_ARENA": 70.0,
+            "RTOS_IDLE_TICK": 65.0, "STACK_CANARY_PROLOGUE": 74.0, "PRINTF_FORMAT_CONST": 60.0,
+            "ELF_PLT_RESOLVE": 55.0, "PTHREAD_MUTEX_LOCK": 50.0,
+            "HMAC_SHA512_VERIFY": 0.0, "UNAUTH_CMD_DISPATCH": 15.0,
+        },
+        runtime_baseline_counts={
+            "CRT_INIT_PROLOGUE": 80.0, "LIBC_MEMCPY_SAFE": 95.0, "LIBC_MALLOC_ARENA": 70.0,
+            "RTOS_IDLE_TICK": 65.0, "STACK_CANARY_PROLOGUE": 74.0, "PRINTF_FORMAT_CONST": 60.0,
+            "ELF_PLT_RESOLVE": 55.0, "PTHREAD_MUTEX_LOCK": 50.0,
+            "HMAC_SHA512_VERIFY": 12.0, "UNAUTH_CMD_DISPATCH": 0.0,
+        },
+    )
+    assert fw["signal_concentration_gain_x"] > 2.0
+
+    # In-silico CBSI-01 firmware knock-out audit proves necessity of every single gate
+    ko = {r["knockout_id"]: r for r in zcm.ResidualBinarySentenceAnalyzer.run_in_silico_cbsi_firmware_knockout_audit()}
+    assert ko["WILDTYPE_INTACT"]["all_invariants_intact"] is True
+    assert ko["KO_HMAC_SHA512_GATE"]["spoof_blocked"] is False
+    assert ko["KO_NONCE_REPLAY_GATE"]["replay_blocked"] is False
+    assert ko["KO_SPAD_420NM_BLANKING"]["spad_optical_self_blinding_prevented"] is False
+    assert ko["KO_REDOX_660NM_THROTTLE"]["all_invariants_intact"] is False
