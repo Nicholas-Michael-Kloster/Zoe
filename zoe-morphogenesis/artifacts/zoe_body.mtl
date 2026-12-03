@@ -1,0 +1,34 @@
+# Zoe Morphogenesis (zoe-morphogenesis/v1) Material Library
+# Creative Intelligence non-clinical CAD sandbox
+
+newmtl rigid_chassis
+Ka 0.1160 0.1278 0.1444
+Kd 0.5800 0.6390 0.7220
+Ks 0.2500 0.2500 0.2500
+Ns 64.0000
+d 1.0000
+illum 2
+
+newmtl compliant_flexure
+Ka 0.0188 0.1444 0.1498
+Kd 0.0940 0.7220 0.7490
+Ks 0.2500 0.2500 0.2500
+Ns 64.0000
+d 1.0000
+illum 2
+
+newmtl auxetic_4d_lattice
+Ka 0.1914 0.0494 0.0738
+Kd 0.9570 0.2470 0.3690
+Ks 0.2500 0.2500 0.2500
+Ns 64.0000
+d 1.0000
+illum 2
+
+newmtl soft_actuator_tendon
+Ka 0.1946 0.1600 0.0376
+Kd 0.9730 0.8000 0.1880
+Ks 0.2500 0.2500 0.2500
+Ns 64.0000
+d 1.0000
+illum 2

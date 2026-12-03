@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420">
+  <rect width="920" height="420" fill="#0B0F17" rx="12"/>
+  <rect x="18" y="18" width="884" height="384" fill="#111827" stroke="#243044" stroke-width="1.5" rx="10"/>
+  <text x="40" y="54" fill="#E5ECF6" font-family="sans-serif" font-size="20" font-weight="bold">Zoe 3D/4D CAD Morphogenesis &amp; Body-to-Mind Creative Intelligence</text>
+  <text x="40" y="78" fill="#94A3B8" font-family="sans-serif" font-size="12">Contract: zoe-morphogenesis/v1 | Advisory Only: True | Clinical Action: False | Cloud Tokens: 0 | External Actions: 0</text>
+
+  <rect x="40" y="102" width="265" height="270" fill="#0F172A" stroke="#18B8BF" stroke-width="1.2" rx="8"/>
+  <text x="56" y="128" fill="#18B8BF" font-family="sans-serif" font-size="14" font-weight="bold">1. 4D Somatic CAD (Stage 3)</text>
+  <text x="56" y="156" fill="#E5ECF6" font-family="monospace" font-size="12">Parts: 7 watertight manifolds</text>
+  <text x="56" y="180" fill="#E5ECF6" font-family="monospace" font-size="12">Vertices: 3758</text>
+  <text x="56" y="204" fill="#E5ECF6" font-family="monospace" font-size="12">Triangles: 7364</text>
+  <text x="56" y="228" fill="#E5ECF6" font-family="monospace" font-size="12">Volume: 531.17 cm^3</text>
+  <text x="56" y="252" fill="#E5ECF6" font-family="monospace" font-size="12">Mass: 0.5953 kg</text>
+  <text x="56" y="276" fill="#E5ECF6" font-family="monospace" font-size="12">Auxetic nu: -0.4410</text>
+  <text x="56" y="300" fill="#E5ECF6" font-family="monospace" font-size="12">MNI152 Span: 137.0x174.3 mm</text>
+  <text x="56" y="324" fill="#94A3B8" font-family="monospace" font-size="11">STL / 3MF / OBJ / SCAD / DXF / URDF / XML</text>
+
+  <rect x="328" y="102" width="265" height="270" fill="#0F172A" stroke="#F43F5E" stroke-width="1.2" rx="8"/>
+  <text x="344" y="128" fill="#F43F5E" font-family="sans-serif" font-size="14" font-weight="bold">2. SymPy &amp; Tensegrity Proofs</text>
+  <text x="344" y="156" fill="#E5ECF6" font-family="monospace" font-size="12">6-Strut / 24-Cable Core: EXACT</text>
+  <text x="344" y="180" fill="#E5ECF6" font-family="monospace" font-size="12">q_strut / q_cable: -1.500</text>
+  <text x="344" y="204" fill="#E5ECF6" font-family="monospace" font-size="12">||Q P||_F: 0.00e+00</text>
+  <text x="344" y="228" fill="#E5ECF6" font-family="monospace" font-size="12">Auxetic Exact: True</text>
+  <text x="344" y="252" fill="#E5ECF6" font-family="monospace" font-size="12">FD Max Err: 1.55e-11</text>
+  <text x="344" y="276" fill="#E5ECF6" font-family="monospace" font-size="12">Impact Atten: 16.36%</text>
+  <text x="344" y="300" fill="#E5ECF6" font-family="monospace" font-size="12">Compliant Peak: 32.45 N</text>
+  <text x="344" y="324" fill="#94A3B8" font-family="monospace" font-size="11">Rigid Baseline: 38.80 N</text>
+
+  <rect x="616" y="102" width="265" height="270" fill="#0F172A" stroke="#F8CC30" stroke-width="1.2" rx="8"/>
+  <text x="632" y="128" fill="#F8CC30" font-family="sans-serif" font-size="14" font-weight="bold">3. Body-to-Mind Governor</text>
+  <text x="632" y="156" fill="#E5ECF6" font-family="monospace" font-size="12">Scenarios: 6/6 Passed</text>
+  <text x="632" y="180" fill="#E5ECF6" font-family="monospace" font-size="12">Gentle Steady: 1.605 N</text>
+  <text x="632" y="204" fill="#E5ECF6" font-family="monospace" font-size="12">Gentle Peak: 2.791 N</text>
+  <text x="632" y="228" fill="#E5ECF6" font-family="monospace" font-size="12">NegCtrl A: ABSTAIN_SAFE_LIMP</text>
+  <text x="632" y="252" fill="#E5ECF6" font-family="monospace" font-size="12">Bluff Peak: 103.54 N</text>
+  <text x="632" y="276" fill="#E5ECF6" font-family="monospace" font-size="12">Null False Alarms: 0</text>
+  <text x="632" y="300" fill="#E5ECF6" font-family="monospace" font-size="12">Brier Residual: &lt; 1e-12</text>
+  <text x="632" y="324" fill="#22C55E" font-family="monospace" font-size="11">9-Sister Council: Tetra, Zoe, Mono, Sage</text>
+</svg>

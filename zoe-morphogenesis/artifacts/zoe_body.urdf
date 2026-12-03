@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot name="zoe_morphogenesis_body">
+  <material name="rigid_chassis">
+    <color rgba="0.580 0.639 0.722 1.000"/>
+  </material>
+  <material name="compliant_flexure">
+    <color rgba="0.094 0.722 0.749 1.000"/>
+  </material>
+  <material name="auxetic_4d_lattice">
+    <color rgba="0.957 0.247 0.369 1.000"/>
+  </material>
+  <material name="soft_actuator_tendon">
+    <color rgba="0.973 0.800 0.188 1.000"/>
+  </material>
+  <link name="cranial_sensor_bay">
+    <inertial>
+      <origin xyz="-0.000000 -0.000424 0.115000" rpy="0 0 0"/>
+      <mass value="0.311401"/>
+      <inertia ixx="3.77051355e-04" ixy="0.0" ixz="0.0" iyy="3.13960936e-04" iyz="0.0" izz="2.97614291e-04"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_cranial_sensor_bay.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="rigid_chassis"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_cranial_sensor_bay.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="tensegrity_core_struts">
+    <inertial>
+      <origin xyz="-0.000000 -0.000000 -0.000000" rpy="0 0 0"/>
+      <mass value="0.022344"/>
+      <inertia ixx="8.83469937e-05" ixy="0.0" ixz="0.0" iyy="8.83469937e-05" iyz="0.0" izz="8.83469937e-05"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_tensegrity_core_struts.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="rigid_chassis"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_tensegrity_core_struts.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="tensegrity_cables">
+    <inertial>
+      <origin xyz="-0.000000 0.000000 -0.000000" rpy="0 0 0"/>
+      <mass value="0.006097"/>
+      <inertia ixx="2.29775586e-05" ixy="0.0" ixz="0.0" iyy="2.29775586e-05" iyz="0.0" izz="2.29775586e-05"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_tensegrity_cables.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="soft_actuator_tendon"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_tensegrity_cables.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="auxetic_4d_thorax_shell">
+    <inertial>
+      <origin xyz="-0.000000 -0.000000 -0.000000" rpy="0 0 0"/>
+      <mass value="0.208580"/>
+      <inertia ixx="7.57181632e-04" ixy="0.0" ixz="0.0" iyy="7.57181632e-04" iyz="0.0" izz="1.07105881e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_auxetic_4d_thorax_shell.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="auxetic_4d_lattice"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_auxetic_4d_thorax_shell.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="compliant_spine_flexures">
+    <inertial>
+      <origin xyz="0.000000 0.004554 -0.002000" rpy="0 0 0"/>
+      <mass value="0.019505"/>
+      <inertia ixx="2.04843275e-05" ixy="0.0" ixz="0.0" iyy="1.91818551e-05" iyz="0.0" izz="1.81934122e-06"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_compliant_spine_flexures.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="compliant_flexure"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_compliant_spine_flexures.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="soft_gripper_limbs">
+    <inertial>
+      <origin xyz="-0.000000 0.012354 0.009298" rpy="0 0 0"/>
+      <mass value="0.014171"/>
+      <inertia ixx="2.41427026e-06" ixy="0.0" ixz="0.0" iyy="1.61801342e-04" iyz="0.0" izz="1.61452064e-04"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_soft_gripper_limbs.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="soft_actuator_tendon"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_soft_gripper_limbs.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="acoustic_resonator_44">
+    <inertial>
+      <origin xyz="-0.000000 0.000000 0.064000" rpy="0 0 0"/>
+      <mass value="0.013250"/>
+      <inertia ixx="6.47217745e-06" ixy="0.0" ixz="0.0" iyy="6.47217745e-06" iyz="0.0" izz="1.26619003e-05"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_acoustic_resonator_44.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="auxetic_4d_lattice"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_acoustic_resonator_44.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="thorax_to_struts" type="fixed">
+    <parent link="auxetic_4d_thorax_shell"/>
+    <child link="tensegrity_core_struts"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+  </joint>
+  <joint name="thorax_to_cables" type="fixed">
+    <parent link="auxetic_4d_thorax_shell"/>
+    <child link="tensegrity_cables"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+  </joint>
+  <joint name="thorax_to_spine" type="revolute">
+    <parent link="auxetic_4d_thorax_shell"/>
+    <child link="compliant_spine_flexures"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-0.785398" upper="0.785398" effort="12.0" velocity="3.14159"/>
+    <dynamics damping="0.15" friction="0.02"/>
+  </joint>
+  <joint name="spine_to_resonator" type="revolute">
+    <parent link="compliant_spine_flexures"/>
+    <child link="acoustic_resonator_44"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.785398" upper="0.785398" effort="12.0" velocity="3.14159"/>
+    <dynamics damping="0.15" friction="0.02"/>
+  </joint>
+  <joint name="resonator_to_cranial" type="revolute">
+    <parent link="acoustic_resonator_44"/>
+    <child link="cranial_sensor_bay"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.785398" upper="0.785398" effort="12.0" velocity="3.14159"/>
+    <dynamics damping="0.15" friction="0.02"/>
+  </joint>
+  <joint name="thorax_to_limbs" type="revolute">
+    <parent link="auxetic_4d_thorax_shell"/>
+    <child link="soft_gripper_limbs"/>
+    <origin xyz="0.000000 0.000000 0.000000" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.785398" upper="0.785398" effort="12.0" velocity="3.14159"/>
+    <dynamics damping="0.15" friction="0.02"/>
+  </joint>
+</robot>

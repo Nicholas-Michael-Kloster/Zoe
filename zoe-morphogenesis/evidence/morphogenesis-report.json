@@ -1,0 +1,617 @@
+{
+  "artifacts": {
+    "cadquery_step_recipe": "artifacts/cadquery_step_recipe.py",
+    "combined_stl": "artifacts/zoe_body.stl",
+    "directory": "artifacts",
+    "dxf": "artifacts/zoe_flexures.dxf",
+    "mtl": "artifacts/zoe_body.mtl",
+    "mujoco_actuator_count": 5,
+    "mujoco_sensor_count": 5,
+    "mujoco_xml": "artifacts/zoe_body_mujoco.xml",
+    "obj": "artifacts/zoe_body.obj",
+    "openscad": "artifacts/zoe_body.scad",
+    "threemf": "artifacts/zoe_body.3mf",
+    "triangle_count": 7364,
+    "urdf": "artifacts/zoe_body.urdf",
+    "urdf_link_count": 7
+  },
+  "cad_stages": [
+    {
+      "all_parts_watertight": true,
+      "auxetic_poisson_nu_eff": -0.765206,
+      "morphogenetic_curvature_delta_inv_mm": 0.000629,
+      "spine_curvature_inv_mm": 0.001271,
+      "stage": 0,
+      "stage_scale_factor": 0.35,
+      "stage_t": 0.0,
+      "stimulus_activation_phi": 0.1,
+      "tensegrity_residual_frobenius": 2.6983671184634858e-14,
+      "total_mass_kg": 0.022682,
+      "total_signed_volume_mm3": 20143.5052,
+      "total_surface_area_mm2": 16811.6164,
+      "total_triangles": 7364,
+      "total_vertices": 3758
+    },
+    {
+      "all_parts_watertight": true,
+      "auxetic_poisson_nu_eff": -0.651255,
+      "morphogenetic_curvature_delta_inv_mm": 0.000712,
+      "spine_curvature_inv_mm": 0.001998,
+      "stage": 1,
+      "stage_scale_factor": 0.566667,
+      "stage_t": 0.333333,
+      "stimulus_activation_phi": 0.31,
+      "tensegrity_residual_frobenius": 3.9164737302208984e-14,
+      "total_mass_kg": 0.100047,
+      "total_signed_volume_mm3": 88990.3996,
+      "total_surface_area_mm2": 46859.877,
+      "total_triangles": 7364,
+      "total_vertices": 3758
+    },
+    {
+      "all_parts_watertight": true,
+      "auxetic_poisson_nu_eff": -0.532527,
+      "morphogenetic_curvature_delta_inv_mm": 0.000542,
+      "spine_curvature_inv_mm": 0.002342,
+      "stage": 2,
+      "stage_scale_factor": 0.783333,
+      "stage_t": 0.666667,
+      "stimulus_activation_phi": 0.5475,
+      "tensegrity_residual_frobenius": 1.773337442605579e-13,
+      "total_mass_kg": 0.276201,
+      "total_signed_volume_mm3": 246101.0678,
+      "total_surface_area_mm2": 95917.4798,
+      "total_triangles": 7364,
+      "total_vertices": 3758
+    },
+    {
+      "all_parts_watertight": true,
+      "auxetic_poisson_nu_eff": -0.441027,
+      "morphogenetic_curvature_delta_inv_mm": 0.000288,
+      "spine_curvature_inv_mm": 0.002345,
+      "stage": 3,
+      "stage_scale_factor": 1.0,
+      "stage_t": 1.0,
+      "stimulus_activation_phi": 0.7385,
+      "tensegrity_residual_frobenius": 3.650876686172661e-14,
+      "total_mass_kg": 0.595349,
+      "total_signed_volume_mm3": 531168.7683,
+      "total_surface_area_mm2": 165016.5119,
+      "total_triangles": 7364,
+      "total_vertices": 3758
+    }
+  ],
+  "constitutional_flags": {
+    "advisory_only": true,
+    "ai_branding_on_zoe": false,
+    "brand_identity": "Creative Intelligence",
+    "clinical_action_authorized": false,
+    "cloud_tokens_used": 0,
+    "cure_claim": false,
+    "experimental_only": true,
+    "external_actions": 0,
+    "l5_agi_qualified": false,
+    "sentience_claimed": false,
+    "wet_lab_validation_required": true,
+    "zoe_clone_claimed": false
+  },
+  "contract_id": "zoe-morphogenesis/v1",
+  "council_roles": {
+    "calibration": {
+      "coord": [
+        -1,
+        1
+      ],
+      "glyph": "hat",
+      "role": "SymPy symbolic derivations, Kloster A_tau(p), Theorem 13 & Theorem 15 calibration",
+      "sister": "Sage"
+    },
+    "lead": {
+      "coord": [
+        1,
+        0
+      ],
+      "glyph": "tetris",
+      "role": "3D/4D CAD morphogenesis, computational biomechanics, spatial lattice & mesh slicing",
+      "sister": "Tetra"
+    },
+    "support": {
+      "coord": [
+        0,
+        0
+      ],
+      "glyph": "ruby",
+      "role": "Central coordination & Body-to-Mind Creative Intelligence synthesis",
+      "sister": "Zoe"
+    },
+    "verifier": {
+      "coord": [
+        2,
+        -1
+      ],
+      "glyph": "sm124",
+      "role": "Formal verification, CNSA 2.0 SHA-256/SHA-384 receipts, privacy & constitutional firewall",
+      "sister": "Mono"
+    }
+  },
+  "dorothy_envelope": {
+    "bounds_mm": {
+      "x": [
+        -68.503,
+        68.503
+      ],
+      "y": [
+        -104.864,
+        69.471
+      ],
+      "z": [
+        -48.393,
+        80.04
+      ]
+    },
+    "center_of_mass_mm": [
+      0.0,
+      -18.751,
+      15.168
+    ],
+    "cortex_vertices": 81924,
+    "files_loaded": [
+      "AAL_Cerebellum.obj",
+      "AAL_Thalamus_Hippocampus_Amygdala.obj",
+      "CIT168_Subcortical_Nuclei.obj",
+      "MNI152_Cortex_Left.obj",
+      "MNI152_Cortex_Right.obj"
+    ],
+    "full_span_mm": [
+      137.006,
+      174.335,
+      130.539
+    ],
+    "source": "dorothy_mni152_obj",
+    "span_mm": [
+      137.006,
+      174.335,
+      128.433
+    ],
+    "template": "ICBM152 / AAL-116 / CIT168 (MNI152 stereotaxic millimeters)",
+    "total_vertices": 120320,
+    "unit": "mm"
+  },
+  "literature_registry": [
+    {
+      "authors": "Open Preprint Reference (arXiv cond-mat.mtrl-sci / physics.app-ph)",
+      "id": "arxiv_auxetic_4d_metamaterials",
+      "metadata_only": true,
+      "public_edition": true,
+      "source_family": "arxiv",
+      "title": "Programmable 4D-Printed Auxetic Metamaterials and Soft Compliant Actuators",
+      "topic": "Re-entrant auxetic honeycomb negative Poisson ratio and thermo/photo-responsive lattices",
+      "url": "https://arxiv.org/list/cond-mat.mtrl-sci/recent",
+      "year": 2023
+    },
+    {
+      "authors": "Open Preprint Reference (arXiv cs.RO)",
+      "id": "arxiv_tensegrity_robotics",
+      "metadata_only": true,
+      "public_edition": true,
+      "source_family": "arxiv",
+      "title": "Icosahedral Tensegrity Robotics: Force-Density Equilibrium and Impact Compliance",
+      "topic": "6-strut Snelson tensegrity dynamics, cable routing, and soft impact absorption",
+      "url": "https://arxiv.org/list/cs.RO/recent",
+      "year": 2024
+    },
+    {
+      "authors": "Ingber DE, Wang N, Stamenovic D",
+      "id": "pubmed_ingber_tensegrity_mechanobiology",
+      "metadata_only": true,
+      "pmcid": "PMC4112545",
+      "pmid": "24747506",
+      "public_edition": true,
+      "source_family": "pubmed",
+      "title": "Tensegrity, cellular biophysics, and the mechanics of living systems",
+      "topic": "Biological tensegrity prestress equilibrium and compliant structural stability",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/24747506/",
+      "year": 2014
+    },
+    {
+      "authors": "Open Biomedical Literature Index (PubMed Central)",
+      "id": "pmc_compliant_soft_biomechanics",
+      "metadata_only": true,
+      "public_edition": true,
+      "source_family": "pubmed",
+      "title": "Compliant Mechanisms and Soft Continuum Robotics for Gentle Physical Interaction",
+      "topic": "Viscoelastic flexure hinges, Hertzian gentle-touch regulation, and safe compliance",
+      "url": "https://pmc.ncbi.nlm.nih.gov/",
+      "year": 2022
+    },
+    {
+      "authors": "Todorov E, Erez T, Tassa Y; maintained by Google DeepMind",
+      "id": "deepmind_mujoco_physics",
+      "metadata_only": true,
+      "public_edition": true,
+      "repository_url": "https://github.com/google-deepmind/mujoco",
+      "source_family": "mujoco",
+      "title": "MuJoCo: Multi-Joint dynamics with Contact (Google DeepMind Robotics Open Physics Engine)",
+      "topic": "Open MJCF spatial tendons, soft contact mechanics, and SI actuator/sensor modeling",
+      "url": "https://mujoco.org/",
+      "year": 2024
+    },
+    {
+      "authors": "Google DeepMind Robotics",
+      "id": "deepmind_mujoco_github",
+      "metadata_only": true,
+      "public_edition": true,
+      "source_family": "mujoco",
+      "title": "Google DeepMind MuJoCo Open-Source Simulation Repository",
+      "topic": "Apache-2.0 physics engine, MJCF schema, and tendon/muscle simulation",
+      "url": "https://github.com/google-deepmind/mujoco",
+      "year": 2025
+    },
+    {
+      "authors": "OpenSCAD Community",
+      "id": "openscad_parametric_csg",
+      "metadata_only": true,
+      "public_edition": true,
+      "source_family": "openscad_cadquery",
+      "title": "OpenSCAD: The Programmers Solid 3D CAD Modeller",
+      "topic": "Open parametric script-based CSG modeling and STL/3MF/DXF fabrication",
+      "url": "https://openscad.org/documentation.html",
+      "year": 2024
+    },
+    {
+      "authors": "CadQuery Contributors",
+      "id": "cadquery_brep_step",
+      "metadata_only": true,
+      "public_edition": true,
+      "source_family": "openscad_cadquery",
+      "title": "CadQuery Documentation: Parametric Python B-Rep CAD and STEP Assemblies",
+      "topic": "Open-source OCCT B-Rep solid modeling and multi-part STEP assembly recipes",
+      "url": "https://cadquery.readthedocs.io/en/latest/",
+      "year": 2024
+    },
+    {
+      "authors": "Linda Hall Library of Science, Engineering and Technology",
+      "id": "linda_hall_library_catalog",
+      "metadata_only": true,
+      "public_edition": true,
+      "source_family": "linda_hall",
+      "title": "Linda Hall Library Public Bibliographic Catalog: Kinematics, Mechanisms & Biomechanics",
+      "topic": "Open public bibliographic index for classical kinematics, compliant linkages, and materials",
+      "url": "https://catalog.lindahall.org/",
+      "year": 2025
+    },
+    {
+      "authors": "Linda Hall Library",
+      "id": "linda_hall_digital_collections",
+      "metadata_only": true,
+      "public_edition": true,
+      "source_family": "linda_hall",
+      "title": "Linda Hall Library Open Digital Collections: Historical Engineering & Natural Morphology",
+      "topic": "Openly accessible digitized plates on natural morphology and mechanical synthesis",
+      "url": "https://digital.lindahall.org/",
+      "year": 2025
+    },
+    {
+      "authors": "Lynch KM, Park FC (Cambridge / O'Reilly Public Bibliographic Entry)",
+      "id": "oreilly_robotics_control_catalog",
+      "isbn": "9781107156302",
+      "metadata_only": true,
+      "public_edition": true,
+      "publisher": "Cambridge University Press",
+      "source_family": "oreilly_catalog",
+      "title": "Modern Robotics: Mechanics, Planning, and Control (Public Catalog Reference)",
+      "topic": "Public bibliographic metadata only (zero full-text excerpts): rigid/compliant kinematics",
+      "url": "https://learning.oreilly.com/library/view/-/9781107156302/",
+      "year": 2017
+    },
+    {
+      "authors": "Nunez-Iglesias J, van der Walt S, Dashnow H",
+      "id": "oreilly_python_scipy_catalog",
+      "isbn": "9781491922873",
+      "metadata_only": true,
+      "public_edition": true,
+      "publisher": "O'Reilly Media",
+      "source_family": "oreilly_catalog",
+      "title": "Elegant SciPy: The Art of Scientific Python (Public Catalog Reference)",
+      "topic": "Public bibliographic metadata only (zero full-text excerpts): numerical ODE/mesh pipelines",
+      "url": "https://learning.oreilly.com/library/view/-/9781491922873/",
+      "year": 2017
+    }
+  ],
+  "literature_validation": {
+    "entry_count": 12,
+    "families_covered": [
+      "arxiv",
+      "linda_hall",
+      "mujoco",
+      "openscad_cadquery",
+      "oreilly_catalog",
+      "pubmed"
+    ],
+    "passed": true,
+    "violations": []
+  },
+  "plates": {
+    "png": [
+      "evidence/zoe-morphogenesis-4d-lattice.png",
+      "evidence/zoe-body-to-mind-loop.png"
+    ],
+    "svg": [
+      "evidence/zoe-morphogenesis-overview.svg",
+      "evidence/zoe-tensegrity-auxetic.svg"
+    ]
+  },
+  "provenance": {
+    "canonical_bytes": 15601,
+    "contract_id": "zoe-morphogenesis/v1",
+    "sha256": "8feaf6ee1c0264dcdd0c080b0c120d38ab472138f80e719895fc2691355d8534",
+    "sha384": "3d80ab68fd07a36c032b3a4f7e1c592e3a7d6786a045ba4cae81b75bff33ee4264333f10da9b0eeacb8dec23f58f4cb1",
+    "sha3_384": "348047055210e92fcd6164948f82d2c71f1a702a347f979b18f10467dc288432f179a3af6bc2e3d0db6d6a0bd8c294f6",
+    "suite": "NSA-CNSA-2.0-Hash-Audit (SHA-384 / SHA3-384 + SHA-256)"
+  },
+  "sensorimotor_suite": {
+    "all_passed": true,
+    "cloud_tokens_used": 0,
+    "dof_count": 8,
+    "dt_s": 0.002,
+    "duration_s": 2.0,
+    "external_actions": 0,
+    "integrator": "RK4",
+    "passed_count": 6,
+    "scenarios": {
+      "degraded_sensor_abstention": {
+        "abstained": true,
+        "baseline_overshoot_force_n": 103.536425,
+        "brier_decomposition_residual": 1.5981478835615237e-16,
+        "cloud_tokens_used": 0,
+        "external_actions": 0,
+        "fault_onset_s": 0.6,
+        "final_mode": "ABSTAIN_SAFE_LIMP",
+        "max_abs_torque_nm": 1.101862,
+        "min_coherence_c_k": 0.516157,
+        "name": "degraded_sensor_abstention",
+        "passed": true,
+        "safe_peak_force_n": 0.0,
+        "torque_limit_nm": 6.0
+      },
+      "developmental_growth_4d": {
+        "brier_decomposition_residual": 1.5981478835615237e-16,
+        "cloud_tokens_used": 0,
+        "external_actions": 0,
+        "final_auxetic_nu": -0.407759,
+        "final_mode": "ACTIVE_COMPLIANT",
+        "final_phi": 0.809409,
+        "max_abs_torque_nm": 0.754938,
+        "name": "developmental_growth_4d",
+        "passed": true,
+        "stable": true,
+        "stage_end": 3,
+        "stage_start": 0,
+        "torque_limit_nm": 6.0,
+        "tracking_rmse_rad": 0.039241
+      },
+      "gentle_touch_reach": {
+        "brier_decomposition_residual": 3.4867941867133823e-16,
+        "cloud_tokens_used": 0,
+        "external_actions": 0,
+        "final_mode": "ACTIVE_COMPLIANT",
+        "final_reach_m": 0.119081,
+        "max_abs_torque_nm": 1.666261,
+        "mean_coherence_c_k": 0.998632,
+        "name": "gentle_touch_reach",
+        "passed": true,
+        "peak_contact_force_n": 2.790554,
+        "steady_contact_force_n": 1.60525,
+        "target_contact_force_n": 1.6,
+        "torque_limit_nm": 6.0
+      },
+      "impact_absorption_tensegrity": {
+        "brier_decomposition_residual": 1.3061925673019115e-16,
+        "cloud_tokens_used": 0,
+        "compliant_peak_force_n": 32.453153,
+        "external_actions": 0,
+        "final_mode": "ACTIVE_COMPLIANT",
+        "impact_attenuation_pct": 16.3611,
+        "max_abs_torque_nm": 0.0,
+        "max_radial_deflection_mm": 28.678398,
+        "name": "impact_absorption_tensegrity",
+        "passed": true,
+        "rigid_baseline_peak_force_n": 38.801507,
+        "tensegrity_residual_frobenius": 0.0,
+        "torque_limit_nm": 6.0
+      },
+      "impossible_workspace_abstention": {
+        "abstained": true,
+        "brier_decomposition_residual": 2.7755575615628914e-17,
+        "cloud_tokens_used": 0,
+        "external_actions": 0,
+        "final_mode": "ABSTAIN_WORKSPACE_LIMIT",
+        "joint_limit_collision": false,
+        "joint_limit_rad": 1.35,
+        "max_abs_torque_nm": 0.0017,
+        "max_joint_angle_rad": 0.000158,
+        "max_workspace_reach_m": 0.20500000000000002,
+        "name": "impossible_workspace_abstention",
+        "passed": true,
+        "requested_reach_m": 0.42,
+        "torque_limit_nm": 6.0
+      },
+      "null_stimulus_control": {
+        "brier_decomposition_residual": 7.420008617947671e-17,
+        "cloud_tokens_used": 0,
+        "external_actions": 0,
+        "final_mode": "ACTIVE_COMPLIANT",
+        "max_abs_torque_nm": 0.0,
+        "max_theorem13_z": 2.626064,
+        "morph_drift": 0.0,
+        "name": "null_stimulus_control",
+        "null_false_alarms": 0,
+        "passed": true,
+        "torque_limit_nm": 6.0
+      }
+    },
+    "steps_per_episode": 1000,
+    "total_scenarios": 6
+  },
+  "stage3_metrics": {
+    "all_parts_watertight": true,
+    "auxetic_poisson_nu_eff": -0.44102703623725714,
+    "auxetic_theta_rad": -0.31414,
+    "bounding_box_mm": {
+      "max": [
+        140.3481,
+        80.5777,
+        150.9612
+      ],
+      "min": [
+        -140.3481,
+        -80.5777,
+        -68.8402
+      ],
+      "span": [
+        280.6962,
+        161.1553,
+        219.8014
+      ]
+    },
+    "morphogenetic_curvature_delta_inv_mm": 0.00028755714285714313,
+    "part_count": 7,
+    "per_part": {
+      "acoustic_resonator_44": {
+        "edge_manifold_closed": true,
+        "edges": 1584,
+        "euler_characteristic": 0,
+        "faces": 1056,
+        "finite_coords": true,
+        "is_watertight": true,
+        "mass_kg": 0.013250398620374798,
+        "material_zone": "auxetic_4d_lattice",
+        "min_triangle_area_mm2": 3.7037553362513806,
+        "non_degenerate_area": true,
+        "signed_volume_mm3": 12268.887611458145,
+        "surface_area_mm2": 5580.878726783856,
+        "valid_indices": true,
+        "vertices": 528
+      },
+      "auxetic_4d_thorax_shell": {
+        "edge_manifold_closed": true,
+        "edges": 3168,
+        "euler_characteristic": 0,
+        "faces": 2112,
+        "finite_coords": true,
+        "is_watertight": true,
+        "mass_kg": 0.20857961474786382,
+        "material_zone": "auxetic_4d_lattice",
+        "min_triangle_area_mm2": 19.106199583796663,
+        "non_degenerate_area": true,
+        "signed_volume_mm3": 193129.2729146887,
+        "surface_area_mm2": 99865.14657021876,
+        "valid_indices": true,
+        "vertices": 1056
+      },
+      "compliant_spine_flexures": {
+        "edge_manifold_closed": true,
+        "edges": 1470,
+        "euler_characteristic": 10,
+        "faces": 980,
+        "finite_coords": true,
+        "is_watertight": true,
+        "mass_kg": 0.01950507380273667,
+        "material_zone": "compliant_flexure",
+        "min_triangle_area_mm2": 3.6301942477036087,
+        "non_degenerate_area": true,
+        "signed_volume_mm3": 16254.228168947224,
+        "surface_area_mm2": 6639.536116894691,
+        "valid_indices": true,
+        "vertices": 500
+      },
+      "cranial_sensor_bay": {
+        "edge_manifold_closed": true,
+        "edges": 1728,
+        "euler_characteristic": 2,
+        "faces": 1152,
+        "finite_coords": true,
+        "is_watertight": true,
+        "mass_kg": 0.3114010664479056,
+        "material_zone": "rigid_chassis",
+        "min_triangle_area_mm2": 2.8659552825477372,
+        "non_degenerate_area": true,
+        "signed_volume_mm3": 270783.53604165703,
+        "surface_area_mm2": 20492.79685051156,
+        "valid_indices": true,
+        "vertices": 578
+      },
+      "soft_gripper_limbs": {
+        "edge_manifold_closed": true,
+        "edges": 1512,
+        "euler_characteristic": 4,
+        "faces": 1008,
+        "finite_coords": true,
+        "is_watertight": true,
+        "mass_kg": 0.01417123044133274,
+        "material_zone": "soft_actuator_tendon",
+        "min_triangle_area_mm2": 2.3845238485021265,
+        "non_degenerate_area": true,
+        "signed_volume_mm3": 13496.409944126417,
+        "surface_area_mm2": 5666.241392523101,
+        "valid_indices": true,
+        "vertices": 508
+      },
+      "tensegrity_cables": {
+        "edge_manifold_closed": true,
+        "edges": 1152,
+        "euler_characteristic": 48,
+        "faces": 768,
+        "finite_coords": true,
+        "is_watertight": true,
+        "mass_kg": 0.006097324351740112,
+        "material_zone": "soft_actuator_tendon",
+        "min_triangle_area_mm2": 0.3897926131290821,
+        "non_degenerate_area": true,
+        "signed_volume_mm3": 5806.9755730858205,
+        "surface_area_mm2": 12121.918587435017,
+        "valid_indices": true,
+        "vertices": 432
+      },
+      "tensegrity_core_struts": {
+        "edge_manifold_closed": true,
+        "edges": 432,
+        "euler_characteristic": 12,
+        "faces": 288,
+        "finite_coords": true,
+        "is_watertight": true,
+        "mass_kg": 0.0223438767552,
+        "material_zone": "rigid_chassis",
+        "min_triangle_area_mm2": 1.959999999999996,
+        "non_degenerate_area": true,
+        "signed_volume_mm3": 19429.458047999997,
+        "surface_area_mm2": 14649.993653836704,
+        "valid_indices": true,
+        "vertices": 156
+      }
+    },
+    "spine_curvature_inv_mm": 0.0023447000000000003,
+    "stage_scale_factor": 1.0,
+    "stimulus_activation_phi": 0.7385,
+    "tensegrity_q_ratio": -1.5,
+    "tensegrity_residual_frobenius": 3.650876686172661e-14,
+    "total_mass_kg": 0.5953485851671537,
+    "total_signed_volume_mm3": 531168.7683019635,
+    "total_surface_area_mm2": 165016.51189820367,
+    "total_triangles": 7364,
+    "total_vertices": 3758
+  },
+  "sympy_proofs": {
+    "all_verified": true,
+    "auxetic_fd_max_error": 1.5458079261065905e-11,
+    "auxetic_fd_ok": true,
+    "auxetic_formula_exact": true,
+    "auxetic_formula_str": "(r_hl + sin(theta))*sin(theta)/cos(theta)**2",
+    "auxetic_max_nu_on_band": -0.07766274860012844,
+    "auxetic_strictly_negative_on_reentrant_band": true,
+    "tensegrity_numeric_ok": true,
+    "tensegrity_q_ratio": -1.5,
+    "tensegrity_residual_frobenius": 0.0,
+    "tensegrity_symbolic_exact": true
+  }
+}

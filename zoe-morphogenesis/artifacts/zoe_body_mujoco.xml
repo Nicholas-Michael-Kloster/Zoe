@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mujoco model="zoe_morphogenesis_4d">
+  <compiler angle="radian" coordinate="local" meshdir="meshes"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="RK4"/>
+  <asset>
+    <mesh name="mesh_cranial_sensor_bay" file="link_cranial_sensor_bay.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_tensegrity_core_struts" file="link_tensegrity_core_struts.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_tensegrity_cables" file="link_tensegrity_cables.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_auxetic_4d_thorax_shell" file="link_auxetic_4d_thorax_shell.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_compliant_spine_flexures" file="link_compliant_spine_flexures.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_soft_gripper_limbs" file="link_soft_gripper_limbs.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="mesh_acoustic_resonator_44" file="link_acoustic_resonator_44.stl" scale="0.001 0.001 0.001"/>
+    <material name="mat_rigid_chassis" rgba="0.580 0.639 0.722 1.000"/>
+    <material name="mat_compliant_flexure" rgba="0.094 0.722 0.749 1.000"/>
+    <material name="mat_auxetic_4d_lattice" rgba="0.957 0.247 0.369 1.000"/>
+    <material name="mat_soft_actuator_tendon" rgba="0.973 0.800 0.188 1.000"/>
+  </asset>
+  <worldbody>
+    <light pos="0.3 -0.5 0.9" dir="-0.3 0.5 -0.9" diffuse="0.9 0.9 0.9"/>
+    <geom name="floor" type="plane" pos="0 0 -0.25" size="1.5 1.5 0.05" rgba="0.12 0.14 0.18 1"/>
+    <body name="zoe_thorax_root" pos="0 0 0">
+      <inertial pos="-0.000000 -0.000000 -0.000000" mass="0.208580" diaginertia="7.57181632e-04 7.57181632e-04 1.07105881e-03"/>
+      <geom name="geom_auxetic_4d_thorax_shell" type="mesh" mesh="mesh_auxetic_4d_thorax_shell" material="mat_auxetic_4d_lattice" contype="1" conaffinity="1"/>
+      <geom name="geom_tensegrity_core_struts" type="mesh" mesh="mesh_tensegrity_core_struts" material="mat_rigid_chassis" contype="1" conaffinity="1"/>
+      <geom name="geom_tensegrity_cables" type="mesh" mesh="mesh_tensegrity_cables" material="mat_soft_actuator_tendon" contype="1" conaffinity="1"/>
+      <site name="site_thorax_top" pos="0 0 0.045" size="0.004"/>
+      <site name="site_thorax_bot" pos="0 0 -0.045" size="0.004"/>
+      <body name="spine_flexure_body" pos="0 0 0">
+        <inertial pos="0.000000 0.004554 -0.002000" mass="0.019505" diaginertia="2.04843275e-05 1.91818551e-05 1.81934122e-06"/>
+        <joint name="spine_pitch" type="hinge" axis="1 0 0" range="-0.75 0.75" stiffness="4.5" damping="0.35"/>
+        <joint name="spine_roll" type="hinge" axis="0 1 0" range="-0.60 0.60" stiffness="4.5" damping="0.35"/>
+        <geom name="geom_compliant_spine_flexures" type="mesh" mesh="mesh_compliant_spine_flexures" material="mat_compliant_flexure" contype="1" conaffinity="1"/>
+        <body name="resonator_collar_body" pos="0 0 0">
+          <inertial pos="-0.000000 0.000000 0.064000" mass="0.013250" diaginertia="6.47217745e-06 6.47217745e-06 1.26619003e-05"/>
+          <joint name="neck_pitch" type="hinge" axis="1 0 0" range="-0.55 0.55" stiffness="3.2" damping="0.25"/>
+          <geom name="geom_acoustic_resonator_44" type="mesh" mesh="mesh_acoustic_resonator_44" material="mat_auxetic_4d_lattice" contype="1" conaffinity="1"/>
+          <body name="cranial_bay_body" pos="0 0 0">
+            <inertial pos="-0.000000 -0.000424 0.115000" mass="0.311401" diaginertia="3.77051355e-04 3.13960936e-04 2.97614291e-04"/>
+            <joint name="cranial_yaw" type="hinge" axis="0 0 1" range="-0.95 0.95" stiffness="2.8" damping="0.20"/>
+            <geom name="geom_cranial_sensor_bay" type="mesh" mesh="mesh_cranial_sensor_bay" material="mat_rigid_chassis" contype="1" conaffinity="1"/>
+            <site name="site_cranial_imu" pos="0 0 0.115" size="0.005"/>
+          </body>
+        </body>
+      </body>
+      <body name="soft_limbs_body" pos="0 0 0">
+        <inertial pos="-0.000000 0.012354 0.009298" mass="0.014171" diaginertia="2.41427026e-06 1.61801342e-04 1.61452064e-04"/>
+        <joint name="limb_curl" type="hinge" axis="0 1 0" range="-0.85 0.85" stiffness="1.8" damping="0.22"/>
+        <geom name="geom_soft_gripper_limbs" type="mesh" mesh="mesh_soft_gripper_limbs" material="mat_soft_actuator_tendon" contype="1" conaffinity="1"/>
+        <site name="site_limb_tip" pos="0.095 0.02 0.01" size="0.005"/>
+      </body>
+    </body>
+  </worldbody>
+  <tendon>
+    <spatial name="tensegrity_axial_tendon" width="0.002" stiffness="120.0" damping="1.5">
+      <site site="site_thorax_bot"/>
+      <site site="site_thorax_top"/>
+      <site site="site_cranial_imu"/>
+    </spatial>
+    <spatial name="soft_gripper_tendon" width="0.002" stiffness="65.0" damping="0.8">
+      <site site="site_thorax_top"/>
+      <site site="site_limb_tip"/>
+    </spatial>
+  </tendon>
+  <actuator>
+    <position name="act_spine_pitch" joint="spine_pitch" kp="18.0" ctrlrange="-0.75 0.75"/>
+    <position name="act_spine_roll" joint="spine_roll" kp="18.0" ctrlrange="-0.60 0.60"/>
+    <position name="act_neck_pitch" joint="neck_pitch" kp="14.0" ctrlrange="-0.55 0.55"/>
+    <position name="act_cranial_yaw" joint="cranial_yaw" kp="12.0" ctrlrange="-0.95 0.95"/>
+    <position name="act_limb_curl" joint="limb_curl" kp="10.0" ctrlrange="-0.85 0.85"/>
+  </actuator>
+  <sensor>
+    <jointpos name="sens_spine_pitch_pos" joint="spine_pitch"/>
+    <jointvel name="sens_spine_pitch_vel" joint="spine_pitch"/>
+    <touch name="sens_limb_touch" site="site_limb_tip"/>
+    <accelerometer name="sens_cranial_accel" site="site_cranial_imu"/>
+    <tendonpos name="sens_axial_tendon_len" tendon="tensegrity_axial_tendon"/>
+  </sensor>
+</mujoco>
