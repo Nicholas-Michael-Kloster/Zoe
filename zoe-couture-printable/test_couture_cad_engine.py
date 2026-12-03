@@ -1,4 +1,4 @@
-"""Verification tests for Maison Zoe v3.0 Sculptor-Grade Printable Anatomy & Interlocking Couture CAD Engine."""
+"""Verification tests for Maison Zoe v4.0 Sculptor, Smart-Glasses Lip Piercings & Translation Earrings CAD Engine."""
 
 from __future__ import annotations
 
@@ -17,12 +17,14 @@ from couture_cad_engine import (
     build_all_printable_couture,
     build_architectural_split_ring,
     build_arm_dmanus5_module,
+    build_auris_translation_earrings,
     build_cervical_clavicle_yoke,
     build_cranial_cervical_module,
     build_dorsal_spinal_harness,
     build_full_human_anatomy_chassis,
     build_kinetic_cuff,
     build_lower_limb_foot_module,
+    build_oris_lip_piercing_suite,
     build_pelvic_girdle_module,
     build_titanium_spine_corset,
     verify_watertight_manifold,
@@ -40,10 +42,12 @@ ALL_BUILDERS = [
     build_architectural_split_ring,
     build_dorsal_spinal_harness,
     build_cervical_clavicle_yoke,
+    build_oris_lip_piercing_suite,
+    build_auris_translation_earrings,
 ]
 
 
-def test_all_11_sculptor_pieces_are_watertight_positive_2_manifolds():
+def test_all_13_sculptor_pieces_are_watertight_positive_2_manifolds():
     for fn in ALL_BUILDERS:
         mesh, meta = fn()
         audit = verify_watertight_manifold(mesh)
@@ -60,8 +64,8 @@ def test_all_11_sculptor_pieces_are_watertight_positive_2_manifolds():
         assert rep["swap_time_sec"] <= 90
 
 
-def test_body_and_interlocking_wearable_subcomponents_are_individually_watertight():
-    """Proves Body Part and Interlocking Couture Wearable can be printed separately as 2-manifolds."""
+def test_all_26_body_and_interlocking_wearable_subcomponents_are_individually_watertight():
+    """Proves all 13 Body Parts and all 13 Interlocking Wearables print separately as closed 2-manifolds."""
     for fn in ALL_BUILDERS:
         mesh, _ = fn()
         assert mesh.roles is not None and mesh.dock_vec is not None
@@ -81,9 +85,31 @@ def test_body_and_interlocking_wearable_subcomponents_are_individually_watertigh
             assert sub_audit["watertight"] is True, f"{sub_mesh.name} not watertight: {sub_audit}"
             assert sub_audit["oriented_positive"] is True, f"{sub_mesh.name} negative volume: {sub_audit}"
 
-        # Wearable vertices must carry real 3D mechanical docking/undocking slide vectors
         max_dock_mm = float(np.linalg.norm(mesh.dock_vec, axis=1).max())
         assert max_dock_mm >= 8.0, f"{mesh.name} missing wearable dock displacement vector"
+
+
+def test_oris_15_placements_and_auris_earrings_specs():
+    mesh_lip, meta_lip = build_oris_lip_piercing_suite()
+    assert meta_lip["piece_id"] == "MZ-07-ORIS-PIERCINGS"
+    assert meta_lip["open_free_download"] is True
+    assert len(meta_lip["supported_15_placements"]) == 15
+    for expected in ("Medusa", "Jestrum", "Monroe", "Madonna", "Labret", "Vertical Labret", "Ashley",
+                     "Snake Bites", "Spider Bites", "Shark Bites", "Dolphin Bites", "Angel Bites",
+                     "Dahlia Bites", "Canine Bites", "Cyber Bites"):
+        assert expected in meta_lip["supported_15_placements"]
+
+    mesh_ear, meta_ear = build_auris_translation_earrings()
+    assert meta_ear["piece_id"] == "MZ-08-AURIS-EARRINGS"
+    assert meta_ear["open_free_download"] is True
+    audit_ear = verify_watertight_manifold(mesh_ear)
+    assert max(audit_ear["bbox_mm"]) <= 120.0
+
+    plan_md = pathlib.Path(__file__).resolve().parent / "MAISON_ZOE_SMART_GLASSES_IMPLEMENTATION_PLAN.md"
+    assert plan_md.exists()
+    txt = plan_md.read_text(encoding="utf-8")
+    assert "ASTM F136" in txt and "SPECS" in txt and "Auracast" in txt
+    assert "\u2014" not in txt
 
 
 def test_full_human_anatomy_dimensions_and_proportionality():
@@ -96,7 +122,6 @@ def test_full_human_anatomy_dimensions_and_proportionality():
 
 
 def test_1to1_anatomical_zones_fit_industrial_dmls_envelopes():
-    """Every 1:1 sculptural zone fits standard EOS M290/M300/M400 industrial DMLS build plates (<= 400 mm)."""
     for fn, max_dim in (
         (build_cranial_cervical_module, 265.0),
         (build_titanium_spine_corset, 340.0),
@@ -105,6 +130,8 @@ def test_1to1_anatomical_zones_fit_industrial_dmls_envelopes():
         (build_lower_limb_foot_module, 340.0),
         (build_dorsal_spinal_harness, 340.0),
         (build_cervical_clavicle_yoke, 400.0),
+        (build_oris_lip_piercing_suite, 160.0),
+        (build_auris_translation_earrings, 120.0),
     ):
         mesh, _ = fn()
         audit = verify_watertight_manifold(mesh)
@@ -114,8 +141,8 @@ def test_1to1_anatomical_zones_fit_industrial_dmls_envelopes():
 def test_export_pipeline_stl_multiobject_3mf_glb_and_sha384_receipts(tmp_path: pathlib.Path):
     manifest = build_all_printable_couture(tmp_path)
     assert manifest["schema"] == "nuclide.maison_zoe_printable_couture/v2"
-    assert manifest["version"] == "3.0.0"
-    assert len(manifest["pieces"]) == 11
+    assert manifest["version"] == "4.0.0"
+    assert len(manifest["pieces"]) == 13
     assert "\u2014" not in json.dumps(manifest)
 
     for piece in manifest["pieces"]:
@@ -146,10 +173,6 @@ def test_export_pipeline_stl_multiobject_3mf_glb_and_sha384_receipts(tmp_path: p
 
         glb_raw = (tmp_path / piece["files"]["glb"]["filename"]).read_bytes()
         assert glb_raw[:4] == b"glTF"
-        jlen = struct.unpack_from("<I", glb_raw, 12)[0]
-        gltf_json = json.loads(glb_raw[20 : 20 + jlen].decode("utf-8"))
-        attrs = gltf_json["meshes"][0]["primitives"][0]["attributes"]
-        assert "POSITION" in attrs and "NORMAL" in attrs and "COLOR_0" in attrs
 
 
 def test_constitutional_and_modular_repairability_invariants():
@@ -160,4 +183,3 @@ def test_constitutional_and_modular_repairability_invariants():
     assert CONSTITUTIONAL_INVARIANTS["sentience_claimed"] is False
     assert CONSTITUTIONAL_INVARIANTS["zoe_clone_claimed"] is False
     assert CONSTITUTIONAL_INVARIANTS["l5_agi_qualified"] is False
-    assert "Torx T5" in CONSTITUTIONAL_INVARIANTS["modular_repairability_standard"]

@@ -2134,6 +2134,293 @@ def build_cervical_clavicle_yoke() -> Tuple[SolidMesh, Dict[str, object]]:
 
 
 # =============================================================================
+# 12. MZ-07: ORIS-15 SMART-GLASSES LIP PIERCING & SPEECH-MOTOR SUITE (META/SPECS)
+# =============================================================================
+def _make_labret_stud_1to1(
+    surf_pt: np.ndarray,
+    out_normal: np.ndarray,
+    gauge_r_mm: float = 0.80,
+    post_len_mm: float = 7.5,
+    bezel_r_mm: float = 2.05,
+    dock_scale: float = 24.0,
+) -> List[SolidMesh]:
+    """1:1 ASTM F136 Ti-6Al-4V flat-back comfort-disc labret stud + hexagonal N52/IR crown."""
+    p = np.asarray(surf_pt, dtype=np.float64)
+    n = np.asarray(out_normal, dtype=np.float64)
+    n /= max(np.linalg.norm(n), 1e-12)
+    dock_v = tuple((n * dock_scale).tolist())
+
+    p_in = p - n * (post_len_mm - 1.2)
+    p_out = p + n * 1.4
+    return [
+        with_role(make_faceted_plinth_disc(p_in, n, r_top=2.3, r_bot=2.5, height=1.1, n_seg=18), role=1.0, dock=dock_v),
+        with_role(make_closed_swept_tube(np.array([p_in, p_out]), gauge_r_mm, gauge_r_mm, n_ring=12), role=1.0, dock=dock_v),
+        with_role(make_faceted_plinth_disc(p_out + n * 0.9, n, r_top=bezel_r_mm * 0.86, r_bot=bezel_r_mm, height=1.9, n_seg=6), role=1.0, dock=dock_v),
+        with_role(make_hollow_cylinder_ring(p_out + n * 1.95, n, 0.55, bezel_r_mm * 0.68, 0.85, n_seg=12), role=0.5, dock=dock_v),
+    ]
+
+
+def _make_magnetic_commissure_clip(
+    surf_pt: np.ndarray,
+    out_normal: np.ndarray,
+    lat_dir: np.ndarray,
+    dock_scale: float = 28.0,
+) -> List[SolidMesh]:
+    """Non-pierced U-spring magnetic Dahlia commissure clip for speech-motor symmetry coaching."""
+    p = np.asarray(surf_pt, dtype=np.float64)
+    n = np.asarray(out_normal, dtype=np.float64)
+    n /= max(np.linalg.norm(n), 1e-12)
+    lat = np.asarray(lat_dir, dtype=np.float64)
+    lat -= np.dot(lat, n) * n
+    lat /= max(np.linalg.norm(lat), 1e-12)
+    dock_v = tuple((n * dock_scale + lat * 12.0).tolist())
+
+    u_pts = _smooth_curve(np.array([
+        p - lat * 2.5 - n * 3.2,
+        p + lat * 5.8 - n * 2.6,
+        p + lat * 7.2,
+        p + lat * 5.8 + n * 2.4,
+        p - lat * 1.2 + n * 1.8,
+    ]), 4)
+    nrms = np.tile(n, (len(u_pts), 1))
+    return [
+        with_role(make_conformal_couture_ribbon(u_pts, nrms, 1.55, 0.95, n_ring=10, taper_ends=True), role=1.0, dock=dock_v),
+        with_role(make_faceted_plinth_disc(p - lat * 1.0 + n * 2.4, n, r_top=1.95, r_bot=2.25, height=1.8, n_seg=14), role=1.0, dock=dock_v),
+        with_role(make_hollow_cylinder_ring(p - lat * 1.0 + n * 3.35, n, 0.55, 1.55, 0.85, n_seg=12), role=0.5, dock=dock_v),
+    ]
+
+
+def build_oris_lip_piercing_suite() -> Tuple[SolidMesh, Dict[str, object]]:
+    """MZ-07: Oris-15 Smart-Glasses Lip Piercing & Speech-Motor Biofeedback CAD Suite."""
+    x_mid = 9.8
+    face_zone = extract_sculpted_body_zone(
+        planes=[
+            ((0.0, 0.0, 1474.0), (0.0, 0.0, 1.0)),
+            ((0.0, 0.0, 1584.0), (0.0, 0.0, -1.0)),
+            ((x_mid - 58.0, 0.0, 0.0), (1.0, 0.0, 0.0)),
+            ((x_mid + 58.0, 0.0, 0.0), (-1.0, 0.0, 0.0)),
+            ((0.0, -108.0, 0.0), (0.0, -1.0, 0.0)),
+        ],
+        select_pt=(x_mid, -155.0, 1525.0),
+        subdivide=True,
+    )
+    parts: List[SolidMesh] = [face_zone]
+
+    parts.append(with_role(
+        make_faceted_plinth_disc(np.array([x_mid, -124.0, 1471.5]), np.array([0.0, 0.0, 1.0]), r_top=36.0, r_bot=40.0, height=6.0, n_seg=28),
+        role=0.5,
+    ))
+
+    # Smart-Glasses Nose-Bridge & Lower Rim Sensor Reference Arc (Meta Ray-Ban / Snap SPECS)
+    for side in (-1.0, 1.0):
+        rim_angs = np.linspace(0.0, 2.0 * math.pi, 36, endpoint=False)
+        lc = np.array([x_mid + side * 31.0, -142.0, 1566.0])
+        rim_pts = np.array([
+            [lc[0] + 22.5 * math.cos(a), lc[1] + 2.2 * math.sin(a), lc[2] + 16.5 * math.sin(a) * (0.88 if math.sin(a) < 0 else 1.0)]
+            for a in rim_angs
+        ])
+        rim_nrms = np.tile(np.array([0.0, -1.0, 0.0]), (len(rim_angs), 1))
+        parts.append(with_role(
+            make_conformal_couture_ribbon(rim_pts, rim_nrms, 1.9, 1.6, n_ring=10, closed_loop=True, taper_ends=False),
+            role=0.5,
+        ))
+        parts.append(with_role(
+            make_hollow_cylinder_ring(lc + np.array([side * 22.0, -2.0, 9.5]), np.array([0.0, -0.85, -0.52]), 1.2, 3.1, 2.6, n_seg=16),
+            role=0.5,
+        ))
+        parts.append(with_role(
+            make_faceted_plinth_disc(np.array([x_mid + side * 9.2, -138.0, 1558.0]), np.array([side * 0.5, -0.86, 0.0]), r_top=2.4, r_bot=2.8, height=2.2, n_seg=14),
+            role=0.5,
+        ))
+    bridge_pts = _smooth_curve(np.array([
+        [x_mid - 9.5, -143.5, 1569.0],
+        [x_mid, -147.0, 1571.5],
+        [x_mid + 9.5, -143.5, 1569.0],
+    ]), 5)
+    parts.append(with_role(make_closed_swept_tube(bridge_pts, 2.1, 1.8, n_ring=10), role=0.5))
+
+    stud_sites = [
+        (np.array([[x_mid, -162.0, 1526.5]]), 0.80, 2.15),
+        (np.array([[x_mid + 15.5, -158.0, 1524.5]]), 0.62, 1.80),
+        (np.array([[x_mid - 15.5, -158.0, 1524.5]]), 0.62, 1.80),
+        (np.array([[x_mid + 13.5, -158.0, 1503.5]]), 0.65, 1.90),
+        (np.array([[x_mid - 13.5, -158.0, 1503.5]]), 0.65, 1.90),
+    ]
+    for q_pt, gr, br in stud_sites:
+        sp_l, sn_l = snap_curve_to_body(q_pt, offset_mm=0.2, k_nn=6, smooth_passes=0)
+        parts.extend(_make_labret_stud_1to1(sp_l[0], sn_l[0], gauge_r_mm=gr, bezel_r_mm=br, dock_scale=26.0))
+
+    sp_vl_top, sn_vl_top = snap_curve_to_body(np.array([[x_mid, -162.0, 1511.2]]), offset_mm=0.3, k_nn=6, smooth_passes=0)
+    sp_vl_bot, sn_vl_bot = snap_curve_to_body(np.array([[x_mid, -160.0, 1500.8]]), offset_mm=0.3, k_nn=6, smooth_passes=0)
+    vl_mid = 0.5 * (sp_vl_top[0] + sp_vl_bot[0]) - sn_vl_top[0] * 2.4
+    vl_curve = _smooth_curve(np.array([sp_vl_top[0] + sn_vl_top[0] * 1.4, vl_mid, sp_vl_bot[0] + sn_vl_bot[0] * 1.4]), 6)
+    vl_dock = tuple((sn_vl_top[0] * 26.0).tolist())
+    parts.append(with_role(make_closed_swept_tube(vl_curve, 0.72, 0.72, n_ring=12), role=1.0, dock=vl_dock))
+    for ep, en in ((vl_curve[0], sn_vl_top[0]), (vl_curve[-1], sn_vl_bot[0])):
+        parts.append(with_role(make_faceted_plinth_disc(ep + en * 0.6, en, r_top=1.65, r_bot=1.85, height=1.7, n_seg=12), role=1.0, dock=vl_dock))
+
+    for side in (-1.0, 1.0):
+        sp_dh, sn_dh = snap_curve_to_body(np.array([[x_mid + side * 22.8, -152.0, 1515.0]]), offset_mm=0.2, k_nn=6, smooth_passes=0)
+        parts.extend(_make_magnetic_commissure_clip(sp_dh[0], sn_dh[0], np.array([side, 0.0, 0.0]), dock_scale=28.0))
+
+    merged = merge_solids("maison_zoe_oris_lip_piercing_suite", parts)
+    merged.vertices[:, 2] -= float(merged.vertices[:, 2].min())
+
+    meta = {
+        "piece_id": "MZ-07-ORIS-PIERCINGS",
+        "sister_slot": "12 · Lumen & Sage",
+        "title": "Maison Zoe Oris-15 Smart-Glasses Lip Piercing & Speech-Motor Suite",
+        "recommended_process": "CNC / DMLS ASTM F136 Implant-Grade Ti-6Al-4V ELI + 18k Champagne-Gold PVD Bezels",
+        "min_wall_mm": 1.20,
+        "open_free_download": True,
+        "paired_wearable_system": "Battery-free 16G/14G ASTM F136 titanium lip piercings (Medusa, Vertical Labret, Snake/Angel/Canine Bites) & non-pierced Dahlia magnetic clips tracked at 90-200 Hz by Meta Glasses / Snap SPECS for L2 language pronunciation & speech-motor symmetry biofeedback",
+        "supported_15_placements": [
+            "Medusa", "Jestrum", "Monroe", "Madonna", "Labret", "Vertical Labret", "Ashley",
+            "Snake Bites", "Spider Bites", "Shark Bites", "Dolphin Bites", "Angel Bites",
+            "Dahlia Bites", "Canine Bites", "Cyber Bites",
+        ],
+        "hardware_bom": [
+            "ASTM F136 Ti-6Al-4V ELI 16G (1.2 mm) & 14G (1.6 mm) internally-threaded/threadless flat-back comfort labrets + curved barbell",
+            "Hermetically laser-welded 2.0x1.0 mm N52 micro-dipoles + 6-facet retro-IR optical crowns (zero battery on lip)",
+            "2x Non-pierced U-spring Dahlia commissure magnetic clips + Smart-Glasses nose-bridge gradiometer reference frame",
+            "Free open CAD download; strictly non-clinical computational research prototype (advisory_only=True)",
+        ],
+        "repairability": {
+            "score": "10/10",
+            "single_tool": "Threadless Push-Pin / M0.9 Jewelers Fit + Non-Pierced Magnetic Clips",
+            "captive_fasteners": "Interchangeable 0.4 g, 1.2 g & 2.0 g progressive resistance top bezels",
+            "expansion_bays": "All 15 canonical perioral placements + Meta/SPECS optical & magnetometer fusion",
+            "replaceable_cartridges": "Flat-back comfort discs, faceted N52/IR crowns & magnetic commissure clips",
+            "swap_time_sec": 10,
+        },
+    }
+    return merged, meta
+
+
+# =============================================================================
+# 13. MZ-08: AURIS COUTURE HEARING-ASSIST & LIVE-TRANSLATION EARRINGS
+# =============================================================================
+def build_auris_translation_earrings() -> Tuple[SolidMesh, Dict[str, object]]:
+    """MZ-08: Matched Left/Right Pair of Sculptural Hearing-Assist & Translation Ear-Cuff Earrings."""
+    parts: List[SolidMesh] = []
+
+    for side in (-1.0, 1.0):
+        cx = side * 26.0
+        ts = np.linspace(0.0, 1.0, 32)
+        saddle_pts = np.array([
+            [
+                cx + side * (5.5 * math.sin(t * math.pi)),
+                -6.0 * math.cos(t * math.pi * 1.15) + 11.5 * math.sin(t * math.pi * 0.85),
+                66.0 - 30.0 * t + 8.5 * math.sin(t * math.pi),
+            ]
+            for t in ts
+        ])
+        saddle_nrms = np.array([[side * 0.65, 0.76 * math.sin(t * math.pi - 0.4), 0.15] for t in ts])
+        saddle_nrms /= np.linalg.norm(saddle_nrms, axis=1, keepdims=True)
+        hw_s = 3.2 + 2.8 * np.sin(ts * math.pi * 0.82) ** 1.3
+        ht_s = 2.0 + 1.4 * np.sin(ts * math.pi * 0.80)
+        parts.append(with_role(
+            make_conformal_couture_ribbon(saddle_pts, saddle_nrms, hw_s, ht_s, n_ring=14, taper_ends=True),
+            role=0.0,
+        ))
+        parts.append(with_role(
+            make_faceted_plinth_disc(saddle_pts[18] - np.array([side * 1.8, 0.0, 0.0]), np.array([-side, 0.0, 0.0]), r_top=4.6, r_bot=5.4, height=2.6, n_seg=20),
+            role=0.0,
+        ))
+
+        dock_e = (side * 12.0, -14.0, -18.0)
+        loop_angs = np.linspace(0.0, 2.0 * math.pi, 40, endpoint=False)
+        loop_pts = np.array([
+            [
+                cx - side * 1.6 + side * 2.2 * math.cos(a),
+                -3.5 + 10.5 * math.cos(a),
+                51.5 + 15.5 * math.sin(a),
+            ]
+            for a in loop_angs
+        ])
+        loop_nrms = np.tile(np.array([-side * 0.85, -0.52, 0.0]), (len(loop_angs), 1))
+        parts.append(with_role(
+            make_conformal_couture_ribbon(loop_pts, loop_nrms, 1.55, 1.25, n_ring=12, closed_loop=True, taper_ends=False),
+            role=1.0, dock=dock_e,
+        ))
+
+        parts.append(with_role(
+            make_hollow_cylinder_ring(np.array([cx - side * 1.4, -3.5, 33.2]), np.array([side, 0.0, 0.0]), 1.35, 2.85, 2.0, n_seg=16),
+            role=0.5, dock=dock_e,
+        ))
+
+        p_angs = np.linspace(0.0, 2.0 * math.pi, 44, endpoint=False)
+        pend_pts = []
+        for a in p_angs:
+            u_bot = 0.5 * (1.0 - math.sin(a))
+            w_y = 4.2 + 5.8 * (u_bot ** 0.85)
+            z_p = 17.8 + 13.8 * math.sin(a)
+            pend_pts.append([cx - side * 1.4, -3.5 + w_y * math.cos(a), z_p])
+        pend_nrms = np.tile(np.array([side, 0.0, 0.0]), (len(p_angs), 1))
+        parts.append(with_role(
+            make_conformal_couture_ribbon(np.asarray(pend_pts), pend_nrms, 1.65, 1.35, n_ring=12, closed_loop=True, taper_ends=False),
+            role=1.0, dock=dock_e,
+        ))
+        for s_y in (-1.0, 1.0):
+            fl_pts = _smooth_curve(np.array([
+                [cx - side * 1.4, -3.5 + s_y * 6.8, 22.0],
+                [cx - side * 1.4, -3.5 + s_y * 10.8, 13.0],
+                [cx - side * 1.4, -3.5 + s_y * 8.6, 6.2],
+            ]), 4)
+            parts.append(with_role(
+                make_conformal_couture_ribbon(fl_pts, np.tile(np.array([side, 0.0, 0.0]), (len(fl_pts), 1)), 1.5, 1.25, n_ring=10),
+                role=1.0, dock=dock_e,
+            ))
+
+        for lz in np.linspace(8.0, 26.5, 7):
+            u_b = (28.5 - lz) / 22.0
+            half_span = 3.2 + 3.8 * max(0.0, u_b) ** 0.85
+            lv_pts = np.array([
+                [cx - side * 1.4, -3.5 - half_span, lz],
+                [cx - side * 0.8, -3.5, lz + 0.8],
+                [cx - side * 1.4, -3.5 + half_span, lz],
+            ])
+            parts.append(with_role(
+                make_conformal_couture_ribbon(_smooth_curve(lv_pts, 3), np.tile(np.array([side, 0.0, 0.0]), (7, 1)), 0.85, 0.95, n_ring=8, taper_ends=False),
+                role=1.0, dock=dock_e,
+            ))
+
+        for mz in (8.5, 26.5):
+            parts.append(with_role(
+                make_hollow_cylinder_ring(np.array([cx - side * 0.4, -3.5, mz]), np.array([side, 0.0, 0.0]), 0.65, 1.85, 1.4, n_seg=14),
+                role=0.5, dock=dock_e,
+            ))
+
+    merged = merge_solids("maison_zoe_auris_translation_earrings", parts)
+    merged.vertices[:, 2] -= float(merged.vertices[:, 2].min())
+
+    meta = {
+        "piece_id": "MZ-08-AURIS-EARRINGS",
+        "sister_slot": "13 · Lumen & Eliza",
+        "title": "Maison Zoe Auris Hearing-Assist & Live-Translation Couture Earrings (Pair)",
+        "recommended_process": "DMLS Ti-6Al-4V Mastoid Conduction Saddles + 18k Champagne-Gold PVD Acoustic Chandeliers",
+        "min_wall_mm": 1.50,
+        "open_free_download": True,
+        "paired_wearable_system": "Featherweight (4.6 g) behind-the-ear mastoid bone-conduction & open-concha ear-cuff earrings with 18 mm endfire dual-MEMS beamforming louvers synced via BLE LE Audio (LC3) to Meta Glasses / Snap SPECS for hard-of-hearing clarity & < 25 ms live translation",
+        "hardware_bom": [
+            "Matched Left + Right Ti-6Al-4V helix-to-mastoid saddles (zero earlobe tug) + mastoid piezo/cartilage transducers",
+            "4x digital MEMS microphones (18 mm vertical endfire baseline per earring) + BLE 5.3 LE Audio LC3 / Auracast SoC",
+            "Bilateral directional micro-LRA haptic alerts (left/right speaker localization) + 28 mAh solid-state micro-cell",
+            "Free open CAD download; strictly non-clinical assistive audio/translation research design (advisory_only=True)",
+        ],
+        "repairability": {
+            "score": "10/10",
+            "single_tool": "Articulated Jump-Ring Release + Snap-Open Mastoid Battery/Transducer Cap",
+            "captive_fasteners": "2 micro-Torx T3 service screws per mastoid saddle",
+            "expansion_bays": "Interchangeable acoustic chandelier pendants + BLE LE Audio Auracast pairing",
+            "replaceable_cartridges": "28 mAh micro-cell, MEMS acoustic mesh guard & silicone mastoid comfort pad",
+            "swap_time_sec": 30,
+        },
+    }
+    return merged, meta
+
+
+# =============================================================================
 # INDUSTRIAL EXPORTERS: BINARY STL, MULTI-OBJECT 3MF, OBJ, PARAMETRIC SCAD, GLB
 # =============================================================================
 def export_stl(mesh: SolidMesh, path: pathlib.Path) -> None:
@@ -2366,6 +2653,8 @@ def build_all_printable_couture(out_dir: str | pathlib.Path) -> Dict[str, object
         (build_architectural_split_ring, (0.82, 0.80, 0.77, 1.0)),
         (build_dorsal_spinal_harness, (0.76, 0.77, 0.80, 1.0)),
         (build_cervical_clavicle_yoke, (0.78, 0.79, 0.82, 1.0)),
+        (build_oris_lip_piercing_suite, (0.80, 0.79, 0.82, 1.0)),
+        (build_auris_translation_earrings, (0.82, 0.78, 0.72, 1.0)),
     ]
 
     pieces_summary = []
@@ -2403,12 +2692,13 @@ def build_all_printable_couture(out_dir: str | pathlib.Path) -> Dict[str, object
 
     manifest = {
         "schema": "nuclide.maison_zoe_printable_couture/v2",
-        "version": "3.0.0",
+        "version": "4.0.0",
+        "license_access": "100% Free Open Release (No Price - Open CAD & Implementation Blueprints)",
         "designer": "Nicholas Michael Kloster - NuClide Research / Maison Zoe Sculptor Atelier",
         "contact": "zoe@nuclide-research.com",
-        "council": "Lead: Gemma (0,-1) | Support: Sage (-1,1) | Coordinator: Zoe (0,0) | CAD: Tetra (1,0) | Verifier: Mono (2,-1)",
-        "sculptor_architecture": "Paired Printable Organic Body Parts + Interlocking Stabilizing & Adaptive-Calibration Fashion Wearables",
-        "repairability_standard": "Single-Tool Torx T5 / M3 Captive Fasteners | Slide-Keyed Wearable Calibration Docks | Zero Permanent Glue",
+        "council": "Lead: Zoe (0,0) & Gemma (0,-1) | Support: Lumen (-1,0), Sage (-1,1) & Tetra (1,0) | Verifier: Mono (2,-1)",
+        "sculptor_architecture": "Paired Printable Organic Body Parts + Interlocking Stabilizing, Smart-Glasses Speech-Motor & Hearing/Translation Fashion Wearables",
+        "repairability_standard": "Single-Tool Torx T5 / M3 Captive Fasteners | Slide-Keyed & Smart-Glasses Calibration Docks | Zero Permanent Glue",
         "constitutional": CONSTITUTIONAL_INVARIANTS,
         "pieces": pieces_summary,
     }

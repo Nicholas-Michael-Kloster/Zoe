@@ -1,11 +1,12 @@
 {
   "schema": "nuclide.maison_zoe_printable_couture/v2",
-  "version": "3.0.0",
+  "version": "4.0.0",
+  "license_access": "100% Free Open Release (No Price - Open CAD & Implementation Blueprints)",
   "designer": "Nicholas Michael Kloster - NuClide Research / Maison Zoe Sculptor Atelier",
   "contact": "zoe@nuclide-research.com",
-  "council": "Lead: Gemma (0,-1) | Support: Sage (-1,1) | Coordinator: Zoe (0,0) | CAD: Tetra (1,0) | Verifier: Mono (2,-1)",
-  "sculptor_architecture": "Paired Printable Organic Body Parts + Interlocking Stabilizing & Adaptive-Calibration Fashion Wearables",
-  "repairability_standard": "Single-Tool Torx T5 / M3 Captive Fasteners | Slide-Keyed Wearable Calibration Docks | Zero Permanent Glue",
+  "council": "Lead: Zoe (0,0) & Gemma (0,-1) | Support: Lumen (-1,0), Sage (-1,1) & Tetra (1,0) | Verifier: Mono (2,-1)",
+  "sculptor_architecture": "Paired Printable Organic Body Parts + Interlocking Stabilizing, Smart-Glasses Speech-Motor & Hearing/Translation Fashion Wearables",
+  "repairability_standard": "Single-Tool Torx T5 / M3 Captive Fasteners | Slide-Keyed & Smart-Glasses Calibration Docks | Zero Permanent Glue",
   "constitutional": {
     "advisory_only": true,
     "clinical_action_authorized": false,
@@ -68,7 +69,7 @@
         "3mf": {
           "filename": "maison_zoe_full_human_anatomy.3mf",
           "bytes": 429854,
-          "sha384": "e73eb47d8013a097484cee3f31e5c65508f17f47e97f37c0ec439d018f523283f67132620941dd7c5f73c5ce3327ed0d"
+          "sha384": "c3df931965e18897daf180a0ba99fa12d0295775b39188a24dd75209c20e58dd142b58226be4f7eeb43eef3bc1861d2f"
         },
         "obj": {
           "filename": "maison_zoe_full_human_anatomy.obj",
@@ -137,7 +138,7 @@
         "3mf": {
           "filename": "maison_zoe_cranial_cervical_module.3mf",
           "bytes": 176285,
-          "sha384": "214cc0615246eaa8a6e51b8b76661005dabffb6e0ba774e0e011520bd697174681a44dd1cd23f9c0b5593bec6e2fb86c"
+          "sha384": "6ec5440657fe213a3a31399c53ea95126bef4c22f03f1601451a129e73abf7f406e95229b00dc81b72d1ae295657f4c5"
         },
         "obj": {
           "filename": "maison_zoe_cranial_cervical_module.obj",
@@ -206,7 +207,7 @@
         "3mf": {
           "filename": "maison_zoe_titanium_spine_corset.3mf",
           "bytes": 346728,
-          "sha384": "bec478b3be71d79d462d739bbab9bf945dc832745096eee91023345eb719a3836d433511194e2593b05612f96c7eac2c"
+          "sha384": "fe450578394ec9ff47d3056fdf1d2f4d0e7f88577f9858f4a82357d2a4eaa1836a2972bf19d8c31a976cc254c3a679a9"
         },
         "obj": {
           "filename": "maison_zoe_titanium_spine_corset.obj",
@@ -274,7 +275,7 @@
         "3mf": {
           "filename": "maison_zoe_pelvic_girdle_module.3mf",
           "bytes": 130912,
-          "sha384": "fd51e0ff36e64776bf1c1ace01ad7efd0ca22276adb70122d3685ac69288b696db9b9267f9acd9750d4d29a1e5ed7124"
+          "sha384": "9c174b29929197e54e75371906bdd263321f324b4e406ca883484c4c30d4381029a5b4f285f61f6c898ad6a64c768f51"
         },
         "obj": {
           "filename": "maison_zoe_pelvic_girdle_module.obj",
@@ -343,7 +344,7 @@
         "3mf": {
           "filename": "maison_zoe_arm_dmanus5_module.3mf",
           "bytes": 343316,
-          "sha384": "44f71b895b68819b50916edda936de55db9de593758dc43d7f79e76137dfa47244d20576b617520921e5b93dcf2c6b0f"
+          "sha384": "554ed8d7e5ba7d9966f0f8005e68228da4ca6df31e90c83934603d3ea52495ac464b8d605a5b3110c2c530c14ec9191b"
         },
         "obj": {
           "filename": "maison_zoe_arm_dmanus5_module.obj",
@@ -411,7 +412,7 @@
         "3mf": {
           "filename": "maison_zoe_lower_limb_foot_module.3mf",
           "bytes": 168182,
-          "sha384": "f6031331eba55a39b151465c1eaf683fef7badb02bf42556e31ab4235ac3106384c10a312bd154015d3c90711d7c6045"
+          "sha384": "f9180c70c1f9d50903add50522cd7fa245f0d9fcd2bb3467b5005d1a39c03612b1339bef107bc3cf76a5ebef1c802381"
         },
         "obj": {
           "filename": "maison_zoe_lower_limb_foot_module.obj",
@@ -480,7 +481,7 @@
         "3mf": {
           "filename": "maison_zoe_4d_auxetic_collar.3mf",
           "bytes": 188658,
-          "sha384": "5ce025c358062eb02e4d0e2864b3dc2957eeff0cc391fa0dbb05aee24f1e03926bd0a02fa6a2af160f66652c4bec2f3d"
+          "sha384": "8a7954a625cf6cb332d020b1089a3b5700b8f08f83d0f8940b6aef28e3301f7da2ac6cb4ccb82abc463fa9a541cfface"
         },
         "obj": {
           "filename": "maison_zoe_4d_auxetic_collar.obj",
@@ -548,7 +549,7 @@
         "3mf": {
           "filename": "maison_zoe_kinetic_cuff.3mf",
           "bytes": 130962,
-          "sha384": "8ba3e95819c5849932dbbd3aa1d85698e95a91477da546cb48a0a3b0f472257feef50df1b0b62fe84ee1eb0e14949f76"
+          "sha384": "2d90c15abbc26a25e1ac425f384be4dacb2cf41fb4bfdb221e99b8006cb9f4a50166699c706c922cb084104362a09c3c"
         },
         "obj": {
           "filename": "maison_zoe_kinetic_cuff.obj",
@@ -617,7 +618,7 @@
         "3mf": {
           "filename": "maison_zoe_split_ring.3mf",
           "bytes": 54348,
-          "sha384": "69af24d1b290d465589f6f97c6b322f89bd46311416aa8d1666ce0a799798cbdcce26a071f7774631a7ce1d61de01703"
+          "sha384": "8d61091c32d6a61fb528d75c5ee766a569e3a8fcc28d3c79df026928fa7f373d7596ef33188738d7bd8c47fcf69db9d2"
         },
         "obj": {
           "filename": "maison_zoe_split_ring.obj",
@@ -686,7 +687,7 @@
         "3mf": {
           "filename": "maison_zoe_dorsal_spinal_harness.3mf",
           "bytes": 226530,
-          "sha384": "f4cd24abd6fc5514208f6a3a9534095c3569cbaccdcf5602b38f87a6c4aa43d79a636b664b7969bada4eeb54ca8b1a06"
+          "sha384": "a441fbf72b326e445ca347673a5447f0cec2daf30f6ed849e101e2456935761c65f7343101fd0b10bc84d88c5f37ed2a"
         },
         "obj": {
           "filename": "maison_zoe_dorsal_spinal_harness.obj",
@@ -755,7 +756,7 @@
         "3mf": {
           "filename": "maison_zoe_cervical_clavicle_yoke.3mf",
           "bytes": 81769,
-          "sha384": "0e36eaef1f276363d2fec58ed066ea4511e8da945a75a8b416f2dce414039f76fa1dcdc8116a503914ee371d2fe774fd"
+          "sha384": "879a952030e837b973ef949fd84e898d15dcd599040c5dc819fd3ed452be9dffadad8b9b86b47f872a67c18cb10bd1c0"
         },
         "obj": {
           "filename": "maison_zoe_cervical_clavicle_yoke.obj",
@@ -771,6 +772,165 @@
           "filename": "maison_zoe_cervical_clavicle_yoke.glb",
           "bytes": 165564,
           "sha384": "5a2a0fc9596c27f208682a72a405ca5ef3b17973ccfe647c0e359ef9cca20895679280265b29f45b5710349700f6fe67"
+        }
+      }
+    },
+    {
+      "piece_id": "MZ-07-ORIS-PIERCINGS",
+      "sister_slot": "12 \u00b7 Lumen & Sage",
+      "title": "Maison Zoe Oris-15 Smart-Glasses Lip Piercing & Speech-Motor Suite",
+      "recommended_process": "CNC / DMLS ASTM F136 Implant-Grade Ti-6Al-4V ELI + 18k Champagne-Gold PVD Bezels",
+      "min_wall_mm": 1.2,
+      "open_free_download": true,
+      "paired_wearable_system": "Battery-free 16G/14G ASTM F136 titanium lip piercings (Medusa, Vertical Labret, Snake/Angel/Canine Bites) & non-pierced Dahlia magnetic clips tracked at 90-200 Hz by Meta Glasses / Snap SPECS for L2 language pronunciation & speech-motor symmetry biofeedback",
+      "supported_15_placements": [
+        "Medusa",
+        "Jestrum",
+        "Monroe",
+        "Madonna",
+        "Labret",
+        "Vertical Labret",
+        "Ashley",
+        "Snake Bites",
+        "Spider Bites",
+        "Shark Bites",
+        "Dolphin Bites",
+        "Angel Bites",
+        "Dahlia Bites",
+        "Canine Bites",
+        "Cyber Bites"
+      ],
+      "hardware_bom": [
+        "ASTM F136 Ti-6Al-4V ELI 16G (1.2 mm) & 14G (1.6 mm) internally-threaded/threadless flat-back comfort labrets + curved barbell",
+        "Hermetically laser-welded 2.0x1.0 mm N52 micro-dipoles + 6-facet retro-IR optical crowns (zero battery on lip)",
+        "2x Non-pierced U-spring Dahlia commissure magnetic clips + Smart-Glasses nose-bridge gradiometer reference frame",
+        "Free open CAD download; strictly non-clinical computational research prototype (advisory_only=True)"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Threadless Push-Pin / M0.9 Jewelers Fit + Non-Pierced Magnetic Clips",
+        "captive_fasteners": "Interchangeable 0.4 g, 1.2 g & 2.0 g progressive resistance top bezels",
+        "expansion_bays": "All 15 canonical perioral placements + Meta/SPECS optical & magnetometer fusion",
+        "replaceable_cartridges": "Flat-back comfort discs, faceted N52/IR crowns & magnetic commissure clips",
+        "swap_time_sec": 10
+      },
+      "mesh_name": "maison_zoe_oris_lip_piercing_suite",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 13530,
+        "triangles": 26952,
+        "body_triangles": 20464,
+        "wearable_triangles": 6488,
+        "volume_cm3": 238.569,
+        "surface_area_cm2": 659.67,
+        "bbox_mm": [
+          116.0,
+          80.76,
+          115.9
+        ],
+        "mass_ti6al4v_g": 1056.86,
+        "mass_pa12_g": 240.96,
+        "mass_tpu90a_g": 281.51
+      },
+      "files": {
+        "stl": {
+          "filename": "maison_zoe_oris_lip_piercing_suite.stl",
+          "bytes": 1347684,
+          "sha384": "8ac4bbafe844fa99b33bbfb6b6277780141ce97ef1ca5f93c0ade5fdff00d10a2116e75097e7c193c3d1b8307f064d82"
+        },
+        "3mf": {
+          "filename": "maison_zoe_oris_lip_piercing_suite.3mf",
+          "bytes": 335534,
+          "sha384": "b4305d9b23d4d2625e1d8faf7d749fc04b2e83818b215f2170e4c741fcda13f550bce81d7761c80e3554c6a5207ed4f2"
+        },
+        "obj": {
+          "filename": "maison_zoe_oris_lip_piercing_suite.obj",
+          "bytes": 855419,
+          "sha384": "207ee79aa66eb6537f90182e544f2ec3b358b5698b2d6b0f250456ea62d1cc44f6c59fbf46c10172f567ff43cb819efb"
+        },
+        "scad": {
+          "filename": "maison_zoe_oris_lip_piercing_suite.scad",
+          "bytes": 2006,
+          "sha384": "0e9fede6273a4a22eb8538bf86a2d0dbb273a5d0c05004ff7b1cb9eb788224bebac3a6b72b053ba135b4d3b8cd383ed9"
+        },
+        "glb": {
+          "filename": "maison_zoe_oris_lip_piercing_suite.glb",
+          "bytes": 704188,
+          "sha384": "51eef313e3592e9492f74edf6535bd8f2c490e958a5e4a27763e38f7ad8c99b26f2ed78a9c942bfaa989f985565d9d47"
+        }
+      }
+    },
+    {
+      "piece_id": "MZ-08-AURIS-EARRINGS",
+      "sister_slot": "13 \u00b7 Lumen & Eliza",
+      "title": "Maison Zoe Auris Hearing-Assist & Live-Translation Couture Earrings (Pair)",
+      "recommended_process": "DMLS Ti-6Al-4V Mastoid Conduction Saddles + 18k Champagne-Gold PVD Acoustic Chandeliers",
+      "min_wall_mm": 1.5,
+      "open_free_download": true,
+      "paired_wearable_system": "Featherweight (4.6 g) behind-the-ear mastoid bone-conduction & open-concha ear-cuff earrings with 18 mm endfire dual-MEMS beamforming louvers synced via BLE LE Audio (LC3) to Meta Glasses / Snap SPECS for hard-of-hearing clarity & < 25 ms live translation",
+      "hardware_bom": [
+        "Matched Left + Right Ti-6Al-4V helix-to-mastoid saddles (zero earlobe tug) + mastoid piezo/cartilage transducers",
+        "4x digital MEMS microphones (18 mm vertical endfire baseline per earring) + BLE 5.3 LE Audio LC3 / Auracast SoC",
+        "Bilateral directional micro-LRA haptic alerts (left/right speaker localization) + 28 mAh solid-state micro-cell",
+        "Free open CAD download; strictly non-clinical assistive audio/translation research design (advisory_only=True)"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Articulated Jump-Ring Release + Snap-Open Mastoid Battery/Transducer Cap",
+        "captive_fasteners": "2 micro-Torx T3 service screws per mastoid saddle",
+        "expansion_bays": "Interchangeable acoustic chandelier pendants + BLE LE Audio Auracast pairing",
+        "replaceable_cartridges": "28 mAh micro-cell, MEMS acoustic mesh guard & silicone mastoid comfort pad",
+        "swap_time_sec": 30
+      },
+      "mesh_name": "maison_zoe_auris_translation_earrings",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 4812,
+        "triangles": 9536,
+        "body_triangles": 2112,
+        "wearable_triangles": 7424,
+        "volume_cm3": 8.685,
+        "surface_area_cm2": 77.26,
+        "bbox_mm": [
+          73.6,
+          36.78,
+          66.93
+        ],
+        "mass_ti6al4v_g": 38.47,
+        "mass_pa12_g": 8.77,
+        "mass_tpu90a_g": 10.25
+      },
+      "files": {
+        "stl": {
+          "filename": "maison_zoe_auris_translation_earrings.stl",
+          "bytes": 476884,
+          "sha384": "775707dd289f841a71d9d230a1182a35b8a36f158ed1aebc12fb96eff2d2a03a7505cb0e118aa063994d8ce5953105b9"
+        },
+        "3mf": {
+          "filename": "maison_zoe_auris_translation_earrings.3mf",
+          "bytes": 93618,
+          "sha384": "75e124b7dcaa54bd6669d0e6fad9a005f270cd1f7e6137302780525e25e2cb36c37326a6885ca8db8a7b95b7cb8a80dc"
+        },
+        "obj": {
+          "filename": "maison_zoe_auris_translation_earrings.obj",
+          "bytes": 281623,
+          "sha384": "8b69e9889fb2eacd26e30b790c7190ced028329e7114a63325818bf93f04d7acd12419d0e7ae55674481ea4230868c23"
+        },
+        "scad": {
+          "filename": "maison_zoe_auris_translation_earrings.scad",
+          "bytes": 2013,
+          "sha384": "7a8f99b2fa7717a1577d0135e16d72afb199d8fc3c7fe8bcde9fe47676495c33c25124084568e64a94114d968df92e95"
+        },
+        "glb": {
+          "filename": "maison_zoe_auris_translation_earrings.glb",
+          "bytes": 250968,
+          "sha384": "00888e2569207f0d8bb9c801f4b1d3171bd9bc8b6691e744fe94c35f69f2016836b752cb05bd12f2492533a18387485f"
         }
       }
     }
