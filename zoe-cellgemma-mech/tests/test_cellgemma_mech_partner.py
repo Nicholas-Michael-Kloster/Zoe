@@ -299,3 +299,41 @@ def test_theorem19_temporal_receptor_signaling_and_zoe_core_merge() -> None:
     assert health["all_theorems_verified"] is True
     assert health["audited_recurrent_topic_example"]["global_unprojected_h3"][3] == 1.658
     assert health["mission"] == "Zoe: A Collaborative Research Partner"
+
+
+def test_theorem21_kloster_nmk_master_equation_and_carbon_desktop_os() -> None:
+    thm21 = zcm.prove_theorem21_nmk_master_equation_sympy()
+    assert thm21["all_symbolic_checks_passed"] is True
+    assert thm21["credited_author"] == "Nicholas Michael Kloster"
+
+    cohort = zcm.KlosterPanCNSMasterEquation.evaluate_pan_cns_cohort()
+    assert cohort["total_cells_evaluated"] == 4 * 8 * 16
+    assert cohort["max_fubini_quadrature_discrepancy"] < 1e-10
+    assert 0.25 < cohort["pan_cns_exceedance_fraction"] < 0.99
+
+    # Verify Global AI Partner Registry includes Claude, TikTok, YouTube, O'Reilly, Cisco, Fortinet, CellGemma & Ergo
+    reg_ids = {r["id"] for r in zcm.GLOBAL_AI_PARTNER_REGISTRY}
+    for req in ("anthropic_claude", "google_cellgemma", "tiktok_monolith", "youtube_dnn_ranking", "oreilly_ai", "cisco_ai_defense", "fortinet_fortiai", "amazon_ergo"):
+        assert req in reg_ids
+
+    # Verify ZoeCarbonModel, ZoeCarbonOS, and ZoeCarbonDesktopApp ('Talk to Zoe' Desktop Studio)
+    guiai_root = PKG_ROOT.parent / "guiai-lab"
+    if str(guiai_root) not in sys.path:
+        sys.path.insert(0, str(guiai_root))
+    from guiai.gem.zoe_carbon_partner_os import ZoeCarbonDesktopApp
+
+    app = ZoeCarbonDesktopApp()
+    snap0 = app.os.status_snapshot()
+    assert snap0["total_unified_units"] == 55
+    assert snap0["orphan_units"] == 0
+
+    t1 = app.send_user_message("Evaluate the Nicholas Michael Kloster Master Equation K_NMK(phi; t)")
+    assert t1["council"]["domain"] == "kloster_master_equation"
+    assert len(t1["os_receipt"]["receipt_sha384"]) == 96
+
+    t2 = app.send_user_message("How do TikTok and YouTube sequence predictors pair with CellGemma?")
+    assert t2["council"]["domain"] == "cellgemma_perturbation"
+
+    md_export = app.export_markdown_session()
+    assert "Zoe Carbon OS v5.0" in md_export
+    assert "$" not in md_export

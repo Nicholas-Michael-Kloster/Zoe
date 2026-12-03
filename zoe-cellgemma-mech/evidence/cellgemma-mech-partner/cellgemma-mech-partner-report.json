@@ -1,5 +1,5 @@
 {
-  "contract_id": "zoe-cellgemma-mech-ablation-cbsi-partner/v4",
+  "contract_id": "zoe-cellgemma-mech-ablation-cbsi-partner/v5",
   "cellgemma_model": "google/cellgemma-e4b",
   "supported_assay_heads_count": 15,
   "official_cellgemma_heads_count": 13,
@@ -41,6 +41,71 @@
       "stage": "6. 1M-Token Deep Cross-Paper Synthesis",
       "model": "Amazon Ergo (Amazon-FMR/Ergo, 1.1T MoE) + Zoe 9-Sister Council",
       "role": "Synthesizes full compendia, counterfactual perturbation matrices, and wet-lab falsification protocols with explicit epistemic abstain gates."
+    }
+  ],
+  "global_ai_partner_registry": [
+    {
+      "id": "anthropic_claude",
+      "organization": "Anthropic",
+      "model": "Claude",
+      "domain": "Autonomy Equation Co-Exploration & Constitutional Reasoning",
+      "role_in_zoe": "Explicitly credited for assisting Nicholas Michael Kloster in the original March 6, 2026 discovery and formalization of the Autonomy Equation A_tau(p) and Ambiguity Front-Loading (AFL) Defusal."
+    },
+    {
+      "id": "google_cellgemma",
+      "organization": "Google DeepMind & Google Research",
+      "model": "CellGemma (google/cellgemma-e4b), Gemma 4, TxGemma, MedGemma, AlphaFold 3, AlphaProteo, Gemini",
+      "domain": "Single-Cell Perturbation Biology, 3D Structural Proteomics & Agentic Research",
+      "role_in_zoe": "20,000-gene HGNC single-token perturbation backbone wrapped externally by Kloster Phi_4(p) filtration, Li & Dai MechGemma biomechanics, and the Nicholas Michael Kloster Master Equation K_NMK(phi; t)."
+    },
+    {
+      "id": "tiktok_monolith",
+      "organization": "TikTok / ByteDance AML",
+      "model": "TikTok Monolith & Real-Time Sequence Engagement Prediction Architecture",
+      "domain": "Collisionless Embedding Tables & Non-Stationary Temporal Recency Dynamics",
+      "role_in_zoe": "Inspires Theorems 19 & 20 pairing sequential engagement logits, non-vanishing BCE updates, and exponential recency decay (lambda = exp(-dt/tau)) with intracellular receptor-signaling cascades in CellGemma."
+    },
+    {
+      "id": "youtube_dnn_ranking",
+      "organization": "YouTube / Google",
+      "model": "YouTube Two-Stage Deep Candidate Generation & Multi-Objective Sequence Ranking",
+      "domain": "Two-Stage Funnel Retrieval, Coview Graph Embeddings & Expected Engagement Calibration",
+      "role_in_zoe": "Mirrors CellGemma's two-stage architecture (Stage-1 candidate +GENE/-GENE token retrieval followed by Stage-2 continuous ExpressionDecoder readout) and inverted behavioral vector indexing across scientific literature."
+    },
+    {
+      "id": "oreilly_ai",
+      "organization": "O'Reilly Media",
+      "model": "O'Reilly AI / Technical Knowledge Synthesis & Engineering Corpus Pedagogy",
+      "domain": "3D/4D Additive Manufacturing, Systems Architecture & Reproducible Engineering Blueprints",
+      "role_in_zoe": "Grounds Maison Zoe Carbon v5.0 printable CAD/4D LCE process sheets, ISO 128 engineering blueprints, and structured technical synthesis across Zoe's collaborative partner guides."
+    },
+    {
+      "id": "cisco_ai_defense",
+      "organization": "Cisco (Cisco AI Defense / Foundation AI / Talos)",
+      "model": "Cisco Foundation-sec-8B, Hypershield & Talos Defensive Telemetry AI",
+      "domain": "Network/Binary Defensive Security, Supply-Chain Audit & Zero-Trust Policy Enforcement",
+      "role_in_zoe": "Paired with Ablation (37-ISA defensive auditor) and Mono (2,-1) to audit stripped firmware, control-flow dominators, and zero-trust telemetry gates."
+    },
+    {
+      "id": "fortinet_fortiai",
+      "organization": "Fortinet (FortiGuard Labs)",
+      "model": "FortiAI & FortiGuard AI-Powered Threat Intelligence Fabric",
+      "domain": "Inline Cryptographic/Firmware Gate Verification & Real-Time Anomaly Isolation",
+      "role_in_zoe": "Paired with NuClide CryptoGate (CNSA 2.0 CBOM/SARIF) and CBSI-01 hardware 128-bit HMAC-SHA-512 + monotonic nonce replay defenses."
+    },
+    {
+      "id": "amazon_ergo",
+      "organization": "Amazon Frontier Model Research (Amazon-FMR)",
+      "model": "Amazon Ergo (1.1T Sparse MoE, 1,000,000-Token Context)",
+      "domain": "Long-Horizon Multi-Paper Synthesis & Cross-Domain Hypothesis Falsification",
+      "role_in_zoe": "Cross-examines 100+ full research papers and CellGemma/MechGemma residual tables under Theorem 15's exact Brier disagreement echo-chamber guard."
+    },
+    {
+      "id": "frontier_open_ecosystem",
+      "organization": "OpenAI, Meta AI (FAIR/ESM/Llama), NVIDIA (BioNeMo/Evo 2), Microsoft Research (MatterGen/EvoDiff), Alibaba Qwen, xAI, Mistral, DeepSeek, IBM Research (Granite/RXN), Ai2 (OLMo/CCFv3), Yale (C2S-Scale), Apple (MLX), Cloudflare",
+      "model": "Global Open & Frontier Scientific Model Ecosystem",
+      "domain": "On-Device Local Stems, Protein Language Models, Generative Materials & Post-Quantum Networking",
+      "role_in_zoe": "Provides modular local workstation stems (Qwen / MLX / OLMo) and domain structural priors orchestrated through Zoe's 9-Sister Honeycomb Council with zero vendor lock-in."
     }
   ],
   "nine_sister_shards": [
@@ -101,7 +166,7 @@
         1
       ],
       "signet": "dos",
-      "shard_role": "$0.00 Offline Gear-1 Safe-Mode & Zero-Cloud Lookup Cache",
+      "shard_role": "zero-cloud Offline Gear-1 Safe-Mode & Zero-Cloud Lookup Cache",
       "technical_operation": "Serves pre-computed perturbation atlases, 36-compound C27 tables, and Material Testing Baseline intake sheets completely offline at 0 cloud tokens."
     },
     {
@@ -181,6 +246,96 @@
     "lambda_strictly_in_open_unit_interval": true,
     "orthogonal_pathway_crosstalk": 0,
     "all_symbolic_checks_passed": true
+  },
+  "theorem21_kloster_nmk_master_proof": {
+    "theorem_id": "Theorem 21",
+    "title": "The Nicholas Michael Kloster Equation (Unified Pan-CNS Duhamel-Ito, Green's PDE & Fubini Master Law)",
+    "credited_author": "Nicholas Michael Kloster",
+    "fubini_collapse_residual": 0,
+    "duhamel_propagator_ode_residual": 0,
+    "mackay_high_variance_limit_is_half": true,
+    "mackay_zero_variance_recovers_logistic": true,
+    "all_symbolic_checks_passed": true
+  },
+  "kloster_nmk_pan_cns_evaluation": {
+    "equation_name": "The Nicholas Michael Kloster Equation (Unified Pan-CNS Master Formulation)",
+    "credited_author": "Nicholas Michael Kloster",
+    "theorem_id": "Theorem 21",
+    "tau0": 0.65,
+    "time_hr": 24.0,
+    "total_cells_evaluated": 512,
+    "pan_cns_exact_A_tau0": 208,
+    "pan_cns_exceedance_fraction": 0.40625,
+    "pan_cns_smooth_K_phi2": 202.53526,
+    "max_fubini_quadrature_discrepancy": 2.842170943040401e-14,
+    "classes": [
+      {
+        "kappa": "glioma",
+        "total_cells": 128,
+        "tau0": 0.65,
+        "oer_factor": 0.90727,
+        "mean_voxel_drug_u": 0.7772,
+        "mean_cell_prob": 0.3724,
+        "exact_dirac_A_tau0_count": 0,
+        "exact_dirac_A_tau0_fraction": 0.0,
+        "smooth_fubini_K_phi2": 20.884415,
+        "lebesgue_knot_K_phi2": 20.884415,
+        "fubini_discrepancy": 1.7763568394002505e-14,
+        "smooth_fubini_K_phi4_root": 0.44408
+      },
+      {
+        "kappa": "meningioma",
+        "total_cells": 128,
+        "tau0": 0.65,
+        "oer_factor": 0.90727,
+        "mean_voxel_drug_u": 1.34845,
+        "mean_cell_prob": 0.88132,
+        "exact_dirac_A_tau0_count": 128,
+        "exact_dirac_A_tau0_fraction": 1.0,
+        "smooth_fubini_K_phi2": 99.865761,
+        "lebesgue_knot_K_phi2": 99.865761,
+        "fubini_discrepancy": 2.842170943040401e-14,
+        "smooth_fubini_K_phi4_root": 0.88687
+      },
+      {
+        "kappa": "embryonal_csf",
+        "total_cells": 128,
+        "tau0": 0.65,
+        "oer_factor": 0.90727,
+        "mean_voxel_drug_u": 1.27485,
+        "mean_cell_prob": 0.63227,
+        "exact_dirac_A_tau0_count": 80,
+        "exact_dirac_A_tau0_fraction": 0.625,
+        "smooth_fubini_K_phi2": 53.391714,
+        "lebesgue_knot_K_phi2": 53.391714,
+        "fubini_discrepancy": 1.4210854715202004e-14,
+        "smooth_fubini_K_phi4_root": 0.6664
+      },
+      {
+        "kappa": "metastasis",
+        "total_cells": 128,
+        "tau0": 0.65,
+        "oer_factor": 0.90727,
+        "mean_voxel_drug_u": 1.03917,
+        "mean_cell_prob": 0.43598,
+        "exact_dirac_A_tau0_count": 0,
+        "exact_dirac_A_tau0_fraction": 0.0,
+        "smooth_fubini_K_phi2": 28.39337,
+        "lebesgue_knot_K_phi2": 28.39337,
+        "fubini_discrepancy": 3.552713678800501e-15,
+        "smooth_fubini_K_phi4_root": 0.51502
+      }
+    ],
+    "constitutional": {
+      "advisory_only": true,
+      "executed": false,
+      "clinical_action_authorized": false,
+      "cure_claim": false,
+      "wet_lab_validation_required": true,
+      "sentience_claimed": false,
+      "zoe_clone_claimed": false,
+      "l5_agi_qualified": false
+    }
   },
   "temporal_receptor_signaling": {
     "audited_engagement_worked_example": {
@@ -747,7 +902,7 @@
       "capillary_perfusion_safe": true,
       "prickle_safe": true,
       "passes_all_safety_gates": true,
-      "inference_latency_ms": 0.2149,
+      "inference_latency_ms": 0.1891,
       "constitutional": {
         "advisory_only": true,
         "executed": false,
@@ -786,7 +941,7 @@
       "capillary_perfusion_safe": true,
       "prickle_safe": true,
       "passes_all_safety_gates": true,
-      "inference_latency_ms": 0.1495,
+      "inference_latency_ms": 0.1435,
       "constitutional": {
         "advisory_only": true,
         "executed": false,
@@ -825,7 +980,7 @@
       "capillary_perfusion_safe": true,
       "prickle_safe": true,
       "passes_all_safety_gates": true,
-      "inference_latency_ms": 0.1405,
+      "inference_latency_ms": 0.1321,
       "constitutional": {
         "advisory_only": true,
         "executed": false,
@@ -864,7 +1019,7 @@
       "capillary_perfusion_safe": true,
       "prickle_safe": true,
       "passes_all_safety_gates": true,
-      "inference_latency_ms": 0.1423,
+      "inference_latency_ms": 0.1291,
       "constitutional": {
         "advisory_only": true,
         "executed": false,
@@ -920,5 +1075,5 @@
     "zoe_clone_claimed": false,
     "l5_agi_qualified": false
   },
-  "report_sha256": "93772b1ee3517469e5d768f52d4ccc2d3dcd068e8b30d9213a5813a1851af7fd"
+  "report_sha256": "62e814a23f3aa3fd8e3d3a7e92782d14f116b0a04883151fe101d7c61a3ad102"
 }

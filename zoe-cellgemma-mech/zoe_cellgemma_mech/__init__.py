@@ -79,6 +79,14 @@ from .temporal_receptor_signaling import (
     prove_theorem20_recurrent_topic_specificity_sympy,
     stable_sigmoid,
 )
+from .kloster_pan_cns_master_equation import (
+    DEFAULT_PAN_CNS_PARAMS,
+    GLOBAL_AI_PARTNER_REGISTRY,
+    PAN_CNS_CLASSES,
+    KlosterPanCNSMasterEquation,
+    PanCNSClassParams,
+    prove_theorem21_nmk_master_equation_sympy,
+)
 
 __all__ = [
     "AMAZON_ERGO_SPEC",

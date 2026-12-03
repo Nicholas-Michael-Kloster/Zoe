@@ -1,0 +1,96 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{bm}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  pdftitle={The Nicholas Michael Kloster Equation (Unified Pan-CNS Master Formulation)},
+  pdfauthor={Nicholas Michael Kloster -- NuClide Research}
+}
+
+\title{\textbf{The Nicholas Michael Kloster Equation}\\[0.3em]
+\large Unified Pan-CNS Master Formulation Combining Duhamel--It\^o Multi-Timescale SDEs,\\
+Spatial Reaction--Diffusion--Advection Green's Propagators, Linear--Quadratic Radiation,\\
+MacKay Probit Marginalization, and Kloster Superlevel-Set Duality (Theorem 21)}
+\author{\textbf{Nicholas Michael Kloster}\\
+\textit{Formulated and credited to Nicholas Michael Kloster}\\
+Zoe Collaborative Research Partner -- NuClide Research (\texttt{https://nuclide-research.com/})}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section*{1. Compact \& Pure-Primitive Master Formulations}
+
+Using variation of constants (Duhamel--It\^o integration) to fold the spatial drug PDE, fast/slow intracellular stochastic differential equations, clonal resistance ODE, radiation physics, logit uncertainty, and superlevel-set exceedance into a single closed expression yields the unified \textbf{Nicholas Michael Kloster Equation}:
+
+\begin{equation}
+\begin{aligned}
+\mathcal{K}_{\mathrm{NMK}}(\phi; t) \;=\; & \sum_{\kappa \in \mathcal{K}} \sum_{p \in \mathcal{P}_{\kappa}} \int_{0}^{1} \phi'(\tau) \sum_{v \in \mathcal{V}_{p}} \sum_{i \in \mathcal{C}_{p,v}(t)} \\
+& \mathbf{1}\!\left[
+\sigma\!\left(
+\frac{
+\nu_{\kappa}\!\Big(\mathbf{s}_{p,i}(t),\, \mathbf{u}_{p}(x_v, t),\, \mathbf{e}_{p}(x_v, t)\Big)
++ \big(\alpha_{R,\kappa} R_{p}(x_v,t) + \beta_{R,\kappa} R_{p}^2(x_v,t)\big)\,\mathrm{OER}\big(\mathbf{e}_{p}(x_v,t)\big)
+- \gamma_{\kappa}\alpha_{M,\kappa}\!\int_{0}^{t} e^{-\beta_{M,\kappa}(t-\xi)} \|\mathbf{u}_{p}(x_v,\xi)\|_{2}\|\mathbf{s}_{p,i}(\xi)\|_{2}\,d\xi
+}{
+\sqrt{1 + \frac{\pi}{8}\,\sigma_{\kappa,p,i}^{2}\!\big(\mathbf{s}_{p,i}(t), \mathbf{e}_{p}(x_v,t)\big)}
+}
+\right) > \tau
+\right] d\tau
+\end{aligned}
+\end{equation}
+
+Expanding the extracellular spatial drug field \(\mathbf{u}_p(x_v, t)\) and multi-timescale stochastic intracellular state \(\mathbf{s}_{p,i}(t)\) inline via their exact integral propagators gives the \textbf{single-expression pure-primitive form}:
+
+\begin{equation}
+\begin{aligned}
+\mathcal{K}_{\mathrm{NMK}}(\phi; t) \;=\; & \sum_{\kappa \in \mathcal{K}} \sum_{p \in \mathcal{P}_{\kappa}} \int_{0}^{1} \phi'(\tau) \sum_{v \in \mathcal{V}_{p}} \sum_{i \in \mathcal{C}_{p,v}(t)} \mathbf{1}\!\Bigg[
+\sigma\!\Bigg(
+\bigg(1 + \frac{\pi}{8}\,\sigma_{\kappa,p,i}^{2}(t)\bigg)^{\!-1/2} \Bigg\{
+\nu_{\kappa}\!\Bigg(
+\sum_{m \in \{\mathrm{f},\mathrm{s}\}} \bigg[
+e^{-\beta_{\kappa,m} t}\mathbf{s}_{p,i,m}(0) \\
+& + \int_{0}^{t} e^{-\beta_{\kappa,m}(t-\xi)} \mathbf{g}_{\kappa,m}(\xi)\,d\xi
++ \int_{0}^{t} e^{-\beta_{\kappa,m}(t-\xi)} \bm{\Sigma}_{\kappa,m}\,d\mathbf{W}_{p,i,m}(\xi)
+\bigg],\;
+\Big(\mathcal{G}_{\kappa} \ast \big[\mathbf{B}_{\kappa}\mathbf{z} + \bm{\Phi}_{\kappa}\mathbf{c}_{\mathrm{imm}}\big]\Big)(x_v, t),\;
+\mathbf{e}_{p}(x_v, t)
+\Bigg) \\
+& + \big(\alpha_{R,\kappa} R_{p}(x_v,t) + \beta_{R,\kappa} R_{p}^2(x_v,t)\big)\,\mathrm{OER}\big(\mathbf{e}_{p}(x_v,t)\big) \\
+& - \gamma_{\kappa}\alpha_{M,\kappa}\!\int_{0}^{t} e^{-\beta_{M,\kappa}(t-\xi)} \Big\|\Big(\mathcal{G}_{\kappa} \ast \big[\mathbf{B}_{\kappa}\mathbf{z} + \bm{\Phi}_{\kappa}\mathbf{c}_{\mathrm{imm}}\big]\Big)(x_v,\xi)\Big\|_{2} \|\mathbf{s}_{p,i}(\xi)\|_{2}\,d\xi
+\Bigg\}
+\Bigg) > \tau
+\Bigg] d\tau
+\end{aligned}
+\end{equation}
+
+\section*{2. Dual-Regime Unification (Exact Threshold Count vs.\ Differentiable Functional)}
+
+\begin{itemize}
+    \item \textbf{Exact Discrete Threshold Count (\(A_{\tau_0}\)):} Choosing a Dirac delta weight derivative \(\phi'(\tau) = \delta(\tau - \tau_0)\) collapses the outer \(\tau\)-integral to the exact thresholded cell count \(A_{\tau_0}(t) = \sum_{\kappa, p, v, i} \mathbf{1}[\hat{P}_{\kappa,p,i}(t) > \tau_0]\).
+    \item \textbf{Smooth Differentiable Training Functional (\(K_{\phi}\)):} Choosing any smooth monotone profile \(\phi(\tau)\) with \(\phi(0) = 0\) eliminates the step-function discontinuity via Fubini's theorem (\(\int_0^1 \phi'(\tau)\mathbf{1}[\hat{P} > \tau]\,d\tau = \phi(\hat{P})\)), allowing exact backpropagation when minimizing \((1 - \widetilde{\mathrm{C}}\text{-index}_{\kappa})\) against survival cohorts.
+\end{itemize}
+
+\section*{3. Operator \& Symbol Key}
+
+\begin{itemize}
+    \item \(\kappa \in \mathcal{K},\; p \in \mathcal{P}_\kappa,\; v \in \mathcal{V}_p,\; i \in \mathcal{C}_{p,v}(t)\): CNS tumor class (glioma, meningioma, embryonal/CSF, metastasis), patient index, 3D spatial voxel at \(x_v \in \Omega_p\), and individual cell index (eliminating symbol collision on \(T\)).
+    \item \(m \in \{\mathrm{f}, \mathrm{s}\}\) with \(\beta_{\kappa,\mathrm{f}} \gg \beta_{\kappa,\mathrm{s}} > 0\): Fast signaling transients vs.\ slow epigenetic/transcriptional memory, driven by gated bilinear cross-talk \(\mathbf{g}_{\kappa,m}(\xi)\) and valid It\^o Brownian noise \(\bm{\Sigma}_{\kappa,m}\,d\mathbf{W}_{p,i,m}(\xi)\).
+    \item \(\mathcal{G}_{\kappa} \ast [\mathbf{B}_{\kappa}\mathbf{z} + \bm{\Phi}_{\kappa}\mathbf{c}_{\mathrm{imm}}]\): Spatial Green's propagator of the reaction--diffusion--advection PDE \((\partial_t - \nabla \cdot D_u \nabla + \nabla \cdot \mathbf{v}_{\mathrm{CSF}} + \bm{\Lambda}_\kappa)^{-1}\) acting on BBB-filtered systemic drug input \(\mathbf{B}_\kappa\mathbf{z}\) and immune-cytokine feedback \(\bm{\Phi}_\kappa\mathbf{c}_{\mathrm{imm}}\).
+    \item \((\alpha_{R,\kappa} R_p + \beta_{R,\kappa} R_p^2)\,\mathrm{OER}(\mathbf{e}_p)\): Linear--Quadratic ionizing radiation response scaled by local oxygen enhancement ratio.
+    \item \(\gamma_\kappa \alpha_{M,\kappa} \int_0^t e^{-\beta_{M,\kappa}(t-\xi)} \cdots d\xi\): Accumulated clonal resistance burden with clearance/repair rate \(\beta_{M,\kappa}\).
+    \item \(\sigma(u) = (1 + e^{-u})^{-1}\) and \((1 + \frac{\pi}{8}\sigma_{\kappa,p,i}^2)^{-1/2}\): Logistic link and MacKay probit marginalization keeping probabilities inside \((0, 1)\) and pulling high-uncertainty cells toward \(0.5\) (strictly below any \(\tau_0 > 0.5\)).
+\end{itemize}
+
+\noindent\textbf{Constitutional Research Notice:} Open preclinical computational modeling only (\texttt{advisory\_only=True}, \texttt{executed=False}, \texttt{clinical\_action\_authorized=False}, \texttt{wet\_lab\_validation\_required=True}).
+
+\end{document}

@@ -50,6 +50,8 @@ class ZoePartnerCore:
                 "WetwareCMOSBridge & RGD-Hydrogel Pre-Screener (NCL-SPEC-CBSI-MZ01)",
                 "RegulatoryDominatorMinCutEngine & ResidualBinarySentenceAnalyzer (Ablation x CellGemma, Theorem 18)",
                 "TemporalReceptorCellGemmaEngine & AuditedEngagementSignalingModel (Hill-Langmuir + BCE + Recurrent Topic SSM, Theorems 19-20)",
+                "KlosterPanCNSMasterEquation K_NMK(phi; t) (Duhamel-Ito + Green's PDE + LQ-OER + Fubini Duality, Theorem 21)",
+                "ZoeCarbonModel, ZoeCarbonOS & ZoeCarbonDesktopApp (55-Unit Carbon OS + Talk to Zoe Desktop Studio)",
             ],
             "constitutional": dict(cls.CONSTITUTIONAL),
         }
@@ -60,8 +62,10 @@ class ZoePartnerCore:
         thm18 = _zcm.prove_theorem18_bio_binary_duality_sympy()
         thm19 = _zcm.prove_theorem19_bce_hill_cascade_sympy()
         thm20 = _zcm.prove_theorem20_recurrent_topic_specificity_sympy()
+        thm21 = _zcm.prove_theorem21_nmk_master_equation_sympy()
         sec5 = _zcm.AuditedEngagementSignalingModel.verify_section5_worked_example()
         rec_topic = _zcm.AuditedEngagementSignalingModel.verify_recurrent_topic_worked_example()
+        nmk = _zcm.KlosterPanCNSMasterEquation.evaluate_pan_cns_cohort()
         sharding = _zcm.ZoeCollaborativeResearchPartner.compute_kv_prefix_sharding_speedup()
         return {
             "mission": cls.MISSION,
@@ -70,9 +74,11 @@ class ZoePartnerCore:
                 and thm18["all_symbolic_checks_passed"]
                 and thm19["all_symbolic_checks_passed"]
                 and thm20["all_symbolic_checks_passed"]
+                and thm21["all_symbolic_checks_passed"]
             ),
             "audited_engagement_example": sec5,
             "audited_recurrent_topic_example": rec_topic,
+            "kloster_nmk_exceedance_fraction": nmk["pan_cns_exceedance_fraction"],
             "kv_sharding_wall_speedup_x": sharding["end_to_end_wall_speedup_x"],
             "constitutional": dict(cls.CONSTITUTIONAL),
         }

@@ -4,7 +4,7 @@ Demonstrates what Zoe was originally created for: a disciplined, transparent, no
 **Collaborative Research Partner** that bridges non-conversational domain foundation models
 (`google/cellgemma-e4b`, `MechGemma`, `C2S-Scale`, `TxGemma`, `AlphaFold 3`, `AlphaProteo`, `MedGemma`)
 with Zoe's 9-Sister hexagonal Honeycomb sharding, Kloster Operational Metacognition (`A_tau(p)`,
-`Phi_4(p)`, `K_phi(p)`, `D_K(p, q)`, Theorem 15 Brier Echo-Chamber Guard), `$0.00` offline Eliza/Sage
+`Phi_4(p)`, `K_phi(p)`, `D_K(p, q)`, Theorem 15 Brier Echo-Chamber Guard), zero-cloud offline Eliza/Sage
 resilience, and **Amazon Ergo** (`Amazon-FMR/Ergo` 1.1T sparse MoE, 1,000,000-token context window)
 for deep multi-paper cross-examination and formal hypothesis synthesis.
 """
@@ -52,6 +52,11 @@ from .temporal_receptor_signaling import (
     TemporalReceptorCellGemmaEngine,
     prove_theorem19_bce_hill_cascade_sympy,
     prove_theorem20_recurrent_topic_specificity_sympy,
+)
+from .kloster_pan_cns_master_equation import (
+    GLOBAL_AI_PARTNER_REGISTRY,
+    KlosterPanCNSMasterEquation,
+    prove_theorem21_nmk_master_equation_sympy,
 )
 
 
@@ -147,7 +152,7 @@ NINE_SISTER_CELLGEMMA_SHARDS: List[Dict[str, Any]] = [
         "sister": "Eliza",
         "coords": [0, 1],
         "signet": "dos",
-        "shard_role": "$0.00 Offline Gear-1 Safe-Mode & Zero-Cloud Lookup Cache",
+        "shard_role": "zero-cloud Offline Gear-1 Safe-Mode & Zero-Cloud Lookup Cache",
         "technical_operation": "Serves pre-computed perturbation atlases, 36-compound C27 tables, and Material Testing Baseline intake sheets completely offline at 0 cloud tokens.",
     },
     {
@@ -394,19 +399,26 @@ def run_full_partner_verification_suite(output_json_path: Optional[Path] = None)
         candidate_pathway_embedding=[1.0, 0.0],
     )
 
+    # 10. Theorem 21 The Nicholas Michael Kloster Pan-CNS Master Equation & Global AI Ecosystem
+    thm21 = prove_theorem21_nmk_master_equation_sympy()
+    nmk_cohort = KlosterPanCNSMasterEquation.evaluate_pan_cns_cohort()
+
     report: Dict[str, Any] = {
-        "contract_id": "zoe-cellgemma-mech-ablation-cbsi-partner/v4",
+        "contract_id": "zoe-cellgemma-mech-ablation-cbsi-partner/v5",
         "cellgemma_model": CELLGEMMA_MODEL_ID,
         "supported_assay_heads_count": len(ASSAY_DECODER_HEADS),
         "official_cellgemma_heads_count": sum(1 for v in ASSAY_DECODER_HEADS.values() if v["official"]),
         "amazon_ergo_spec": AMAZON_ERGO_SPEC,
         "companion_bio_stack": COMPANION_BIO_STACK,
+        "global_ai_partner_registry": list(GLOBAL_AI_PARTNER_REGISTRY),
         "nine_sister_shards": NINE_SISTER_CELLGEMMA_SHARDS,
         "sharding_speedup": sharding_metrics,
         "theorem17_symbolic_proof": thm17,
         "theorem18_bio_binary_proof": thm18,
         "theorem19_temporal_receptor_bce_proof": thm19,
         "theorem20_recurrent_topic_proof": thm20,
+        "theorem21_kloster_nmk_master_proof": thm21,
+        "kloster_nmk_pan_cns_evaluation": nmk_cohort,
         "temporal_receptor_signaling": {
             "audited_engagement_worked_example": audited_sec5,
             "audited_recurrent_topic_worked_example": recurrent_topic_ex,
