@@ -238,3 +238,40 @@ def test_ablation_cellgemma_bidirectional_fusion_and_theorem18() -> None:
     assert ko["KO_NONCE_REPLAY_GATE"]["replay_blocked"] is False
     assert ko["KO_SPAD_420NM_BLANKING"]["spad_optical_self_blinding_prevented"] is False
     assert ko["KO_REDOX_660NM_THROTTLE"]["all_invariants_intact"] is False
+
+
+def test_theorem19_temporal_receptor_signaling_and_zoe_core_merge() -> None:
+    thm19 = zcm.prove_theorem19_bce_hill_cascade_sympy()
+    assert thm19["all_symbolic_checks_passed"] is True
+
+    sec5 = zcm.AuditedEngagementSignalingModel.verify_section5_worked_example()
+    assert abs(sec5["unscaled_linear_sum"] - 11.14) < 1e-9
+    assert abs(sec5["log_scaled_logit_z"] - 1.98) < 0.005
+    assert abs(sec5["calibrated_probability"] - 0.87868) < 0.001
+    assert sec5["quiescent_zero_input_probability"] < 0.02
+    assert sec5["bce_vs_mse_gradient_rescue_x"] > 60000.0
+
+    priming = zcm.TemporalReceptorCellGemmaEngine.evaluate_temporal_pulse_sequence(
+        [
+            {"HDAC1_INHIB": 2.0, "PIEZO1": 0.0},
+            {"HDAC1_INHIB": 2.0, "PIEZO1": 1.2},
+            {"HDAC1_INHIB": 1.5, "PIEZO1": 3.5},
+        ]
+    )
+    assert priming["priming_lift_at_final_step"] > 0.15
+
+    rng = np.random.default_rng(7)
+    x_train = rng.uniform(0.0, 1.0, size=(80, 3))
+    y_train = ((1.8 * x_train[:, 0] + 2.2 * x_train[:, 1] - 1.6) > 0.0).astype(np.float64)
+    fit = zcm.TemporalReceptorCellGemmaEngine.fit_weights_online_bce(x_train, y_train, lr=0.4, epochs=300)
+    assert fit["loss_monotonically_reduced"] is True
+    assert fit["training_accuracy"] >= 0.90
+
+    # Verify direct merge into Zoe's core guiai.gem package
+    guiai_root = PKG_ROOT.parent / "guiai-lab"
+    if str(guiai_root) not in sys.path:
+        sys.path.insert(0, str(guiai_root))
+    from guiai.gem.zoe_collaborative_partner import ZoePartnerCore
+    health = ZoePartnerCore.run_partner_health_check()
+    assert health["all_theorems_verified"] is True
+    assert health["mission"] == "Zoe: A Collaborative Research Partner"

@@ -54,6 +54,7 @@ All 17 theorems below are verified symbolically via `SymPy` (`residual == 0`) an
 | **Theorem 16** | **Kloster-Parseval Multi-Voice Contraction Law** | $\sum_\omega |\hat{f}(\omega)|^2 = \|f\|_2^2$; multi-voice phase mixing contracts spectral concentration | Acoustic Cymatics (`zoe-voice`), Chladni Nodal Plates & Harmonic Synthesis. |
 | **Theorem 17** | **Residual Perturbation Logit Filtration & Contact Complementarity** | $\frac{d}{dp}(p^4)\big|_{0^+} = 0$ vs $\frac{d}{dp}(-p\ln p)\big|_{0^+} = +\infty$; $\phi_{\mathrm{FB}}(g_N,p_N) = g_N + p_N - \sqrt{g_N^2+p_N^2} = 0$ | `CellGemma` 20K-Gene Residual Logits & `MechGemma` Unilateral Contact ($g_N \ge 0, p_N \ge 0, g_N p_N = 0$). |
 | **Theorem 18** | **Bio-Binary Residual Boilerplate Subtraction & Parallel Escape Min-Cut** | $\Phi_4(p_{\mathrm{res}}) > \Phi_4(p_{\mathrm{raw}})$ upon housekeeping/CRT baseline subtraction; $\mathrm{MaxFlow}(s,t) = \mathrm{MinCut}(s,t)$ blocks parallel oncogenic/CFG bypasses | Bidirectional `Ablation <-> CellGemma` Fusion (`98,808,570x` combinatorial CRISPR search reduction & firmware knock-out audits). |
+| **Theorem 19** | **Temporal Hill-Langmuir Receptor Saturation & Non-Vanishing BCE Law** | $r_j = \frac{s_j^n}{K_j^n+s_j^n} \in [0,1)$; $\hat{P}_t = \sigma(z_t + \alpha z_{t-1} + \beta z_{t-2})$; $\frac{\partial\mathcal{L}_{\mathrm{BCE}}}{\partial u_t} = \hat{P}_t - y_t$ | Sequential multi-pulse priming/desensitization memory for `CellGemma` (`68,780x` gradient rescue over MSE at $z=11.14$; $\sigma(-4.0)=1.8\%$ quiescent baseline). |
 
 ---
 

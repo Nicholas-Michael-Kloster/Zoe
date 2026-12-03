@@ -47,6 +47,11 @@ from .ablation_cellgemma_fusion import (
     ResidualBinarySentenceAnalyzer,
     prove_theorem18_bio_binary_duality_sympy,
 )
+from .temporal_receptor_signaling import (
+    AuditedEngagementSignalingModel,
+    TemporalReceptorCellGemmaEngine,
+    prove_theorem19_bce_hill_cascade_sympy,
+)
 
 
 AMAZON_ERGO_SPEC: Dict[str, Any] = {
@@ -367,8 +372,19 @@ def run_full_partner_verification_suite(output_json_path: Optional[Path] = None)
     )
     cbsi_ko_audit = ResidualBinarySentenceAnalyzer.run_in_silico_cbsi_firmware_knockout_audit()
 
+    # 9. Theorem 19 Temporal Hill-Langmuir Receptor-Engagement Cascade & BCE Calibration
+    thm19 = prove_theorem19_bce_hill_cascade_sympy()
+    audited_sec5 = AuditedEngagementSignalingModel.verify_section5_worked_example()
+    temporal_priming = TemporalReceptorCellGemmaEngine.evaluate_temporal_pulse_sequence(
+        [
+            {"HDAC1_INHIB": 2.0, "PIEZO1": 0.0},
+            {"HDAC1_INHIB": 2.0, "PIEZO1": 1.2},
+            {"HDAC1_INHIB": 1.5, "PIEZO1": 3.5},
+        ]
+    )
+
     report: Dict[str, Any] = {
-        "contract_id": "zoe-cellgemma-mech-ablation-cbsi-partner/v2",
+        "contract_id": "zoe-cellgemma-mech-ablation-cbsi-partner/v3",
         "cellgemma_model": CELLGEMMA_MODEL_ID,
         "supported_assay_heads_count": len(ASSAY_DECODER_HEADS),
         "official_cellgemma_heads_count": sum(1 for v in ASSAY_DECODER_HEADS.values() if v["official"]),
@@ -378,6 +394,11 @@ def run_full_partner_verification_suite(output_json_path: Optional[Path] = None)
         "sharding_speedup": sharding_metrics,
         "theorem17_symbolic_proof": thm17,
         "theorem18_bio_binary_proof": thm18,
+        "theorem19_temporal_receptor_bce_proof": thm19,
+        "temporal_receptor_signaling": {
+            "audited_engagement_worked_example": audited_sec5,
+            "sequential_epigenetic_priming_cascade": temporal_priming,
+        },
         "behavioral_literature_and_sindy": {
             "coral_to_neuro_cross_disciplinary_matches": coral_query_matches,
             "glioblastoma_low_bbb_escape_control": gbm_low_bbb,

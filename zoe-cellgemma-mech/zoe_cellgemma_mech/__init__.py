@@ -71,6 +71,13 @@ from .ablation_cellgemma_fusion import (
     ResidualBinarySentenceAnalyzer,
     prove_theorem18_bio_binary_duality_sympy,
 )
+from .temporal_receptor_signaling import (
+    AuditedEngagementSignalingModel,
+    ReceptorChannelSpec,
+    TemporalReceptorCellGemmaEngine,
+    prove_theorem19_bce_hill_cascade_sympy,
+    stable_sigmoid,
+)
 
 __all__ = [
     "AMAZON_ERGO_SPEC",

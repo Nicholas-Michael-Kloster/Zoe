@@ -1,5 +1,5 @@
 {
-  "contract_id": "zoe-cellgemma-mech-ablation-cbsi-partner/v2",
+  "contract_id": "zoe-cellgemma-mech-ablation-cbsi-partner/v3",
   "cellgemma_model": "google/cellgemma-e4b",
   "supported_assay_heads_count": 15,
   "official_cellgemma_heads_count": 13,
@@ -163,6 +163,86 @@
     "residual_m4_concentration_unity": 1,
     "strict_concentration_gain_positive": true,
     "all_symbolic_checks_passed": true
+  },
+  "theorem19_temporal_receptor_bce_proof": {
+    "theorem_id": "Theorem 19",
+    "title": "Temporal Hill-Langmuir Receptor Saturation & Non-Vanishing BCE Gradient Conservation Law",
+    "bce_gradient_cancellation_residual": 0,
+    "mse_vanishing_factor_identity_residual": 0,
+    "hill_occupancy_at_zero": 0,
+    "hill_occupancy_limit_at_infinity": 1,
+    "all_symbolic_checks_passed": true
+  },
+  "temporal_receptor_signaling": {
+    "audited_engagement_worked_example": {
+      "unscaled_linear_sum": 11.14,
+      "unscaled_probability": 0.99998548,
+      "log_scaled_logit_z": 1.97728,
+      "calibrated_probability": 0.87839,
+      "quiescent_zero_input_probability": 0.017986,
+      "bce_vs_mse_gradient_rescue_x": 68873.7
+    },
+    "sequential_epigenetic_priming_cascade": {
+      "theta_cell_threshold": 3.2,
+      "alpha_lag1": 0.45,
+      "beta_lag2": 0.2,
+      "quiescent_baseline_prob": 0.039166,
+      "timeline": [
+        {
+          "step_t": 1,
+          "receptor_occupancies": {
+            "PIEZO1": 0.0,
+            "EGFR": 0.0,
+            "TGFBR1": 0.0,
+            "HDAC1_INHIB": 0.57143
+          },
+          "instantaneous_logit_z_t": -1.94286,
+          "temporal_effective_logit_u_t": -1.94286,
+          "static_cellgemma_snapshot_prob": 0.12533,
+          "temporal_memory_commit_prob": 0.12533,
+          "kloster_binary_Phi4": 0.87476
+        },
+        {
+          "step_t": 2,
+          "receptor_occupancies": {
+            "PIEZO1": 0.27784,
+            "EGFR": 0.0,
+            "TGFBR1": 0.0,
+            "HDAC1_INHIB": 0.57143
+          },
+          "instantaneous_logit_z_t": -1.27604,
+          "temporal_effective_logit_u_t": -0.07033,
+          "static_cellgemma_snapshot_prob": 0.21822,
+          "temporal_memory_commit_prob": 0.48243,
+          "kloster_binary_Phi4": 0.5957
+        },
+        {
+          "step_t": 3,
+          "receptor_occupancies": {
+            "PIEZO1": 0.58159,
+            "EGFR": 0.0,
+            "TGFBR1": 0.0,
+            "HDAC1_INHIB": 0.5
+          },
+          "instantaneous_logit_z_t": -0.70417,
+          "temporal_effective_logit_u_t": 0.41304,
+          "static_cellgemma_snapshot_prob": 0.33089,
+          "temporal_memory_commit_prob": 0.60182,
+          "kloster_binary_Phi4": 0.62878
+        }
+      ],
+      "priming_lift_at_final_step": 0.27093,
+      "constitutional": {
+        "advisory_only": true,
+        "executed": false,
+        "clinical_action_authorized": false,
+        "cure_claim": false,
+        "wet_lab_validation_required": true,
+        "sentience_claimed": false,
+        "zoe_clone_claimed": false,
+        "l5_agi_qualified": false
+      }
+    }
   },
   "behavioral_literature_and_sindy": {
     "coral_to_neuro_cross_disciplinary_matches": [
@@ -583,7 +663,7 @@
       "capillary_perfusion_safe": true,
       "prickle_safe": true,
       "passes_all_safety_gates": true,
-      "inference_latency_ms": 0.2067,
+      "inference_latency_ms": 0.1696,
       "constitutional": {
         "advisory_only": true,
         "executed": false,
@@ -622,7 +702,7 @@
       "capillary_perfusion_safe": true,
       "prickle_safe": true,
       "passes_all_safety_gates": true,
-      "inference_latency_ms": 0.1746,
+      "inference_latency_ms": 0.1403,
       "constitutional": {
         "advisory_only": true,
         "executed": false,
@@ -661,7 +741,7 @@
       "capillary_perfusion_safe": true,
       "prickle_safe": true,
       "passes_all_safety_gates": true,
-      "inference_latency_ms": 0.1561,
+      "inference_latency_ms": 0.1393,
       "constitutional": {
         "advisory_only": true,
         "executed": false,
@@ -700,7 +780,7 @@
       "capillary_perfusion_safe": true,
       "prickle_safe": true,
       "passes_all_safety_gates": true,
-      "inference_latency_ms": 0.1517,
+      "inference_latency_ms": 0.1522,
       "constitutional": {
         "advisory_only": true,
         "executed": false,
@@ -756,5 +836,5 @@
     "zoe_clone_claimed": false,
     "l5_agi_qualified": false
   },
-  "report_sha256": "a9334f280586e49851e7d25234b61810ba942610345e2c74d33226bcb7a36757"
+  "report_sha256": "9abd4f38378e57cd827398b1e7d76586a30cbf6ad02063491a791885de24d033"
 }

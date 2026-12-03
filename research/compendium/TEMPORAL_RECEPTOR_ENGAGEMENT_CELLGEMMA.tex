@@ -1,0 +1,100 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  pdftitle={Expanded Weighted Engagement Model and Temporal Receptor-Signaling Upgrade for CellGemma},
+  pdfauthor={Nicholas Michael Kloster -- NuClide Research}
+}
+
+\title{\textbf{Expanded Weighted Engagement Model with Machine Learning}\\[0.3em]
+\large Mathematical Isomorphism to Hill--Langmuir Cellular Signaling\\
+and Sequential Temporal Memory Upgrade for \texttt{CellGemma} (Theorem 19)}
+\author{\textbf{Nicholas Michael Kloster}\\
+Zoe Collaborative Research Partner -- NuClide Research (\texttt{https://nuclide-research.com/})}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Expanded Weighted Engagement Model with Machine Learning}
+
+The core idea is that the algorithm uses a \textbf{machine learning model} to learn the weights of different engagement signals over time, rather than using fixed values. This mirrors how biological systems adapt synaptic or receptor-signaling sensitivity based on past experience.
+
+\subsection{1. Weighted Engagement Logit with Learned Weights}
+The raw engagement logit \( z \) for a stimulus or video is a weighted sum of interaction features minus a baseline activation threshold \( b \):
+\[
+z = \sum_{i=1}^{n} w_i x_i - b
+\]
+where:
+\begin{itemize}
+    \item \( x_i \): The magnitude (or log-scaled count) of the \( i \)-th interaction type (e.g., likes, comments, shares, completion rate).
+    \item \( w_i \): The learned weight of the \( i \)-th interaction type.
+    \item \( b \): The learned activation threshold (bias), ensuring zero interaction (\( x_i = 0 \)) yields a low quiescent baseline probability \( \sigma(-b) \) rather than \( 0.50 \).
+    \item \( n \): The number of interaction types considered.
+\end{itemize}
+
+Using log-compressed counts \( \tilde{L} = \ln(1+L) \), \( \tilde{C} = \ln(1+C) \), and \( \tilde{H} = \ln(1+H) \) (denoting shares by \( H \) to avoid symbol collision) alongside personal completion rate \( V \), rewatches \( R \), and follows \( F \):
+\[
+z = w_L \tilde{L} + w_C \tilde{C} + w_H \tilde{H} + w_V V + w_R R + w_F F - b
+\]
+where \( w_L, w_C, \ldots, w_F \) and \( b \) are updated continuously based on what best predicts future engagement.
+
+\subsection{2. Probability of Next Engagement with Temporal Dynamics}
+To capture the \textbf{temporal sequence} of interactions, the model combines the current step's logit with decaying memory of prior steps:
+\[
+\hat{P}_t = P(\text{engage next} \mid \text{history}) = \sigma(z_t + \alpha z_{t-1} + \beta z_{t-2})
+\]
+where:
+\begin{itemize}
+    \item \( z_t \): The engagement logit for the current step.
+    \item \( z_{t-1}, z_{t-2} \): The engagement logits for the previous two steps.
+    \item \( \alpha, \beta \): Temporal decay weights capturing short-term session or signaling momentum.
+    \item \( \sigma(u) = \frac{1}{1 + e^{-u}} \): The logistic sigmoid function mapping real-valued logits onto \( (0, 1) \).
+\end{itemize}
+
+\subsection{3. Model Training and Non-Vanishing Binary Cross-Entropy Update}
+Rather than squared error (which suffers from vanishing gradients \( \hat{P}_t(1-\hat{P}_t) \to 0 \) when \( \sigma \) saturates), the model learns \( w_i \) by minimizing \textbf{binary cross-entropy loss}:
+\[
+\mathcal{L}_{\mathrm{BCE}} = -\sum_{t=1}^{T} \Big[ y_t \ln(\hat{P}_t) + (1 - y_t)\ln(1 - \hat{P}_t) \Big]
+\]
+where \( y_t \in \{0, 1\} \) is the observed binary outcome at step \( t \) and \( \hat{P}_t \in (0, 1) \) is the predicted probability. Under gradient descent, \( \hat{P}_t(1-\hat{P}_t) \) cancels identically:
+\[
+w_i \leftarrow w_i - \eta \frac{\partial \mathcal{L}_{\mathrm{BCE}}}{\partial w_i} = w_i - \eta \sum_{t=1}^{T} (\hat{P}_t - y_t) x_{t,i}, \qquad \eta > 0.
+\]
+
+\subsection{4. Biological Isomorphism: Hill--Langmuir Cellular Signaling}
+In cellular biology, a cell integrates multiple receptor-bound ligands saturating via Hill--Langmuir kinetics \( r_j(s_j) = \frac{s_j^{n_j}}{K_{d,j}^{n_j} + s_j^{n_j}} \in [0, 1) \) relative to a homeostatic transcriptional threshold \( \theta_{\text{cell}} \):
+\[
+z_{\text{cell},t} = \sum_{j=1}^{m} w_j r_{t,j} - \theta_{\text{cell}}, \qquad \hat{P}_t(\text{pathway commit}) = \sigma\bigl(z_{\text{cell},t} + \alpha(z_{\text{cell},t-1}+\theta_{\text{cell}}) + \beta(z_{\text{cell},t-2}+\theta_{\text{cell}})\bigr).
+\]
+
+\subsection{5. Audited Worked Calculation}
+With learned weights \( w_L = 0.5 \), \( w_C = 1.0 \), \( w_H = 1.5 \), \( w_V = 0.8 \), \( w_R = 2.0 \), \( w_F = 2.5 \), and threshold \( b = 4.0 \), for \( L=10, C=2, H=1, V=0.8, R=1, F=0 \):
+\begin{itemize}
+    \item \textbf{Unscaled linear sum (\( b=0 \)):} \( (10 \times 0.5) + (2 \times 1.0) + (1 \times 1.5) + (0.8 \times 0.8) + (1 \times 2.0) + 0 = 5 + 2 + 1.5 + 0.64 + 2 + 0 = \mathbf{11.14} \), yielding \( \hat{P} = \sigma(11.14) \approx 0.9999855 \) (where BCE preserves a \( 68{,}780\times \) stronger error gradient than MSE if \( y_t = 0 \)).
+    \item \textbf{Calibrated log-scaled logit (\( b=4.0 \)):} Using \( \tilde{L}=\ln(11)\approx 2.3979 \), \( \tilde{C}=\ln(3)\approx 1.0986 \), \( \tilde{H}=\ln(2)\approx 0.6931 \):
+    \[
+    z = (2.3979 \times 0.5) + (1.0986 \times 1.0) + (0.6931 \times 1.5) + 0.64 + 2.0 - 4.0 \approx \mathbf{1.98}, \qquad \hat{P} = \sigma(1.98) \approx \mathbf{0.879}\; (87.9\%),
+    \]
+    while zero interaction (\( x_i = 0 \)) stays quiescent at \( \sigma(-4.0) \approx 0.018 \) (\( 1.8\% \)).
+\end{itemize}
+
+\section{Upgrading \texttt{google/cellgemma-e4b} via Theorem 19}
+Standard \texttt{CellGemma} evaluates single-step, memoryless perturbations. Wrapping \texttt{CellGemma} in Zoe's \texttt{TemporalReceptorCellGemmaEngine} (Theorem 19, merged into \texttt{guiai.gem.zoe\_collaborative\_partner}) adds:
+\begin{enumerate}
+    \item \textbf{Saturating Receptor Pre-Encoding:} Maps micromolar SMILES doses (`Yoda1` \texttt{PIEZO1}, \texttt{EGFR}, \texttt{TGFBR1}, \texttt{HDAC1}) through Hill--Langmuir occupancies \( r_{t,j} \in [0, 1) \) minus \( \theta_{\text{cell}} \).
+    \item \textbf{Sequential Dosing Memory:} Captures multi-pulse epigenetic priming (\( \alpha > 0 \)) vs.\ receptor tachyphylaxis (\( \alpha < 0 \)) across consecutive organoid or mesocosm interventions.
+    \item \textbf{Non-Vanishing Online Calibration:} Adapts pathway gains \( w_j \) and \( \theta_{\text{cell}} \) from wet-lab readouts via exact BCE gradients paired with Kloster Spectral Filtration \( \Phi_4(p) \) (\texttt{advisory\_only=True}, \texttt{executed=False}).
+\end{enumerate}
+
+\end{document}
