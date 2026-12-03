@@ -1,0 +1,21 @@
+# Zoe Anatomia Vitruviana 4D Materials
+newmtl Layer1_Osteology_Mat
+Kd 0.9200 0.8700 0.7600
+d 1.0000
+Ns 64.0
+
+newmtl Layer2_Myology_Ecorche_Mat
+Kd 0.7600 0.2500 0.2200
+d 1.0000
+Ns 64.0
+
+newmtl Layer3_Anatomical_Envelope_Mat
+Kd 0.9500 0.9100 0.8400
+d 1.0000
+Ns 64.0
+
+newmtl Layer4_4D_Auxetic_Drapery_Mat
+Kd 0.8300 0.6500 0.2900
+d 0.9200
+Ns 64.0
+
