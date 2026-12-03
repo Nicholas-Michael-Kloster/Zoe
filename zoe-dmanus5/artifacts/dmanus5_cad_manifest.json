@@ -1,0 +1,668 @@
+{
+  "contract": "zoe-dmanus5-cad/v1",
+  "sku": "MZ-HAND-DMANUS5-TI",
+  "unit_price_cents": 1850000,
+  "title": "Maison Zoe D'Manus-5 Industrial DMLS Ti-6Al-4V 5-Fingered 16-DoF Precision Hand",
+  "council": {
+    "lead": "Zoe (0,0)",
+    "support": [
+      "Gemma (0,-1)",
+      "Tetra (1,0)",
+      "Sage (-1,1)",
+      "Flora (-2,1)"
+    ],
+    "verifier": "Mono (2,-1)",
+    "framing": "Creative Intelligence computational biomechanics and industrial CAD research"
+  },
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "wet_lab_validation_required": true,
+    "sentience_claimed": false,
+    "zoe_clone_claimed": false,
+    "l5_agi_qualified": false
+  },
+  "dfam_and_hardware": {
+    "alloy": "Ti-6Al-4V Grade 23 ELI (ASTM F3001)",
+    "process": "Direct Metal Laser Sintering (DMLS / LPBF, 30 um layer thickness, argon atmosphere)",
+    "min_wall_mm": 1.85,
+    "dmls_min_wall_floor_mm": 0.8,
+    "target_min_wall_mm": 1.6,
+    "min_overhang_angle_deg": 45.0,
+    "powder_drain_port_diam_mm": 2.4,
+    "powder_drain_port_count": 18,
+    "bearing_bores_iso_h7": {
+      "MR63ZZ": {
+        "dimensions_mm": "3.0 x 6.0 x 2.5",
+        "iso_tolerance_class": "6H7 (+0.012 / +0.000 mm)",
+        "bore_nominal_mm": 6.0,
+        "bore_upper_mm": 6.012,
+        "grade": "ABEC-7 (ISO P4) Si3N4 Hybrid Ceramic",
+        "count": 11
+      },
+      "MR52ZZ": {
+        "dimensions_mm": "2.0 x 5.0 x 2.5",
+        "iso_tolerance_class": "5H7 (+0.012 / +0.000 mm)",
+        "bore_nominal_mm": 5.0,
+        "bore_upper_mm": 5.012,
+        "grade": "ABEC-7 (ISO P4) Si3N4 Hybrid Ceramic",
+        "count": 9
+      }
+    },
+    "tendon_routing": {
+      "cable_material": "7x19 Micro-Stranded Braided Tungsten (ASTM B760)",
+      "cable_diam_mm": 0.6,
+      "channel_diam_mm": 1.2,
+      "liner": "Virgin PTFE low-friction micro-sleeve (mu = 0.05)",
+      "min_pulley_bend_radius_mm": 4.5,
+      "dip_landsmeer_coupling_ratio": 0.68
+    },
+    "reskin_tactile_array": {
+      "chip": "3-Axis MLX90393 Hall-Effect Magnetometer (1.0 kHz SPI)",
+      "fingertip_sensors": 40,
+      "fingertip_layout": "5 fingers x 8 magnetometers",
+      "palm_sensors": 32,
+      "palm_layout": "4 metacarpal columns x 8 palmar rows",
+      "total_magnetometers": 72,
+      "total_flux_channels": 216,
+      "elastomer": "Platinum-Cure Silicone Shore 20A 4D Re-Entrant Auxetic Lattice + Embedded NdFeB Microparticles"
+    },
+    "modular_repairability": {
+      "standard": "Single-Tool Torx T5 / M3 Captive Titanium Fasteners",
+      "permanent_adhesives_count": 0,
+      "per_finger_drop_in_cartridges": 5,
+      "wrist_mount": "Quarter-Turn Quick-Disconnect Bayonet + 2x Captive M3 Torx T5 Locks",
+      "fingertip_pad_mount": "Tool-Free Snap-Lock Chamfered Dovetail Sleeve",
+      "verified_finger_swap_time_sec": 42.0,
+      "max_swap_budget_sec": 60.0
+    },
+    "kinematics": {
+      "total_fingers": 5,
+      "independent_actuated_dof": 16,
+      "thumb_dof": 4,
+      "four_fingers_dof": 12,
+      "coupled_dip_joints": 4,
+      "total_anatomical_joints": 20,
+      "actuated_joint_names": [
+        "thumb_cmc_opposition",
+        "thumb_cmc_flexion",
+        "thumb_mcp_flexion",
+        "thumb_ip_flexion",
+        "index_mcp_abduction",
+        "index_mcp_flexion",
+        "index_pip_flexion",
+        "middle_mcp_abduction",
+        "middle_mcp_flexion",
+        "middle_pip_flexion",
+        "ring_mcp_abduction",
+        "ring_mcp_flexion",
+        "ring_pip_flexion",
+        "little_mcp_abduction",
+        "little_mcp_flexion",
+        "little_pip_flexion"
+      ],
+      "coupled_joint_names": [
+        "index_dip_flexion",
+        "middle_dip_flexion",
+        "ring_dip_flexion",
+        "little_dip_flexion"
+      ]
+    }
+  },
+  "combined_manifold_audit": {
+    "name": "dmanus5_hand_assembly",
+    "watertight": true,
+    "oriented_positive": true,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "duplicate_directed_edges": 0,
+    "vertices": 4018,
+    "triangles": 7884,
+    "volume_mm3": 212678.53,
+    "volume_cm3": 212.6785,
+    "surface_area_cm2": 880.324,
+    "bbox_mm": [
+      80.853,
+      85.007,
+      239.727
+    ],
+    "mass_ti6al4v_g": 942.166
+  },
+  "per_link_count": 22,
+  "all_links_watertight": true,
+  "per_link_audits": [
+    {
+      "name": "forearm_capstan_dock",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 602,
+      "triangles": 1184,
+      "volume_mm3": 46911.035,
+      "volume_cm3": 46.911,
+      "surface_area_cm2": 231.491,
+      "bbox_mm": [
+        57.388,
+        56.375,
+        84.25
+      ],
+      "mass_ti6al4v_g": 207.816
+    },
+    {
+      "name": "metacarpal_palm",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 396,
+      "triangles": 760,
+      "volume_mm3": 109412.232,
+      "volume_cm3": 109.4122,
+      "surface_area_cm2": 281.143,
+      "bbox_mm": [
+        78.875,
+        25.862,
+        66.0
+      ],
+      "mass_ti6al4v_g": 484.696
+    },
+    {
+      "name": "thumb_cmc_saddle",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 82,
+      "triangles": 160,
+      "volume_mm3": 2170.335,
+      "volume_cm3": 2.1703,
+      "surface_area_cm2": 13.677,
+      "bbox_mm": [
+        13.6,
+        13.6,
+        14.5
+      ],
+      "mass_ti6al4v_g": 9.615
+    },
+    {
+      "name": "thumb_metacarpal",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 180,
+      "triangles": 356,
+      "volume_mm3": 5839.929,
+      "volume_cm3": 5.8399,
+      "surface_area_cm2": 31.799,
+      "bbox_mm": [
+        15.12,
+        15.403,
+        43.716
+      ],
+      "mass_ti6al4v_g": 25.871
+    },
+    {
+      "name": "thumb_proximal",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 140,
+      "triangles": 276,
+      "volume_mm3": 3574.096,
+      "volume_cm3": 3.5741,
+      "surface_area_cm2": 21.02,
+      "bbox_mm": [
+        12.71,
+        13.757,
+        35.983
+      ],
+      "mass_ti6al4v_g": 15.833
+    },
+    {
+      "name": "thumb_distal",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 202,
+      "triangles": 396,
+      "volume_mm3": 2905.727,
+      "volume_cm3": 2.9057,
+      "surface_area_cm2": 19.844,
+      "bbox_mm": [
+        11.275,
+        13.441,
+        29.966
+      ],
+      "mass_ti6al4v_g": 12.872
+    },
+    {
+      "name": "index_mcp_abductor",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 82,
+      "triangles": 160,
+      "volume_mm3": 1812.513,
+      "volume_cm3": 1.8125,
+      "surface_area_cm2": 12.546,
+      "bbox_mm": [
+        13.12,
+        10.2,
+        14.4
+      ],
+      "mass_ti6al4v_g": 8.029
+    },
+    {
+      "name": "index_proximal",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 180,
+      "triangles": 356,
+      "volume_mm3": 4918.241,
+      "volume_cm3": 4.9182,
+      "surface_area_cm2": 28.951,
+      "bbox_mm": [
+        13.824,
+        14.294,
+        46.029
+      ],
+      "mass_ti6al4v_g": 21.788
+    },
+    {
+      "name": "index_middle",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 140,
+      "triangles": 276,
+      "volume_mm3": 2357.81,
+      "volume_cm3": 2.3578,
+      "surface_area_cm2": 16.026,
+      "bbox_mm": [
+        11.283,
+        12.38,
+        30.525
+      ],
+      "mass_ti6al4v_g": 10.445
+    },
+    {
+      "name": "index_distal",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 202,
+      "triangles": 396,
+      "volume_mm3": 1665.742,
+      "volume_cm3": 1.6657,
+      "surface_area_cm2": 14.195,
+      "bbox_mm": [
+        9.709,
+        11.693,
+        23.812
+      ],
+      "mass_ti6al4v_g": 7.379
+    },
+    {
+      "name": "middle_mcp_abductor",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 82,
+      "triangles": 160,
+      "volume_mm3": 1858.369,
+      "volume_cm3": 1.8584,
+      "surface_area_cm2": 12.747,
+      "bbox_mm": [
+        13.735,
+        10.2,
+        14.4
+      ],
+      "mass_ti6al4v_g": 8.233
+    },
+    {
+      "name": "middle_proximal",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 180,
+      "triangles": 356,
+      "volume_mm3": 5908.395,
+      "volume_cm3": 5.9084,
+      "surface_area_cm2": 32.415,
+      "bbox_mm": [
+        14.472,
+        14.849,
+        50.858
+      ],
+      "mass_ti6al4v_g": 26.174
+    },
+    {
+      "name": "middle_middle",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 140,
+      "triangles": 276,
+      "volume_mm3": 2846.521,
+      "volume_cm3": 2.8465,
+      "surface_area_cm2": 17.965,
+      "bbox_mm": [
+        11.812,
+        12.844,
+        33.807
+      ],
+      "mass_ti6al4v_g": 12.61
+    },
+    {
+      "name": "middle_distal",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 202,
+      "triangles": 396,
+      "volume_mm3": 1865.258,
+      "volume_cm3": 1.8653,
+      "surface_area_cm2": 15.212,
+      "bbox_mm": [
+        10.164,
+        12.125,
+        24.828
+      ],
+      "mass_ti6al4v_g": 8.263
+    },
+    {
+      "name": "ring_mcp_abductor",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 82,
+      "triangles": 160,
+      "volume_mm3": 1797.228,
+      "volume_cm3": 1.7972,
+      "surface_area_cm2": 12.479,
+      "bbox_mm": [
+        12.915,
+        10.2,
+        14.4
+      ],
+      "mass_ti6al4v_g": 7.962
+    },
+    {
+      "name": "ring_proximal",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 180,
+      "triangles": 356,
+      "volume_mm3": 4836.938,
+      "volume_cm3": 4.8369,
+      "surface_area_cm2": 28.709,
+      "bbox_mm": [
+        13.608,
+        14.11,
+        46.94
+      ],
+      "mass_ti6al4v_g": 21.428
+    },
+    {
+      "name": "ring_middle",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 140,
+      "triangles": 276,
+      "volume_mm3": 2331.786,
+      "volume_cm3": 2.3318,
+      "surface_area_cm2": 15.975,
+      "bbox_mm": [
+        11.107,
+        12.225,
+        31.431
+      ],
+      "mass_ti6al4v_g": 10.33
+    },
+    {
+      "name": "ring_distal",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 202,
+      "triangles": 396,
+      "volume_mm3": 1623.178,
+      "volume_cm3": 1.6232,
+      "surface_area_cm2": 13.983,
+      "bbox_mm": [
+        9.557,
+        11.549,
+        23.799
+      ],
+      "mass_ti6al4v_g": 7.191
+    },
+    {
+      "name": "little_mcp_abductor",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 82,
+      "triangles": 160,
+      "volume_mm3": 1690.23,
+      "volume_cm3": 1.6902,
+      "surface_area_cm2": 12.009,
+      "bbox_mm": [
+        12.8,
+        10.2,
+        14.4
+      ],
+      "mass_ti6al4v_g": 7.488
+    },
+    {
+      "name": "little_proximal",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 180,
+      "triangles": 356,
+      "volume_mm3": 3433.493,
+      "volume_cm3": 3.4335,
+      "surface_area_cm2": 23.198,
+      "bbox_mm": [
+        12.096,
+        13.265,
+        39.22
+      ],
+      "mass_ti6al4v_g": 15.21
+    },
+    {
+      "name": "little_middle",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 140,
+      "triangles": 276,
+      "volume_mm3": 1673.153,
+      "volume_cm3": 1.6732,
+      "surface_area_cm2": 13.049,
+      "bbox_mm": [
+        9.873,
+        11.722,
+        26.236
+      ],
+      "mass_ti6al4v_g": 7.412
+    },
+    {
+      "name": "little_distal",
+      "watertight": true,
+      "oriented_positive": true,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "duplicate_directed_edges": 0,
+      "vertices": 202,
+      "triangles": 396,
+      "volume_mm3": 1246.32,
+      "volume_cm3": 1.2463,
+      "surface_area_cm2": 11.892,
+      "bbox_mm": [
+        8.495,
+        10.771,
+        21.754
+      ],
+      "mass_ti6al4v_g": 5.521
+    }
+  ],
+  "glb_hierarchy": {
+    "node_count": 22,
+    "mesh_count": 22,
+    "bytes": 178476
+  },
+  "mechanics_verification": {
+    "euler_bernoulli_phalanx": {
+      "worst_case_link": "middle_proximal",
+      "tip_pinch_load_n": 35.0,
+      "lever_arm_mm": 90.5,
+      "outer_radius_mm": 6.7,
+      "wall_thickness_mm": 1.85,
+      "second_moment_mm4": 1148.098,
+      "tube_von_mises_mpa": 18.573,
+      "tube_safety_factor": 42.805,
+      "clevis_von_mises_mpa": 4.9,
+      "clevis_safety_factor": 162.24,
+      "governing_safety_factor": 42.805,
+      "tip_elastic_deflection_mm": 0.06619,
+      "passes_sf_3": true
+    },
+    "hertzian_ceramic_bearings": {
+      "effective_modulus_mpa": 132314.7,
+      "mr63zz": {
+        "bearing": "MR63ZZ_6H7_MCP",
+        "balls_z": 8,
+        "ball_diam_mm": 1.0,
+        "joint_radial_load_n": 14.0,
+        "max_ball_load_n": 3.8237,
+        "effective_conforming_radius_mm": 2.5838,
+        "peak_hertz_stress_mpa": 1247.28,
+        "allowable_hertz_mpa": 4000.0,
+        "safety_factor": 3.207
+      },
+      "mr52zz": {
+        "bearing": "MR52ZZ_5H7_PIP_DIP",
+        "balls_z": 7,
+        "ball_diam_mm": 0.8,
+        "joint_radial_load_n": 8.5,
+        "max_ball_load_n": 2.6532,
+        "effective_conforming_radius_mm": 2.0586,
+        "peak_hertz_stress_mpa": 1284.85,
+        "allowable_hertz_mpa": 4000.0,
+        "safety_factor": 3.113
+      },
+      "governing_safety_factor": 3.113,
+      "passes_sf_3": true
+    },
+    "tungsten_micro_tendon": {
+      "cable_diam_mm": 0.6,
+      "metallic_area_mm2": 0.164,
+      "breaking_load_n": 557.57,
+      "peak_operating_tension_n": 45.0,
+      "safety_factor": 12.39,
+      "passes_sf_3": true
+    },
+    "sympy_auxetic_pad_proof": {
+      "symbolic_formula": "(h_ratio + sin(theta))*sin(theta)/cos(theta)**2",
+      "symbolic_identity_exact": true,
+      "design_reentrant_angle_deg": -22.0,
+      "design_h_over_l": 1.55,
+      "nu_eff_design": -0.512185,
+      "max_nu_across_band": -0.246432,
+      "finite_diff_max_err": 5.174e-11,
+      "strictly_negative_nu_eff": true,
+      "synclastic_gaussian_curvature_factor": 0.512185
+    },
+    "all_safety_factors_ge_3": true
+  },
+  "artifacts": {
+    "dmanus5_hand_16dof.stl": {
+      "filename": "dmanus5_hand_16dof.stl",
+      "size_bytes": 394284,
+      "size_kb": 385.04,
+      "sha256": "1f9756b5d1a4ae24a0ca2dd578a123c42cc2768d0664b92561b1c5ccfc794e81",
+      "sha384": "1aed8e5b0095b58b6355f1faf9f75290c983284d8fee503f6f4a93ac647680d87ec7a15411985b03a05ed72a105ae5b7"
+    },
+    "dmanus5_hand_16dof.3mf": {
+      "filename": "dmanus5_hand_16dof.3mf",
+      "size_bytes": 85544,
+      "size_kb": 83.54,
+      "sha256": "8f26924987d7a4e15fb87330b5e1878c0fd534ccf238c607cea447936585e79e",
+      "sha384": "115a1150616e57e2913d26dc72e16ceb0765a4469b7cf6fb3cc59732972d4fb3d4c032de3e10aefd5083a0d3c209bbe2"
+    },
+    "dmanus5_hand_showroom.glb": {
+      "filename": "dmanus5_hand_showroom.glb",
+      "size_bytes": 178476,
+      "size_kb": 174.29,
+      "sha256": "f392c285916c8a16f2d7d17572cf349a946434c3caecbf59bd99ac6fb5ab29e3",
+      "sha384": "d491517487e6b0606d1a4a226e143e8e244996369b337f5020c0dc6ba5bd67fbff2cda347d3bb18a4c681ce4b53ba900"
+    },
+    "dmanus5_hand_parametric.scad": {
+      "filename": "dmanus5_hand_parametric.scad",
+      "size_bytes": 3203,
+      "size_kb": 3.13,
+      "sha256": "e2c1318258e855054eaf00c5859d9a7a2e90db2a746022909e731643e16a8e8a",
+      "sha384": "6f18a15cffc7c8e2e40b2f5afc9a244054e4a5b10768220e5f9a51c195cbb0e8b282532988aabd48b2d3ce6c27d51181"
+    },
+    "dmanus5_hand_16dof.urdf": {
+      "filename": "dmanus5_hand_16dof.urdf",
+      "size_bytes": 15804,
+      "size_kb": 15.43,
+      "sha256": "14df361b07faab4a90580c73841777333c07079c23f8f0cdab5f61bb6bfe42dd",
+      "sha384": "978e36310694f5d71d5426b1d8d72a98f0263ae72d5fc42c05cad9a75a6032da2916cd73a922e5da66701e5e9cc5c819"
+    },
+    "dmanus5_hand_mujoco.xml": {
+      "filename": "dmanus5_hand_mujoco.xml",
+      "size_bytes": 11875,
+      "size_kb": 11.6,
+      "sha256": "ebe9a3c8866b1102da36712f541fb9365d61b97cd6151d109285f168ac490127",
+      "sha384": "8cd59fd0a41f04e5e686e2945b87ea980bf3adb86f57ebd91973482e7cf00a58a31869a05c781bd8dcce6855dc535ef6"
+    }
+  },
+  "manifest_sha384": "2edaa319870b257253b859687061e26b7319f25df8f584f0fffc90f636cab83d171210e4dbad77f15db4333cfa5a2a13"
+}

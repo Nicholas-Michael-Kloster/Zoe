@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mujoco model="zoe_dmanus5_16dof">
+  <compiler angle="degree" coordinate="local" inertiafromgeom="true" />
+  <option timestep="0.001" integrator="RK4" gravity="0 0 -9.81" />
+  <worldbody>
+    <body name="forearm_capstan_dock" pos="0.00000 0.00000 0.00000">
+      <geom name="forearm_capstan_dock_geom" type="box" size="0.0287 0.0282 0.0421" pos="0 0 0.0421" density="4430" rgba="0.77 0.78 0.81 1.0" />
+      <body name="metacarpal_palm" pos="0.00000 0.00000 0.08400">
+        <geom name="metacarpal_palm_geom" type="box" size="0.0394 0.0129 0.0330" pos="0 0 0.0330" density="4430" rgba="0.77 0.78 0.81 1.0" />
+        <site name="reskin_site_metacarpal_palm" pos="0 -0.0078 0.0396" size="0.006" rgba="0.92 0.45 0.55 0.9" />
+        <body name="thumb_cmc_saddle" pos="-0.03200 -0.00500 0.03400">
+          <joint name="thumb_cmc_opposition" type="hinge" axis="0.86000 0.24000 0.45000" limited="true" range="0.00 80.00" damping="0.045" />
+          <geom name="thumb_cmc_saddle_geom" type="box" size="0.0068 0.0068 0.0073" pos="0 0 0.0073" density="4430" rgba="0.77 0.78 0.81 1.0" />
+          <body name="thumb_metacarpal" pos="0.00000 0.00000 0.00950">
+            <joint name="thumb_cmc_flexion" type="hinge" axis="0.62000 0.78500 0.00000" limited="true" range="-15.00 65.00" damping="0.045" />
+            <geom name="thumb_metacarpal_geom" type="box" size="0.0076 0.0077 0.0219" pos="0 0 0.0219" density="4430" rgba="0.77 0.78 0.81 1.0" />
+            <body name="thumb_proximal" pos="0.00000 0.00000 0.03600">
+              <joint name="thumb_mcp_flexion" type="hinge" axis="0.62000 0.78500 0.00000" limited="true" range="0.00 80.00" damping="0.045" />
+              <geom name="thumb_proximal_geom" type="box" size="0.0064 0.0069 0.0180" pos="0 0 0.0180" density="4430" rgba="0.77 0.78 0.81 1.0" />
+              <body name="thumb_distal" pos="0.00000 0.00000 0.02900">
+                <joint name="thumb_ip_flexion" type="hinge" axis="0.62000 0.78500 0.00000" limited="true" range="-10.00 85.00" damping="0.045" />
+                <geom name="thumb_distal_geom" type="box" size="0.0056 0.0067 0.0150" pos="0 0 0.0150" density="4430" rgba="0.77 0.78 0.81 1.0" />
+                <site name="reskin_site_thumb_distal" pos="0 -0.0040 0.0180" size="0.006" rgba="0.92 0.45 0.55 0.9" />
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="index_mcp_abductor" pos="-0.02700 0.00050 0.07000">
+          <joint name="index_mcp_abduction" type="hinge" axis="0.00000 1.00000 0.00000" limited="true" range="-20.00 20.00" damping="0.045" />
+          <geom name="index_mcp_abductor_geom" type="box" size="0.0066 0.0051 0.0072" pos="0 0 0.0072" density="4430" rgba="0.77 0.78 0.81 1.0" />
+          <body name="index_proximal" pos="0.00000 0.00000 0.00750">
+            <joint name="index_mcp_flexion" type="hinge" axis="1.00000 0.00000 0.00000" limited="true" range="-10.00 92.00" damping="0.045" />
+            <geom name="index_proximal_geom" type="box" size="0.0069 0.0071 0.0230" pos="0 0 0.0230" density="4430" rgba="0.77 0.78 0.81 1.0" />
+            <body name="index_middle" pos="0.00000 0.00000 0.03900">
+              <joint name="index_pip_flexion" type="hinge" axis="1.00000 0.00000 0.00000" limited="true" range="0.00 105.00" damping="0.045" />
+              <geom name="index_middle_geom" type="box" size="0.0056 0.0062 0.0153" pos="0 0 0.0153" density="4430" rgba="0.77 0.78 0.81 1.0" />
+              <body name="index_distal" pos="0.00000 0.00000 0.02450">
+                <joint name="index_dip_flexion" type="hinge" axis="1.00000 0.00000 0.00000" limited="true" range="0.00 75.00" damping="0.045" />
+                <geom name="index_distal_geom" type="box" size="0.0049 0.0058 0.0119" pos="0 0 0.0119" density="4430" rgba="0.77 0.78 0.81 1.0" />
+                <site name="reskin_site_index_distal" pos="0 -0.0035 0.0143" size="0.006" rgba="0.92 0.45 0.55 0.9" />
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="middle_mcp_abductor" pos="-0.00900 0.00180 0.07350">
+          <joint name="middle_mcp_abduction" type="hinge" axis="0.00000 1.00000 0.00000" limited="true" range="-20.00 20.00" damping="0.045" />
+          <geom name="middle_mcp_abductor_geom" type="box" size="0.0069 0.0051 0.0072" pos="0 0 0.0072" density="4430" rgba="0.77 0.78 0.81 1.0" />
+          <body name="middle_proximal" pos="0.00000 0.00000 0.00750">
+            <joint name="middle_mcp_flexion" type="hinge" axis="1.00000 0.00000 0.00000" limited="true" range="-10.00 92.00" damping="0.045" />
+            <geom name="middle_proximal_geom" type="box" size="0.0072 0.0074 0.0254" pos="0 0 0.0254" density="4430" rgba="0.77 0.78 0.81 1.0" />
+            <body name="middle_middle" pos="0.00000 0.00000 0.04350">
+              <joint name="middle_pip_flexion" type="hinge" axis="1.00000 0.00000 0.00000" limited="true" range="0.00 105.00" damping="0.045" />
+              <geom name="middle_middle_geom" type="box" size="0.0059 0.0064 0.0169" pos="0 0 0.0169" density="4430" rgba="0.77 0.78 0.81 1.0" />
+              <body name="middle_distal" pos="0.00000 0.00000 0.02750">
+                <joint name="middle_dip_flexion" type="hinge" axis="1.00000 0.00000 0.00000" limited="true" range="0.00 75.00" damping="0.045" />
+                <geom name="middle_distal_geom" type="box" size="0.0051 0.0061 0.0124" pos="0 0 0.0124" density="4430" rgba="0.77 0.78 0.81 1.0" />
+                <site name="reskin_site_middle_distal" pos="0 -0.0036 0.0149" size="0.006" rgba="0.92 0.45 0.55 0.9" />
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="ring_mcp_abductor" pos="0.00950 0.00020 0.07050">
+          <joint name="ring_mcp_abduction" type="hinge" axis="0.00000 1.00000 0.00000" limited="true" range="-20.00 20.00" damping="0.045" />
+          <geom name="ring_mcp_abductor_geom" type="box" size="0.0065 0.0051 0.0072" pos="0 0 0.0072" density="4430" rgba="0.77 0.78 0.81 1.0" />
+          <body name="ring_proximal" pos="0.00000 0.00000 0.00750">
+            <joint name="ring_mcp_flexion" type="hinge" axis="1.00000 0.00000 0.00000" limited="true" range="-10.00 92.00" damping="0.045" />
+            <geom name="ring_proximal_geom" type="box" size="0.0068 0.0071 0.0235" pos="0 0 0.0235" density="4430" rgba="0.77 0.78 0.81 1.0" />
+            <body name="ring_middle" pos="0.00000 0.00000 0.04000">
+              <joint name="ring_pip_flexion" type="hinge" axis="1.00000 0.00000 0.00000" limited="true" range="0.00 105.00" damping="0.045" />
+              <geom name="ring_middle_geom" type="box" size="0.0056 0.0061 0.0157" pos="0 0 0.0157" density="4430" rgba="0.77 0.78 0.81 1.0" />
+              <body name="ring_distal" pos="0.00000 0.00000 0.02550">
+                <joint name="ring_dip_flexion" type="hinge" axis="1.00000 0.00000 0.00000" limited="true" range="0.00 75.00" damping="0.045" />
+                <geom name="ring_distal_geom" type="box" size="0.0048 0.0058 0.0119" pos="0 0 0.0119" density="4430" rgba="0.77 0.78 0.81 1.0" />
+                <site name="reskin_site_ring_distal" pos="0 -0.0035 0.0143" size="0.006" rgba="0.92 0.45 0.55 0.9" />
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="little_mcp_abductor" pos="0.02650 -0.00250 0.06450">
+          <joint name="little_mcp_abduction" type="hinge" axis="0.00000 1.00000 0.00000" limited="true" range="-20.00 20.00" damping="0.045" />
+          <geom name="little_mcp_abductor_geom" type="box" size="0.0064 0.0051 0.0072" pos="0 0 0.0072" density="4430" rgba="0.77 0.78 0.81 1.0" />
+          <body name="little_proximal" pos="0.00000 0.00000 0.00750">
+            <joint name="little_mcp_flexion" type="hinge" axis="1.00000 0.00000 0.00000" limited="true" range="-10.00 92.00" damping="0.045" />
+            <geom name="little_proximal_geom" type="box" size="0.0060 0.0066 0.0196" pos="0 0 0.0196" density="4430" rgba="0.77 0.78 0.81 1.0" />
+            <body name="little_middle" pos="0.00000 0.00000 0.03250">
+              <joint name="little_pip_flexion" type="hinge" axis="1.00000 0.00000 0.00000" limited="true" range="0.00 105.00" damping="0.045" />
+              <geom name="little_middle_geom" type="box" size="0.0049 0.0059 0.0131" pos="0 0 0.0131" density="4430" rgba="0.77 0.78 0.81 1.0" />
+              <body name="little_distal" pos="0.00000 0.00000 0.02050">
+                <joint name="little_dip_flexion" type="hinge" axis="1.00000 0.00000 0.00000" limited="true" range="0.00 75.00" damping="0.045" />
+                <geom name="little_distal_geom" type="box" size="0.0042 0.0054 0.0109" pos="0 0 0.0109" density="4430" rgba="0.77 0.78 0.81 1.0" />
+                <site name="reskin_site_little_distal" pos="0 -0.0032 0.0131" size="0.006" rgba="0.92 0.45 0.55 0.9" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <joint name="landsmeer_index_dip_flexion" joint1="index_dip_flexion" joint2="index_pip_flexion" polycoef="0 0.6800 0 0 0" />
+    <joint name="landsmeer_middle_dip_flexion" joint1="middle_dip_flexion" joint2="middle_pip_flexion" polycoef="0 0.6800 0 0 0" />
+    <joint name="landsmeer_ring_dip_flexion" joint1="ring_dip_flexion" joint2="ring_pip_flexion" polycoef="0 0.6800 0 0 0" />
+    <joint name="landsmeer_little_dip_flexion" joint1="little_dip_flexion" joint2="little_pip_flexion" polycoef="0 0.6800 0 0 0" />
+  </equality>
+  <actuator>
+    <position name="tendon_thumb_cmc_opposition" joint="thumb_cmc_opposition" kp="8.5" ctrlrange="0.00 80.00" />
+    <position name="tendon_thumb_cmc_flexion" joint="thumb_cmc_flexion" kp="8.5" ctrlrange="-15.00 65.00" />
+    <position name="tendon_thumb_mcp_flexion" joint="thumb_mcp_flexion" kp="8.5" ctrlrange="0.00 80.00" />
+    <position name="tendon_thumb_ip_flexion" joint="thumb_ip_flexion" kp="8.5" ctrlrange="-10.00 85.00" />
+    <position name="tendon_index_mcp_abduction" joint="index_mcp_abduction" kp="8.5" ctrlrange="-20.00 20.00" />
+    <position name="tendon_index_mcp_flexion" joint="index_mcp_flexion" kp="8.5" ctrlrange="-10.00 92.00" />
+    <position name="tendon_index_pip_flexion" joint="index_pip_flexion" kp="8.5" ctrlrange="0.00 105.00" />
+    <position name="tendon_middle_mcp_abduction" joint="middle_mcp_abduction" kp="8.5" ctrlrange="-20.00 20.00" />
+    <position name="tendon_middle_mcp_flexion" joint="middle_mcp_flexion" kp="8.5" ctrlrange="-10.00 92.00" />
+    <position name="tendon_middle_pip_flexion" joint="middle_pip_flexion" kp="8.5" ctrlrange="0.00 105.00" />
+    <position name="tendon_ring_mcp_abduction" joint="ring_mcp_abduction" kp="8.5" ctrlrange="-20.00 20.00" />
+    <position name="tendon_ring_mcp_flexion" joint="ring_mcp_flexion" kp="8.5" ctrlrange="-10.00 92.00" />
+    <position name="tendon_ring_pip_flexion" joint="ring_pip_flexion" kp="8.5" ctrlrange="0.00 105.00" />
+    <position name="tendon_little_mcp_abduction" joint="little_mcp_abduction" kp="8.5" ctrlrange="-20.00 20.00" />
+    <position name="tendon_little_mcp_flexion" joint="little_mcp_flexion" kp="8.5" ctrlrange="-10.00 92.00" />
+    <position name="tendon_little_pip_flexion" joint="little_pip_flexion" kp="8.5" ctrlrange="0.00 105.00" />
+  </actuator>
+  <sensor>
+    <touch name="touch_reskin_site_metacarpal_palm" site="reskin_site_metacarpal_palm" />
+    <touch name="touch_reskin_site_thumb_distal" site="reskin_site_thumb_distal" />
+    <touch name="touch_reskin_site_index_distal" site="reskin_site_index_distal" />
+    <touch name="touch_reskin_site_middle_distal" site="reskin_site_middle_distal" />
+    <touch name="touch_reskin_site_ring_distal" site="reskin_site_ring_distal" />
+    <touch name="touch_reskin_site_little_distal" site="reskin_site_little_distal" />
+  </sensor>
+</mujoco>

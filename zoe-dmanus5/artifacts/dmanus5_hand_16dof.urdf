@@ -1,0 +1,436 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot name="zoe_dmanus5_hand">
+  <link name="forearm_capstan_dock">
+    <inertial>
+      <origin xyz="0 0 0.0421" rpy="0 0 0" />
+      <mass value="0.20782" />
+      <inertia ixx="1.7796329e-04" ixy="0.0" ixz="0.0" iyy="1.7995905e-04" iyz="0.0" izz="1.1207384e-04" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0574 0.0564 0.0843" />
+      </geometry>
+    </visual>
+  </link>
+  <link name="metacarpal_palm">
+    <inertial>
+      <origin xyz="0 0 0.0330" rpy="0 0 0" />
+      <mass value="0.48470" />
+      <inertia ixx="2.0296011e-04" ixy="0.0" ixz="0.0" iyy="4.2722986e-04" iyz="0.0" izz="2.7830068e-04" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0789 0.0259 0.0660" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="wrist_bayonet_lock" type="fixed">
+    <parent link="forearm_capstan_dock" />
+    <child link="metacarpal_palm" />
+    <origin xyz="0.00000 0.00000 0.08400" rpy="0 0 0" />
+  </joint>
+  <link name="thumb_cmc_saddle">
+    <inertial>
+      <origin xyz="0 0 0.0073" rpy="0 0 0" />
+      <mass value="0.00962" />
+      <inertia ixx="3.1666201e-07" ixy="0.0" ixz="0.0" iyy="3.1666201e-07" iyz="0.0" izz="2.9639840e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0136 0.0136 0.0145" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="thumb_cmc_opposition" type="revolute">
+    <parent link="metacarpal_palm" />
+    <child link="thumb_cmc_saddle" />
+    <origin xyz="-0.03200 -0.00500 0.03400" rpy="0 0 0" />
+    <axis xyz="0.86013 0.24004 0.45007" />
+    <limit lower="0.00000" upper="1.39626" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="thumb_metacarpal">
+    <inertial>
+      <origin xyz="0 0 0.0219" rpy="0 0 0" />
+      <mass value="0.02587" />
+      <inertia ixx="4.6316443e-06" ixy="0.0" ixz="0.0" iyy="4.6130215e-06" iyz="0.0" izz="1.0043700e-06" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0151 0.0154 0.0437" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="thumb_cmc_flexion" type="revolute">
+    <parent link="thumb_cmc_saddle" />
+    <child link="thumb_metacarpal" />
+    <origin xyz="0.00000 0.00000 0.00950" rpy="0 0 0" />
+    <axis xyz="0.61981 0.78475 0.00000" />
+    <limit lower="-0.26180" upper="1.13446" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="thumb_proximal">
+    <inertial>
+      <origin xyz="0 0 0.0180" rpy="0 0 0" />
+      <mass value="0.01583" />
+      <inertia ixx="1.9580557e-06" ixy="0.0" ixz="0.0" iyy="1.9214934e-06" iyz="0.0" izz="4.6285024e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0127 0.0138 0.0360" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="thumb_mcp_flexion" type="revolute">
+    <parent link="thumb_metacarpal" />
+    <child link="thumb_proximal" />
+    <origin xyz="0.00000 0.00000 0.03600" rpy="0 0 0" />
+    <axis xyz="0.61981 0.78475 0.00000" />
+    <limit lower="0.00000" upper="1.39626" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="thumb_distal">
+    <inertial>
+      <origin xyz="0 0 0.0150" rpy="0 0 0" />
+      <mass value="0.01287" />
+      <inertia ixx="1.1570015e-06" ixy="0.0" ixz="0.0" iyy="1.0995764e-06" iyz="0.0" izz="3.3015190e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0113 0.0134 0.0300" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="thumb_ip_flexion" type="revolute">
+    <parent link="thumb_proximal" />
+    <child link="thumb_distal" />
+    <origin xyz="0.00000 0.00000 0.02900" rpy="0 0 0" />
+    <axis xyz="0.61981 0.78475 0.00000" />
+    <limit lower="-0.17453" upper="1.48353" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="index_mcp_abductor">
+    <inertial>
+      <origin xyz="0 0 0.0072" rpy="0 0 0" />
+      <mass value="0.00803" />
+      <inertia ixx="2.0835255e-07" ixy="0.0" ixz="0.0" iyy="2.5391338e-07" iyz="0.0" izz="1.8478369e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0131 0.0102 0.0144" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="index_mcp_abduction" type="revolute">
+    <parent link="metacarpal_palm" />
+    <child link="index_mcp_abductor" />
+    <origin xyz="-0.02700 0.00050 0.07000" rpy="0 0 0" />
+    <axis xyz="0.00000 1.00000 0.00000" />
+    <limit lower="-0.34907" upper="0.34907" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="index_proximal">
+    <inertial>
+      <origin xyz="0 0 0.0230" rpy="0 0 0" />
+      <mass value="0.02179" />
+      <inertia ixx="4.2177706e-06" ixy="0.0" ixz="0.0" iyy="4.1937757e-06" iyz="0.0" izz="7.1795348e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0138 0.0143 0.0460" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="index_mcp_flexion" type="revolute">
+    <parent link="index_mcp_abductor" />
+    <child link="index_proximal" />
+    <origin xyz="0.00000 0.00000 0.00750" rpy="0 0 0" />
+    <axis xyz="1.00000 0.00000 0.00000" />
+    <limit lower="-0.17453" upper="1.60570" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="index_middle">
+    <inertial>
+      <origin xyz="0 0 0.0153" rpy="0 0 0" />
+      <mass value="0.01045" />
+      <inertia ixx="9.4443692e-07" ixy="0.0" ixz="0.0" iyy="9.2184238e-07" iyz="0.0" izz="2.4421323e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0113 0.0124 0.0305" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="index_pip_flexion" type="revolute">
+    <parent link="index_proximal" />
+    <child link="index_middle" />
+    <origin xyz="0.00000 0.00000 0.03900" rpy="0 0 0" />
+    <axis xyz="1.00000 0.00000 0.00000" />
+    <limit lower="0.00000" upper="1.83260" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="index_distal">
+    <inertial>
+      <origin xyz="0 0 0.0119" rpy="0 0 0" />
+      <mass value="0.00738" />
+      <inertia ixx="4.3273997e-07" ixy="0.0" ixz="0.0" iyy="4.0662965e-07" iyz="0.0" izz="1.4204017e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0097 0.0117 0.0238" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="index_dip_flexion" type="revolute">
+    <parent link="index_middle" />
+    <child link="index_distal" />
+    <origin xyz="0.00000 0.00000 0.02450" rpy="0 0 0" />
+    <axis xyz="1.00000 0.00000 0.00000" />
+    <limit lower="0.00000" upper="1.30900" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+    <mimic joint="index_pip_flexion" multiplier="0.6800" offset="0.0" />
+  </joint>
+  <link name="middle_mcp_abductor">
+    <inertial>
+      <origin xyz="0 0 0.0072" rpy="0 0 0" />
+      <mass value="0.00823" />
+      <inertia ixx="2.1364635e-07" ixy="0.0" ixz="0.0" iyy="2.7169602e-07" iyz="0.0" izz="2.0080989e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0137 0.0102 0.0144" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="middle_mcp_abduction" type="revolute">
+    <parent link="metacarpal_palm" />
+    <child link="middle_mcp_abductor" />
+    <origin xyz="-0.00900 0.00180 0.07350" rpy="0 0 0" />
+    <axis xyz="0.00000 1.00000 0.00000" />
+    <limit lower="-0.34907" upper="0.34907" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="middle_proximal">
+    <inertial>
+      <origin xyz="0 0 0.0254" rpy="0 0 0" />
+      <mass value="0.02617" />
+      <inertia ixx="6.1225980e-06" ixy="0.0" ixz="0.0" iyy="6.0984874e-06" iyz="0.0" izz="9.3775244e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0145 0.0148 0.0509" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="middle_mcp_flexion" type="revolute">
+    <parent link="middle_mcp_abductor" />
+    <child link="middle_proximal" />
+    <origin xyz="0.00000 0.00000 0.00750" rpy="0 0 0" />
+    <axis xyz="1.00000 0.00000 0.00000" />
+    <limit lower="-0.17453" upper="1.60570" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="middle_middle">
+    <inertial>
+      <origin xyz="0 0 0.0169" rpy="0 0 0" />
+      <mass value="0.01261" />
+      <inertia ixx="1.3743656e-06" ixy="0.0" ixz="0.0" iyy="1.3476271e-06" iyz="0.0" izz="3.1997001e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0118 0.0128 0.0338" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="middle_pip_flexion" type="revolute">
+    <parent link="middle_proximal" />
+    <child link="middle_middle" />
+    <origin xyz="0.00000 0.00000 0.04350" rpy="0 0 0" />
+    <axis xyz="1.00000 0.00000 0.00000" />
+    <limit lower="0.00000" upper="1.83260" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="middle_distal">
+    <inertial>
+      <origin xyz="0 0 0.0124" rpy="0 0 0" />
+      <mass value="0.00826" />
+      <inertia ixx="5.2569565e-07" ixy="0.0" ixz="0.0" iyy="4.9559854e-07" iyz="0.0" izz="1.7236792e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0102 0.0121 0.0248" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="middle_dip_flexion" type="revolute">
+    <parent link="middle_middle" />
+    <child link="middle_distal" />
+    <origin xyz="0.00000 0.00000 0.02750" rpy="0 0 0" />
+    <axis xyz="1.00000 0.00000 0.00000" />
+    <limit lower="0.00000" upper="1.30900" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+    <mimic joint="middle_pip_flexion" multiplier="0.6800" offset="0.0" />
+  </joint>
+  <link name="ring_mcp_abductor">
+    <inertial>
+      <origin xyz="0 0 0.0072" rpy="0 0 0" />
+      <mass value="0.00796" />
+      <inertia ixx="2.0661390e-07" ixy="0.0" ixz="0.0" iyy="2.4825332e-07" iyz="0.0" izz="1.7970050e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0129 0.0102 0.0144" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="ring_mcp_abduction" type="revolute">
+    <parent link="metacarpal_palm" />
+    <child link="ring_mcp_abductor" />
+    <origin xyz="0.00950 0.00020 0.07050" rpy="0 0 0" />
+    <axis xyz="0.00000 1.00000 0.00000" />
+    <limit lower="-0.34907" upper="0.34907" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="ring_proximal">
+    <inertial>
+      <origin xyz="0 0 0.0235" rpy="0 0 0" />
+      <mass value="0.02143" />
+      <inertia ixx="4.2899851e-06" ixy="0.0" ixz="0.0" iyy="4.2651385e-06" iyz="0.0" izz="6.8617771e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0136 0.0141 0.0469" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="ring_mcp_flexion" type="revolute">
+    <parent link="ring_mcp_abductor" />
+    <child link="ring_proximal" />
+    <origin xyz="0.00000 0.00000 0.00750" rpy="0 0 0" />
+    <axis xyz="1.00000 0.00000 0.00000" />
+    <limit lower="-0.17453" upper="1.60570" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="ring_middle">
+    <inertial>
+      <origin xyz="0 0 0.0157" rpy="0 0 0" />
+      <mass value="0.01033" />
+      <inertia ixx="9.7907601e-07" ixy="0.0" ixz="0.0" iyy="9.5662102e-07" iyz="0.0" izz="2.3484917e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0111 0.0122 0.0314" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="ring_pip_flexion" type="revolute">
+    <parent link="ring_proximal" />
+    <child link="ring_middle" />
+    <origin xyz="0.00000 0.00000 0.04000" rpy="0 0 0" />
+    <axis xyz="1.00000 0.00000 0.00000" />
+    <limit lower="0.00000" upper="1.83260" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="ring_distal">
+    <inertial>
+      <origin xyz="0 0 0.0119" rpy="0 0 0" />
+      <mass value="0.00719" />
+      <inertia ixx="4.1933825e-07" ixy="0.0" ixz="0.0" iyy="3.9414389e-07" iyz="0.0" izz="1.3466085e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0096 0.0115 0.0238" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="ring_dip_flexion" type="revolute">
+    <parent link="ring_middle" />
+    <child link="ring_distal" />
+    <origin xyz="0.00000 0.00000 0.02550" rpy="0 0 0" />
+    <axis xyz="1.00000 0.00000 0.00000" />
+    <limit lower="0.00000" upper="1.30900" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+    <mimic joint="ring_pip_flexion" multiplier="0.6800" offset="0.0" />
+  </joint>
+  <link name="little_mcp_abductor">
+    <inertial>
+      <origin xyz="0 0 0.0072" rpy="0 0 0" />
+      <mass value="0.00749" />
+      <inertia ixx="1.9431360e-07" ixy="0.0" ixz="0.0" iyy="2.3162880e-07" iyz="0.0" izz="1.6715712e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0128 0.0102 0.0144" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="little_mcp_abduction" type="revolute">
+    <parent link="metacarpal_palm" />
+    <child link="little_mcp_abductor" />
+    <origin xyz="0.02650 -0.00250 0.06450" rpy="0 0 0" />
+    <axis xyz="0.00000 1.00000 0.00000" />
+    <limit lower="-0.34907" upper="0.34907" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="little_proximal">
+    <inertial>
+      <origin xyz="0 0 0.0196" rpy="0 0 0" />
+      <mass value="0.01521" />
+      <inertia ixx="2.1727087e-06" ixy="0.0" ixz="0.0" iyy="2.1351311e-06" iyz="0.0" izz="4.0848159e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0121 0.0133 0.0392" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="little_mcp_flexion" type="revolute">
+    <parent link="little_mcp_abductor" />
+    <child link="little_proximal" />
+    <origin xyz="0.00000 0.00000 0.00750" rpy="0 0 0" />
+    <axis xyz="1.00000 0.00000 0.00000" />
+    <limit lower="-0.17453" upper="1.60570" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="little_middle">
+    <inertial>
+      <origin xyz="0 0 0.0131" rpy="0 0 0" />
+      <mass value="0.00741" />
+      <inertia ixx="5.1002774e-07" ixy="0.0" ixz="0.0" iyy="4.8536483e-07" iyz="0.0" izz="1.4507842e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0099 0.0117 0.0262" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="little_pip_flexion" type="revolute">
+    <parent link="little_proximal" />
+    <child link="little_middle" />
+    <origin xyz="0.00000 0.00000 0.03250" rpy="0 0 0" />
+    <axis xyz="1.00000 0.00000 0.00000" />
+    <limit lower="0.00000" upper="1.83260" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+  </joint>
+  <link name="little_distal">
+    <inertial>
+      <origin xyz="0 0 0.0109" rpy="0 0 0" />
+      <mass value="0.00552" />
+      <inertia ixx="2.7110454e-07" ixy="0.0" ixz="0.0" iyy="2.5093016e-07" iyz="0.0" izz="8.6578236e-08" />
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.0085 0.0108 0.0218" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="little_dip_flexion" type="revolute">
+    <parent link="little_middle" />
+    <child link="little_distal" />
+    <origin xyz="0.00000 0.00000 0.02050" rpy="0 0 0" />
+    <axis xyz="1.00000 0.00000 0.00000" />
+    <limit lower="0.00000" upper="1.30900" effort="6.5" velocity="8.0" />
+    <dynamics damping="0.045" friction="0.008" />
+    <mimic joint="little_pip_flexion" multiplier="0.6800" offset="0.0" />
+  </joint>
+</robot>

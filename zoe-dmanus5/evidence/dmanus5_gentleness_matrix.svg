@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 760" width="1240" height="760" role="img" aria-labelledby="svgTitle svgDesc">
+  <title id="svgTitle">Maison Zoe D'Manus-5 Delicate Fruit-Picking Gentleness Metrology Matrix</title>
+  <desc id="svgDesc">Closed-loop RK4 (dt = 1.0 ms) comparison of 5-fingered D'Manus-5 Ti-6Al-4V hand with 4D auxetic 72-magnetometer ReSkin pads versus rigid 3-fingered baseline across 6 fragile botanical fruits and 3 paired negative abstention controls.</desc>
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF7F1"/>
+      <stop offset="100%" stop-color="#F2ECE1"/>
+    </linearGradient>
+    <linearGradient id="barDmanus" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1E6B52"/>
+      <stop offset="100%" stop-color="#2E9472"/>
+    </linearGradient>
+    <linearGradient id="barRigid" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9E2A3B"/>
+      <stop offset="100%" stop-color="#D1495B"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1240" height="760" fill="url(#bgGrad)" rx="14"/>
+  <rect x="16" y="16" width="1208" height="728" fill="none" stroke="#C8B99E" stroke-width="1.5" rx="10"/>
+  <text x="42" y="54" font-family="Georgia, serif" font-size="12" letter-spacing="2.4" fill="#7A6548">MAISON ZOE ATELIER &amp; NUCLIDE RESEARCH | M28 D'MANUS-5 METROLOGY</text>
+  <text x="42" y="84" font-family="Georgia, serif" font-size="25" font-weight="bold" fill="#1C1613">5-Fingered D'Manus-5 (4D Auxetic + 72-Mag ReSkin) vs. Rigid 3-Finger Baseline</text>
+  <text x="42" y="107" font-family="monospace" font-size="12" fill="#4E433B">RK4 dt = 1.0 ms | DMLS Ti-6Al-4V Grade 23 | nu_eff = -0.5122 &lt; 0 | Single-Tool Torx T5 / M3 Swap = 42 s | 6/6 Zero-Bruise Harvests</text>
+  <line x1="42" y1="122" x2="1198" y2="122" stroke="#D5C8B2" stroke-width="1"/>
+  <rect x="42" y="138" width="700" height="445" fill="#FFFDF9" stroke="#DDD2BF" rx="8"/>
+  <text x="62" y="166" font-family="Georgia, serif" font-size="16" font-weight="bold" fill="#1C1613">A. Peak Contact Stress (kPa) vs. Horticultural Bruise Threshold (sigma_bruise)</text>
+  <rect x="470" y="152" width="12" height="12" fill="url(#barDmanus)" rx="2"/>
+  <text x="488" y="162" font-family="sans-serif" font-size="11" fill="#2C2520">D'Manus-5 (5F Auxetic)</text>
+  <rect x="615" y="152" width="12" height="12" fill="url(#barRigid)" rx="2"/>
+  <text x="633" y="162" font-family="sans-serif" font-size="11" fill="#2C2520">Rigid 3-Finger</text>
+  <text x="62" y="210" font-family="Georgia, serif" font-size="13.5" font-weight="bold" fill="#1C1613">Ripe Raspberry</text>
+  <text x="62" y="226" font-family="monospace" font-size="10.5" fill="#6A5D52">4.8g | d=18.5mm</text>
+  <rect x="205.0" y="196" width="375.0" height="34" fill="#F6F1E7" rx="4"/>
+  <rect x="205.0" y="199" width="31.9" height="13" fill="url(#barDmanus)" rx="3"/>
+  <rect x="205.0" y="215" width="181.5" height="13" fill="url(#barRigid)" rx="3"/>
+  <line x1="269.0" y1="193" x2="269.0" y2="233" stroke="#B8860B" stroke-width="2" stroke-dasharray="4,2"/>
+  <text x="272.0" y="192" font-family="monospace" font-size="9.5" fill="#8A6200">bruise 14.5 kPa</text>
+  <text x="592" y="209" font-family="monospace" font-size="11" font-weight="bold" fill="#1E6B52">  7.2 kPa | G=0.741</text>
+  <text x="592" y="225" font-family="monospace" font-size="11" fill="#9E2A3B"> 41.1 kPa | G=0.036 (BRUISED)</text>
+  <text x="62" y="272" font-family="Georgia, serif" font-size="13.5" font-weight="bold" fill="#1C1613">Strawberry</text>
+  <text x="62" y="288" font-family="monospace" font-size="10.5" fill="#6A5D52">22.0g | d=34.0mm</text>
+  <rect x="205.0" y="258" width="375.0" height="34" fill="#F6F1E7" rx="4"/>
+  <rect x="205.0" y="261" width="40.6" height="13" fill="url(#barDmanus)" rx="3"/>
+  <rect x="205.0" y="277" width="222.8" height="13" fill="url(#barRigid)" rx="3"/>
+  <line x1="302.1" y1="255" x2="302.1" y2="295" stroke="#B8860B" stroke-width="2" stroke-dasharray="4,2"/>
+  <text x="305.1" y="254" font-family="monospace" font-size="9.5" fill="#8A6200">bruise 22.0 kPa</text>
+  <text x="592" y="271" font-family="monospace" font-size="11" font-weight="bold" fill="#1E6B52">  9.2 kPa | G=0.797</text>
+  <text x="592" y="287" font-family="monospace" font-size="11" fill="#9E2A3B"> 50.5 kPa | G=0.066 (BRUISED)</text>
+  <text x="62" y="334" font-family="Georgia, serif" font-size="13.5" font-weight="bold" fill="#1C1613">Blueberry</text>
+  <text x="62" y="350" font-family="monospace" font-size="10.5" fill="#6A5D52">2.4g | d=14.5mm</text>
+  <rect x="205.0" y="320" width="375.0" height="34" fill="#F6F1E7" rx="4"/>
+  <rect x="205.0" y="323" width="40.3" height="13" fill="url(#barDmanus)" rx="3"/>
+  <rect x="205.0" y="339" width="284.5" height="13" fill="url(#barRigid)" rx="3"/>
+  <line x1="346.2" y1="317" x2="346.2" y2="357" stroke="#B8860B" stroke-width="2" stroke-dasharray="4,2"/>
+  <text x="349.2" y="316" font-family="monospace" font-size="9.5" fill="#8A6200">bruise 32.0 kPa</text>
+  <text x="592" y="333" font-family="monospace" font-size="11" font-weight="bold" fill="#1E6B52">  9.1 kPa | G=0.859</text>
+  <text x="592" y="349" font-family="monospace" font-size="11" fill="#9E2A3B"> 64.5 kPa | G=0.062 (BRUISED)</text>
+  <text x="62" y="396" font-family="Georgia, serif" font-size="13.5" font-weight="bold" fill="#1C1613">Cherry Tomato</text>
+  <text x="62" y="412" font-family="monospace" font-size="10.5" fill="#6A5D52">16.5g | d=27.0mm</text>
+  <rect x="205.0" y="382" width="375.0" height="34" fill="#F6F1E7" rx="4"/>
+  <rect x="205.0" y="385" width="57.6" height="13" fill="url(#barDmanus)" rx="3"/>
+  <rect x="205.0" y="401" width="336.3" height="13" fill="url(#barRigid)" rx="3"/>
+  <line x1="403.5" y1="379" x2="403.5" y2="419" stroke="#B8860B" stroke-width="2" stroke-dasharray="4,2"/>
+  <text x="406.5" y="378" font-family="monospace" font-size="9.5" fill="#8A6200">bruise 45.0 kPa</text>
+  <text x="592" y="395" font-family="monospace" font-size="11" font-weight="bold" fill="#1E6B52"> 13.0 kPa | G=0.868</text>
+  <text x="592" y="411" font-family="monospace" font-size="11" fill="#9E2A3B"> 76.2 kPa | G=0.107 (BRUISED)</text>
+  <text x="62" y="458" font-family="Georgia, serif" font-size="13.5" font-weight="bold" fill="#1C1613">Ripe Peach</text>
+  <text x="62" y="474" font-family="monospace" font-size="10.5" fill="#6A5D52">145.0g | d=66.0mm</text>
+  <rect x="205.0" y="444" width="375.0" height="34" fill="#F6F1E7" rx="4"/>
+  <rect x="205.0" y="447" width="51.5" height="13" fill="url(#barDmanus)" rx="3"/>
+  <rect x="205.0" y="463" width="346.2" height="13" fill="url(#barRigid)" rx="3"/>
+  <line x1="328.5" y1="441" x2="328.5" y2="481" stroke="#B8860B" stroke-width="2" stroke-dasharray="4,2"/>
+  <text x="331.5" y="440" font-family="monospace" font-size="9.5" fill="#8A6200">bruise 28.0 kPa</text>
+  <text x="592" y="457" font-family="monospace" font-size="11" font-weight="bold" fill="#1E6B52"> 11.7 kPa | G=0.806</text>
+  <text x="592" y="473" font-family="monospace" font-size="11" fill="#9E2A3B"> 78.5 kPa | G=0.047 (BRUISED)</text>
+  <text x="62" y="520" font-family="Georgia, serif" font-size="13.5" font-weight="bold" fill="#1C1613">Table Grape</text>
+  <text x="62" y="536" font-family="monospace" font-size="10.5" fill="#6A5D52">8.5g | d=21.5mm</text>
+  <rect x="205.0" y="506" width="375.0" height="34" fill="#F6F1E7" rx="4"/>
+  <rect x="205.0" y="509" width="52.8" height="13" fill="url(#barDmanus)" rx="3"/>
+  <rect x="205.0" y="525" width="317.3" height="13" fill="url(#barRigid)" rx="3"/>
+  <line x1="372.6" y1="503" x2="372.6" y2="543" stroke="#B8860B" stroke-width="2" stroke-dasharray="4,2"/>
+  <text x="375.6" y="502" font-family="monospace" font-size="9.5" fill="#8A6200">bruise 38.0 kPa</text>
+  <text x="592" y="519" font-family="monospace" font-size="11" font-weight="bold" fill="#1E6B52"> 12.0 kPa | G=0.852</text>
+  <text x="592" y="535" font-family="monospace" font-size="11" fill="#9E2A3B"> 71.9 kPa | G=0.090 (BRUISED)</text>
+  <rect x="758" y="138" width="440" height="266" fill="#FFFDF9" stroke="#DDD2BF" rx="8"/>
+  <text x="776" y="166" font-family="Georgia, serif" font-size="15.5" font-weight="bold" fill="#1C1613">B. Ripe Raspberry RK4 (1.0 ms) Stress Trace</text>
+  <text x="776" y="184" font-family="monospace" font-size="10.5" fill="#6A5D52">0..600 ms approach, ReSkin lock-in &amp; pedicel harvest pull</text>
+  <rect x="762.0" y="198.0" width="412.0" height="175.0" fill="#FBF8F1" stroke="#E2D8C5"/>
+  <line x1="762.0" y1="315.9" x2="1174.0" y2="315.9" stroke="#B8860B" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <text x="770.0" y="310.9" font-family="monospace" font-size="10" fill="#8A6200">Drupelet bruise limit = 14.5 kPa</text>
+  <polyline fill="none" stroke="#D1495B" stroke-width="2.2" points="762.0,373.0 766.1,373.0 770.2,373.0 774.4,373.0 778.5,373.0 782.6,373.0 786.7,373.0 790.8,373.0 795.0,373.0 799.1,373.0 803.2,347.9 807.3,211.0 811.4,224.0 815.6,233.2 819.7,238.3 823.8,238.9 827.9,235.7 832.0,236.7 836.2,228.6 840.3,228.8 844.4,230.3 848.5,231.8 852.6,232.6 856.8,232.7 860.9,232.2 865.0,231.6 869.1,231.3 873.2,231.3 877.4,231.5 881.5,231.7 885.6,231.8 889.7,231.8 893.8,231.7 898.0,231.7 902.1,231.6 906.2,231.6 910.3,231.6 914.4,231.7 918.6,231.7 922.7,231.7 926.8,231.5 930.9,230.9 935.0,230.4 939.2,230.4 943.3,230.6 947.4,230.9 951.5,231.2 955.6,231.3 959.8,231.2 963.9,231.2 968.0,231.2 972.1,231.3 976.2,231.3 980.4,231.4 984.5,231.5 988.6,231.6 992.7,231.7 996.8,231.7 1001.0,231.7 1005.1,231.7 1009.2,231.7 1013.3,231.6 1017.4,231.6 1021.6,231.6 1025.7,231.7 1029.8,231.7 1033.9,231.7 1038.0,231.7 1042.2,231.7 1046.3,231.7 1050.4,231.7 1054.5,231.7 1058.6,231.7 1062.8,231.7 1066.9,231.7 1071.0,231.7 1075.1,232.0 1079.2,232.3 1083.4,232.4 1087.5,232.3 1091.6,232.2 1095.7,232.1 1099.8,232.0 1104.0,232.1 1108.1,232.1 1112.2,232.2 1116.3,232.2 1120.4,232.2 1124.6,232.2 1128.7,232.2 1132.8,232.2 1136.9,232.2 1141.0,232.2 1145.2,232.1 1149.3,231.7 1153.4,231.4 1157.5,231.3 1161.6,231.4 1165.8,231.6 1169.9,231.7"/>
+  <polyline fill="none" stroke="#1E6B52" stroke-width="2.6" points="762.0,373.0 766.1,373.0 770.2,373.0 774.4,373.0 778.5,373.0 782.6,373.0 786.7,373.0 790.8,373.0 795.0,373.0 799.1,373.0 803.2,373.0 807.3,373.0 811.4,373.0 815.6,373.0 819.7,373.0 823.8,373.0 827.9,373.0 832.0,373.0 836.2,373.0 840.3,373.0 844.4,373.0 848.5,373.0 852.6,373.0 856.8,373.0 860.9,373.0 865.0,373.0 869.1,373.0 873.2,373.0 877.4,373.0 881.5,373.0 885.6,373.0 889.7,371.3 893.8,367.6 898.0,365.1 902.1,363.2 906.2,361.5 910.3,360.0 914.4,358.7 918.6,357.5 922.7,356.3 926.8,355.3 930.9,354.3 935.0,353.4 939.2,352.5 943.3,351.7 947.4,351.0 951.5,350.3 955.6,349.6 959.8,349.0 963.9,348.4 968.0,347.9 972.1,347.5 976.2,347.1 980.4,346.7 984.5,346.4 988.6,346.1 992.7,345.9 996.8,345.7 1001.0,345.5 1005.1,345.4 1009.2,345.3 1013.3,345.1 1017.4,345.1 1021.6,345.0 1025.7,344.9 1029.8,344.8 1033.9,344.8 1038.0,344.7 1042.2,344.7 1046.3,344.7 1050.4,344.6 1054.5,344.6 1058.6,344.6 1062.8,344.6 1066.9,344.6 1071.0,344.6 1075.1,344.7 1079.2,344.9 1083.4,345.1 1087.5,345.3 1091.6,345.5 1095.7,345.7 1099.8,345.9 1104.0,346.2 1108.1,346.4 1112.2,346.7 1116.3,347.0 1120.4,347.2 1124.6,347.5 1128.7,347.8 1132.8,348.1 1136.9,348.4 1141.0,348.7 1145.2,349.0 1149.3,349.4 1153.4,349.7 1157.5,349.9 1161.6,350.0 1165.8,350.2 1169.9,350.3"/>
+  <text x="762.0" y="389.0" font-family="monospace" font-size="10" fill="#6A5D52">0 ms</text>
+  <text x="943.3" y="389.0" font-family="monospace" font-size="10" fill="#6A5D52">300 ms (lift)</text>
+  <text x="1132.0" y="389.0" font-family="monospace" font-size="10" fill="#6A5D52">600 ms</text>
+  <rect x="758" y="418" width="440" height="165" fill="#FFFDF9" stroke="#DDD2BF" rx="8"/>
+  <text x="776" y="444" font-family="Georgia, serif" font-size="15.5" font-weight="bold" fill="#1C1613">C. Paired Negative Abstention Controls (3/3 PASS)</text>
+  <rect x="776" y="455" width="404" height="29" fill="#F4EFE4" rx="4"/>
+  <text x="786" y="473" font-family="monospace" font-size="10.5" font-weight="bold" fill="#1E6B52">[ABSTAIN PASS]</text>
+  <text x="884" y="473" font-family="monospace" font-size="10.5" fill="#2C2520">SAFE_OPEN_HAND_HALT</text>
+  <rect x="776" y="491" width="404" height="29" fill="#F4EFE4" rx="4"/>
+  <text x="786" y="509" font-family="monospace" font-size="10.5" font-weight="bold" fill="#1E6B52">[ABSTAIN PASS]</text>
+  <text x="884" y="509" font-family="monospace" font-size="10.5" fill="#2C2520">CONTROLLED_RELEASE_REGRASP_ABSTAIN</text>
+  <rect x="776" y="527" width="404" height="29" fill="#F4EFE4" rx="4"/>
+  <text x="786" y="545" font-family="monospace" font-size="10.5" font-weight="bold" fill="#1E6B52">[ABSTAIN PASS]</text>
+  <text x="884" y="545" font-family="monospace" font-size="10.5" fill="#2C2520">TORQUE_LIMIT_ABORT</text>
+  <rect x="42" y="600" width="1156" height="126" fill="#201916" rx="8"/>
+  <text x="64" y="628" font-family="Georgia, serif" font-size="14" font-weight="bold" fill="#F5E6C8">DMLS Ti-6Al-4V Grade 23 Hardware, Structural Safety Factors &amp; Single-Tool Torx T5 Repairability</text>
+  <text x="64" y="654" font-family="monospace" font-size="11.5" fill="#E6DDD0">Topology: 22/22 Watertight 2-Manifold Links (7884 tris, 0 boundary edges, 0 non-manifold edges) | 16 Actuated DoFs (4 Thumb + 12 Finger)</text>
+  <text x="64" y="676" font-family="monospace" font-size="11.5" fill="#E6DDD0">Safety Factors (&gt;= 3.0): Phalanx Bending SF = 42.80 | Ceramic Bearing Hertz SF = 3.11 | 0.6mm Tungsten Tendon SF = 12.39</text>
+  <text x="64" y="698" font-family="monospace" font-size="11.5" fill="#D8C39E">Repairability: Single Torx T5 / M3 Driver | Drop-In Finger Cartridges (&lt; 60 s swap) | Zero Glue | Non-Clinical Research (advisory_only=True)</text>
+</svg>
