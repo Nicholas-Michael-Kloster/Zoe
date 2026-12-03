@@ -1,24 +1,27 @@
 // ============================================================================
-// Maison Zoe Parametric 3D/4D CAD Source - MZ-04-RING (maison_zoe_split_ring)
+// Maison Zoe Sculptor 3D/4D CAD Source v3.0 - MZ-04-RING (maison_zoe_split_ring)
 // Designer: Nicholas Michael Kloster - NuClide Research / Maison Zoe
-// Process : DMLS Ti-6Al-4V, 316L Stainless Steel, or Lost-Wax Cast Platinum / Silver
-// Topology: Watertight 2-Manifold | 2432 tris | 0 open edges
-// Envelope: 23.06 x 23.10 x 7.80 mm | Min Wall >= 2.5 mm
-// Standard: Single-Tool Torx T5 / M3 Captive Fasteners (Zero Permanent Glue)
+// Process : DMLS Ti-6Al-4V Comfort Cradle + Burnished 18k/Champagne-Gold PVD X-Stabilizer Crown
+// Pairing : Fits both human fingers (US 4-13 parametric) and MZ-A4 / D'Manus-5 printed phalanx grooves to stabilize PIP joints and calibrate Hall-flux sensors faster
+// Topology: Watertight 2-Manifold | 5776 tris (3584 body + 2192 wearable) | 0 open edges
+// Envelope: 24.87 x 23.33 x 17.90 mm | Min Wall >= 2.3 mm
 // Framing : advisory_only=True, clinical_action_authorized=False, cure_claim=False
 // ============================================================================
 
-// --- User-Editable Parametric Fitting Controls ---
-scale_factor      = 1.00;   // 1.00 = canonical 1:1 (or 4.00 on MZ-A0 1:4 desk chassis)
-xy_fit_allowance  = 1.00;   // Custom torso / neck / wrist ergonomic scaling
-z_height_scale    = 1.00;   // Vertical anatomical proportion adjustment
-torx_m3_bore_mm   = 3.20;   // ISO M3 clearance bore for Torx T5 fasteners
-liner_offset_mm   = 0.00;   // Optional radial offset for 4D silicone / TPU-90A liner
+// --- User-Editable Sculptor & Wearable Docking Parameters ---
+scale_factor               = 1.00;   // 1.00 = canonical 1:1 (or 4.00 on MZ-A0 1:4 atelier sculpture)
+xy_ergonomic_fit           = 1.00;   // Custom anatomical / ring / cuff radial fit
+z_proportion_scale         = 1.00;   // Axial anatomical proportion scale
+wearable_dock_clearance_mm = 0.20;   // Precision slip-fit tolerance between body part & wearable
+phalanx_ring_id_mm         = 17.30;  // US Size 7 canonical ring ID (US 4 = 14.8 .. US 13 = 22.2)
+hall_fiducial_pocket_mm    = 2.55;   // N52 Hall-flux calibration fiducial seat diameter
+torx_m3_bore_mm            = 3.20;   // ISO M3 clearance bore for single-tool Torx T5 fasteners
 
-module maison_zoe_assembly() {
-    scale([scale_factor * xy_fit_allowance, scale_factor * xy_fit_allowance, scale_factor * z_height_scale])
-        import("maison_zoe_split_ring.stl", convexity=10);
+module maison_zoe_sculptor_assembly() {
+    ring_ratio = (phalanx_ring_id_mm / 17.30);
+    fit = xy_ergonomic_fit * (1.0 + (wearable_dock_clearance_mm - 0.20) / 100.0);
+    scale([scale_factor * fit, scale_factor * fit, scale_factor * z_proportion_scale])
+        import("maison_zoe_split_ring.stl", convexity=12);
 }
 
-// Render watertight DMLS / SLS manufacturing solid
-maison_zoe_assembly();
+maison_zoe_sculptor_assembly();

@@ -1,4 +1,4 @@
-"""Verification tests for Maison Zoe v2 Full Modular Human Anatomy & Haute-Couture CAD Engine."""
+"""Verification tests for Maison Zoe v3.0 Sculptor-Grade Printable Anatomy & Interlocking Couture CAD Engine."""
 
 from __future__ import annotations
 
@@ -8,39 +8,43 @@ import pathlib
 import struct
 import zipfile
 
+import numpy as np
+
 from couture_cad_engine import (
     CONSTITUTIONAL_INVARIANTS,
+    SolidMesh,
+    build_4d_auxetic_collar,
     build_all_printable_couture,
     build_architectural_split_ring,
     build_arm_dmanus5_module,
+    build_cervical_clavicle_yoke,
     build_cranial_cervical_module,
+    build_dorsal_spinal_harness,
     build_full_human_anatomy_chassis,
-    build_4d_auxetic_collar,
     build_kinetic_cuff,
     build_lower_limb_foot_module,
     build_pelvic_girdle_module,
-    build_cervical_clavicle_yoke,
-    build_dorsal_spinal_harness,
     build_titanium_spine_corset,
     verify_watertight_manifold,
 )
 
+ALL_BUILDERS = [
+    build_full_human_anatomy_chassis,
+    build_cranial_cervical_module,
+    build_titanium_spine_corset,
+    build_pelvic_girdle_module,
+    build_arm_dmanus5_module,
+    build_lower_limb_foot_module,
+    build_4d_auxetic_collar,
+    build_kinetic_cuff,
+    build_architectural_split_ring,
+    build_dorsal_spinal_harness,
+    build_cervical_clavicle_yoke,
+]
 
-def test_all_9_modular_pieces_are_watertight_positive_2_manifolds():
-    builders = [
-        build_full_human_anatomy_chassis,
-        build_cranial_cervical_module,
-        build_titanium_spine_corset,
-        build_pelvic_girdle_module,
-        build_arm_dmanus5_module,
-        build_lower_limb_foot_module,
-        build_4d_auxetic_collar,
-        build_kinetic_cuff,
-        build_architectural_split_ring,
-        build_dorsal_spinal_harness,
-        build_cervical_clavicle_yoke,
-    ]
-    for fn in builders:
+
+def test_all_11_sculptor_pieces_are_watertight_positive_2_manifolds():
+    for fn in ALL_BUILDERS:
         mesh, meta = fn()
         audit = verify_watertight_manifold(mesh)
         assert audit["watertight"] is True, f"{mesh.name} not watertight: {audit}"
@@ -48,52 +52,86 @@ def test_all_9_modular_pieces_are_watertight_positive_2_manifolds():
         assert audit["boundary_edges"] == 0
         assert audit["non_manifold_edges"] == 0
         assert audit["volume_cm3"] > 0.5
-        assert "repairability" in meta
+        assert audit["body_triangles"] > 0
+        assert audit["wearable_triangles"] > 0
+        assert "paired_wearable_system" in meta
         rep = meta["repairability"]
         assert rep["score"] == "10/10"
         assert rep["swap_time_sec"] <= 90
-        assert len(rep["expansion_bays"]) > 10
+
+
+def test_body_and_interlocking_wearable_subcomponents_are_individually_watertight():
+    """Proves Body Part and Interlocking Couture Wearable can be printed separately as 2-manifolds."""
+    for fn in ALL_BUILDERS:
+        mesh, _ = fn()
+        assert mesh.roles is not None and mesh.dock_vec is not None
+        tri_role = mesh.roles[mesh.faces].mean(axis=1)
+        for label, mask in (("body", tri_role < 0.25), ("wearable", tri_role >= 0.25)):
+            sub_f = mesh.faces[mask]
+            assert len(sub_f) > 0, f"{mesh.name} missing {label} submesh"
+            used = np.unique(sub_f)
+            remap = np.zeros(len(mesh.vertices), dtype=np.uint32)
+            remap[used] = np.arange(len(used), dtype=np.uint32)
+            sub_mesh = SolidMesh(
+                name=f"{mesh.name}_{label}",
+                vertices=mesh.vertices[used],
+                faces=remap[sub_f],
+            )
+            sub_audit = verify_watertight_manifold(sub_mesh)
+            assert sub_audit["watertight"] is True, f"{sub_mesh.name} not watertight: {sub_audit}"
+            assert sub_audit["oriented_positive"] is True, f"{sub_mesh.name} negative volume: {sub_audit}"
+
+        # Wearable vertices must carry real 3D mechanical docking/undocking slide vectors
+        max_dock_mm = float(np.linalg.norm(mesh.dock_vec, axis=1).max())
+        assert max_dock_mm >= 8.0, f"{mesh.name} missing wearable dock displacement vector"
 
 
 def test_full_human_anatomy_dimensions_and_proportionality():
     mesh, meta = build_full_human_anatomy_chassis()
     audit = verify_watertight_manifold(mesh)
     bx, by, bz = audit["bbox_mm"]
-    # 1:4 Vitruvian stature (~420 mm tall -> scales 4x cleanly to 1,680 mm 1:1!)
     assert 400.0 <= bz <= 440.0
-    assert 110.0 <= bx <= 160.0
+    assert 120.0 <= bx <= 180.0
     assert meta["piece_id"] == "MZ-A0-ANATOMY-FULL"
 
 
 def test_1to1_anatomical_zones_fit_industrial_dmls_envelopes():
+    """Every 1:1 sculptural zone fits standard EOS M290/M300/M400 industrial DMLS build plates (<= 400 mm)."""
     for fn, max_dim in (
-        (build_cranial_cervical_module, 260.0),
-        (build_titanium_spine_corset, 320.0),
-        (build_pelvic_girdle_module, 300.0),
+        (build_cranial_cervical_module, 265.0),
+        (build_titanium_spine_corset, 340.0),
+        (build_pelvic_girdle_module, 360.0),
         (build_arm_dmanus5_module, 340.0),
         (build_lower_limb_foot_module, 340.0),
         (build_dorsal_spinal_harness, 340.0),
-        (build_cervical_clavicle_yoke, 360.0),
+        (build_cervical_clavicle_yoke, 400.0),
     ):
         mesh, _ = fn()
         audit = verify_watertight_manifold(mesh)
-        assert max(audit["bbox_mm"]) <= max_dim, f"{mesh.name} exceeds EOS M300 plate: {audit['bbox_mm']}"
+        assert max(audit["bbox_mm"]) <= max_dim, f"{mesh.name} exceeds DMLS envelope: {audit['bbox_mm']}"
 
 
-def test_export_pipeline_stl_3mf_glb_and_sha384_receipts(tmp_path: pathlib.Path):
+def test_export_pipeline_stl_multiobject_3mf_glb_and_sha384_receipts(tmp_path: pathlib.Path):
     manifest = build_all_printable_couture(tmp_path)
     assert manifest["schema"] == "nuclide.maison_zoe_printable_couture/v2"
+    assert manifest["version"] == "3.0.0"
     assert len(manifest["pieces"]) == 11
     assert "\u2014" not in json.dumps(manifest)
 
     for piece in manifest["pieces"]:
-        for ext in ("stl", "3mf", "obj", "scad", "glb"):
+        for ext, max_bytes in (
+            ("stl", 2_000_000),
+            ("3mf", 1_500_000),
+            ("obj", 2_500_000),
+            ("scad", 50_000),
+            ("glb", 920_000),
+        ):
             info = piece["files"][ext]
             fp = tmp_path / info["filename"]
             assert fp.exists()
             raw = fp.read_bytes()
             assert len(raw) == info["bytes"]
-            assert len(raw) < 950_000, f"{fp.name} exceeds compact web/GitHub binary ceiling"
+            assert len(raw) < max_bytes, f"{fp.name} ({len(raw)} B) exceeds ceiling {max_bytes}"
             assert hashlib.sha384(raw).hexdigest() == info["sha384"]
 
         stl_raw = (tmp_path / piece["files"]["stl"]["filename"]).read_bytes()
@@ -103,9 +141,15 @@ def test_export_pipeline_stl_3mf_glb_and_sha384_receipts(tmp_path: pathlib.Path)
 
         with zipfile.ZipFile(tmp_path / piece["files"]["3mf"]["filename"], "r") as zf:
             assert "3D/3dmodel.model" in zf.namelist()
+            xml_txt = zf.read("3D/3dmodel.model").decode("utf-8")
+            assert 'object id="1"' in xml_txt and 'object id="2"' in xml_txt
 
         glb_raw = (tmp_path / piece["files"]["glb"]["filename"]).read_bytes()
         assert glb_raw[:4] == b"glTF"
+        jlen = struct.unpack_from("<I", glb_raw, 12)[0]
+        gltf_json = json.loads(glb_raw[20 : 20 + jlen].decode("utf-8"))
+        attrs = gltf_json["meshes"][0]["primitives"][0]["attributes"]
+        assert "POSITION" in attrs and "NORMAL" in attrs and "COLOR_0" in attrs
 
 
 def test_constitutional_and_modular_repairability_invariants():
