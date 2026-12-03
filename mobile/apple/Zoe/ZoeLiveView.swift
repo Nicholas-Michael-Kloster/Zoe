@@ -8,7 +8,10 @@ struct ZoeLiveView: View {
     @StateObject private var speaker = Speaker()
     @StateObject private var camera = CameraController()
     @StateObject private var nativeVoice = ZoeNativeVoice()
+    @StateObject private var guidedVisionMath = ZoeGuidedVisionMathEngine()
+    @StateObject private var gyroEngine = ZoeGyroscopeEngine()
     @State private var brain = ZoeBrainEngine(defaults: .standard)
+    @State private var lastGyroMathMs: Int64 = 0
 
     @State private var active = false
     @State private var activeRequestId: UInt64 = 0
@@ -63,6 +66,8 @@ struct ZoeLiveView: View {
                             kidFriendly: kidMode
                         )
                         : ArExploreCore.buildCuriousQuestion(for: spotted)
+                    guidedVisionMath.recordContextToken("ar:\(spotted.primaryLabel)")
+                    runGuidedVisionMathStep(force: true)
                     caption = q
                     if a11yProfile != .deafHoH {
                         speakClean(q)
@@ -111,6 +116,25 @@ struct ZoeLiveView: View {
                     .overlay(
                         Capsule().stroke(fullScreen ? Color.clear : GemPalette.hairline, lineWidth: 0.8)
                     )
+                    if let mathSnap = guidedVisionMath.latestSnapshot {
+                        Text(mathSnap.formatHudBadge())
+                            .font(.caption2.monospaced().weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .foregroundStyle(
+                                mathSnap.hazardAlertActive
+                                    ? GemPalette.ochre
+                                    : (fullScreen ? Color.white.opacity(0.92) : GemPalette.cobalt)
+                            )
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(
+                                Capsule().fill(fullScreen ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(GemPalette.surface))
+                            )
+                            .overlay(
+                                Capsule().stroke(fullScreen ? Color.clear : GemPalette.hairline, lineWidth: 0.8)
+                            )
+                    }
                     Spacer()
                     Button {
                         showToolsSheet = true
@@ -339,12 +363,16 @@ struct ZoeLiveView: View {
         .gemScreen()
         .onAppear {
             pulse = true
+            guidedVisionMath.setActiveSister(selectedSisterId)
+            syncGyroscopeLifecycle()
             speech.onPartialTranscript = { partial in
                 if active && !hiZoeMode && !partial.isEmpty {
                     caption = "You: \(partial)"
+                    guidedVisionMath.updateAudioTelemetry(normalizedVoiceRms: 0.42, ambientNoiseFloor: 0.04)
                 }
             }
             speech.onSilenceTimeout = {
+                guidedVisionMath.updateAudioTelemetry(normalizedVoiceRms: 0.02, ambientNoiseFloor: 0.04)
                 if active {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
                         if active { speech.startIfNeeded() }
@@ -353,6 +381,8 @@ struct ZoeLiveView: View {
             }
             speech.onTranscript = { heard in
                 guard active else { return }
+                guidedVisionMath.updateAudioTelemetry(normalizedVoiceRms: 0.55, ambientNoiseFloor: 0.04)
+                guidedVisionMath.recordContextToken("voice:\(String(heard.prefix(24)))")
                 if ConversationResponse.isStop(heard) {
                     stopLive()
                     return
@@ -389,6 +419,24 @@ struct ZoeLiveView: View {
                 }
             }
         }
+        .onChange(of: cameraOn) { _, _ in
+            syncGyroscopeLifecycle()
+        }
+        .onChange(of: arModeOn) { _, _ in
+            syncGyroscopeLifecycle()
+        }
+        .onChange(of: camera.inspectionCount) { _, _ in
+            runGuidedVisionMathStep(force: true)
+            if let topLabel = camera.labels.first {
+                guidedVisionMath.recordContextToken("inspect:\(topLabel)")
+            } else if !camera.recognizedText.isEmpty {
+                guidedVisionMath.recordContextToken("ocr:\(String(camera.recognizedText.prefix(24)))")
+            }
+        }
+        .onChange(of: gyroEngine.snapshot) { _, _ in
+            guard cameraOn || arModeOn else { return }
+            runGuidedVisionMathStep(force: false)
+        }
         .onDisappear(perform: stopLive)
     }
 
@@ -399,8 +447,38 @@ struct ZoeLiveView: View {
         speaker.stop()
         nativeVoice.stop()
         selectedSisterId = sister.key
+        guidedVisionMath.setActiveSister(sister.key)
         caption = sister.greeting
         stateLabel = "TAP \(sister.name.uppercased()) TO TALK · \(sister.coordLabel)"
+    }
+
+    private func syncGyroscopeLifecycle() {
+        if cameraOn || arModeOn {
+            gyroEngine.start()
+        } else {
+            gyroEngine.stop()
+        }
+    }
+
+    private func runGuidedVisionMathStep(force: Bool) {
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000.0)
+        if !force && (nowMs - lastGyroMathMs) < 250 {
+            return
+        }
+        lastGyroMathMs = nowMs
+        let gSnap = gyroEngine.snapshot
+        let hasThumb = camera.latestLumaThumb8x8.count == ZoeGuidedVisionMathEngine.numPatches
+        let thumb = hasThumb
+            ? camera.latestLumaThumb8x8
+            : [UInt8](repeating: 128, count: ZoeGuidedVisionMathEngine.numPatches)
+        let delta01: Float = hasThumb ? camera.latestSceneDelta01 : 0.0
+        guidedVisionMath.processFrame(
+            lumaThumb8x8: thumb,
+            gyroStability01: Float(gSnap.stabilityScore),
+            gyroAngularDegPerSec: Float(gSnap.angularSpeedDegPerSec),
+            sceneDelta01: delta01,
+            nowMs: nowMs
+        )
     }
 
     private func respondToLiveInput(_ query: String, userEcho: String?, shouldSpeak: Bool) {
@@ -497,10 +575,13 @@ struct ZoeLiveView: View {
         hiZoeMode = false
         cameraOn = false
         arModeOn = false
+        lastGyroMathMs = 0
         speech.stop()
         speaker.stop()
         nativeVoice.stop()
         camera.stop()
+        gyroEngine.stop()
+        guidedVisionMath.reset()
         stateLabel = "EXPLORE PAUSED · MIC & CAMERA OFF"
     }
 }

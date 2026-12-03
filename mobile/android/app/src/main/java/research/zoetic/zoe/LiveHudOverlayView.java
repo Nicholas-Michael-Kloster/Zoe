@@ -1200,6 +1200,26 @@ final class LiveHudOverlayView extends FrameLayout {
         styleSisterControls(activeSisterKey, claraCheckEnabled);
     }
 
+    void updateGuidedVisionMathHud(ZoeGuidedVisionMathEngine.FrameStepSnapshot snap, boolean spatialFieldOn) {
+        if (snap == null) {
+            return;
+        }
+        if (!spatialFieldOn && telemetryHudLine != null) {
+            telemetryHudLine.setText(String.format(
+                    Locale.US,
+                    "%s · Safe %d%% · Local-only, zero PII",
+                    snap.formatHudBadge(),
+                    Math.round(snap.safeProbability * 100.0f)));
+        }
+        if (observationBoxView != null
+                && observationBoxView.getVisibility() == View.VISIBLE
+                && snap.smoothedRoi != null) {
+            observationBoxView.setGuidedFocusHint(
+                    snap.smoothedRoi.cx, snap.smoothedRoi.cy,
+                    snap.smoothedRoi.w, snap.smoothedRoi.h);
+        }
+    }
+
     void applyResponsiveOrbSize(Configuration cfg, SpatialTelemetryCollector spatialTelemetry, boolean useFrontCamera) {
         boolean landscape = cfg != null && cfg.orientation == Configuration.ORIENTATION_LANDSCAPE;
         int orbSize = Ui.dp(getContext(), landscape ? 132 : 196);

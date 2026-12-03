@@ -6,6 +6,7 @@ struct GuidedVisionView: View {
     @StateObject private var camera = CameraController()
     @StateObject private var speech = SpeechController()
     @StateObject private var speaker = Speaker()
+    @StateObject private var guidedVisionMath = ZoeGuidedVisionMathEngine()
     @Environment(\.openURL) private var openURL
     @State private var improveExpanded = false
     @State private var teachLabel = ""
@@ -41,6 +42,22 @@ struct GuidedVisionView: View {
                 Text(camera.status)
                     .font(.footnote)
                     .foregroundStyle(GemPalette.muted)
+
+                if let snap = guidedVisionMath.latestSnapshot {
+                    HStack(spacing: 8) {
+                        Text(snap.formatHudBadge())
+                            .font(.caption.monospaced().weight(.semibold))
+                            .foregroundStyle(snap.hazardAlertActive ? GemPalette.ochre : GemPalette.cobalt)
+                        Text("Advisory · ROI \(snap.smoothedRoi.formatCompact())")
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(GemPalette.muted)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .gemCard(radius: 12)
+                    .accessibilityElement(children: .combine)
+                }
 
                 HStack(spacing: 10) {
                     Button("Start camera") { camera.start() }
@@ -90,6 +107,7 @@ struct GuidedVisionView: View {
                                 if !learnedLabels.contains(where: { $0.caseInsensitiveCompare(cleaned) == .orderedSame }) {
                                     learnedLabels.append(cleaned)
                                 }
+                                guidedVisionMath.recordContextToken("learn:\(cleaned)")
                                 structuralNote = "Learned \"\(cleaned)\" locally on-device to sharpen future Guided Vision & Explore recognition."
                                 teachLabel = ""
                             }
@@ -122,10 +140,26 @@ struct GuidedVisionView: View {
         }
         .gemScreen()
         .onAppear { speech.onCommand = handle }
+        .onChange(of: camera.inspectionCount) { _, _ in
+            let nowMs = Int64(Date().timeIntervalSince1970 * 1000.0)
+            guidedVisionMath.processFrame(
+                lumaThumb8x8: camera.latestLumaThumb8x8,
+                gyroStability01: 1.0,
+                gyroAngularDegPerSec: 0.0,
+                sceneDelta01: camera.latestSceneDelta01,
+                nowMs: nowMs
+            )
+            if let topLabel = camera.labels.first {
+                guidedVisionMath.recordContextToken("label:\(topLabel)")
+            } else if !camera.recognizedText.isEmpty {
+                guidedVisionMath.recordContextToken("ocr:\(String(camera.recognizedText.prefix(24)))")
+            }
+        }
         .onDisappear {
             camera.stop()
             speech.stop()
             speaker.stop()
+            guidedVisionMath.reset()
         }
     }
 
@@ -152,12 +186,12 @@ struct GuidedVisionView: View {
                         let dims = top.dimensionsNote.isEmpty ? "" : " · Scale: \(top.dimensionsNote)"
                         structuralNote = "Refined & learned offline: \(concept)\(dims)"
                     } else {
-                        structuralNote = "No high-confidence physical patent match — type an object name above to teach Zoe directly."
+                        structuralNote = "No high-confidence physical patent match, type an object name above to teach Zoe directly."
                     }
                 }
             } catch {
                 await MainActor.run {
-                    structuralNote = "Offline right now — type an object name above to teach Zoe directly."
+                    structuralNote = "Offline right now, type an object name above to teach Zoe directly."
                 }
             }
         }

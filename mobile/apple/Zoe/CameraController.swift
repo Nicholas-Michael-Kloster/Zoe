@@ -1,5 +1,7 @@
 import AVFoundation
+import CoreGraphics
 import SwiftUI
+import UIKit
 import Vision
 
 final class CameraController: NSObject, ObservableObject {
@@ -8,6 +10,9 @@ final class CameraController: NSObject, ObservableObject {
     @Published private(set) var status = "Camera and microphone are idle. No frame has been captured."
     @Published private(set) var recognizedText = ""
     @Published private(set) var labels: [String] = []
+    @Published private(set) var latestLumaThumb8x8: [UInt8] = []
+    @Published private(set) var latestSceneDelta01: Float = 0
+    @Published private(set) var inspectionCount: UInt64 = 0
 
     let session = AVCaptureSession()
     private let photoOutput = AVCapturePhotoOutput()
@@ -102,6 +107,41 @@ final class CameraController: NSObject, ObservableObject {
         }
     }
 
+    static func computeLumaFingerprint8x8(_ cgImage: CGImage) -> [UInt8] {
+        let dim = ZoeGuidedVisionMathEngine.gridDim
+        var bytes = [UInt8](repeating: 128, count: dim * dim)
+        let colorSpace = CGColorSpaceCreateDeviceGray()
+        bytes.withUnsafeMutableBytes { rawBuf in
+            guard let baseAddress = rawBuf.baseAddress,
+                  let ctx = CGContext(
+                      data: baseAddress,
+                      width: dim,
+                      height: dim,
+                      bitsPerComponent: 8,
+                      bytesPerRow: dim,
+                      space: colorSpace,
+                      bitmapInfo: CGImageAlphaInfo.none.rawValue
+                  ) else {
+                return
+            }
+            ctx.interpolationQuality = .medium
+            ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: dim, height: dim))
+        }
+        return bytes
+    }
+
+    static func computeSceneDelta01(previous: [UInt8], current: [UInt8]) -> Float {
+        guard previous.count == ZoeGuidedVisionMathEngine.numPatches,
+              current.count == ZoeGuidedVisionMathEngine.numPatches else {
+            return 0.0
+        }
+        var sumAbsDiff = 0
+        for i in 0..<ZoeGuidedVisionMathEngine.numPatches {
+            sumAbsDiff += abs(Int(current[i]) - Int(previous[i]))
+        }
+        return min(1.0, max(0.0, Float(sumAbsDiff) / (Float(ZoeGuidedVisionMathEngine.numPatches) * 255.0)))
+    }
+
     private func publishStatus(_ message: String) {
         DispatchQueue.main.async {
             self.pendingInspection = false
@@ -110,8 +150,11 @@ final class CameraController: NSObject, ObservableObject {
         }
     }
 
-    private func publish(text: String, labels: [String], errors: [String]) {
+    private func publish(text: String, labels: [String], errors: [String], lumaThumb8x8: [UInt8]) {
         DispatchQueue.main.async {
+            self.latestSceneDelta01 = Self.computeSceneDelta01(previous: self.latestLumaThumb8x8, current: lumaThumb8x8)
+            self.latestLumaThumb8x8 = lumaThumb8x8
+            self.inspectionCount &+= 1
             self.recognizedText = text
             self.labels = labels
             self.isBusy = false
@@ -133,6 +176,10 @@ extension CameraController: AVCapturePhotoCaptureDelegate {
             return
         }
         analysisQueue.async {
+            var lumaThumb: [UInt8] = []
+            if let cgImage = UIImage(data: data)?.cgImage {
+                lumaThumb = Self.computeLumaFingerprint8x8(cgImage)
+            }
             let textRequest = VNRecognizeTextRequest()
             textRequest.recognitionLevel = .accurate
             textRequest.usesLanguageCorrection = true
@@ -162,7 +209,7 @@ extension CameraController: AVCapturePhotoCaptureDelegate {
             if recognized.count > 4000 {
                 recognized = String(recognized.prefix(4000)) + "…"
             }
-            self.publish(text: recognized, labels: labels, errors: errors)
+            self.publish(text: recognized, labels: labels, errors: errors, lumaThumb8x8: lumaThumb)
         }
     }
 }

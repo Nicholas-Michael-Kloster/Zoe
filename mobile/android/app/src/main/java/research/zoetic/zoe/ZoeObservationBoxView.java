@@ -66,6 +66,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
 
     private boolean active;
     private boolean initialized;
+    private boolean userAdjustedBox;
     private boolean sensorRegistered;
     private boolean visualSoundRadarEnabled;
     private ZoeArSurfaceView.VisualMood mood = ZoeArSurfaceView.VisualMood.EXPLORING;
@@ -240,6 +241,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
                     return true;
                 }
                 if (isInsideBox(e.getX(), e.getY())) {
+                    userAdjustedBox = true;
                     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                     notifyBoxSettled(true);
                     return true;
@@ -272,6 +274,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
                 }
                 scalingActive = true;
                 didDrag = true;
+                userAdjustedBox = true;
                 dragMode = DragMode.NONE;
                 boxArAnalysis = null;
                 syncAnimatorState();
@@ -354,6 +357,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
         this.active = enabled;
         dragMode = DragMode.NONE;
         didDrag = false;
+        userAdjustedBox = false;
         scalingActive = false;
         if (enabled) {
             boxArAnalysis = null;
@@ -391,6 +395,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
 
     void resetToCenter() {
         boxArAnalysis = null;
+        userAdjustedBox = false;
         if (getWidth() > 1 && getHeight() > 1) {
             resetDefaultBox(getWidth(), getHeight());
             invalidate();
@@ -398,6 +403,49 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
             initialized = false;
         }
         syncAnimatorState();
+    }
+
+    /**
+     * Non-intrusive Guided Vision math focus hint applied only before the user manually
+     * moves, resizes, or taps the observation box. Zero allocations in onDraw.
+     */
+    void setGuidedFocusHint(float cxNorm, float cyNorm, float wNorm, float hNorm) {
+        if (!active || dragMode != DragMode.NONE || scalingActive || didDrag || userAdjustedBox
+                || boxArAnalysis != null) {
+            return;
+        }
+        if (!Float.isFinite(cxNorm) || !Float.isFinite(cyNorm)
+                || !Float.isFinite(wNorm) || !Float.isFinite(hNorm)) {
+            return;
+        }
+        zoeTargetU = Math.max(0.20f, Math.min(0.80f, cxNorm));
+        zoeTargetV = Math.max(0.20f, Math.min(0.80f, cyNorm));
+        int w = getWidth();
+        int h = getHeight();
+        if (initialized && w > 1 && h > 1) {
+            float targetCx = Math.max(0.15f, Math.min(0.85f, cxNorm)) * w;
+            float targetCy = Math.max(0.15f, Math.min(0.85f, cyNorm)) * h;
+            float targetW = Math.max(0.24f, Math.min(0.78f, wNorm)) * w;
+            float targetH = Math.max(0.20f, Math.min(0.70f, hNorm)) * h;
+            float curCx = (boxLeft + boxRight) * 0.5f;
+            float curCy = (boxTop + boxBottom) * 0.5f;
+            float curW = boxRight - boxLeft;
+            float curH = boxBottom - boxTop;
+            float alpha = 0.15f;
+            float nextCx = curCx + alpha * (targetCx - curCx);
+            float nextCy = curCy + alpha * (targetCy - curCy);
+            float nextW = curW + alpha * (targetW - curW);
+            float nextH = curH + alpha * (targetH - curH);
+            boxLeft = nextCx - nextW * 0.5f;
+            boxRight = nextCx + nextW * 0.5f;
+            boxTop = nextCy - nextH * 0.5f;
+            boxBottom = nextCy + nextH * 0.5f;
+            clampBoxToSafeViewport(w, h);
+        }
+        syncAnimatorState();
+        if (getVisibility() == VISIBLE) {
+            invalidate();
+        }
     }
 
     void setVisualMood(ZoeArSurfaceView.VisualMood nextMood) {
@@ -655,6 +703,7 @@ final class ZoeObservationBoxView extends View implements SensorEventListener {
                     float dy = y - downY;
                     if (!didDrag && Math.hypot(dx, dy) > 8f * d) {
                         didDrag = true;
+                        userAdjustedBox = true;
                         boxArAnalysis = null;
                     }
                     if (didDrag) {

@@ -115,4 +115,38 @@ public final class LiveTelemetryLoggerTest {
         assertTrue(line.contains("turn_id=1"));
         assertTrue(line.contains("route=ON_DEVICE_STEM"));
     }
+
+    @Test
+    public void formatAndLogMathSnapshotEmitsUnderMathTagSafely() {
+        List<String> tags = new ArrayList<>();
+        List<String> lines = new ArrayList<>();
+        LiveTelemetryLogger logger = new LiveTelemetryLogger((tag, line) -> {
+            tags.add(tag);
+            lines.add(line);
+        });
+
+        String nullLine = logger.logMathSnapshot(0L, null);
+        assertEquals(LiveTelemetryLogger.MATH_TAG, tags.get(0));
+        assertEquals(nullLine, lines.get(0));
+        assertTrue(nullLine.contains("step=0"));
+        assertTrue(nullLine.contains("sister=zoe"));
+        assertFalse(nullLine.contains("\u2014"));
+
+        ZoeGuidedVisionMathEngine.FrameStepSnapshot snap = new ZoeGuidedVisionMathEngine.FrameStepSnapshot(
+                5000L, 0.72f, 0.28f, 0.94f, 0.06f, 0.12f, false, "safe",
+                1.40f, 714L, 32.0f,
+                new ZoeGuidedVisionMathEngine.NormalizedBox(0.45f, 0.52f, 0.30f, 0.25f),
+                0.85f, 0.04f, 5, 0.25f, 42L, "mono\n\u2014audit");
+        String out = logger.logMathSnapshot(15L, snap);
+        assertEquals(2, tags.size());
+        assertEquals(LiveTelemetryLogger.MATH_TAG, tags.get(1));
+        assertTrue(out.contains("step=15"));
+        assertTrue(out.contains("sister=mono_-audit"));
+        assertTrue(out.contains("vis=0.720"));
+        assertTrue(out.contains("aud=0.280"));
+        assertTrue(out.contains("analyze_ms=714"));
+        assertTrue(out.contains("step_us=42"));
+        assertFalse(out.contains("\n"));
+        assertFalse(out.contains("\u2014"));
+    }
 }

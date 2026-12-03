@@ -526,6 +526,32 @@ final class ZoeSpatialOverlayView extends View implements SensorEventListener, C
         }
     }
 
+    /**
+     * Softly steers Zoe's 3D gaze target toward the Dual-Softmax / 2D-RoPE attention ROI
+     * without triggering autonomous speech/arrival inspection.
+     */
+    void setGuidedAttentionRoi(float cxNorm, float cyNorm) {
+        if (!active || !autonomousRoam || userPinnedTarget || pendingAutoInspection) {
+            return;
+        }
+        int w = getWidth();
+        int h = getHeight();
+        if (w <= 1 || h <= 1 || !Float.isFinite(cxNorm) || !Float.isFinite(cyNorm)) {
+            return;
+        }
+        float clampedU = Math.max(0.18f, Math.min(0.82f, cxNorm));
+        float clampedV = Math.max(0.22f, Math.min(0.70f, cyNorm));
+        float rawX = clampedU * w;
+        float rawY = clampedV * h;
+        float tx = frontCameraMirrored ? (w - rawX) : rawX;
+        zoeTarget = ArExploreBrain.unprojectTapToWorld(
+                tx, rawY, w, h,
+                verticalFovRad, activeRotMat, preferredHoverDepthM);
+        if (getVisibility() == VISIBLE) {
+            ensureFrameLoopRunning();
+        }
+    }
+
     ArExploreBrain.Vec3 getCurrentWorldPos() {
         return zoePos;
     }

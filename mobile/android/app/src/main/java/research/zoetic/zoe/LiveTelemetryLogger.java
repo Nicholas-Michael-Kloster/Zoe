@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 final class LiveTelemetryLogger {
     static final String TAG = "ZOE_GV_METRIC";
+    static final String MATH_TAG = "ZOE_GV_MATH";
 
     interface Sink {
         void emit(String tag, String line);
@@ -222,6 +223,50 @@ final class LiveTelemetryLogger {
         String line = formatLine(metrics);
         sink.emit(TAG, line);
         return line;
+    }
+
+    String logMathSnapshot(long stepIndex, ZoeGuidedVisionMathEngine.FrameStepSnapshot snap) {
+        String line = formatMathLine(stepIndex, snap);
+        sink.emit(MATH_TAG, line);
+        return line;
+    }
+
+    static String formatMathLine(long stepIndex, ZoeGuidedVisionMathEngine.FrameStepSnapshot snap) {
+        if (snap == null) {
+            return String.format(
+                    Locale.US,
+                    "step=%d sister=zoe vis=0.000 aud=0.000 safe=1.000 haz_ema=0.000 alert=false "
+                            + "tag=safe analyze_fps=0.00 analyze_ms=0 preview_fps=0.0 "
+                            + "roi=0.50,0.50,0.42,0.36 giou=0.000 flux=0.000 ring_fill=0 kv_util=0.00 step_us=0",
+                    Math.max(0L, stepIndex));
+        }
+        String sister = sanitizeToken(snap.activeSisterKey, "zoe");
+        String hazardTag = sanitizeToken(snap.dominantHazardTag, "safe");
+        String roi = snap.smoothedRoi == null
+                ? "0.50,0.50,0.42,0.36"
+                : sanitizeToken(snap.smoothedRoi.formatCompact(), "0.50,0.50,0.42,0.36");
+        return String.format(
+                Locale.US,
+                "step=%d sister=%s vis=%.3f aud=%.3f safe=%.3f haz_ema=%.3f alert=%b "
+                        + "tag=%s analyze_fps=%.2f analyze_ms=%d preview_fps=%.1f "
+                        + "roi=%s giou=%.3f flux=%.3f ring_fill=%d kv_util=%.2f step_us=%d",
+                Math.max(0L, stepIndex),
+                sister,
+                snap.visualGate,
+                snap.acousticGate,
+                snap.safeProbability,
+                snap.smoothedHazardEma,
+                snap.hazardAlertActive,
+                hazardTag,
+                snap.recommendedAnalyzeFps,
+                snap.recommendedAnalyzeIntervalMs,
+                snap.recommendedPreviewFps,
+                roi,
+                snap.roiGiou,
+                snap.temporalFlux,
+                snap.ringFill,
+                snap.kvUtilization,
+                snap.stepMicros);
     }
 
     static String formatLine(TurnMetrics metrics) {
