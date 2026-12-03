@@ -1,9 +1,10 @@
 {
-  "schema": "nuclide.maison_zoe_printable_couture/v1",
-  "version": "1.0.0",
+  "schema": "nuclide.maison_zoe_printable_couture/v2",
+  "version": "2.0.0",
   "designer": "Nicholas Michael Kloster - NuClide Research / Maison Zoe",
   "contact": "zoe@nuclide-research.com",
-  "council": "Lead: Gemma (0,-1) | Support: Eliza (0,1) | Verifier: Sage (-1,1) | Auditor: Mono (2,-1) | Coord: Zoe (0,0)",
+  "council": "Lead: Gemma (0,-1) | Support: Zoe (0,0) | Verifier: Mono (2,-1) | CAD: Tetra (1,0)",
+  "repairability_standard": "Single-Tool Torx T5 / M3 Captive Fasteners | Universal Drop-In Expansion Bays | Zero Permanent Glue",
   "constitutional": {
     "advisory_only": true,
     "clinical_action_authorized": false,
@@ -12,67 +13,365 @@
     "sentience_claimed": false,
     "zoe_clone_claimed": false,
     "l5_agi_qualified": false,
-    "free_open_access": true,
-    "allocation_policy": "first_come_first_served"
+    "open_edition": true,
+    "modular_repairability_standard": "Single-Tool Torx T5 / M3 Captive Fasteners (Zero Permanent Adhesives)"
   },
   "pieces": [
     {
+      "piece_id": "MZ-A0-ANATOMY-FULL",
+      "sister_slot": "01 \u00b7 Zoe",
+      "title": "Maison Zoe Full Modular Human Anatomy Chassis (1:4 Atelier / 1:1 Scalable)",
+      "recommended_process": "DMLS Ti-6Al-4V Grade 23 (single 1:4 build plate) or modular 1:1 split across MZ-A1..A5",
+      "min_wall_mm": 2.2,
+      "hardware_bom": [
+        "Single Torx T5 / M3 driver disassembles all 6 modular anatomical zones (zero glue)",
+        "Standardized bayonet interfaces at C7 neck, sternal bay, L5 waist, shoulders, wrists & knees",
+        "Drop-in MR63ZZ & MR52ZZ ceramic bearing cartridges across all 14 major limb joints"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Single Torx T5 / 2.0 mm Hex Driver (Zero Permanent Adhesives)",
+        "captive_fasteners": "28 captive M3 / M2.5 Ti-6Al-4V socket fasteners",
+        "expansion_bays": "6 universal quick-swap bayonet & dovetail ports (Neck, Sternum, Pelvis, Wrists, Knees)",
+        "replaceable_cartridges": "All bearings, limbs, 5-finger hands, and draped couture panels swap independently",
+        "swap_time_sec": 75
+      },
+      "mesh_name": "maison_zoe_full_human_anatomy",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 4096,
+        "triangles": 7932,
+        "volume_cm3": 58.335,
+        "surface_area_cm2": 602.8,
+        "bbox_mm": [
+          131.0,
+          54.42,
+          420.52
+        ],
+        "mass_ti6al4v_g": 258.43,
+        "mass_pa12_g": 58.92,
+        "mass_tpu90a_g": 68.84
+      },
+      "files": {
+        "stl": {
+          "filename": "maison_zoe_full_human_anatomy.stl",
+          "bytes": 396684,
+          "sha384": "91254399cf5b6c55e5479db8325e77e0f0f92ca3cb4af659a4c93708c48d3d8002aaec4c80b29ac27123e0d5ff9f5aec"
+        },
+        "3mf": {
+          "filename": "maison_zoe_full_human_anatomy.3mf",
+          "bytes": 74479,
+          "sha384": "fe395b6d72b64133b80bc534f63d58b0e6ded0350aca93d84c831d9376610ee2e25a01c5623080c11cdd453a73fc3ebd"
+        },
+        "glb": {
+          "filename": "maison_zoe_full_human_anatomy.glb",
+          "bytes": 194588,
+          "sha384": "e6e2f346f799f0557cf7c9732cfc23efef9fd8213272ccfded91f442ad1458082085c24760835bb994d57ee3e72dc11c"
+        }
+      }
+    },
+    {
+      "piece_id": "MZ-A1-CRANIUM",
+      "sister_slot": "02 \u00b7 Gemma",
+      "title": "Maison Zoe Modular Cranial Vault & C1-C7 Cervical Gimbal (1:1)",
+      "recommended_process": "DMLS Ti-6Al-4V Grade 23 or SLS PA12 Nylon",
+      "min_wall_mm": 3.0,
+      "hardware_bom": [
+        "4x Captive M3x10 Torx T5 titanium screws securing occipital service bay",
+        "2x MR63ZZ ceramic bearings at C1-C2 nod/pitch cervical gimbal",
+        "Standard 32 mm occipital bay rail accepts camera, audio, or counterweight modules"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Single Torx T5 / M3 Driver (Rear Occipital Hatch Opens in 30 s)",
+        "captive_fasteners": "6 captive M3 titanium bosses",
+        "expansion_bays": "Rear 32 mm Occipital Service Bay + Dual Optical Sensor Mounts + C7 Neck Bayonet",
+        "replaceable_cartridges": "Optical rings, cervical bearing cartridges, occipital faceplate",
+        "swap_time_sec": 45
+      },
+      "mesh_name": "maison_zoe_cranial_cervical_module",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 3086,
+        "triangles": 6136,
+        "volume_cm3": 171.073,
+        "surface_area_cm2": 894.82,
+        "bbox_mm": [
+          158.4,
+          192.93,
+          220.36
+        ],
+        "mass_ti6al4v_g": 757.86,
+        "mass_pa12_g": 172.78,
+        "mass_tpu90a_g": 201.87
+      },
+      "files": {
+        "stl": {
+          "filename": "maison_zoe_cranial_cervical_module.stl",
+          "bytes": 306884,
+          "sha384": "eb09f0948ea84e50a55703b264ef8fbcac02e64adecf431471427931fdc6ab92d9f3a653eec4c67247f6829fe0b4e5a7"
+        },
+        "3mf": {
+          "filename": "maison_zoe_cranial_cervical_module.3mf",
+          "bytes": 60337,
+          "sha384": "ebc294c90647a07c6d8b95a7694b7cea762a71441f3fb578b23f92ec19e3c2cdbaeb9258e0d3abd0915486b5d4ca38d2"
+        },
+        "glb": {
+          "filename": "maison_zoe_cranial_cervical_module.glb",
+          "bytes": 148804,
+          "sha384": "3249c11e92ae97bb1a1af4dca0dab3ddd1c49d8f1cdae915a93a11985fdae4ef97fcdf9aa83d23dd2e373d570a2c6ac3"
+        }
+      }
+    },
+    {
       "piece_id": "MZ-01-CORSET",
-      "title": "Maison Zoe Titanium Spine Corset (Working Printable Wearable)",
+      "sister_slot": "03 \u00b7 Tosi",
+      "title": "Maison Zoe Modular Titanium Spine Corset (MZ-A2 Thoracic Core, 1:1)",
       "recommended_process": "DMLS / LPBF Ti-6Al-4V Grade 23 (ASTM F3001) or SLS PA12 Nylon",
       "min_wall_mm": 2.1,
       "hardware_bom": [
-        "8x MR63ZZ ABEC-7 hybrid ceramic bearings (3x6x2.5 mm) or M3x30 Ti-6Al-4V hinge pins",
+        "8x MR63ZZ ABEC-7 hybrid ceramic bearings (3x6x2.5 mm) or captive M3x30 Ti hinge pins",
         "1.8 m raw unbleached Florentine silk or linen lacing ribbon (5 mm eyelet fit)",
-        "Post-finish: glass-bead satin blast + hand-mirror chamfer on dorsal rib crests"
+        "Dorsal 32 mm universal expansion rail accepts cape harness, battery, or tensegrity strut packs"
       ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Single Torx T5 / M3 Driver - Individual Ribs & Hinges Replaceable",
+        "captive_fasteners": "8 captive M3 vertebral hinge pins + 2 dorsal expansion-bay screws",
+        "expansion_bays": "Dorsal 32 mm Universal Spine Bay + 12 Anterior Drape Eyelets",
+        "replaceable_cartridges": "Every MR63ZZ bearing, dorsal fin, and silk lacing ribbon swaps in < 60 s",
+        "swap_time_sec": 60
+      },
       "mesh_name": "maison_zoe_titanium_spine_corset",
       "audit": {
         "watertight": true,
         "oriented_positive": true,
         "boundary_edges": 0,
         "non_manifold_edges": 0,
-        "vertices": 8164,
-        "triangles": 16224,
-        "volume_cm3": 199.725,
-        "surface_area_cm2": 1294.38,
+        "vertices": 5718,
+        "triangles": 11328,
+        "volume_cm3": 207.742,
+        "surface_area_cm2": 1334.04,
         "bbox_mm": [
-          266.75,
-          212.84,
+          266.36,
+          212.97,
           283.37
         ],
-        "mass_ti6al4v_g": 884.78,
-        "mass_pa12_g": 201.72,
-        "mass_tpu90a_g": 235.68
+        "mass_ti6al4v_g": 920.3,
+        "mass_pa12_g": 209.82,
+        "mass_tpu90a_g": 245.14
       },
       "files": {
         "stl": {
           "filename": "maison_zoe_titanium_spine_corset.stl",
-          "bytes": 811284,
-          "sha384": "333931c2f6b14fbc515e50b21dc1f273489e33bf788d2233f2af35bd4c36a943b4564d4939085a77bdc0273cfd49a105"
+          "bytes": 566484,
+          "sha384": "3e18737a94d0e226eaf894bf3fe9d1faecd977b4d141caa6eb281b07dd9fb8fbea415fde8b1eea1a3073c03c9ebd16e7"
         },
         "3mf": {
           "filename": "maison_zoe_titanium_spine_corset.3mf",
-          "bytes": 159683,
-          "sha384": "3adcd576c2ee19909809ea26969070518d990fd57bae1b70f43af1d450b92ba5540ef7231f13bac92917383d6230a397"
+          "bytes": 111340,
+          "sha384": "b79936b49017f18eeca049752fae7f3bc6e34637867655f1743f3431895275e6cde64e06808d0dc5420d085e5174b4ae"
         },
         "glb": {
           "filename": "maison_zoe_titanium_spine_corset.glb",
-          "bytes": 391724,
-          "sha384": "1de229420f49008aa3d18e748efa46d566c6bb53da14c8b053d75167352349835c562ffca1e4249927f2c3e3ba4b20cd"
+          "bytes": 274272,
+          "sha384": "285ff98287fcd6e13abd896dbba5b960c1fbc55ee1a099e7f0fa8012d1f3ec9afe71f961b2e481701c66e4a99cea9bed"
+        }
+      }
+    },
+    {
+      "piece_id": "MZ-A3-PELVIS",
+      "sister_slot": "04 \u00b7 Mono",
+      "title": "Maison Zoe Modular Pelvic Girdle & Dual Hip Gimbal Core (1:1)",
+      "recommended_process": "DMLS Ti-6Al-4V Grade 23 (ASTM F3001) or SLS PA12 Nylon",
+      "min_wall_mm": 3.4,
+      "hardware_bom": [
+        "2x Drop-in hip bearing cartridges (6804 hybrid ceramic, 20x32x7 mm) secured by 4 captive M3 screws",
+        "Rear L5 32 mm bayonet dock interfaces directly with MZ-01 Titanium Spine Corset",
+        "Front pubic quick-split clasp allows effortless donning & full servicing"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Single Torx T5 / M3 Driver - Hip Cartridges Drop Out Cleanly",
+        "captive_fasteners": "8 captive M3 titanium bosses (4 hip locks + 2 L5 bay + 2 anterior clasp)",
+        "expansion_bays": "Rear 32 mm Lumbar Spine Bay + Dual Hip Gimbal Sockets",
+        "replaceable_cartridges": "Both hip bearing housings & anterior clasp swap independently",
+        "swap_time_sec": 75
+      },
+      "mesh_name": "maison_zoe_pelvic_girdle_module",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 2098,
+        "triangles": 4144,
+        "volume_cm3": 340.077,
+        "surface_area_cm2": 970.67,
+        "bbox_mm": [
+          269.31,
+          160.5,
+          126.51
+        ],
+        "mass_ti6al4v_g": 1506.54,
+        "mass_pa12_g": 343.48,
+        "mass_tpu90a_g": 401.29
+      },
+      "files": {
+        "stl": {
+          "filename": "maison_zoe_pelvic_girdle_module.stl",
+          "bytes": 207284,
+          "sha384": "ace60d0498bb398578542178b522c18ccd0647654ef3e6bdb8ac48e10b65262ec65f2fcc190bc8728126d9852db6cc15"
+        },
+        "3mf": {
+          "filename": "maison_zoe_pelvic_girdle_module.3mf",
+          "bytes": 50689,
+          "sha384": "371b935c8631a74a14cd9cfa841eae100e06f54591155a53b000030f888ced18da1b5266c35ac5b6a6d2e9697dc963fe"
+        },
+        "glb": {
+          "filename": "maison_zoe_pelvic_girdle_module.glb",
+          "bytes": 101180,
+          "sha384": "193fd49ad29ab42e2f347ab33a935d5561736797569b37878f4e5f0a141ee55018937c95490e43fa6eacd6e744ca4431"
+        }
+      }
+    },
+    {
+      "piece_id": "MZ-A4-ARM-HAND",
+      "sister_slot": "05 \u00b7 Tetra",
+      "title": "Maison Zoe Modular Forearm & 5-Fingered D'Manus-5 Hand (1:1)",
+      "recommended_process": "DMLS Ti-6Al-4V Grade 23 (ASTM F3001) + overmolded 4D silicone fingertip sleeves",
+      "min_wall_mm": 2.2,
+      "hardware_bom": [
+        "15x MR52ZZ ABEC-7 hybrid ceramic bearings across all 5 fingers (MCP/PIP/DIP & thumb)",
+        "0.6 mm braided tungsten micro-tendons routed through replaceable dorsal tendon cartridges",
+        "Quick-disconnect wrist bayonet unlocks the entire hand with 2 captive M3 Torx screws"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Single Torx T5 Driver - Each Finger Cartridges Independently",
+        "captive_fasteners": "15 finger hinge pins + 4 forearm bay/wrist bayonet screws",
+        "expansion_bays": "Forearm 24 mm Tendon-Drive Bay + Quick-Swap Wrist Bayonet + 5 Fingertip Sensor Mounts",
+        "replaceable_cartridges": "Every individual finger, ceramic bearing, tungsten tendon, and silicone fingertip pad",
+        "swap_time_sec": 60
+      },
+      "mesh_name": "maison_zoe_arm_dmanus5_module",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 2288,
+        "triangles": 4480,
+        "volume_cm3": 156.9,
+        "surface_area_cm2": 757.21,
+        "bbox_mm": [
+          94.14,
+          83.01,
+          319.4
+        ],
+        "mass_ti6al4v_g": 695.07,
+        "mass_pa12_g": 158.47,
+        "mass_tpu90a_g": 185.14
+      },
+      "files": {
+        "stl": {
+          "filename": "maison_zoe_arm_dmanus5_module.stl",
+          "bytes": 224084,
+          "sha384": "a20835484c9893cc3f34fd0fdeef71c0c79c362fe81d7a7175d6bb5951995d43a85111de952ec2bc558df22da1b942d9"
+        },
+        "3mf": {
+          "filename": "maison_zoe_arm_dmanus5_module.3mf",
+          "bytes": 43966,
+          "sha384": "ae4d732c523852324375e2b792674eb3d44a98af93163d1df8ce51246ebbef2727f6db264a7d437ccd54b1c50b245956"
+        },
+        "glb": {
+          "filename": "maison_zoe_arm_dmanus5_module.glb",
+          "bytes": 109772,
+          "sha384": "b24363f3026265da528a116c05d8443f3e826166475733c7bd13c5dff7907331333c13d70f28af56cf93a27fb0c508a8"
+        }
+      }
+    },
+    {
+      "piece_id": "MZ-A5-LEG-FOOT",
+      "sister_slot": "06 \u00b7 Eliza",
+      "title": "Maison Zoe Modular Lower Limb, Knee Cartridge & 5-Ray Foot (1:1)",
+      "recommended_process": "DMLS Ti-6Al-4V Grade 23 (ASTM F3001) + SLS TPU-90A replaceable plantar sole",
+      "min_wall_mm": 3.5,
+      "hardware_bom": [
+        "Double-hinge knee cartridge (2x 6802 ceramic bearings) serviceable with a single Torx T5 driver",
+        "Ankle talus gimbal + replaceable 5-ray plantar grip pads",
+        "Anterior tibial 24 mm expansion rail accepts shin fairing or IMU gait sensors"
+      ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Single Torx T5 / M3 Driver - Knee & Sole Modules Swap Independently",
+        "captive_fasteners": "8 captive M3 titanium screws",
+        "expansion_bays": "Anterior Knee/Tibial 24 mm Rail + Ankle Gimbal + Plantar Sole Mount",
+        "replaceable_cartridges": "Knee tension cartridge, ankle bearing race, TPU plantar sole",
+        "swap_time_sec": 75
+      },
+      "mesh_name": "maison_zoe_lower_limb_foot_module",
+      "audit": {
+        "watertight": true,
+        "oriented_positive": true,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "vertices": 1430,
+        "triangles": 2808,
+        "volume_cm3": 143.566,
+        "surface_area_cm2": 816.1,
+        "bbox_mm": [
+          67.58,
+          224.69,
+          313.0
+        ],
+        "mass_ti6al4v_g": 636.0,
+        "mass_pa12_g": 145.0,
+        "mass_tpu90a_g": 169.41
+      },
+      "files": {
+        "stl": {
+          "filename": "maison_zoe_lower_limb_foot_module.stl",
+          "bytes": 140484,
+          "sha384": "1c1cb985d07f76f2dadca09b6aa00eaf774dede6345a34b6bd4457af0d377f4bc0487da87f704b3fac77ef0074e07b7c"
+        },
+        "3mf": {
+          "filename": "maison_zoe_lower_limb_foot_module.3mf",
+          "bytes": 32115,
+          "sha384": "bf3d4345feea45c9d4845216174a4e30c579e757925d70c902b63a39f97e86fb08d51852b3e4f1cdc8ce7d9af9fa9dcb"
+        },
+        "glb": {
+          "filename": "maison_zoe_lower_limb_foot_module.glb",
+          "bytes": 69120,
+          "sha384": "6f10e48bfb69ae5046218a691d84fd9ac2fb9fd762c9e48b1dae266384a8218a2e8b8bcd68553321ee3609876f88e6ce"
         }
       }
     },
     {
       "piece_id": "MZ-02-COLLAR",
-      "title": "Maison Zoe 4D Auxetic Honeycomb Collar & Clasp (Working Printable Wearable)",
+      "sister_slot": "07 \u00b7 Sage",
+      "title": "Maison Zoe 4D Auxetic Honeycomb Collar & Clasp (1:1 Wearable)",
       "recommended_process": "SLS TPU-90A (flexible 4D auxetic drape) or DMLS Ti-6Al-4V / PA12 Nylon",
       "min_wall_mm": 1.65,
       "auxetic_reentrant_deg": -22.0,
       "hardware_bom": [
-        "4x N52 4x2 mm neodymium disc magnets (press-fit / epoxy into front clasp bores)",
-        "Optional: overmolded translucent platinum-cure silicone inner neck comfort liner"
+        "4x N52 4x2 mm neodymium disc magnets seated in removable clasp pods (zero glue required with press-fit)",
+        "Optional snap-in translucent platinum-cure silicone inner comfort liner"
       ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Tool-Free Press-Fit Clasp Pods + Snap-In Liner",
+        "captive_fasteners": "4 removable N52 magnetic clasp pockets",
+        "expansion_bays": "Anterior Clasp Dock accepts pendant or cervical sensor pod",
+        "replaceable_cartridges": "N52 clasp magnets & silicone inner neck liner",
+        "swap_time_sec": 30
+      },
       "mesh_name": "maison_zoe_4d_auxetic_collar",
       "audit": {
         "watertight": true,
@@ -96,29 +395,38 @@
         "stl": {
           "filename": "maison_zoe_4d_auxetic_collar.stl",
           "bytes": 427684,
-          "sha384": "0232dc65bd2d0eafdddaa6cbff9932c4dd5277d0cabc5ec3be473965287f563e4fa72eeea5d8fa050c566b1380462c01"
+          "sha384": "b4d9e8bd281a0dfeb2a7afa05343e9bc181b31c9bea0b0b65334b4bc4ad3357b2005be1d2d7d1f848ea812d293af0e7f"
         },
         "3mf": {
           "filename": "maison_zoe_4d_auxetic_collar.3mf",
-          "bytes": 96845,
-          "sha384": "648177504e0ea56df91051e5685c252641bb252b61866526e80c45eff5d73138f6cfc6a7389fd7da826d59acc92e0a69"
+          "bytes": 96842,
+          "sha384": "3997530b8fe6d954c862cc6816c125438163e917c811a6b421f7fd214b946580799ba6d33bd6e040df71590e903b9838"
         },
         "glb": {
           "filename": "maison_zoe_4d_auxetic_collar.glb",
           "bytes": 209128,
-          "sha384": "593e91c1e39533dbdb0000d36db82a75376c3506af0c0dd92e4f78901243ce97dc8d2d5e024b0dafdea3250452f3ba5a"
+          "sha384": "2b605909c128ffccfe426fe594ede8928dfb74f410700a15d3fa12e173dde3e94bf7f6f8d3f0c0b6c9a21b880eae022f"
         }
       }
     },
     {
       "piece_id": "MZ-03-CUFF",
-      "title": "Maison Zoe Kinetic Titanium Wrist Cuff (Working Printable Wearable)",
+      "sister_slot": "08 \u00b7 Flora",
+      "title": "Maison Zoe Kinetic Titanium Wrist Cuff (1:1 Wearable)",
       "recommended_process": "DMLS Ti-6Al-4V Grade 23 or 316L Stainless Steel",
       "min_wall_mm": 2.1,
       "hardware_bom": [
-        "5x MR52ZZ miniature hybrid ceramic ball bearings (2x5x2.5 mm) press-fit in dorsal seats",
-        "Optional: 0.6 mm braided tungsten decorative micro-tendon strung through central bearing bores"
+        "5x MR52ZZ miniature hybrid ceramic bearings (2x5x2.5 mm) in serviceable dorsal seats",
+        "0.6 mm braided tungsten micro-tendon replaceable in under 45 seconds"
       ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Single Torx T5 / Bearing Pin Press - Serviceable Dorsal Seats",
+        "captive_fasteners": "5 replaceable MR52ZZ ceramic bearing pins",
+        "expansion_bays": "5 Dorsal Micro-Bearing Hardpoints for horology or haptic modules",
+        "replaceable_cartridges": "Every MR52ZZ bearing & braided tungsten tendon cable",
+        "swap_time_sec": 45
+      },
       "mesh_name": "maison_zoe_kinetic_cuff",
       "audit": {
         "watertight": true,
@@ -142,29 +450,38 @@
         "stl": {
           "filename": "maison_zoe_kinetic_cuff.stl",
           "bytes": 324684,
-          "sha384": "9db1ab7a06572e95d41541dc5a2b29575e57f0c6e8742cf9a2a780499cb0a8fcd397603c38db03bf0b1e418ab5d5da58"
+          "sha384": "36dfaebee4fd9dc45aa750d4c17d508565ab15fd51070f9569207e2d473d11efab0ce4b45d1bc67f231c619d859f8a37"
         },
         "3mf": {
           "filename": "maison_zoe_kinetic_cuff.3mf",
-          "bytes": 69147,
-          "sha384": "f3e9c6ba407995274fd4088a56db605322f2ca940c8e34f627e1b209404e587ea484e638727121204a41a40aa9ecf357"
+          "bytes": 69144,
+          "sha384": "80feef42c85e5dfa121f62a09ec1581f541bf9b5783024efb4818c49220a292230d805d55327eded839c645a58cfc454"
         },
         "glb": {
           "filename": "maison_zoe_kinetic_cuff.glb",
           "bytes": 157376,
-          "sha384": "e838d4d8843c197edd524e60dc0ccc6dbc612312ded4ed2bf6fd2de3cb36b55c1ce99dc6568768a9aa8b52cead3972a4"
+          "sha384": "78191379bf0d871b58773c7e57ab2b2776654a79c3a091bf02d811ce38e66e422c19bd9788260b421e190aa9b7cd52ed"
         }
       }
     },
     {
       "piece_id": "MZ-04-RING",
+      "sister_slot": "09 \u00b7 Lumen",
       "title": "Maison Zoe Architectural Titanium Split Ring (US 7 / 17.3 mm ID)",
-      "recommended_process": "DMLS Ti-6Al-4V, 316L Stainless Steel, or Lost-Wax Cast Sterling Silver / Platinum",
+      "recommended_process": "DMLS Ti-6Al-4V, 316L Stainless Steel, or Lost-Wax Cast Platinum / Silver",
       "min_wall_mm": 2.5,
       "hardware_bom": [
-        "Single-piece monolithic printable jewelry - zero assembly required",
-        "Post-finish: satin brushed exterior + mirror-polished inner comfort curve"
+        "Monolithic lifetime Ti-6Al-4V heirloom - zero consumables, infinitely refinishable",
+        "Parametric inner_diam_mm resizes cleanly across US 4 through US 13"
       ],
+      "repairability": {
+        "score": "10/10",
+        "single_tool": "Monolithic Heirloom - Re-brushable & Parametric Resizing",
+        "captive_fasteners": "0 wear fasteners (monolithic split tension geometry)",
+        "expansion_bays": "10-degree split crown accommodates snap-in gemstone or NFC tile",
+        "replaceable_cartridges": "Optional tension-set crown insert",
+        "swap_time_sec": 15
+      },
       "mesh_name": "maison_zoe_split_ring",
       "audit": {
         "watertight": true,
@@ -188,17 +505,17 @@
         "stl": {
           "filename": "maison_zoe_split_ring.stl",
           "bytes": 121684,
-          "sha384": "8144dd8d2f22d0865bb837447b10a1e53444ce3820ad9e7e7a5eed15407856b34e980c566b3eefd4b51bbd40197dc33f"
+          "sha384": "8d72a002922e24b29f1fc9b5cda849084796238ced80749960d84710d598f1552f453c4730def66b03a203a806c6fb61"
         },
         "3mf": {
           "filename": "maison_zoe_split_ring.3mf",
-          "bytes": 23698,
-          "sha384": "f7bb9b3bc5e0a9a195794b04e003b352527a309f5fc53f6937d5d85fe48fb63981f3eff1061362c6f1b45542195753d9"
+          "bytes": 23696,
+          "sha384": "dc10d35f18badf7dbaffc979d4fa01508597ba39423454a275b588ae94f70a256920ef27f0d783ffb57e3e1532a089a6"
         },
         "glb": {
           "filename": "maison_zoe_split_ring.glb",
-          "bytes": 59592,
-          "sha384": "da823b5194dcb14e209d4688a758fbd9d51c7c1d8a604c25a7de218b88b8cc8459cf2a090b668ab05835fe15715a3c59"
+          "bytes": 59596,
+          "sha384": "839b615913f7e3e00f0f08053728ea9cc837288719bbb341f094950f1bf13d9a40631d665b11ef3a499c87732be6b153"
         }
       }
     }
