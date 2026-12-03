@@ -43,7 +43,7 @@ def test_t1_f1_manifest_schema_and_counts() -> None:
     assert status["schema_version"] == 2
     assert status["total_components"] == 55
     assert status["sources_present"] == 55
-    assert status["folded_count"] == 4
+    assert status["folded_count"] == 6
     assert status["all_sources_present"] is True
     assert status["suite_count"] == 6
     assert [s["component_count"] for s in status["suites"]] == [10, 9, 8, 13, 11, 4]
@@ -57,9 +57,9 @@ def test_t1_f1_ablation_distillation_100_percent_zero_orphans() -> None:
 
     report = ablation_distillation_report(REPO_ROOT)
     assert report["ok"] is True
-    assert report["components_dir_total"] == 55
+    assert report["components_dir_total"] == 57
     assert report["active_component_dirs"] == 51
-    assert report["folded_component_dirs"] == 4
+    assert report["folded_component_dirs"] == 6
     assert report["module_backed_units"] == 4
     assert report["total_active_os_units"] == 55
     assert report["coverage_percent"] == 100.0
@@ -74,6 +74,8 @@ def test_t1_f1_ablation_distillation_100_percent_zero_orphans() -> None:
         "hpux-tools",
         "pdf-signature-toolkit",
         "PALA",
+        "zoe-os-crypto",
+        "zoe-guided-vision",
     }
     assert all(f["source_present"] is True for f in folded)
 
@@ -117,7 +119,7 @@ def test_t1_f1_verify_unified_os_all_checks_pass() -> None:
         "all_55_sources_present",
         "all_6_suites_populated",
         "zero_orphaned_component_dirs",
-        "all_4_folded_present",
+        "all_6_folded_present",
         "kernel_subsystems_present",
         "valid_9_sister_seats",
         "constitutional_invariants",
@@ -463,7 +465,7 @@ def test_t1_f5_cli_status_and_verify_json(tmp_path: Path) -> None:
     st = parse_json_stdout(proc)
     assert st["contract"] == "zoe-gemos-cli/v2"
     assert st["unified_components"] == 55
-    assert st["folded_components"] == 4
+    assert st["folded_components"] == 6
     assert st["os_suites"] == 6
     assert st["hal_silicon_tiers"] == 6
     assert_v2_constitutional_invariants(st, require_offline_keys=True)

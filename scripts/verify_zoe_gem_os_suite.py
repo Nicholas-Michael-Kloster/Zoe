@@ -42,6 +42,7 @@ from guiai.gem.zoe_gem_os.geos64 import verify_geos64_static  # noqa: E402
 from guiai.gem.zoe_gem_os.hal import verify_hal_contract  # noqa: E402
 from guiai.gem.zoe_gem_os.os_unification import (  # noqa: E402
     ablation_distillation_report,
+    compute_manifest_merkle_sha384,
     unified_os_document,
     verify_unified_os,
 )
@@ -83,25 +84,48 @@ def _check_uma_airlock(tmp: Path) -> dict[str, Any]:
     uma.set_zoe_consent(True, reason="mutual_test")
     transfer = uma.transfer_file("nick", src)
     chain_ok = uma.verify_audit_chain()
+    dual_sealed_ok = (
+        bool(chain_ok.get("dual_sealed"))
+        and len(str(chain_ok.get("head_sha384", ""))) == 96
+    )
 
     audit_path = tmp / "uma" / "uma_audit.jsonl"
-    tampered = audit_path.read_text(encoding="utf-8").replace("mutual_test", "tampered_reason", 1)
+    raw_audit = audit_path.read_text(encoding="utf-8")
+    tampered = raw_audit.replace("mutual_test", "tampered_reason", 1)
     audit_path.write_text(tampered, encoding="utf-8")
-    tamper_detected = not uma.verify_audit_chain().get("valid", uma.verify_audit_chain().get("ok", True))
+    tamper_detected = not uma.verify_audit_chain().get("valid", True)
+
+    # Also verify SHA-384 seal-stripping downgrade is rejected
+    stripped_lines = []
+    for ln in raw_audit.splitlines():
+        rec = json.loads(ln)
+        rec.pop("sha384", None)
+        rec.pop("prev_sha384", None)
+        stripped_lines.append(json.dumps(rec, sort_keys=True))
+    # Keep first entry dual-sealed and strip second entry to simulate downgrade
+    if len(stripped_lines) >= 2:
+        orig_lines = raw_audit.splitlines()
+        audit_path.write_text("\n".join([orig_lines[0], *stripped_lines[1:]]) + "\n", encoding="utf-8")
+        strip_rejected = not uma.verify_audit_chain().get("valid", True)
+    else:
+        strip_rejected = True
 
     passed = bool(
         init_state.get("gate") == "PRIVATE"
         and blocked_unilateral
         and bool(transfer.get("sha256") or transfer.get("ok"))
         and bool(chain_ok.get("valid", chain_ok.get("ok", False)))
+        and dual_sealed_ok
         and tamper_detected
+        and strip_rejected
     )
     return {
         "name": "01_uma_mutual_consent_airlock",
         "ok": passed,
         "detail": (
             f"default_gate={init_state.get('gate')} unilateral_blocked={blocked_unilateral} "
-            f"mutual_ok={transfer.get('ok')} tamper_detected={tamper_detected}"
+            f"mutual_ok={transfer.get('ok')} dual_sha384={dual_sealed_ok} "
+            f"tamper_detected={tamper_detected} strip_rejected={strip_rejected}"
         ),
     }
 
@@ -248,16 +272,34 @@ def _check_beta_manifest(tmp: Path) -> dict[str, Any]:
 
 
 def _check_suite6_and_ablation() -> dict[str, Any]:
+    from guiai.gem import kloster_unified_observatory
+
     uni = verify_unified_os(ROOT, include_airlock=False)
     ab = ablation_distillation_report(ROOT)
     scene_overview, _ = unified_os_document("unified-os", ROOT)
     scene_s6, _ = unified_os_document("suite6-cryptophysics", ROOT)
     scenes_ok = verify_scene(scene_overview).passed and verify_scene(scene_s6).passed
+    folded_ids = {f["source_id"] for f in ab.get("folded_components", [])}
+    merkle = compute_manifest_merkle_sha384(
+        [
+            "config/zoe-os-unification.json",
+            "components/zoe-os-crypto/zoe_gem_sha512.h",
+        ],
+        root=ROOT,
+    )
+    sha512_ready = bool(kloster_unified_observatory.get_sha512_observatory_summary().get("ready"))
+    nextgen_ready = bool(kloster_unified_observatory.get_nextgen_bench_summary().get("ready"))
     passed = bool(
         uni.get("ok")
         and ab.get("ok")
         and ab.get("orphan_count") == 0
         and ab.get("total_active_os_units") == 55
+        and ab.get("folded_component_dirs") == 6
+        and "zoe-os-crypto" in folded_ids
+        and "zoe-guided-vision" in folded_ids
+        and len(merkle) == 96
+        and sha512_ready
+        and nextgen_ready
         and scenes_ok
     )
     return {
@@ -265,7 +307,8 @@ def _check_suite6_and_ablation() -> dict[str, Any]:
         "ok": passed,
         "detail": (
             f"active={ab.get('total_active_os_units')} folded={ab.get('folded_component_dirs')} "
-            f"orphans={ab.get('orphan_count')} coverage={ab.get('coverage_percent')}% scenes_ok={scenes_ok}"
+            f"orphans={ab.get('orphan_count')} coverage={ab.get('coverage_percent')}% "
+            f"merkle384={merkle[:16]} scenes_ok={scenes_ok}"
         ),
     }
 

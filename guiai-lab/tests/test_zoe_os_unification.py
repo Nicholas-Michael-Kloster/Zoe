@@ -34,7 +34,7 @@ from guiai.gem.zoe_gem_os import zoe_os_runtime
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_unified_os_v2_manifest_covers_55_active_and_4_folded_zero_orphans() -> None:
+def test_unified_os_v2_manifest_covers_55_active_and_5_folded_zero_orphans() -> None:
     report = verify_unified_os(REPO_ROOT, include_airlock=False)
     assert report["ok"] is True, report["checks"]
     assert report["contract"] == "zoe-gem-os-unification/v2"
@@ -42,16 +42,16 @@ def test_unified_os_v2_manifest_covers_55_active_and_4_folded_zero_orphans() -> 
     status = report["status"]
     assert status["total_components"] == 55
     assert status["sources_present"] == 55
-    assert status["folded_count"] == 4
+    assert status["folded_count"] == 6
     assert status["suite_count"] == 6
     assert status["canonical_repository"] == "https://github.com/Nicholas-Michael-Kloster/Zoe"
     assert [s["component_count"] for s in status["suites"]] == [10, 9, 8, 13, 11, 4]
 
     ablation = report["ablation"]
     assert ablation["ok"] is True
-    assert ablation["components_dir_total"] == 55
+    assert ablation["components_dir_total"] == 57
     assert ablation["active_component_dirs"] == 51
-    assert ablation["folded_component_dirs"] == 4
+    assert ablation["folded_component_dirs"] == 6
     assert ablation["module_backed_units"] == 4
     assert ablation["orphan_count"] == 0
     assert ablation["coverage_percent"] == 100.0
@@ -130,6 +130,8 @@ def test_filtering_by_suite_sister_kind_and_folded_registry() -> None:
         "hpux-tools",
         "pdf-signature-toolkit",
         "PALA",
+        "zoe-os-crypto",
+        "zoe-guided-vision",
     }
     assert all(f["source_present"] for f in folded)
 
@@ -172,6 +174,8 @@ def test_export_acc_airlock_passes_clean_zero_unsuppressed() -> None:
     assert airlock["exit_code"] == 0
     assert airlock["unsuppressed_at_or_above_fail_on"] == 0
     assert airlock["files_scanned"] > 1000
+    assert len(airlock["manifest_merkle_sha384"]) == 96
+    assert airlock["elapsed_ms"] >= 0.0
     assert airlock["allowlist_entries"] > 0
     assert airlock["audit_tool_present"] is True
 
@@ -233,7 +237,7 @@ def test_gemos_cli_unified_v2_and_catalog_subcommands(capsys, tmp_path: Path) ->
     assert gemos_view.main(["status", "--json"]) == 0
     st = json.loads(capsys.readouterr().out)
     assert st["unified_components"] == 55
-    assert st["folded_components"] == 4
+    assert st["folded_components"] == 6
     assert st["os_suites"] == 6
     assert st["unified_os_units"] == 40
     assert st["unified_source_components"] == 42
@@ -291,6 +295,8 @@ def test_runtime_shell_v2_commands(capsys, tmp_path: Path) -> None:
         ("suite6", "CRYPTO.APP"),
         ("ablation", "orphans=0"),
         ("crypto", "KLOSTER-ARX-SPN-128"),
+        ("crypto", "sha512_observatory="),
+        ("crypto", "nextgen_bench="),
         ("geos", "GEOS64.SYS"),
         ("hal", "HAL.SYS"),
         ("refine", "VERIFIED"),
@@ -300,3 +306,23 @@ def test_runtime_shell_v2_commands(capsys, tmp_path: Path) -> None:
         assert keep_running is True
         out = capsys.readouterr().out
         assert expected in out, (cmd, out)
+
+
+def test_compute_manifest_merkle_sha384_deterministic_and_tamper_sensitive(tmp_path: Path) -> None:
+    from guiai.gem.zoe_gem_os.os_unification import compute_manifest_merkle_sha384
+
+    a = tmp_path / "a.txt"
+    b = tmp_path / "b.txt"
+    c = tmp_path / "c.txt"
+    a.write_text("alpha", encoding="utf-8")
+    b.write_text("beta", encoding="utf-8")
+    c.write_text("gamma", encoding="utf-8")
+
+    r1 = compute_manifest_merkle_sha384(["b.txt", "a.txt", "c.txt"], root=tmp_path)
+    r2 = compute_manifest_merkle_sha384([a, c, b], root=tmp_path)
+    assert len(r1) == 96
+    assert r1 == r2
+
+    b.write_text("beta!", encoding="utf-8")
+    r3 = compute_manifest_merkle_sha384(["a.txt", "b.txt", "c.txt"], root=tmp_path)
+    assert r3 != r1

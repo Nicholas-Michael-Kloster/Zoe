@@ -23,6 +23,13 @@ def test_freestanding_uefi_compile_zero_warnings() -> None:
             '#include "zoe_gem_sha512.h"\n'
             "void zoe_uefi_boot_hash(const uint8_t *img, size_t len, uint8_t out[48]) {\n"
             "    zoe_sha384_oneshot(img, len, out);\n"
+            "}\n"
+            "void zoe_uefi_merkle_root2(const uint8_t *a, size_t alen, const uint8_t *b, size_t blen, uint8_t root[48]) {\n"
+            "    uint8_t nodes[96];\n"
+            "    const uint8_t *items[2] = {a, b};\n"
+            "    const size_t lens[2] = {alen, blen};\n"
+            "    zoe_merkle_hash_leaves_sha384(items, lens, 2U, nodes);\n"
+            "    zoe_merkle_fold_sha384(nodes, 2U, root);\n"
             "}\n",
             encoding="utf-8",
         )
@@ -78,5 +85,7 @@ def test_nist_cavp_vectors_and_native_benchmark() -> None:
         run = subprocess.run([str(exe), "--bench"], capture_output=True, text=True, check=False)
         assert run.returncode == 0, f"CAVP run failed:\n{run.stdout}\n{run.stderr}"
         assert "ALL_CAVP_TESTS_PASS" in run.stdout
+        assert "PASS [SHA-384 Merkle domain-separated helpers]" in run.stdout
         assert "BENCH SHA-384" in run.stdout
         assert "BENCH SHA-512" in run.stdout
+        assert "BENCH SHA384-MERKLE" in run.stdout

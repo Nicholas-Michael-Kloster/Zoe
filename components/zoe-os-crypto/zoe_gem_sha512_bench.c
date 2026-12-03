@@ -70,6 +70,73 @@ static double now_sec(void) {
     return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
 }
 
+static int check_merkle_helpers(void) {
+    uint8_t leaf_empty[ZOE_SHA384_DIGEST_BYTES];
+    uint8_t leaf_abc[ZOE_SHA384_DIGEST_BYTES];
+    uint8_t node_0a[ZOE_SHA384_DIGEST_BYTES];
+    uint8_t raw_concat[ZOE_SHA384_DIGEST_BYTES * 2U];
+    uint8_t leaf_as_node[ZOE_SHA384_DIGEST_BYTES];
+    char hex[ZOE_SHA384_DIGEST_BYTES * 2U + 1U];
+
+    zoe_merkle_leaf_sha384((const uint8_t *)"", 0U, leaf_empty);
+    to_hex(leaf_empty, ZOE_SHA384_DIGEST_BYTES, hex);
+    if (strcmp(hex,
+        "bec021b4f368e3069134e012c2b4307083d3a9bdd206e24e5f0d86e13d663665"
+        "5933ec2b413465966817a9c208a11717") != 0) {
+        fprintf(stderr, "FAIL [SHA-384 Merkle leaf empty]: got %s\n", hex);
+        return 1;
+    }
+
+    zoe_merkle_leaf_sha384((const uint8_t *)"abc", 3U, leaf_abc);
+    to_hex(leaf_abc, ZOE_SHA384_DIGEST_BYTES, hex);
+    if (strcmp(hex,
+        "a45b0b05c85dde55663f17cf00bb13d2a767760095577fa7e3a73216743baef"
+        "01d0f7c81dca56374585436ce7e1e95c7") != 0) {
+        fprintf(stderr, "FAIL [SHA-384 Merkle leaf abc]: got %s\n", hex);
+        return 1;
+    }
+
+    zoe_merkle_node_sha384(leaf_empty, leaf_abc, node_0a);
+    to_hex(node_0a, ZOE_SHA384_DIGEST_BYTES, hex);
+    if (strcmp(hex,
+        "9f89d52e2a02a24ad8efac8495aaeae1be043e5b4eb99778ab15a96fa273c758"
+        "82e31bd7298cb2f2888a8051cfcc5523") != 0) {
+        fprintf(stderr, "FAIL [SHA-384 Merkle node 0a]: got %s\n", hex);
+        return 1;
+    }
+
+    /* Domain separation check: leaf(left || right) != node(left, right) */
+    memcpy(raw_concat, leaf_empty, ZOE_SHA384_DIGEST_BYTES);
+    memcpy(raw_concat + ZOE_SHA384_DIGEST_BYTES, leaf_abc, ZOE_SHA384_DIGEST_BYTES);
+    zoe_merkle_leaf_sha384(raw_concat, sizeof(raw_concat), leaf_as_node);
+    if (zoe_ct_memeq(leaf_as_node, node_0a, ZOE_SHA384_DIGEST_BYTES)) {
+        fprintf(stderr, "FAIL [SHA-384 Merkle domain separation]: leaf collided with node\n");
+        return 1;
+    }
+
+    /* Batch leaf + 3-leaf odd-count fold */
+    const uint8_t *items[3] = {
+        (const uint8_t *)"a",
+        (const uint8_t *)"b",
+        (const uint8_t *)"c"
+    };
+    const size_t lens[3] = {1U, 1U, 1U};
+    uint8_t batch[3U * ZOE_SHA384_DIGEST_BYTES];
+    uint8_t root3[ZOE_SHA384_DIGEST_BYTES];
+    zoe_merkle_hash_leaves_sha384(items, lens, 3U, batch);
+    zoe_merkle_fold_sha384(batch, 3U, root3);
+    to_hex(root3, ZOE_SHA384_DIGEST_BYTES, hex);
+    if (strcmp(hex,
+        "5866176341ab02ab445b2ef53fd98ad0480f5aba056151f6624a7330f86a55b7"
+        "e3f2caf6f60566a967035690a0164407") != 0) {
+        fprintf(stderr, "FAIL [SHA-384 Merkle batch+fold3]: got %s\n", hex);
+        return 1;
+    }
+
+    printf("PASS [SHA-384 Merkle domain-separated helpers]\n");
+    return 0;
+}
+
 int main(int argc, char **argv) {
     int failures = 0;
 
@@ -128,6 +195,8 @@ int main(int argc, char **argv) {
     );
     free(million);
 
+    failures += check_merkle_helpers();
+
     if (failures != 0) {
         return 1;
     }
@@ -158,6 +227,28 @@ int main(int argc, char **argv) {
             printf("BENCH %-7s: %7.1f MB/s (%6.1f ms for %zu MB, freestanding C11, prefix=%s)\n",
                    names[a], (double)mb / dt, dt * 1000.0, mb, hex);
         }
+
+        /* SHA-384 Merkle tree throughput benchmark (4096 x 4 KiB leaves = 16 MiB) */
+        const size_t n_leaves = 4096U;
+        const size_t leaf_sz = 4096U;
+        uint8_t *merkle_hashes = (uint8_t *)malloc(n_leaves * ZOE_SHA384_DIGEST_BYTES);
+        if (!merkle_hashes) {
+            free(buf);
+            return 2;
+        }
+        uint8_t merkle_root[ZOE_SHA384_DIGEST_BYTES];
+        double tm0 = now_sec();
+        for (size_t i = 0U; i < n_leaves; i++) {
+            zoe_merkle_leaf_sha384(buf, leaf_sz, merkle_hashes + i * ZOE_SHA384_DIGEST_BYTES);
+        }
+        zoe_merkle_fold_sha384(merkle_hashes, n_leaves, merkle_root);
+        double dtm = now_sec() - tm0;
+        char mhex[17];
+        to_hex(merkle_root, 8U, mhex);
+        double m_mb = (double)(n_leaves * leaf_sz) / (1024.0 * 1024.0);
+        printf("BENCH SHA384-MERKLE: %7.1f MB/s (%6.1f ms for %zu x %zu B leaves, root_prefix=%s)\n",
+               m_mb / dtm, dtm * 1000.0, n_leaves, leaf_sz, mhex);
+        free(merkle_hashes);
         free(buf);
     }
 

@@ -37,7 +37,9 @@ from . import kloster_cryptanalysis_classical as _ring1_cls
 from . import kloster_cryptanalysis_modern as _ring1_mod
 from . import kloster_experimental_cipher as _m1
 from . import kloster_impossibility_bounds as _bounds
+from . import kloster_nextgen_crypto_bench as nextgen_bench
 from . import kloster_nsa_cnsa2_and_advanced as _ring1b_adv
+from . import kloster_sha512_observatory as sha512_observatory
 from . import kloster_nsa_puzzles as _ring1b_puz
 from . import kloster_nsa_ring3_lattice_klepto as _ring3_lat
 from . import kloster_nsa_ring3_skipjack_venona as _ring3_skp
@@ -639,6 +641,10 @@ _EXPLICIT_ALIASES: Dict[str, str] = {
     "hmac-sha256": "mac_cbc_splicing",
     "hmac": "mac_cbc_splicing",
     "hmac_sha384": "hash_length_extension",
+    "sha512": "hash_length_extension",
+    "sha-512": "hash_length_extension",
+    "sha512_prefix_mac": "hash_length_extension",
+    "sha512_length_extension": "hash_length_extension",
     "sha256": "hash_truncated_collision",
     "sha3-256": "hash_truncated_collision",
     "sha3_256": "hash_truncated_collision",
@@ -2828,6 +2834,27 @@ def _collect_rings_1_to_4_summary(root: Path, live: bool) -> Tuple[Dict[str, Any
     }, all_ok
 
 
+def get_sha512_observatory_summary() -> Dict[str, Any]:
+    """Return additive readiness metadata for the SHA-512 cryptanalysis observatory."""
+    return {
+        "contract": sha512_observatory.CONTRACT,
+        "ready": True,
+        "full80_break_claimed": False,
+        "max_key_len": sha512_observatory.MAX_KEY_LEN,
+        "default_cliff_rounds": list(sha512_observatory.DEFAULT_CLIFF_ROUNDS),
+    }
+
+
+def get_nextgen_bench_summary() -> Dict[str, Any]:
+    """Return additive readiness metadata for the next-gen primitive benchmark & sponge-tree candidate."""
+    return {
+        "contract": nextgen_bench.CONTRACT,
+        "ready": True,
+        "experimental_candidate": nextgen_bench.SPONGE_TREE_NAME,
+        "experimental_flags": dict(nextgen_bench.SPONGE_TREE_EXPERIMENTAL_FLAGS),
+    }
+
+
 def run_unified_cryptanalysis_observatory(
     zoe_root: Path | None = None,
     include_rings_1_to_4: bool = False,
@@ -2869,6 +2896,8 @@ def run_unified_cryptanalysis_observatory(
         "routing_results": routing_res,
         "impossibility_results": imp_res,
         "round_cliff_curves": curves,
+        "sha512_observatory": get_sha512_observatory_summary(),
+        "nextgen_bench": get_nextgen_bench_summary(),
         "m1_experimental_summary": {
             "cipher_name": m1_res["cipher_name"],
             "contract": m1_res["contract"],

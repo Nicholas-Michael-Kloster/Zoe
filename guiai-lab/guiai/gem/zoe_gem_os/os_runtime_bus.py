@@ -155,6 +155,8 @@ def _run_export_acc(root: Path, _payload: dict[str, Any]) -> dict[str, Any]:
             "engine": "EXPORT.ACC (github-tos-audit)",
             "allowlist_entries": airlock.get("allowlist_entries", 0),
             "valid_entries": airlock.get("valid_entries", 0),
+            "manifest_merkle_sha384": airlock.get("manifest_merkle_sha384", ""),
+            "duration_ms": airlock.get("elapsed_ms", 0.0),
             "ok": bool(airlock.get("ok")),
         }
     audit_dir = root / "components" / "github-tos-audit"
@@ -199,10 +201,15 @@ def _run_schema_sys(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
 
 def _run_journal_sys(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     event_text = str(payload.get("event") or "zoe-gem-os-boot-heartbeat")
-    digest = hashlib.blake2b(event_text.encode("utf-8"), digest_size=16).hexdigest()
+    raw_bytes = event_text.encode("utf-8")
+    digest = hashlib.blake2b(raw_bytes, digest_size=16).hexdigest()
+    cas_blake2b = hashlib.blake2b(raw_bytes, digest_size=32).hexdigest()
+    cas_sha384 = hashlib.sha384(raw_bytes).hexdigest()
     return {
         "engine": "JOURNAL.SYS (VisorLog + VisorCAS)",
         "cas_digest": digest,
+        "cas_blake2b": cas_blake2b,
+        "cas_sha384": cas_sha384,
         "append_only": True,
         "source_dirs_present": (root / "components" / "VisorLog").is_dir()
         and (root / "components" / "VisorCAS").is_dir(),
@@ -540,6 +547,32 @@ def _run_spotlight_acc(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _run_crypto_app(root: Path, _payload: dict[str, Any]) -> dict[str, Any]:
+    from .. import kloster_nextgen_crypto_bench, kloster_sha512_observatory, kloster_unified_observatory
+    from ..kloster_experimental_cipher import CIPHER_NAME, DEFAULT_FULL_ROUNDS
+
+    return {
+        "engine": "CRYPTO.APP (Kloster Cryptanalysis Observatory + zoe-os-crypto)",
+        "families": len(kloster_unified_observatory.TAXONOMY_REGISTRY),
+        "cipher": CIPHER_NAME,
+        "cipher_rounds": DEFAULT_FULL_ROUNDS,
+        "sha512_observatory": {
+            "ready": True,
+            "contract": kloster_sha512_observatory.CONTRACT,
+            "full80_break_claimed": False,
+        },
+        "nextgen_bench": {
+            "ready": True,
+            "contract": kloster_nextgen_crypto_bench.CONTRACT,
+            "sponge_tree_experimental_only": kloster_nextgen_crypto_bench.SPONGE_TREE_EXPERIMENTAL_FLAGS["experimental_only"],
+        },
+        "zoe_os_crypto_present": (root / "components" / "zoe-os-crypto").is_dir(),
+        "experimental_only": True,
+        "production_ready": False,
+        "unbreakable_claim": False,
+    }
+
+
 def _run_drawplus_app(root: Path, _payload: dict[str, Any]) -> dict[str, Any]:
     draw_plus_present = (
         (root / "guiai-lab" / "guiai" / "gem" / "presentation" / "draw_plus.py").is_file()
@@ -588,6 +621,7 @@ _DISPATCHERS: dict[str, Callable[[Path, dict[str, Any]], dict[str, Any]]] = {
     "LIBRARIAN.APP": _run_librarian_app,
     "SPOTLIGHT.ACC": _run_spotlight_acc,
     "DRAWPLUS.APP": _run_drawplus_app,
+    "CRYPTO.APP": _run_crypto_app,
     "SAFE.APP": lambda _root, p: run_safe_app(p),
     "INSTRUM.APP": lambda _root, p: run_instrum_app(p),
     "NITRIDE.APP": lambda _root, p: run_nitride_app(p),

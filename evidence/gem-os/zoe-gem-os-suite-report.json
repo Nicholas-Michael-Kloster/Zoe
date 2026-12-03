@@ -1,7 +1,7 @@
 {
   "checks": [
     {
-      "detail": "default_gate=PRIVATE unilateral_blocked=True mutual_ok=True tamper_detected=True",
+      "detail": "default_gate=PRIVATE unilateral_blocked=True mutual_ok=True dual_sha384=True tamper_detected=True strip_rejected=True",
       "name": "01_uma_mutual_consent_airlock",
       "ok": true
     },
@@ -41,12 +41,12 @@
       "ok": true
     },
     {
-      "detail": "active=55 folded=4 orphans=0 coverage=100.0% scenes_ok=True",
+      "detail": "active=55 folded=6 orphans=0 coverage=100.0% merkle384=ceb98e72611518dd scenes_ok=True",
       "name": "09_suite6_cryptophysics_and_ablation_distillation",
       "ok": true
     },
     {
-      "detail": "geos_d64=174848B(det=True,d64=True,cvt=True,6502=True,steps=37071) hal_tiers=6 refine=VERIFIED(vg=18)",
+      "detail": "geos_d64=174848B(det=True,d64=True,cvt=True,6502=True,steps=37071) hal_tiers=6 refine=VERIFIED(vg=22)",
       "name": "10_geos64_hal_and_refine_contracts",
       "ok": true
     }
@@ -64,6 +64,6 @@
     "sentience_claimed": false
   },
   "contract": "zoe-gem-os-suite-verifier/v2",
-  "evidence_sha256": "55378122543e9714b0e9b86c017c2ae37bebc8efe7ff623bfddcc5cbfc3c6c37",
+  "evidence_sha256": "1dcde6fb01a46968d60d726e11e9d24729cf08777da23692a9fc41751bb26e34",
   "passed": true
 }

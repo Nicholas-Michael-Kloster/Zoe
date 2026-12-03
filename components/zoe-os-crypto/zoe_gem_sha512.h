@@ -23,6 +23,8 @@ extern "C" {
 #define ZOE_SHA512_BLOCK_BYTES   128U
 #define ZOE_SHA512_DIGEST_BYTES   64U
 #define ZOE_SHA384_DIGEST_BYTES   48U
+#define ZOE_MERKLE_LEAF_DOMAIN   0x00U
+#define ZOE_MERKLE_NODE_DOMAIN   0x01U
 
 typedef enum {
     ZOE_DIGEST_SHA384 = 48,
@@ -98,7 +100,7 @@ static inline int zoe_ct_memeq(const uint8_t *a, const uint8_t *b, size_t len) {
     return diff == 0U ? 1 : 0;
 }
 
-static inline void zoe_sha2_64_compress(uint64_t state[8], const uint8_t block[ZOE_SHA512_BLOCK_BYTES]) {
+static inline void zoe_sha2_64_compress(uint64_t state[8], const uint8_t *block) {
     uint64_t w[80];
     for (unsigned int i = 0; i < 16U; i++) {
         w[i] = zoe_load_be64(block + i * 8U);
@@ -261,6 +263,89 @@ static inline void zoe_sha384_oneshot(const uint8_t *data, size_t len, uint8_t o
     zoe_sha384_init(&ctx);
     zoe_digest_update(&ctx, data, len);
     zoe_digest_final(&ctx, out);
+}
+
+static inline void zoe_merkle_leaf_sha384(
+    const uint8_t *data,
+    size_t len,
+    uint8_t out[ZOE_SHA384_DIGEST_BYTES]
+) {
+    if (!out) {
+        return;
+    }
+    zoe_sha2_64_ctx ctx;
+    const uint8_t domain = ZOE_MERKLE_LEAF_DOMAIN;
+    zoe_sha384_init(&ctx);
+    zoe_digest_update(&ctx, &domain, 1U);
+    if (data && len > 0U) {
+        zoe_digest_update(&ctx, data, len);
+    }
+    zoe_digest_final(&ctx, out);
+}
+
+static inline void zoe_merkle_node_sha384(
+    const uint8_t left[ZOE_SHA384_DIGEST_BYTES],
+    const uint8_t right[ZOE_SHA384_DIGEST_BYTES],
+    uint8_t out[ZOE_SHA384_DIGEST_BYTES]
+) {
+    if (!left || !right || !out) {
+        return;
+    }
+    zoe_sha2_64_ctx ctx;
+    const uint8_t domain = ZOE_MERKLE_NODE_DOMAIN;
+    zoe_sha384_init(&ctx);
+    zoe_digest_update(&ctx, &domain, 1U);
+    zoe_digest_update(&ctx, left, ZOE_SHA384_DIGEST_BYTES);
+    zoe_digest_update(&ctx, right, ZOE_SHA384_DIGEST_BYTES);
+    zoe_digest_final(&ctx, out);
+}
+
+static inline void zoe_merkle_hash_leaves_sha384(
+    const uint8_t *const *items,
+    const size_t *lens,
+    size_t count,
+    uint8_t *out_hashes
+) {
+    if (!out_hashes || count == 0U || !items || !lens) {
+        return;
+    }
+    for (size_t i = 0U; i < count; i++) {
+        zoe_merkle_leaf_sha384(items[i], lens[i], out_hashes + (i * ZOE_SHA384_DIGEST_BYTES));
+    }
+}
+
+static inline void zoe_merkle_fold_sha384(
+    uint8_t *hashes,
+    size_t count,
+    uint8_t out_root[ZOE_SHA384_DIGEST_BYTES]
+) {
+    if (!out_root) {
+        return;
+    }
+    if (!hashes || count == 0U) {
+        zoe_sha384_oneshot((const uint8_t *)"", 0U, out_root);
+        return;
+    }
+    while (count > 1U) {
+        size_t pairs = count / 2U;
+        for (size_t i = 0U; i < pairs; i++) {
+            zoe_merkle_node_sha384(
+                hashes + (i * 2U) * ZOE_SHA384_DIGEST_BYTES,
+                hashes + (i * 2U + 1U) * ZOE_SHA384_DIGEST_BYTES,
+                hashes + i * ZOE_SHA384_DIGEST_BYTES
+            );
+        }
+        if ((count & 1U) != 0U) {
+            const uint8_t *last = hashes + (count - 1U) * ZOE_SHA384_DIGEST_BYTES;
+            zoe_merkle_node_sha384(last, last, hashes + pairs * ZOE_SHA384_DIGEST_BYTES);
+            count = pairs + 1U;
+        } else {
+            count = pairs;
+        }
+    }
+    for (size_t i = 0U; i < ZOE_SHA384_DIGEST_BYTES; i++) {
+        out_root[i] = hashes[i];
+    }
 }
 
 #ifdef __cplusplus

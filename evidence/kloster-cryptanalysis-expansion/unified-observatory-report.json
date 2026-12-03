@@ -37,7 +37,7 @@
   "contract": "zoe-unified-cryptanalysis-observatory/v1",
   "equation_author": "Nicholas Michael Kloster",
   "equation_date": "2026-03-06",
-  "evidence_sha256": "8721fb444c9b278d1ea957c50053d40923f2666ae88c29954d1c820ee5735573",
+  "evidence_sha256": "a9bf8ab39eeaf823b6f644c31a0f3edda22b6b5863507b94807f11711cbd98dc",
   "impossibility_results": {
     "entries": [
       {
@@ -139,6 +139,17 @@
     "checks_passed": 54,
     "checks_total": 54,
     "contract": "zoe-kloster-all-family-solvers/v1"
+  },
+  "nextgen_bench": {
+    "contract": "zoe-nextgen-crypto-bench/v1",
+    "experimental_candidate": "KLOSTER-SPONGE-TREE-512",
+    "experimental_flags": {
+      "experimental_only": true,
+      "independent_peer_review": false,
+      "production_ready": false,
+      "unbreakable_claim": false
+    },
+    "ready": true
   },
   "rings_1_to_4_summary": {
     "all_verified": true,
@@ -541,6 +552,36 @@
     ],
     "total": 12,
     "verified_count": 12
+  },
+  "sha512_observatory": {
+    "contract": "zoe-sha512-observatory/v1",
+    "default_cliff_rounds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      20,
+      24,
+      32,
+      40,
+      60,
+      80
+    ],
+    "full80_break_claimed": false,
+    "max_key_len": 4096,
+    "ready": true
   },
   "taxonomy_summary": {
     "impossibility_boundary_types": {

@@ -16,6 +16,7 @@ import contextlib
 import errno
 import fcntl
 import hashlib
+import hmac
 import json
 import math
 import os
@@ -680,12 +681,62 @@ def _read_hw_telemetry(proc_root: Path = Path("/proc"), sys_root: Path = Path("/
     return {"cpu": cpu["short_model"], "ram_mb": mem["ram_total_mb"], "kernel": kernel, "nic": net["nic"], "ip_addr": net["ip_addr"]}
 
 
-def _read_and_verify_chain_unlocked(chain_path: Path) -> tuple[list[dict[str, Any]], bool, str]:
+_HEX_LOWER_CHARS = frozenset("0123456789abcdef")
+
+
+def _is_hex_digest(val: Any, length: int) -> bool:
+    return isinstance(val, str) and len(val) == length and all(ch in _HEX_LOWER_CHARS for ch in val)
+
+
+def _canonical_chain_bytes(rec: dict[str, Any]) -> bytes:
+    payload = {k: v for k, v in rec.items() if k not in ("sha256", "sha384")}
+    return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def _verify_chain_record_seals(
+    rec: dict[str, Any],
+    prev_hash: str,
+    prev_sha384: str,
+    sha384_seen: bool,
+) -> tuple[bool, str, str, bool]:
+    canonical = _canonical_chain_bytes(rec)
+    sha256_obs = rec.get("sha256")
+    recomputed256 = hashlib.sha256(canonical).hexdigest()
+    ok = (
+        rec.get("prev_sha") == prev_hash
+        and _is_hex_digest(sha256_obs, 64)
+        and hmac.compare_digest(sha256_obs, recomputed256)
+    )
+    has_sha384 = "sha384" in rec
+    has_prev384 = "prev_sha384" in rec
+    if has_sha384 != has_prev384 or (sha384_seen and not has_sha384):
+        ok = False
+    next_384 = prev_sha384
+    next_seen = sha384_seen
+    if has_sha384 and has_prev384:
+        sha384_obs = rec.get("sha384")
+        recomputed384 = hashlib.sha384(canonical).hexdigest()
+        if (
+            rec.get("prev_sha384") != prev_sha384
+            or not _is_hex_digest(sha384_obs, 96)
+            or not hmac.compare_digest(sha384_obs, recomputed384)
+        ):
+            ok = False
+        next_seen = True
+        if isinstance(sha384_obs, str):
+            next_384 = sha384_obs
+    next_256 = str(sha256_obs) if isinstance(sha256_obs, str) else prev_hash
+    return ok, next_256, next_384, next_seen
+
+
+def _read_and_verify_chain_dual_unlocked(chain_path: Path) -> tuple[list[dict[str, Any]], bool, str, str]:
     prior_records: list[dict[str, Any]] = []
     chain_intact = True
     prev_hash = "genesis"
+    prev_sha384 = "genesis"
+    sha384_seen = False
     if not chain_path.is_file():
-        return prior_records, chain_intact, prev_hash
+        return prior_records, chain_intact, prev_hash, prev_sha384
     for raw in chain_path.read_text(encoding="utf-8", errors="replace").splitlines():
         line = raw.strip()
         if not line:
@@ -698,23 +749,28 @@ def _read_and_verify_chain_unlocked(chain_path: Path) -> tuple[list[dict[str, An
         if not isinstance(rec, dict):
             chain_intact = False
             continue
-        payload = {k: v for k, v in rec.items() if k != "sha256"}
-        recomputed = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
-        if rec.get("prev_sha") != prev_hash or rec.get("sha256") != recomputed:
-            chain_intact = False
-        prev_hash = str(rec.get("sha256", prev_hash))
+        rec_ok, prev_hash, prev_sha384, sha384_seen = _verify_chain_record_seals(
+            rec, prev_hash, prev_sha384, sha384_seen
+        )
+        chain_intact = chain_intact and rec_ok
         prior_records.append(rec)
+    return prior_records, chain_intact, prev_hash, prev_sha384
+
+
+def _read_and_verify_chain_unlocked(chain_path: Path) -> tuple[list[dict[str, Any]], bool, str]:
+    prior_records, chain_intact, prev_hash, _ = _read_and_verify_chain_dual_unlocked(chain_path)
     return prior_records, chain_intact, prev_hash
 
 
 def _verify_and_append_boot_chain(state_dir: Path, hw: dict[str, Any]) -> dict[str, Any]:
     chain_path = state_dir / "boot_chain.jsonl"
     with _state_lock(state_dir):
-        prior_records, chain_intact, prev_hash = _read_and_verify_chain_unlocked(chain_path)
+        prior_records, chain_intact, prev_hash, prev_sha384 = _read_and_verify_chain_dual_unlocked(chain_path)
         boot_count = len(prior_records) + 1
         entry: dict[str, Any] = {
             "boot_count": boot_count,
             "prev_sha": prev_hash,
+            "prev_sha384": prev_sha384,
             "kernel": hw["kernel"],
             "cpu": hw["cpu"],
             "ram_mb": hw["ram_mb"],
@@ -722,8 +778,11 @@ def _verify_and_append_boot_chain(state_dir: Path, hw: dict[str, Any]) -> dict[s
             "ip_addr": hw["ip_addr"],
             "ts_epoch": int(time.time()),
         }
-        digest = hashlib.sha256(json.dumps(entry, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+        canonical = _canonical_chain_bytes(entry)
+        digest = hashlib.sha256(canonical).hexdigest()
+        digest384 = hashlib.sha384(canonical).hexdigest()
         entry["sha256"] = digest
+        entry["sha384"] = digest384
         with chain_path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry, sort_keys=True) + "\n")
             fh.flush()
@@ -737,6 +796,8 @@ def _verify_and_append_boot_chain(state_dir: Path, hw: dict[str, Any]) -> dict[s
         "chain_intact": chain_intact,
         "chain_sha": digest,
         "prev_sha": prev_hash,
+        "chain_sha384": digest384,
+        "prev_sha384": prev_sha384,
     }
 
 
@@ -1054,7 +1115,7 @@ def _v2_unification_summary(zoe_root: Path | None) -> dict[str, Any]:
             tier2_n = sum(1 for u in units if u.tier == "tier2_standalone")
             return {
                 "unification_components": int(status.get("total_components", 55)),
-                "unification_folded": int(status.get("folded_count", 4)),
+                "unification_folded": int(status.get("folded_count", 6)),
                 "unification_suites": int(status.get("suite_count", 6)),
                 "unification_units": len(units),
                 "unification_orphans": int(ablation.get("orphan_count", 0)),
@@ -1064,7 +1125,7 @@ def _v2_unification_summary(zoe_root: Path | None) -> dict[str, Any]:
             pass
     return {
         "unification_components": 55,
-        "unification_folded": 4,
+        "unification_folded": 6,
         "unification_suites": 6,
         "unification_units": 40,
         "unification_orphans": 0,
@@ -1204,6 +1265,8 @@ def run_boot_sync(
         "self_restored": chain["restored_from_prior"],
         "boot_sha256": chain["chain_sha"],
         "prev_boot_sha256": chain["prev_sha"],
+        "boot_sha384": chain["chain_sha384"],
+        "prev_boot_sha384": chain["prev_sha384"],
         **vault,
         **uma,
         "hw_profile": hw_obs["profile"],
@@ -1231,25 +1294,32 @@ def _load_boot_report(run_json: Path) -> dict[str, Any] | None:
         return None
 
 
-def _read_fallback_chain_summary(state_dir: Path) -> tuple[int, str, str, bool]:
+def _read_fallback_chain_summary(state_dir: Path) -> tuple[int, str, str, str, str, bool]:
     chain_path = state_dir / "boot_chain.jsonl"
     with _state_lock(state_dir):
-        prior_records, chain_intact, prev_hash = _read_and_verify_chain_unlocked(chain_path)
+        prior_records, chain_intact, prev_hash, prev_sha384 = _read_and_verify_chain_dual_unlocked(chain_path)
     if not prior_records:
-        return 0, "0" * 16, "genesis", chain_intact
+        return 0, "0" * 16, "genesis", "0" * 96, "genesis", chain_intact
     last = prior_records[-1]
     try:
         boot_count = int(last.get("boot_count", len(prior_records)))
     except (ValueError, TypeError):
         boot_count = len(prior_records)
         chain_intact = False
-    return boot_count, str(last.get("sha256", prev_hash)), str(last.get("prev_sha", "genesis")), chain_intact
+    return (
+        boot_count,
+        str(last.get("sha256", prev_hash)),
+        str(last.get("prev_sha", "genesis")),
+        str(last.get("sha384", prev_sha384)),
+        str(last.get("prev_sha384", "genesis")),
+        chain_intact,
+    )
 
 
 def _build_fallback_report(state_dir: Path, disk_label: str) -> dict[str, Any]:
     hw = _read_hw_telemetry()
     obs = observe_hardware(state_dir=state_dir, disk_label=disk_label)
-    boot_count, chain_sha, prev_sha, chain_intact = _read_fallback_chain_summary(state_dir)
+    boot_count, chain_sha, prev_sha, chain_sha384, prev_sha384, chain_intact = _read_fallback_chain_summary(state_dir)
     notes = _read_drawer_notes_unlocked(state_dir / "nick_drawer.json")
     sisters = _resolve_sister_metadata(obs["profile"])
     v2_summary = _resolve_v2_subsystems_summary(obs)
@@ -1273,6 +1343,10 @@ def _build_fallback_report(state_dir: Path, disk_label: str) -> dict[str, Any]:
         "boot_sha256": chain_sha,
         "prev_sha": prev_sha,
         "prev_boot_sha256": prev_sha,
+        "chain_sha384": chain_sha384,
+        "boot_sha384": chain_sha384,
+        "prev_sha384": prev_sha384,
+        "prev_boot_sha384": prev_sha384,
         "drawer_count": len(notes),
         "drawer_latest": str(notes[-1].get("text", "(empty)")) if notes else "(empty)",
         "hw_profile": obs["profile"],
@@ -1430,12 +1504,15 @@ def _cmd_ablation() -> None:
 
 def _cmd_crypto() -> None:
     try:
+        from guiai.gem import kloster_nextgen_crypto_bench, kloster_sha512_observatory
         from guiai.gem.kloster_experimental_cipher import CIPHER_NAME, DEFAULT_FULL_ROUNDS
         from guiai.gem.kloster_unified_observatory import TAXONOMY_REGISTRY
 
         print(
             f"CRYPTO.APP + CIPHER.APP :: families={len(TAXONOMY_REGISTRY)} | "
             f"cipher={CIPHER_NAME} ({DEFAULT_FULL_ROUNDS}R) | "
+            f"sha512_observatory={kloster_sha512_observatory.CONTRACT} | "
+            f"nextgen_bench={kloster_nextgen_crypto_bench.CONTRACT} | "
             f"experimental_only=True | production_ready=False | unbreakable_claim=False"
         )
     except (ImportError, OSError, ValueError) as exc:

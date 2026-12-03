@@ -1,0 +1,1391 @@
+{
+  "all_verified": true,
+  "benchmark": {
+    "by_primitive": {
+      "BLAKE3": {
+        "category": "hash_merkle_tree_arx",
+        "cnsa2_status": "MODERN_HIGH_SPEED_NON_CNSA2",
+        "digest_or_sig_bytes": 32,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "pure_python_reference",
+        "latency_us": {
+          "4096": 4141.555,
+          "64": 61.784,
+          "65536": 74968.147
+        },
+        "length_extension_proof": true,
+        "notes": "Clean-room 2020 BLAKE3 spec reference in pure Python (C/SIMD native implementations reach multi-GB/s).",
+        "ops_per_sec": 16185.33,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 828.311,
+            "iterations": 200,
+            "latency_us": 4141.555,
+            "message_bytes": 4096,
+            "ops_per_sec": 241.46,
+            "throughput_mb_s": 0.943
+          },
+          "64": {
+            "elapsed_ms": 12.3569,
+            "iterations": 200,
+            "latency_us": 61.784,
+            "message_bytes": 64,
+            "ops_per_sec": 16185.33,
+            "throughput_mb_s": 0.988
+          },
+          "65536": {
+            "elapsed_ms": 299.8726,
+            "iterations": 4,
+            "latency_us": 74968.147,
+            "message_bytes": 65536,
+            "ops_per_sec": 13.34,
+            "throughput_mb_s": 0.834
+          }
+        },
+        "primitive": "BLAKE3",
+        "quantum_security_bits": {
+          "collision_bht": 85.3,
+          "preimage_grover": 128
+        },
+        "throughput_mb_s": 0.834
+      },
+      "KLOSTER-SPONGE-TREE-512": {
+        "category": "experimental_sponge_merkle_tree",
+        "cnsa2_status": "EXPERIMENTAL_NOT_FOR_PRODUCTION",
+        "digest_or_sig_bytes": 64,
+        "experimental_flags": {
+          "experimental_only": true,
+          "independent_peer_review": false,
+          "production_ready": false,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "pure_python_reference",
+        "latency_us": {
+          "4096": 12777.66,
+          "64": 692.798,
+          "65536": 197434.691
+        },
+        "length_extension_proof": true,
+        "notes": "Experimental 1024-bit ARX+Chi sponge + 4-ary Merkle tree; NO independent peer review, NOT production ready.",
+        "ops_per_sec": 1443.42,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 2555.532,
+            "iterations": 200,
+            "latency_us": 12777.66,
+            "message_bytes": 4096,
+            "ops_per_sec": 78.26,
+            "throughput_mb_s": 0.306
+          },
+          "64": {
+            "elapsed_ms": 138.5595,
+            "iterations": 200,
+            "latency_us": 692.798,
+            "message_bytes": 64,
+            "ops_per_sec": 1443.42,
+            "throughput_mb_s": 0.088
+          },
+          "65536": {
+            "elapsed_ms": 789.7388,
+            "iterations": 4,
+            "latency_us": 197434.691,
+            "message_bytes": 65536,
+            "ops_per_sec": 5.06,
+            "throughput_mb_s": 0.317
+          }
+        },
+        "primitive": "KLOSTER-SPONGE-TREE-512",
+        "quantum_security_bits": {
+          "nominal_rate_capacity_target_only": "unverified_experimental"
+        },
+        "throughput_mb_s": 0.317
+      },
+      "KMAC256": {
+        "category": "prf_mac_keccak_sponge",
+        "cnsa2_status": "APPROVED_NIST_SP800_185",
+        "digest_or_sig_bytes": 32,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "pycryptodome_c",
+        "latency_us": {
+          "4096": 33.072,
+          "64": 18.168,
+          "65536": 291.876
+        },
+        "length_extension_proof": true,
+        "notes": "NIST SP 800-185 cSHAKE256-based keyed PRF/MAC (32-byte tag); zero length-extension exposure.",
+        "ops_per_sec": 55042.32,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 6.6145,
+            "iterations": 200,
+            "latency_us": 33.072,
+            "message_bytes": 4096,
+            "ops_per_sec": 30236.75,
+            "throughput_mb_s": 118.112
+          },
+          "64": {
+            "elapsed_ms": 3.6336,
+            "iterations": 200,
+            "latency_us": 18.168,
+            "message_bytes": 64,
+            "ops_per_sec": 55042.32,
+            "throughput_mb_s": 3.36
+          },
+          "65536": {
+            "elapsed_ms": 58.3752,
+            "iterations": 200,
+            "latency_us": 291.876,
+            "message_bytes": 65536,
+            "ops_per_sec": 3426.11,
+            "throughput_mb_s": 214.132
+          }
+        },
+        "primitive": "KMAC256",
+        "quantum_security_bits": {
+          "key_recovery_grover": 128,
+          "mac_forgery_grover": 128
+        },
+        "throughput_mb_s": 214.132
+      },
+      "LMS/XMSS": {
+        "category": "pqc_stateful_signature",
+        "cnsa2_status": "APPROVED_CNSA2_SOFTWARE_FIRMWARE",
+        "digest_or_sig_bytes": 1772,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "repo_pqc_lab_model",
+        "lab_verified": true,
+        "latency_us": {
+          "lab_model_run": 4846.18
+        },
+        "length_extension_proof": true,
+        "notes": "Measured offline SP 800-208 height-4 WOTS+/Merkle state-guard lab + exact LMS/XMSS H=20 byte sizes.",
+        "ops_per_sec": 206.35,
+        "primitive": "LMS/XMSS",
+        "quantum_security_bits": {
+          "classical_bits": 256,
+          "hash_family": "SHA-256 / SHAKE256",
+          "quantum_bht_collision_bits": 85.3,
+          "quantum_grover_second_preimage_bits": 128
+        },
+        "size_metrics_bytes": {
+          "lms_sha256_m32_h20_w8_pk": 56,
+          "lms_sha256_m32_h20_w8_sig": 1772,
+          "xmss_sha2_20_256_pk": 68,
+          "xmss_sha2_20_256_sig": 2820
+        },
+        "throughput_mb_s": null
+      },
+      "ML-DSA-87": {
+        "category": "pqc_signature",
+        "cnsa2_status": "APPROVED_CNSA2_REQUIRED_2030",
+        "digest_or_sig_bytes": 4627,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "repo_pqc_lab_model",
+        "lab_verified": true,
+        "latency_us": {
+          "lab_model_run": 3690178.17
+        },
+        "length_extension_proof": true,
+        "notes": "Measured offline reduced-ring (n=16, 8000 sigs) rejection-sampling lab + FIPS 204 Category 5 BKZ bounds (not liboqs).",
+        "ops_per_sec": 0.27,
+        "primitive": "ML-DSA-87",
+        "quantum_security_bits": {
+          "bkz_core_svp_classical_bits": 430.99,
+          "bkz_core_svp_pq_bits": 391.14,
+          "claimed_pq_equivalent_bits": 256,
+          "nist_category": 5
+        },
+        "size_metrics_bytes": {
+          "public_key": 2592,
+          "secret_key": 4896,
+          "signature": 4627
+        },
+        "throughput_mb_s": null
+      },
+      "ML-KEM-1024": {
+        "category": "pqc_kem",
+        "cnsa2_status": "APPROVED_CNSA2_REQUIRED_2030",
+        "digest_or_sig_bytes": 1568,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "repo_pqc_lab_model",
+        "lab_verified": true,
+        "latency_us": {
+          "lab_model_run": 23931.39
+        },
+        "length_extension_proof": true,
+        "notes": "Measured offline reduced-ring (n=16) decapsulation timing/constant-time lab + FIPS 203 Category 5 BKZ bounds (not liboqs).",
+        "ops_per_sec": 41.79,
+        "primitive": "ML-KEM-1024",
+        "quantum_security_bits": {
+          "bkz_core_svp_classical_bits": 299.3,
+          "bkz_core_svp_pq_bits": 271.62,
+          "claimed_pq_equivalent_bits": 256,
+          "nist_category": 5
+        },
+        "size_metrics_bytes": {
+          "ciphertext": 1568,
+          "public_key": 1568,
+          "secret_key": 3168,
+          "shared_secret": 32
+        },
+        "throughput_mb_s": null
+      },
+      "SHA-384": {
+        "category": "hash_merkle_damgard_truncated",
+        "cnsa2_status": "APPROVED_CNSA2_STANDARD",
+        "digest_or_sig_bytes": 48,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "stdlib_openssl_c",
+        "latency_us": {
+          "4096": 16.213,
+          "64": 2.165,
+          "65536": 140.69
+        },
+        "length_extension_proof": true,
+        "notes": "FIPS 180-4 / NSA CNSA 2.0 mandatory classical hash; 128-bit truncation resists direct state continuation.",
+        "ops_per_sec": 461869.23,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 3.2426,
+            "iterations": 200,
+            "latency_us": 16.213,
+            "message_bytes": 4096,
+            "ops_per_sec": 61678.29,
+            "throughput_mb_s": 240.931
+          },
+          "64": {
+            "elapsed_ms": 0.433,
+            "iterations": 200,
+            "latency_us": 2.165,
+            "message_bytes": 64,
+            "ops_per_sec": 461869.23,
+            "throughput_mb_s": 28.19
+          },
+          "65536": {
+            "elapsed_ms": 28.1379,
+            "iterations": 200,
+            "latency_us": 140.69,
+            "message_bytes": 65536,
+            "ops_per_sec": 7107.85,
+            "throughput_mb_s": 444.24
+          }
+        },
+        "primitive": "SHA-384",
+        "quantum_security_bits": {
+          "collision_bht": 128.0,
+          "preimage_grover": 192
+        },
+        "throughput_mb_s": 444.24
+      },
+      "SHA-512": {
+        "category": "hash_merkle_damgard",
+        "cnsa2_status": "LEGACY_OR_PAIR_WITH_HMAC",
+        "digest_or_sig_bytes": 64,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "stdlib_openssl_c",
+        "latency_us": {
+          "4096": 14.727,
+          "64": 1.502,
+          "65536": 225.694
+        },
+        "length_extension_proof": false,
+        "notes": "FIPS 180-4 64-bit Merkle-Damgard; vulnerable to length extension in naive H(K||M) MACs (use HMAC).",
+        "ops_per_sec": 665852.11,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 2.9454,
+            "iterations": 200,
+            "latency_us": 14.727,
+            "message_bytes": 4096,
+            "ops_per_sec": 67902.24,
+            "throughput_mb_s": 265.243
+          },
+          "64": {
+            "elapsed_ms": 0.3004,
+            "iterations": 200,
+            "latency_us": 1.502,
+            "message_bytes": 64,
+            "ops_per_sec": 665852.11,
+            "throughput_mb_s": 40.64
+          },
+          "65536": {
+            "elapsed_ms": 45.1388,
+            "iterations": 200,
+            "latency_us": 225.694,
+            "message_bytes": 65536,
+            "ops_per_sec": 4430.78,
+            "throughput_mb_s": 276.924
+          }
+        },
+        "primitive": "SHA-512",
+        "quantum_security_bits": {
+          "collision_bht": 170.7,
+          "preimage_grover": 256
+        },
+        "throughput_mb_s": 276.924
+      },
+      "SHA3-512": {
+        "category": "hash_keccak_sponge",
+        "cnsa2_status": "APPROVED_NIST_FIPS202",
+        "digest_or_sig_bytes": 64,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "stdlib_openssl_c",
+        "latency_us": {
+          "4096": 29.362,
+          "64": 1.081,
+          "65536": 397.787
+        },
+        "length_extension_proof": true,
+        "notes": "FIPS 202 Keccak-f[1600] sponge with c=1024 hidden capacity; natively immune to length extension.",
+        "ops_per_sec": 925103.61,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 5.8723,
+            "iterations": 200,
+            "latency_us": 29.362,
+            "message_bytes": 4096,
+            "ops_per_sec": 34058.02,
+            "throughput_mb_s": 133.039
+          },
+          "64": {
+            "elapsed_ms": 0.2162,
+            "iterations": 200,
+            "latency_us": 1.081,
+            "message_bytes": 64,
+            "ops_per_sec": 925103.61,
+            "throughput_mb_s": 56.464
+          },
+          "65536": {
+            "elapsed_ms": 79.5574,
+            "iterations": 200,
+            "latency_us": 397.787,
+            "message_bytes": 65536,
+            "ops_per_sec": 2513.91,
+            "throughput_mb_s": 157.119
+          }
+        },
+        "primitive": "SHA3-512",
+        "quantum_security_bits": {
+          "collision_bht": 170.7,
+          "preimage_grover": 256
+        },
+        "throughput_mb_s": 157.119
+      },
+      "SHAKE256": {
+        "category": "xof_keccak_sponge",
+        "cnsa2_status": "APPROVED_NIST_FIPS202_CNSA2_PQC_HASH",
+        "digest_or_sig_bytes": 64,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "stdlib_openssl_c",
+        "latency_us": {
+          "4096": 16.34,
+          "64": 1.062,
+          "65536": 222.35
+        },
+        "length_extension_proof": true,
+        "notes": "FIPS 202 XOF (64-byte output evaluated); core XOF inside FIPS 203 ML-KEM and FIPS 204 ML-DSA.",
+        "ops_per_sec": 941655.05,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 3.2681,
+            "iterations": 200,
+            "latency_us": 16.34,
+            "message_bytes": 4096,
+            "ops_per_sec": 61197.84,
+            "throughput_mb_s": 239.054
+          },
+          "64": {
+            "elapsed_ms": 0.2124,
+            "iterations": 200,
+            "latency_us": 1.062,
+            "message_bytes": 64,
+            "ops_per_sec": 941655.05,
+            "throughput_mb_s": 57.474
+          },
+          "65536": {
+            "elapsed_ms": 44.4701,
+            "iterations": 200,
+            "latency_us": 222.35,
+            "message_bytes": 65536,
+            "ops_per_sec": 4497.4,
+            "throughput_mb_s": 281.088
+          }
+        },
+        "primitive": "SHAKE256",
+        "quantum_security_bits": {
+          "collision_bht": 170.7,
+          "preimage_grover": 256
+        },
+        "throughput_mb_s": 281.088
+      }
+    },
+    "constitution": {
+      "advisory_only": true,
+      "clinical_action_authorized": false,
+      "cloud_tokens_used": 0,
+      "cure_claim": false,
+      "external_actions": 0,
+      "full80_sha512_break_claimed": false,
+      "l5_agi_qualified": false,
+      "negative_controls_verified": true,
+      "offline_and_100pct_legal": true,
+      "sentience_claimed": false,
+      "theorem13_stopping_integrated": true,
+      "zoe_clone_claimed": false
+    },
+    "contract": "zoe-nextgen-crypto-bench/v1",
+    "message_sizes": [
+      64,
+      4096,
+      65536
+    ],
+    "primitive_count": 10,
+    "primitives": [
+      {
+        "category": "hash_merkle_damgard",
+        "cnsa2_status": "LEGACY_OR_PAIR_WITH_HMAC",
+        "digest_or_sig_bytes": 64,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "stdlib_openssl_c",
+        "latency_us": {
+          "4096": 14.727,
+          "64": 1.502,
+          "65536": 225.694
+        },
+        "length_extension_proof": false,
+        "notes": "FIPS 180-4 64-bit Merkle-Damgard; vulnerable to length extension in naive H(K||M) MACs (use HMAC).",
+        "ops_per_sec": 665852.11,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 2.9454,
+            "iterations": 200,
+            "latency_us": 14.727,
+            "message_bytes": 4096,
+            "ops_per_sec": 67902.24,
+            "throughput_mb_s": 265.243
+          },
+          "64": {
+            "elapsed_ms": 0.3004,
+            "iterations": 200,
+            "latency_us": 1.502,
+            "message_bytes": 64,
+            "ops_per_sec": 665852.11,
+            "throughput_mb_s": 40.64
+          },
+          "65536": {
+            "elapsed_ms": 45.1388,
+            "iterations": 200,
+            "latency_us": 225.694,
+            "message_bytes": 65536,
+            "ops_per_sec": 4430.78,
+            "throughput_mb_s": 276.924
+          }
+        },
+        "primitive": "SHA-512",
+        "quantum_security_bits": {
+          "collision_bht": 170.7,
+          "preimage_grover": 256
+        },
+        "throughput_mb_s": 276.924
+      },
+      {
+        "category": "hash_merkle_damgard_truncated",
+        "cnsa2_status": "APPROVED_CNSA2_STANDARD",
+        "digest_or_sig_bytes": 48,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "stdlib_openssl_c",
+        "latency_us": {
+          "4096": 16.213,
+          "64": 2.165,
+          "65536": 140.69
+        },
+        "length_extension_proof": true,
+        "notes": "FIPS 180-4 / NSA CNSA 2.0 mandatory classical hash; 128-bit truncation resists direct state continuation.",
+        "ops_per_sec": 461869.23,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 3.2426,
+            "iterations": 200,
+            "latency_us": 16.213,
+            "message_bytes": 4096,
+            "ops_per_sec": 61678.29,
+            "throughput_mb_s": 240.931
+          },
+          "64": {
+            "elapsed_ms": 0.433,
+            "iterations": 200,
+            "latency_us": 2.165,
+            "message_bytes": 64,
+            "ops_per_sec": 461869.23,
+            "throughput_mb_s": 28.19
+          },
+          "65536": {
+            "elapsed_ms": 28.1379,
+            "iterations": 200,
+            "latency_us": 140.69,
+            "message_bytes": 65536,
+            "ops_per_sec": 7107.85,
+            "throughput_mb_s": 444.24
+          }
+        },
+        "primitive": "SHA-384",
+        "quantum_security_bits": {
+          "collision_bht": 128.0,
+          "preimage_grover": 192
+        },
+        "throughput_mb_s": 444.24
+      },
+      {
+        "category": "hash_keccak_sponge",
+        "cnsa2_status": "APPROVED_NIST_FIPS202",
+        "digest_or_sig_bytes": 64,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "stdlib_openssl_c",
+        "latency_us": {
+          "4096": 29.362,
+          "64": 1.081,
+          "65536": 397.787
+        },
+        "length_extension_proof": true,
+        "notes": "FIPS 202 Keccak-f[1600] sponge with c=1024 hidden capacity; natively immune to length extension.",
+        "ops_per_sec": 925103.61,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 5.8723,
+            "iterations": 200,
+            "latency_us": 29.362,
+            "message_bytes": 4096,
+            "ops_per_sec": 34058.02,
+            "throughput_mb_s": 133.039
+          },
+          "64": {
+            "elapsed_ms": 0.2162,
+            "iterations": 200,
+            "latency_us": 1.081,
+            "message_bytes": 64,
+            "ops_per_sec": 925103.61,
+            "throughput_mb_s": 56.464
+          },
+          "65536": {
+            "elapsed_ms": 79.5574,
+            "iterations": 200,
+            "latency_us": 397.787,
+            "message_bytes": 65536,
+            "ops_per_sec": 2513.91,
+            "throughput_mb_s": 157.119
+          }
+        },
+        "primitive": "SHA3-512",
+        "quantum_security_bits": {
+          "collision_bht": 170.7,
+          "preimage_grover": 256
+        },
+        "throughput_mb_s": 157.119
+      },
+      {
+        "category": "xof_keccak_sponge",
+        "cnsa2_status": "APPROVED_NIST_FIPS202_CNSA2_PQC_HASH",
+        "digest_or_sig_bytes": 64,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "stdlib_openssl_c",
+        "latency_us": {
+          "4096": 16.34,
+          "64": 1.062,
+          "65536": 222.35
+        },
+        "length_extension_proof": true,
+        "notes": "FIPS 202 XOF (64-byte output evaluated); core XOF inside FIPS 203 ML-KEM and FIPS 204 ML-DSA.",
+        "ops_per_sec": 941655.05,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 3.2681,
+            "iterations": 200,
+            "latency_us": 16.34,
+            "message_bytes": 4096,
+            "ops_per_sec": 61197.84,
+            "throughput_mb_s": 239.054
+          },
+          "64": {
+            "elapsed_ms": 0.2124,
+            "iterations": 200,
+            "latency_us": 1.062,
+            "message_bytes": 64,
+            "ops_per_sec": 941655.05,
+            "throughput_mb_s": 57.474
+          },
+          "65536": {
+            "elapsed_ms": 44.4701,
+            "iterations": 200,
+            "latency_us": 222.35,
+            "message_bytes": 65536,
+            "ops_per_sec": 4497.4,
+            "throughput_mb_s": 281.088
+          }
+        },
+        "primitive": "SHAKE256",
+        "quantum_security_bits": {
+          "collision_bht": 170.7,
+          "preimage_grover": 256
+        },
+        "throughput_mb_s": 281.088
+      },
+      {
+        "category": "prf_mac_keccak_sponge",
+        "cnsa2_status": "APPROVED_NIST_SP800_185",
+        "digest_or_sig_bytes": 32,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "pycryptodome_c",
+        "latency_us": {
+          "4096": 33.072,
+          "64": 18.168,
+          "65536": 291.876
+        },
+        "length_extension_proof": true,
+        "notes": "NIST SP 800-185 cSHAKE256-based keyed PRF/MAC (32-byte tag); zero length-extension exposure.",
+        "ops_per_sec": 55042.32,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 6.6145,
+            "iterations": 200,
+            "latency_us": 33.072,
+            "message_bytes": 4096,
+            "ops_per_sec": 30236.75,
+            "throughput_mb_s": 118.112
+          },
+          "64": {
+            "elapsed_ms": 3.6336,
+            "iterations": 200,
+            "latency_us": 18.168,
+            "message_bytes": 64,
+            "ops_per_sec": 55042.32,
+            "throughput_mb_s": 3.36
+          },
+          "65536": {
+            "elapsed_ms": 58.3752,
+            "iterations": 200,
+            "latency_us": 291.876,
+            "message_bytes": 65536,
+            "ops_per_sec": 3426.11,
+            "throughput_mb_s": 214.132
+          }
+        },
+        "primitive": "KMAC256",
+        "quantum_security_bits": {
+          "key_recovery_grover": 128,
+          "mac_forgery_grover": 128
+        },
+        "throughput_mb_s": 214.132
+      },
+      {
+        "category": "hash_merkle_tree_arx",
+        "cnsa2_status": "MODERN_HIGH_SPEED_NON_CNSA2",
+        "digest_or_sig_bytes": 32,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "pure_python_reference",
+        "latency_us": {
+          "4096": 4141.555,
+          "64": 61.784,
+          "65536": 74968.147
+        },
+        "length_extension_proof": true,
+        "notes": "Clean-room 2020 BLAKE3 spec reference in pure Python (C/SIMD native implementations reach multi-GB/s).",
+        "ops_per_sec": 16185.33,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 828.311,
+            "iterations": 200,
+            "latency_us": 4141.555,
+            "message_bytes": 4096,
+            "ops_per_sec": 241.46,
+            "throughput_mb_s": 0.943
+          },
+          "64": {
+            "elapsed_ms": 12.3569,
+            "iterations": 200,
+            "latency_us": 61.784,
+            "message_bytes": 64,
+            "ops_per_sec": 16185.33,
+            "throughput_mb_s": 0.988
+          },
+          "65536": {
+            "elapsed_ms": 299.8726,
+            "iterations": 4,
+            "latency_us": 74968.147,
+            "message_bytes": 65536,
+            "ops_per_sec": 13.34,
+            "throughput_mb_s": 0.834
+          }
+        },
+        "primitive": "BLAKE3",
+        "quantum_security_bits": {
+          "collision_bht": 85.3,
+          "preimage_grover": 128
+        },
+        "throughput_mb_s": 0.834
+      },
+      {
+        "category": "experimental_sponge_merkle_tree",
+        "cnsa2_status": "EXPERIMENTAL_NOT_FOR_PRODUCTION",
+        "digest_or_sig_bytes": 64,
+        "experimental_flags": {
+          "experimental_only": true,
+          "independent_peer_review": false,
+          "production_ready": false,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "pure_python_reference",
+        "latency_us": {
+          "4096": 12777.66,
+          "64": 692.798,
+          "65536": 197434.691
+        },
+        "length_extension_proof": true,
+        "notes": "Experimental 1024-bit ARX+Chi sponge + 4-ary Merkle tree; NO independent peer review, NOT production ready.",
+        "ops_per_sec": 1443.42,
+        "per_size": {
+          "4096": {
+            "elapsed_ms": 2555.532,
+            "iterations": 200,
+            "latency_us": 12777.66,
+            "message_bytes": 4096,
+            "ops_per_sec": 78.26,
+            "throughput_mb_s": 0.306
+          },
+          "64": {
+            "elapsed_ms": 138.5595,
+            "iterations": 200,
+            "latency_us": 692.798,
+            "message_bytes": 64,
+            "ops_per_sec": 1443.42,
+            "throughput_mb_s": 0.088
+          },
+          "65536": {
+            "elapsed_ms": 789.7388,
+            "iterations": 4,
+            "latency_us": 197434.691,
+            "message_bytes": 65536,
+            "ops_per_sec": 5.06,
+            "throughput_mb_s": 0.317
+          }
+        },
+        "primitive": "KLOSTER-SPONGE-TREE-512",
+        "quantum_security_bits": {
+          "nominal_rate_capacity_target_only": "unverified_experimental"
+        },
+        "throughput_mb_s": 0.317
+      },
+      {
+        "category": "pqc_kem",
+        "cnsa2_status": "APPROVED_CNSA2_REQUIRED_2030",
+        "digest_or_sig_bytes": 1568,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "repo_pqc_lab_model",
+        "lab_verified": true,
+        "latency_us": {
+          "lab_model_run": 23931.39
+        },
+        "length_extension_proof": true,
+        "notes": "Measured offline reduced-ring (n=16) decapsulation timing/constant-time lab + FIPS 203 Category 5 BKZ bounds (not liboqs).",
+        "ops_per_sec": 41.79,
+        "primitive": "ML-KEM-1024",
+        "quantum_security_bits": {
+          "bkz_core_svp_classical_bits": 299.3,
+          "bkz_core_svp_pq_bits": 271.62,
+          "claimed_pq_equivalent_bits": 256,
+          "nist_category": 5
+        },
+        "size_metrics_bytes": {
+          "ciphertext": 1568,
+          "public_key": 1568,
+          "secret_key": 3168,
+          "shared_secret": 32
+        },
+        "throughput_mb_s": null
+      },
+      {
+        "category": "pqc_signature",
+        "cnsa2_status": "APPROVED_CNSA2_REQUIRED_2030",
+        "digest_or_sig_bytes": 4627,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "repo_pqc_lab_model",
+        "lab_verified": true,
+        "latency_us": {
+          "lab_model_run": 3690178.17
+        },
+        "length_extension_proof": true,
+        "notes": "Measured offline reduced-ring (n=16, 8000 sigs) rejection-sampling lab + FIPS 204 Category 5 BKZ bounds (not liboqs).",
+        "ops_per_sec": 0.27,
+        "primitive": "ML-DSA-87",
+        "quantum_security_bits": {
+          "bkz_core_svp_classical_bits": 430.99,
+          "bkz_core_svp_pq_bits": 391.14,
+          "claimed_pq_equivalent_bits": 256,
+          "nist_category": 5
+        },
+        "size_metrics_bytes": {
+          "public_key": 2592,
+          "secret_key": 4896,
+          "signature": 4627
+        },
+        "throughput_mb_s": null
+      },
+      {
+        "category": "pqc_stateful_signature",
+        "cnsa2_status": "APPROVED_CNSA2_SOFTWARE_FIRMWARE",
+        "digest_or_sig_bytes": 1772,
+        "experimental_flags": {
+          "experimental_only": false,
+          "independent_peer_review": true,
+          "production_ready": true,
+          "unbreakable_claim": false
+        },
+        "implementation_backend": "repo_pqc_lab_model",
+        "lab_verified": true,
+        "latency_us": {
+          "lab_model_run": 4846.18
+        },
+        "length_extension_proof": true,
+        "notes": "Measured offline SP 800-208 height-4 WOTS+/Merkle state-guard lab + exact LMS/XMSS H=20 byte sizes.",
+        "ops_per_sec": 206.35,
+        "primitive": "LMS/XMSS",
+        "quantum_security_bits": {
+          "classical_bits": 256,
+          "hash_family": "SHA-256 / SHAKE256",
+          "quantum_bht_collision_bits": 85.3,
+          "quantum_grover_second_preimage_bits": 128
+        },
+        "size_metrics_bytes": {
+          "lms_sha256_m32_h20_w8_pk": 56,
+          "lms_sha256_m32_h20_w8_sig": 1772,
+          "xmss_sha2_20_256_pk": 68,
+          "xmss_sha2_20_256_sig": 2820
+        },
+        "throughput_mb_s": null
+      }
+    ],
+    "requested_iterations": 200
+  },
+  "blake3_official_vectors": {
+    "checks": {
+      "chunk_boundary_1024_vs_1025_distinct": true,
+      "keyed_mac_domain_separated": true,
+      "multi_chunk_2049_xof_prefix_match": true,
+      "official_1byte_vector": true,
+      "official_64byte_vector": true,
+      "official_empty_vector": true
+    },
+    "empty_hex": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+    "keyed_mac_prefix_hex": "4669c43a4a3f5768e1f981555ea55501",
+    "one_byte_hex": "2d3adedff11b61f14c886e35afa036736dcd87a74d27b5c1510225d0f592e213",
+    "seq_1025_hex": "d00278ae47eb27b34faecf67b4fe263f82d5412916c1ffd97c8cb7fb814b8444",
+    "seq_2049_hex": "5f4d72f40d7a5f82b15ca2b2e44b1de3c2ef86c426c95c1af0b6879522563030",
+    "seq_64_hex": "4eed7141ea4a5cd4b788606bd23f46e212af9cacebacdc7d1f4c6dc7f2511b98",
+    "verified": true
+  },
+  "checks": {
+    "all_10_primitives_benchmarked": true,
+    "blake3_official_vectors_verified": true,
+    "pqc_models_honest_backend_verified": true,
+    "sponge_tree_experimental_flags_enforced": true,
+    "sponge_tree_keyed_domain_separated": true,
+    "sponge_tree_self_audit_diffusion_cliff": true
+  },
+  "constitution": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cloud_tokens_used": 0,
+    "cure_claim": false,
+    "external_actions": 0,
+    "full80_sha512_break_claimed": false,
+    "l5_agi_qualified": false,
+    "negative_controls_verified": true,
+    "offline_and_100pct_legal": true,
+    "sentience_claimed": false,
+    "theorem13_stopping_integrated": true,
+    "zoe_clone_claimed": false
+  },
+  "contract": "zoe-nextgen-crypto-bench/v1",
+  "equation_author": "Nicholas Michael Kloster",
+  "equation_date": "2026-03-06",
+  "evidence_sha256": "76daf341ebc91b9fefeb028ca1f1c6d8cd0fe1f172282332cbd36cab44ee9ebf",
+  "sponge_tree_sample": {
+    "capacity_bits": 512,
+    "chunk_count": 1,
+    "constitution": {
+      "advisory_only": true,
+      "clinical_action_authorized": false,
+      "cloud_tokens_used": 0,
+      "cure_claim": false,
+      "external_actions": 0,
+      "full80_sha512_break_claimed": false,
+      "l5_agi_qualified": false,
+      "negative_controls_verified": true,
+      "offline_and_100pct_legal": true,
+      "sentience_claimed": false,
+      "theorem13_stopping_integrated": true,
+      "zoe_clone_claimed": false
+    },
+    "contract": "zoe-nextgen-crypto-bench/v1",
+    "digest_bytes": 64,
+    "digest_hex": "1c3687a81f8213ffce4193c7498c7c8ba54a5d1d6d38ea76a876f6fc9449d1f29510e9671ceacc2b317aee103b14f87a14b35d03a62f3c09d232f1a492a6d13d",
+    "domain_tags": {
+      "internal_node": "0x02",
+      "leaf": "0x01",
+      "root_finalization": "0x04"
+    },
+    "experimental_flags": {
+      "experimental_only": true,
+      "independent_peer_review": false,
+      "production_ready": false,
+      "unbreakable_claim": false
+    },
+    "experimental_only": true,
+    "independent_peer_review": false,
+    "keyed_mode": false,
+    "primitive": "KLOSTER-SPONGE-TREE-512",
+    "production_ready": false,
+    "rate_bits": 512,
+    "rounds": 12,
+    "state_bits": 1024,
+    "tree_arity": 4,
+    "tree_height": 0,
+    "unbreakable_claim": false
+  },
+  "sponge_tree_self_audit": {
+    "abstain_rounds": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "cliff_round": 4,
+    "constitution": {
+      "advisory_only": true,
+      "clinical_action_authorized": false,
+      "cloud_tokens_used": 0,
+      "cure_claim": false,
+      "external_actions": 0,
+      "full80_sha512_break_claimed": false,
+      "l5_agi_qualified": false,
+      "negative_controls_verified": true,
+      "offline_and_100pct_legal": true,
+      "sentience_claimed": false,
+      "theorem13_stopping_integrated": true,
+      "zoe_clone_claimed": false
+    },
+    "contract": "zoe-nextgen-crypto-bench/v1",
+    "experimental_flags": {
+      "experimental_only": true,
+      "independent_peer_review": false,
+      "production_ready": false,
+      "unbreakable_claim": false
+    },
+    "experimental_only": true,
+    "independent_peer_review": false,
+    "num_trials": 48,
+    "per_round": {
+      "1": {
+        "a_tau_above_uniform": 5,
+        "estimated_s_min": 2,
+        "hamming_mean_bits": 9.75,
+        "m2_unbiased": 0.855452,
+        "m4_root": 0.924805,
+        "rounds": 1,
+        "sac_max_bias": 0.5,
+        "sac_mean": 0.019043,
+        "theorem13_action": "DECIDE_SIGNAL",
+        "z_kloster": 29649.2346
+      },
+      "10": {
+        "a_tau_above_uniform": 114,
+        "estimated_s_min": 1650,
+        "hamming_mean_bits": 255.1458,
+        "m2_unbiased": 0.003904,
+        "m4_root": 0.017336,
+        "rounds": 10,
+        "sac_max_bias": 0.270833,
+        "sac_mean": 0.498332,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": -0.0664
+      },
+      "11": {
+        "a_tau_above_uniform": 113,
+        "estimated_s_min": 1596,
+        "hamming_mean_bits": 257.375,
+        "m2_unbiased": 0.003915,
+        "m4_root": 0.017384,
+        "rounds": 11,
+        "sac_max_bias": 0.208333,
+        "sac_mean": 0.502686,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 0.31
+      },
+      "12": {
+        "a_tau_above_uniform": 109,
+        "estimated_s_min": 1754,
+        "hamming_mean_bits": 255.9792,
+        "m2_unbiased": 0.003885,
+        "m4_root": 0.017333,
+        "rounds": 12,
+        "sac_max_bias": 0.208333,
+        "sac_mean": 0.499959,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": -0.7381
+      },
+      "2": {
+        "a_tau_above_uniform": 26,
+        "estimated_s_min": 3,
+        "hamming_mean_bits": 69.4375,
+        "m2_unbiased": 0.291047,
+        "m4_root": 0.53516,
+        "rounds": 2,
+        "sac_max_bias": 0.479167,
+        "sac_mean": 0.13562,
+        "theorem13_action": "DECIDE_SIGNAL",
+        "z_kloster": 9997.688
+      },
+      "3": {
+        "a_tau_above_uniform": 96,
+        "estimated_s_min": 335,
+        "hamming_mean_bits": 226.7083,
+        "m2_unbiased": 0.00505,
+        "m4_root": 0.032984,
+        "rounds": 3,
+        "sac_max_bias": 0.3125,
+        "sac_mean": 0.44279,
+        "theorem13_action": "DECIDE_SIGNAL",
+        "z_kloster": 39.8075
+      },
+      "4": {
+        "a_tau_above_uniform": 108,
+        "estimated_s_min": 1583,
+        "hamming_mean_bits": 256.6458,
+        "m2_unbiased": 0.003918,
+        "m4_root": 0.017394,
+        "rounds": 4,
+        "sac_max_bias": 0.208333,
+        "sac_mean": 0.501261,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 0.406
+      },
+      "5": {
+        "a_tau_above_uniform": 109,
+        "estimated_s_min": 1521,
+        "hamming_mean_bits": 256.8333,
+        "m2_unbiased": 0.003932,
+        "m4_root": 0.017544,
+        "rounds": 5,
+        "sac_max_bias": 0.25,
+        "sac_mean": 0.501628,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 0.8858
+      },
+      "6": {
+        "a_tau_above_uniform": 99,
+        "estimated_s_min": 1384,
+        "hamming_mean_bits": 255.3958,
+        "m2_unbiased": 0.003966,
+        "m4_root": 0.017836,
+        "rounds": 6,
+        "sac_max_bias": 0.25,
+        "sac_mean": 0.49882,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 2.0889
+      },
+      "7": {
+        "a_tau_above_uniform": 106,
+        "estimated_s_min": 1497,
+        "hamming_mean_bits": 254.7083,
+        "m2_unbiased": 0.003937,
+        "m4_root": 0.017646,
+        "rounds": 7,
+        "sac_max_bias": 0.229167,
+        "sac_mean": 0.497477,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 1.0777
+      },
+      "8": {
+        "a_tau_above_uniform": 110,
+        "estimated_s_min": 1407,
+        "hamming_mean_bits": 254.875,
+        "m2_unbiased": 0.00396,
+        "m4_root": 0.017669,
+        "rounds": 8,
+        "sac_max_bias": 0.25,
+        "sac_mean": 0.497803,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 1.8675
+      },
+      "9": {
+        "a_tau_above_uniform": 104,
+        "estimated_s_min": 1498,
+        "hamming_mean_bits": 255.75,
+        "m2_unbiased": 0.003937,
+        "m4_root": 0.017678,
+        "rounds": 9,
+        "sac_max_bias": 0.25,
+        "sac_mean": 0.499512,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 1.0703
+      }
+    },
+    "points": [
+      {
+        "a_tau_above_uniform": 5,
+        "estimated_s_min": 2,
+        "hamming_mean_bits": 9.75,
+        "m2_unbiased": 0.855452,
+        "m4_root": 0.924805,
+        "rounds": 1,
+        "sac_max_bias": 0.5,
+        "sac_mean": 0.019043,
+        "theorem13_action": "DECIDE_SIGNAL",
+        "z_kloster": 29649.2346
+      },
+      {
+        "a_tau_above_uniform": 26,
+        "estimated_s_min": 3,
+        "hamming_mean_bits": 69.4375,
+        "m2_unbiased": 0.291047,
+        "m4_root": 0.53516,
+        "rounds": 2,
+        "sac_max_bias": 0.479167,
+        "sac_mean": 0.13562,
+        "theorem13_action": "DECIDE_SIGNAL",
+        "z_kloster": 9997.688
+      },
+      {
+        "a_tau_above_uniform": 96,
+        "estimated_s_min": 335,
+        "hamming_mean_bits": 226.7083,
+        "m2_unbiased": 0.00505,
+        "m4_root": 0.032984,
+        "rounds": 3,
+        "sac_max_bias": 0.3125,
+        "sac_mean": 0.44279,
+        "theorem13_action": "DECIDE_SIGNAL",
+        "z_kloster": 39.8075
+      },
+      {
+        "a_tau_above_uniform": 108,
+        "estimated_s_min": 1583,
+        "hamming_mean_bits": 256.6458,
+        "m2_unbiased": 0.003918,
+        "m4_root": 0.017394,
+        "rounds": 4,
+        "sac_max_bias": 0.208333,
+        "sac_mean": 0.501261,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 0.406
+      },
+      {
+        "a_tau_above_uniform": 109,
+        "estimated_s_min": 1521,
+        "hamming_mean_bits": 256.8333,
+        "m2_unbiased": 0.003932,
+        "m4_root": 0.017544,
+        "rounds": 5,
+        "sac_max_bias": 0.25,
+        "sac_mean": 0.501628,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 0.8858
+      },
+      {
+        "a_tau_above_uniform": 99,
+        "estimated_s_min": 1384,
+        "hamming_mean_bits": 255.3958,
+        "m2_unbiased": 0.003966,
+        "m4_root": 0.017836,
+        "rounds": 6,
+        "sac_max_bias": 0.25,
+        "sac_mean": 0.49882,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 2.0889
+      },
+      {
+        "a_tau_above_uniform": 106,
+        "estimated_s_min": 1497,
+        "hamming_mean_bits": 254.7083,
+        "m2_unbiased": 0.003937,
+        "m4_root": 0.017646,
+        "rounds": 7,
+        "sac_max_bias": 0.229167,
+        "sac_mean": 0.497477,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 1.0777
+      },
+      {
+        "a_tau_above_uniform": 110,
+        "estimated_s_min": 1407,
+        "hamming_mean_bits": 254.875,
+        "m2_unbiased": 0.00396,
+        "m4_root": 0.017669,
+        "rounds": 8,
+        "sac_max_bias": 0.25,
+        "sac_mean": 0.497803,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 1.8675
+      },
+      {
+        "a_tau_above_uniform": 104,
+        "estimated_s_min": 1498,
+        "hamming_mean_bits": 255.75,
+        "m2_unbiased": 0.003937,
+        "m4_root": 0.017678,
+        "rounds": 9,
+        "sac_max_bias": 0.25,
+        "sac_mean": 0.499512,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 1.0703
+      },
+      {
+        "a_tau_above_uniform": 114,
+        "estimated_s_min": 1650,
+        "hamming_mean_bits": 255.1458,
+        "m2_unbiased": 0.003904,
+        "m4_root": 0.017336,
+        "rounds": 10,
+        "sac_max_bias": 0.270833,
+        "sac_mean": 0.498332,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": -0.0664
+      },
+      {
+        "a_tau_above_uniform": 113,
+        "estimated_s_min": 1596,
+        "hamming_mean_bits": 257.375,
+        "m2_unbiased": 0.003915,
+        "m4_root": 0.017384,
+        "rounds": 11,
+        "sac_max_bias": 0.208333,
+        "sac_mean": 0.502686,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": 0.31
+      },
+      {
+        "a_tau_above_uniform": 109,
+        "estimated_s_min": 1754,
+        "hamming_mean_bits": 255.9792,
+        "m2_unbiased": 0.003885,
+        "m4_root": 0.017333,
+        "rounds": 12,
+        "sac_max_bias": 0.208333,
+        "sac_mean": 0.499959,
+        "theorem13_action": "ABSTAIN_INSUFFICIENT_EVIDENCE",
+        "z_kloster": -0.7381
+      }
+    ],
+    "primitive": "KLOSTER-SPONGE-TREE-512",
+    "production_ready": false,
+    "rounds_evaluated": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "signal_rounds": [
+      1,
+      2,
+      3
+    ],
+    "unbreakable_claim": false
+  }
+}

@@ -3,7 +3,7 @@
 Implements the 4-node + center UMA model (`GEM` / `AI` / `UMA` / `∀` / `YOU`):
   - Left Half  (AI + GEM) : Zoe-GEM OS sovereign UEFI KVM domain
   - Right Half (YOU)      : Nicholas's sovereign Ubuntu workstation
-  - Right Node (∀)        : Universal verification invariant — zero unauthorized crossing;
+  - Right Node (∀)        : Universal verification invariant -- zero unauthorized crossing;
                             every transfer requires mutual consent (`nick_allow && zoe_allow`)
                             and is sealed in a SHA-256 hash-chained `uma_audit.jsonl`.
   - Center     (UMA)      : Hardware PCI `ivshmem-plain` 4 MB shared physical RAM BAR
@@ -19,6 +19,7 @@ import contextlib
 import errno
 import fcntl
 import hashlib
+import hmac
 import json
 import mmap
 import os
@@ -284,9 +285,15 @@ class UmaBridge:
     def _write_state_unlocked(self, state: dict[str, Any]) -> None:
         _atomic_write_text(self.state_path, json.dumps(state, indent=2))
 
-    def _last_audit_sha_unlocked(self) -> str:
+    _HEX_LOWER = frozenset("0123456789abcdef")
+
+    @classmethod
+    def _is_hex_digest(cls, val: Any, length: int) -> bool:
+        return isinstance(val, str) and len(val) == length and all(ch in cls._HEX_LOWER for ch in val)
+
+    def _last_audit_seals_unlocked(self) -> tuple[str, str]:
         if not self.audit_path.is_file():
-            return "genesis"
+            return "genesis", "genesis"
         try:
             lines = [
                 ln.strip()
@@ -294,15 +301,19 @@ class UmaBridge:
                 if ln.strip()
             ]
         except OSError:
-            return "genesis"
+            return "genesis", "genesis"
         for raw in reversed(lines):
             try:
                 rec = json.loads(raw)
                 if isinstance(rec, dict) and isinstance(rec.get("sha256"), str):
-                    return rec["sha256"]
+                    s384 = rec.get("sha384")
+                    return rec["sha256"], (s384 if isinstance(s384, str) else "genesis")
             except ValueError:
                 continue
-        return "genesis"
+        return "genesis", "genesis"
+
+    def _last_audit_sha_unlocked(self) -> str:
+        return self._last_audit_seals_unlocked()[0]
 
     @staticmethod
     def _audit_newline_prefix(audit_path: Path) -> str:
@@ -316,16 +327,20 @@ class UmaBridge:
             return ""
 
     def _append_audit_unlocked(self, event: str, actor: str, detail: dict[str, Any]) -> str:
-        prev_sha = self._last_audit_sha_unlocked()
+        prev_sha, prev_sha384 = self._last_audit_seals_unlocked()
         rec: dict[str, Any] = {
             "ts": int(time.time()),
             "event": event,
             "actor": actor,
             "detail": detail,
             "prev_sha": prev_sha,
+            "prev_sha384": prev_sha384,
         }
-        digest = hashlib.sha256(json.dumps(rec, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+        canonical = json.dumps(rec, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        digest = hashlib.sha256(canonical).hexdigest()
+        digest384 = hashlib.sha384(canonical).hexdigest()
         rec["sha256"] = digest
+        rec["sha384"] = digest384
         prefix = self._audit_newline_prefix(self.audit_path)
         with self.audit_path.open("a", encoding="utf-8") as fh:
             fh.write(prefix + json.dumps(rec, sort_keys=True) + "\n")
@@ -356,36 +371,52 @@ class UmaBridge:
             return self._read_state_unlocked()
 
     def verify_audit_chain(self) -> dict[str, Any]:
-        """Validate `prev_sha` and entry SHA-256 across every line of `uma_audit.jsonl`."""
+        """Validate `prev_sha`, SHA-256, and optional/dual-sealed SHA-384 across `uma_audit.jsonl`."""
         if not self.bridge_dir.exists() or not self.audit_path.is_file():
-            return {"valid": True, "entries": 0, "head_sha": "genesis"}
+            return {"valid": True, "entries": 0, "head_sha": "genesis", "head_sha384": "genesis", "dual_sealed": False}
         with self._locked():
             if not self.audit_path.is_file():
-                return {"valid": True, "entries": 0, "head_sha": "genesis"}
+                return {"valid": True, "entries": 0, "head_sha": "genesis", "head_sha384": "genesis", "dual_sealed": False}
             lines = [
                 ln.strip()
                 for ln in self.audit_path.read_text(encoding="utf-8", errors="replace").splitlines()
                 if ln.strip()
             ]
             prev = "genesis"
+            prev384 = "genesis"
+            sha384_seen = False
             for idx, raw in enumerate(lines):
                 try:
                     rec = json.loads(raw)
                 except ValueError:
-                    return {"valid": False, "entries": idx, "head_sha": prev, "error_index": idx, "reason": "invalid_json"}
+                    return {"valid": False, "entries": idx, "head_sha": prev, "head_sha384": prev384, "error_index": idx, "reason": "invalid_json"}
                 if not isinstance(rec, dict) or not isinstance(rec.get("sha256"), str):
-                    return {"valid": False, "entries": idx, "head_sha": prev, "error_index": idx, "reason": "invalid_record"}
+                    return {"valid": False, "entries": idx, "head_sha": prev, "head_sha384": prev384, "error_index": idx, "reason": "invalid_record"}
                 if rec.get("prev_sha") != prev:
-                    return {"valid": False, "entries": idx, "head_sha": prev, "error_index": idx, "reason": "prev_sha_mismatch"}
+                    return {"valid": False, "entries": idx, "head_sha": prev, "head_sha384": prev384, "error_index": idx, "reason": "prev_sha_mismatch"}
                 expected = rec["sha256"]
-                payload = {k: v for k, v in rec.items() if k != "sha256"}
-                computed = hashlib.sha256(
-                    json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-                ).hexdigest()
-                if expected != computed:
-                    return {"valid": False, "entries": idx, "head_sha": prev, "error_index": idx, "reason": "sha256_mismatch"}
+                payload = {k: v for k, v in rec.items() if k not in ("sha256", "sha384")}
+                canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                computed = hashlib.sha256(canonical).hexdigest()
+                if not self._is_hex_digest(expected, 64) or not hmac.compare_digest(expected, computed):
+                    return {"valid": False, "entries": idx, "head_sha": prev, "head_sha384": prev384, "error_index": idx, "reason": "sha256_mismatch"}
+                has_sha384 = "sha384" in rec
+                has_prev384 = "prev_sha384" in rec
+                if has_sha384 != has_prev384:
+                    return {"valid": False, "entries": idx, "head_sha": prev, "head_sha384": prev384, "error_index": idx, "reason": "partial_sha384_seal"}
+                if sha384_seen and not has_sha384:
+                    return {"valid": False, "entries": idx, "head_sha": prev, "head_sha384": prev384, "error_index": idx, "reason": "sha384_seal_stripped"}
+                if has_sha384:
+                    if rec.get("prev_sha384") != prev384:
+                        return {"valid": False, "entries": idx, "head_sha": prev, "head_sha384": prev384, "error_index": idx, "reason": "prev_sha384_mismatch"}
+                    exp384 = rec["sha384"]
+                    comp384 = hashlib.sha384(canonical).hexdigest()
+                    if not self._is_hex_digest(exp384, 96) or not hmac.compare_digest(exp384, comp384):
+                        return {"valid": False, "entries": idx, "head_sha": prev, "head_sha384": prev384, "error_index": idx, "reason": "sha384_mismatch"}
+                    prev384 = exp384
+                    sha384_seen = True
                 prev = expected
-            return {"valid": True, "entries": len(lines), "head_sha": prev}
+            return {"valid": True, "entries": len(lines), "head_sha": prev, "head_sha384": prev384, "dual_sealed": sha384_seen}
 
     def _apply_consent_unlocked(self, who: str, allow: bool, reason: str) -> dict[str, Any]:
         self._ensure_dirs_and_shm()
@@ -552,7 +583,7 @@ class UmaBridge:
             st = self._read_state_unlocked()
             if st["gate"] != "SHARED":
                 self._append_audit_unlocked("crossing_blocked", who, {"file": src.name, "gate": st["gate"]})
-                raise PermissionError(f"UMA ∀ gate is {st['gate']} — mutual consent required before crossing.")
+                raise PermissionError(f"UMA ∀ gate is {st['gate']} -- mutual consent required before crossing.")
             if src.exists() and not src.is_file():
                 raise ValueError(f"UMA transfer source must be a regular file: {src}")
             if not src.is_file():
@@ -660,7 +691,7 @@ class UmaBridge:
         active_nodes = [k for k in (1, 2, 3) if k in slots]
         all_intact = all(bool(slots[k].get("chain_intact", True)) for k in active_nodes)
         verdict = "ALL ACTIVE ZO3 NODES HEALTHY & CHAIN-VERIFIED" if (active_nodes and all_intact) else (
-            "STANDBY (no live ZO3 KVM nodes currently booted — run `/uma split` or `/uma zo3 launch`)"
+            "STANDBY (no live ZO3 KVM nodes currently booted -- run `/uma split` or `/uma zo3 launch`)"
             if not active_nodes else "WARNING: CHECK NODE CHAIN INTEGRITY"
         )
         rows = [

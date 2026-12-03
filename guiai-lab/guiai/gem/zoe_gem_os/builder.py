@@ -17,6 +17,7 @@ from __future__ import annotations
 import ast
 import fcntl
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -82,6 +83,8 @@ _ZOE_PY_CLOSURE: tuple[str, ...] = (
     "zoe_phonetics.py",
     "zoe_cymatics.py",
     "kloster_unified_observatory.py",
+    "kloster_sha512_observatory.py",
+    "kloster_nextgen_crypto_bench.py",
     "kloster_experimental_cipher.py",
     "kloster_impossibility_bounds.py",
     "kloster_stopping_law.py",
@@ -165,6 +168,7 @@ _COMPONENT_RUNTIME_SUBTREES: tuple[str, ...] = (
     "farg-analogy-cognition/farg_loop.py",
     "nuclide-color-framework-v2/src/nuclide_color.py",
     "pcse/src",
+    "zoe-os-crypto",
 )
 _CONSTITUTIONAL_FLAGS: dict[str, Any] = {
     "tokens_used": 0,
@@ -2000,21 +2004,49 @@ def _verify_static_closure(zoe_p: Path, work_p: Path) -> dict[str, Any]:
     }
 
 
+_HEX_LOWER_CHARS = frozenset("0123456789abcdef")
+
+
+def _is_hex_digest(val: Any, length: int) -> bool:
+    return isinstance(val, str) and len(val) == length and all(ch in _HEX_LOWER_CHARS for ch in val)
+
+
 def _verify_audit_jsonl(audit_path: Path) -> tuple[bool, int]:
     if not audit_path.is_file():
         return False, 0
     prev_sha = "genesis"
+    prev_sha384 = "genesis"
+    sha384_seen = False
     count = 0
     for raw in audit_path.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
         if not line:
             continue
         rec = json.loads(line)
-        payload = {k: v for k, v in rec.items() if k != "sha256"}
-        recomputed = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
-        if rec.get("prev_sha") != prev_sha or rec.get("sha256") != recomputed:
+        if not isinstance(rec, dict):
             return False, count
-        prev_sha = rec["sha256"]
+        payload = {k: v for k, v in rec.items() if k not in ("sha256", "sha384")}
+        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        recomputed = hashlib.sha256(canonical).hexdigest()
+        sha256_obs = rec.get("sha256")
+        if rec.get("prev_sha") != prev_sha or not _is_hex_digest(sha256_obs, 64) or not hmac.compare_digest(sha256_obs, recomputed):
+            return False, count
+        has_sha384 = "sha384" in rec
+        has_prev384 = "prev_sha384" in rec
+        if has_sha384 != has_prev384 or (sha384_seen and not has_sha384):
+            return False, count
+        if has_sha384:
+            sha384_obs = rec.get("sha384")
+            recomputed384 = hashlib.sha384(canonical).hexdigest()
+            if (
+                rec.get("prev_sha384") != prev_sha384
+                or not _is_hex_digest(sha384_obs, 96)
+                or not hmac.compare_digest(sha384_obs, recomputed384)
+            ):
+                return False, count
+            prev_sha384 = sha384_obs
+            sha384_seen = True
+        prev_sha = sha256_obs
         count += 1
     return count > 0, count
 

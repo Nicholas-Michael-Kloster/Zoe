@@ -75,28 +75,75 @@ def enforce_loopback_host(host: str) -> str:
     return host.strip().lower()
 
 
+_ALG_HEX_LEN: dict[str, int] = {
+    "sha256": 64,
+    "sha384": 96,
+    "sha512": 128,
+}
+_HEX_LOWER = frozenset("0123456789abcdef")
+
+
+def _valid_hex_digest(val: str, expected_len: int) -> bool:
+    return len(val) == expected_len and all(ch in _HEX_LOWER for ch in val)
+
+
+def _verify_digest_pair(obs: str, exp: str, expected_len: int) -> bool:
+    return (
+        _valid_hex_digest(obs, expected_len)
+        and _valid_hex_digest(exp, expected_len)
+        and hmac.compare_digest(obs, exp)
+    )
+
+
 def verify_local_model_integrity(
     model_name: str,
-    observed_sha256: str,
-    expected_sha256: str,
+    observed_sha256: str = "",
+    expected_sha256: str = "",
     bind_host: str = "127.0.0.1",
+    *,
+    observed_sha384: str | None = None,
+    expected_sha384: str | None = None,
+    hash_alg: str = "sha256",
 ) -> dict[str, Any]:
-    """Verify local AI model SHA-256 digest and loopback-only binding."""
-    obs = observed_sha256.strip().lower()
-    exp = expected_sha256.strip().lower()
-    digest_valid = bool(obs) and len(obs) == 64 and hmac.compare_digest(obs, exp)
+    """Verify local AI model digest (SHA-256/SHA-384/SHA-512) and loopback-only binding."""
+    alg = str(hash_alg or "sha256").strip().lower()
+    if alg not in _ALG_HEX_LEN:
+        raise ValueError(f"unsupported hash_alg {hash_alg!r}; expected one of: sha256, sha384, sha512")
+
+    req_len = _ALG_HEX_LEN[alg]
+    has_extra384 = observed_sha384 is not None or expected_sha384 is not None
+    if alg == "sha384" and has_extra384:
+        obs_primary = (observed_sha384 or "").strip().lower()
+        exp_primary = (expected_sha384 or "").strip().lower()
+    else:
+        obs_primary = observed_sha256.strip().lower()
+        exp_primary = expected_sha256.strip().lower()
+
+    primary_valid = _verify_digest_pair(obs_primary, exp_primary, req_len)
+    sha384_checked = has_extra384 or alg == "sha384"
+    sha384_valid = (
+        _verify_digest_pair((observed_sha384 or "").strip().lower(), (expected_sha384 or "").strip().lower(), 96)
+        if (alg == "sha256" and has_extra384)
+        else (primary_valid if alg == "sha384" else True)
+    )
+
+    digest_valid = primary_valid and sha384_valid
     loopback_ok = is_strict_loopback(bind_host)
     issues: list[str] = []
-    if not digest_valid:
+    if not primary_valid:
         issues.append("model_digest_mismatch")
+    if not sha384_valid and (alg != "sha384" or primary_valid):
+        issues.append("model_sha384_mismatch")
     if not loopback_ok:
         issues.append("non_loopback_model_bind")
     return {
         "contract": "zoe-guard-model-integrity/v1",
         "model_name": model_name,
+        "hash_alg": alg,
         "bind_host": bind_host,
         "loopback_bound": loopback_ok,
         "digest_verified": digest_valid,
+        "sha384_verified": sha384_valid if sha384_checked else None,
         "ok": digest_valid and loopback_ok,
         "issues": issues,
         "evidence_status": "VERIFIED",
@@ -202,7 +249,7 @@ def scan_bundle_secret_hygiene(text: str, *, label: str = "input") -> dict[str, 
 
 
 class DefensiveCanaryEngine:
-    """CANARY.ACC — deterministic local canary tripwires & defensive detection scorer."""
+    """CANARY.ACC -- deterministic local canary tripwires & defensive detection scorer."""
 
     def __init__(self, secret_seed: str = "zoe-local-canary-seed") -> None:
         self._key = secret_seed.encode("utf-8")

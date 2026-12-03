@@ -509,3 +509,205 @@ def test_runtime_shell_hardening_strip_drawer_wifi_and_subprocess(capsys, tmp_pa
         assert zoe_os_runtime._dispatch_shell_cmd(sys_cmd, tmp_path, report) is True
         out = capsys.readouterr().out
         assert "unavailable" in out, (sys_cmd, out)
+
+
+def _make_legacy_sha256_record(prev_sha: str, fields: dict) -> dict:
+    import hashlib
+
+    rec = dict(fields)
+    rec["prev_sha"] = prev_sha
+    canonical = json.dumps(rec, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    rec["sha256"] = hashlib.sha256(canonical).hexdigest()
+    return rec
+
+
+def test_dual_seal_boot_chain_transition_and_stripping_rejection(tmp_path: Path) -> None:
+    from guiai.gem.zoe_gem_os import builder
+
+    state_dir = tmp_path / "boot_chain_state"
+    state_dir.mkdir(parents=True)
+    chain_path = state_dir / "boot_chain.jsonl"
+
+    # 1. Pure legacy sha256-only chain remains 100% valid
+    leg1 = _make_legacy_sha256_record("genesis", {"boot_count": 1, "kernel": "6.12", "cpu": "Zoe", "ram_mb": 1024, "nic": "eth0", "ip_addr": "127.0.0.1", "ts_epoch": 100})
+    chain_path.write_text(json.dumps(leg1, sort_keys=True) + "\n", encoding="utf-8")
+    recs, intact, head256, head384 = zoe_os_runtime._read_and_verify_chain_dual_unlocked(chain_path)
+    assert intact is True and len(recs) == 1 and head256 == leg1["sha256"] and head384 == "genesis"
+
+    # 2. Mixed-chain transition: appending dual-sealed boot record sets prev_sha384='genesis'
+    hw = {"kernel": "6.12", "cpu": "Zoe", "ram_mb": 1024, "nic": "eth0", "ip_addr": "127.0.0.1"}
+    res2 = zoe_os_runtime._verify_and_append_boot_chain(state_dir, hw)
+    assert res2["chain_intact"] is True
+    assert res2["prev_sha"] == leg1["sha256"]
+    assert res2["prev_sha384"] == "genesis"
+    assert len(res2["chain_sha384"]) == 96
+
+    # 3. Subsequent dual-sealed append chains prev_sha384 -> prior chain_sha384
+    res3 = zoe_os_runtime._verify_and_append_boot_chain(state_dir, hw)
+    assert res3["chain_intact"] is True
+    assert res3["prev_sha384"] == res2["chain_sha384"]
+    assert builder._verify_audit_jsonl(chain_path) == (True, 3)
+
+    # 4. Partial seal (sha384 without prev_sha384) rejected
+    lines = chain_path.read_text(encoding="utf-8").splitlines()
+    bad_partial = json.loads(lines[1])
+    bad_partial.pop("prev_sha384")
+    (tmp_path / "partial.jsonl").write_text("\n".join([lines[0], json.dumps(bad_partial)]) + "\n", encoding="utf-8")
+    assert zoe_os_runtime._read_and_verify_chain_dual_unlocked(tmp_path / "partial.jsonl")[1] is False
+    assert builder._verify_audit_jsonl(tmp_path / "partial.jsonl")[0] is False
+
+    # 5. Seal-stripping downgrade (sha256-only entry after dual-sealed entry) rejected
+    stripped3 = _make_legacy_sha256_record(res2["chain_sha"], {"boot_count": 3, "kernel": "6.12", "cpu": "Zoe", "ram_mb": 1024, "nic": "eth0", "ip_addr": "127.0.0.1", "ts_epoch": 200})
+    (tmp_path / "stripped.jsonl").write_text("\n".join([lines[0], lines[1], json.dumps(stripped3)]) + "\n", encoding="utf-8")
+    assert zoe_os_runtime._read_and_verify_chain_dual_unlocked(tmp_path / "stripped.jsonl")[1] is False
+    assert builder._verify_audit_jsonl(tmp_path / "stripped.jsonl")[0] is False
+
+
+def test_dual_seal_uma_audit_transition_and_stripping_rejection(tmp_path: Path) -> None:
+    from guiai.gem.zoe_gem_os import builder
+    from guiai.gem.zoe_gem_os.zoe_uma import UmaBridge
+
+    uma = UmaBridge(tmp_path / "uma", shm_path=tmp_path / "uma.shm")
+    uma.ensure_initialized()
+    leg = _make_legacy_sha256_record("genesis", {"ts": 10, "event": "init", "actor": "nick", "detail": {"gate": "PRIVATE"}})
+    uma.audit_path.write_text(json.dumps(leg, sort_keys=True) + "\n", encoding="utf-8")
+    v_leg = uma.verify_audit_chain()
+    assert v_leg["valid"] is True and v_leg["dual_sealed"] is False
+
+    uma.set_consent("nick", True, reason="mixed_transition")
+    v_mix = uma.verify_audit_chain()
+    assert v_mix["valid"] is True and v_mix["entries"] == 2 and v_mix["dual_sealed"] is True
+    assert len(v_mix["head_sha384"]) == 96
+    assert builder._verify_audit_jsonl(uma.audit_path) == (True, 2)
+
+    lines = uma.audit_path.read_text(encoding="utf-8").splitlines()
+    downgraded = _make_legacy_sha256_record(v_mix["head_sha"], {"ts": 20, "event": "downgrade", "actor": "nick", "detail": {}})
+    uma.audit_path.write_text("\n".join([*lines, json.dumps(downgraded)]) + "\n", encoding="utf-8")
+    v_bad = uma.verify_audit_chain()
+    assert v_bad["valid"] is False and v_bad["reason"] == "sha384_seal_stripped"
+    assert builder._verify_audit_jsonl(uma.audit_path)[0] is False
+
+
+def test_verify_local_model_integrity_sha384_sha512_and_runtime_bus(tmp_path: Path) -> None:
+    import hashlib
+    from guiai.gem.zoe_gem_os import os_defensive_engines, os_runtime_bus
+
+    payload = b"zoe-model-weights-v2"
+    d256 = hashlib.sha256(payload).hexdigest()
+    d384 = hashlib.sha384(payload).hexdigest()
+    d512 = hashlib.sha512(payload).hexdigest()
+
+    r256_dual = os_defensive_engines.verify_local_model_integrity(
+        "m", d256, d256, observed_sha384=d384, expected_sha384=d384
+    )
+    assert r256_dual["ok"] is True and r256_dual["sha384_verified"] is True
+
+    r384 = os_defensive_engines.verify_local_model_integrity(
+        "m", observed_sha384=d384, expected_sha384=d384, hash_alg="sha384"
+    )
+    assert r384["ok"] is True and r384["hash_alg"] == "sha384"
+
+    r512 = os_defensive_engines.verify_local_model_integrity("m", d512, d512, hash_alg="sha512")
+    assert r512["ok"] is True and r512["hash_alg"] == "sha512"
+
+    r_bad384 = os_defensive_engines.verify_local_model_integrity(
+        "m", d256, d256, observed_sha384="0" * 96, expected_sha384=d384
+    )
+    assert r_bad384["ok"] is False and "model_sha384_mismatch" in r_bad384["issues"]
+
+    with pytest.raises(ValueError, match="hash_alg"):
+        os_defensive_engines.verify_local_model_integrity("m", d256, d256, hash_alg="md5")
+
+    j_res = os_runtime_bus._run_journal_sys(REPO_ROOT, {"event": "dual-seal-test"})
+    assert len(j_res["cas_sha384"]) == 96 and len(j_res["cas_blake2b"]) == 64
+
+    c_res = os_runtime_bus._run_crypto_app(REPO_ROOT, {})
+    assert c_res["sha512_observatory"]["ready"] is True
+    assert c_res["nextgen_bench"]["ready"] is True
+    assert c_res["zoe_os_crypto_present"] is True
+
+
+def test_airlock_cache_keys_isolate_max_file_bytes_and_rule_digests(tmp_path: Path) -> None:
+    import hashlib
+    import re
+    import subprocess
+    import sys
+    from guiai.gem.zoe_gem_os import os_unification
+
+    audit_dir = REPO_ROOT / "components" / "github-tos-audit"
+    if str(audit_dir) not in sys.path:
+        sys.path.insert(0, str(audit_dir))
+    import github_tos_audit as gta
+
+    repo = tmp_path / "airlock_cache_repo"
+    repo.mkdir()
+    subprocess.check_call(["git", "init", "-q"], cwd=repo)
+    subprocess.check_call(["git", "config", "user.email", "test@example.com"], cwd=repo)
+    subprocess.check_call(["git", "config", "user.name", "Test"], cwd=repo)
+
+    payload = "# sample python file with CUSTOM_RULE_MARKER_TOKEN for cache key verification\nx = 'ok'\n"
+    assert len(payload.encode("utf-8")) > 50
+    rels: list[str] = []
+    for i in range(70):
+        rel = f"mod_{i:02d}.py"
+        (repo / rel).write_text(f"{payload}# idx={i}\n", encoding="utf-8")
+        rels.append(rel)
+    subprocess.check_call(["git", "add", "."], cwd=repo)
+    subprocess.check_call(["git", "commit", "-q", "-m", "initial 70 files"], cwd=repo)
+
+    active_groups_a = [g for g in gta.TEXT_RULE_GROUPS if gta.GROUP_TO_CHECK[g[0]] in ["credentials", "malware"]]
+    prefilter_a = os_unification._compile_airlock_prefilter(gta, active_groups_a)
+    active_groups_b = active_groups_a + [
+        ("custom-test", [(r"CUSTOM_RULE_MARKER_TOKEN", "custom marker match")], "HIGH", "TEST")
+    ]
+    prefilter_b = os_unification._compile_airlock_prefilter(gta, active_groups_b)
+
+    root_sig = hashlib.sha256(str(repo).encode("utf-8")).hexdigest()[:16]
+    try:
+        stats_10k, f_10k, merkle_10k = os_unification._scan_source_files_fast(
+            repo, sorted(rels), gta, active_groups_a, prefilter_a, 10000
+        )
+        assert stats_10k.scanned == 70
+        assert len(stats_10k.skipped_oversize) == 0
+        assert f_10k == []
+        assert len(merkle_10k) == 96
+
+        # Re-scanning with smaller max_file_bytes must bypass prior 10k cache entries
+        stats_50, f_50, _ = os_unification._scan_source_files_fast(
+            repo, sorted(rels), gta, active_groups_a, prefilter_a, 50
+        )
+        assert stats_50.scanned == 0
+        assert len(stats_50.skipped_oversize) == 70
+        assert f_50 == []
+
+        # Changing active rules / prefilter must invalidate cache and emit rule findings
+        stats_rule, f_rule, _ = os_unification._scan_source_files_fast(
+            repo, sorted(rels), gta, active_groups_b, prefilter_b, 10000
+        )
+        assert stats_rule.scanned == 70
+        assert len(f_rule) == 70
+
+        # Detached HEAD commit and VENDOR_RULES change must change _vendor_cache_key
+        vk1 = os_unification._vendor_cache_key(repo, gta)
+        assert vk1 is not None
+        subprocess.check_call(["git", "checkout", "--detach", "-q", "HEAD"], cwd=repo)
+        (repo / "extra.txt").write_text("hi\n", encoding="utf-8")
+        subprocess.check_call(["git", "add", "extra.txt"], cwd=repo)
+        subprocess.check_call(["git", "commit", "-q", "-m", "detached commit"], cwd=repo)
+        vk2 = os_unification._vendor_cache_key(repo, gta)
+        assert vk2 is not None and vk2 != vk1
+
+        class _FakeGta:
+            VENDOR_RULES = list(gta.VENDOR_RULES) + [(re.compile(r"extra-vendor"), "ExtraVendor")]
+
+        vk3 = os_unification._vendor_cache_key(repo, _FakeGta)
+        assert vk3 is not None and vk3 != vk2
+    finally:
+        cdir = os_unification._airlock_cache_dir()
+        if cdir.is_dir():
+            for p in cdir.glob(f"blobs-{root_sig}-*.json"):
+                p.unlink(missing_ok=True)
+        for k in [k for k in list(os_unification._AIRLOCK_BLOB_CACHE) if k[0] == str(repo)]:
+            os_unification._AIRLOCK_BLOB_CACHE.pop(k, None)
+        for k in [k for k in list(os_unification._AIRLOCK_VENDOR_CACHE) if k[0] == str(repo)]:
+            os_unification._AIRLOCK_VENDOR_CACHE.pop(k, None)

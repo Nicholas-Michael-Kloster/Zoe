@@ -1327,6 +1327,22 @@
       "parent_source_id": "metrix",
       "suite": 3,
       "rationale": "Single-script intake triage helper folded into INTAKE.SYS and AUDIT.APP to avoid duplicate binary triage UI."
+    },
+    {
+      "source_id": "zoe-os-crypto",
+      "source_path": "components/zoe-os-crypto",
+      "parent_os_unit": "CRYPTO.APP",
+      "parent_source_id": "kloster-unified-observatory",
+      "suite": 6,
+      "rationale": "Freestanding C11 FIPS 180-4 SHA-512/SHA-384 and Merkle engine folded under CRYPTO.APP (Suite 6) for bare-metal UEFI and host verification."
+    },
+    {
+      "source_id": "zoe-guided-vision",
+      "source_path": "components/zoe-guided-vision",
+      "parent_os_unit": "AUTONOMY.SYS",
+      "parent_source_id": "Zoe-Autonomy",
+      "suite": 4,
+      "rationale": "3-layer multimodal guided-vision math engine (Python/ONNX/C++ reference) folded cleanly under AUTONOMY.SYS (Suite 4) while keeping 55 active OS units."
     }
   ],
   "system": "Zoe-GEM OS (GEMZ)",
