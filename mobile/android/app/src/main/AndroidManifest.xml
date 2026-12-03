@@ -122,6 +122,11 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:label="Zoe Living Presence" />
         <activity
+            android:name=".AblationActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:label="Ablation RE" />
+        <activity
             android:name=".ZoeLiveActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"

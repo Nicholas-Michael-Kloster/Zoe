@@ -54,6 +54,7 @@ final class ConversationHeaderView extends FrameLayout {
         void onOpenLiveVoice();
         void onOpenBrainObservatory();
         default void onOpenBodyPresence() {}
+        default void onOpenAblation() {}
         void onRunKlosterLab();
         default void onOpenHomeShell() {}
         void onSelectThread(ChatHistoryStore.ChatThread thread);
@@ -401,6 +402,7 @@ final class ConversationHeaderView extends FrameLayout {
             @Override public void onOpenSisterPicker() { actions.onOpenSisterPicker(); }
             @Override public void onOpenBrainObservatory() { actions.onOpenBrainObservatory(); }
             @Override public void onOpenBodyPresence() { actions.onOpenBodyPresence(); }
+            @Override public void onOpenAblation() { actions.onOpenAblation(); }
             @Override public void onRunKlosterLab() { actions.onRunKlosterLab(); }
             @Override public void onOpenTeachZoe() { actions.onTeachAttachment(); }
             @Override public void onOpenHomeShell() { actions.onOpenHomeShell(); }
@@ -558,6 +560,22 @@ final class ConversationHeaderView extends FrameLayout {
                 cardFill, cardBorder, inkPrimary, inkMuted, () -> actions.onOpenBrainObservatory()),
                 gridCardLp(false));
         grid.addView(row2, row2Lp);
+
+        LinearLayout row3 = new LinearLayout(activity);
+        row3.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams row3Lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        row3Lp.setMargins(0, Ui.dp(activity, 10), 0, 0);
+        LinearLayout ablationCard = capabilityCard(
+                "◆", rubyColor, "Ablation RE", "Offline binary & APK lab",
+                cardFill, cardBorder, inkPrimary, inkMuted, () -> actions.onOpenAblation());
+        ablationCard.setId(R.id.home_open_ablation_btn);
+        row3.addView(ablationCard, gridCardLp(true));
+        row3.addView(capabilityCard(
+                "⌂", tealColor, "Zoe OS Shell", "Control deck & storage",
+                cardFill, cardBorder, inkPrimary, inkMuted, () -> actions.onOpenHomeShell()),
+                gridCardLp(false));
+        grid.addView(row3, row3Lp);
 
         LinearLayout.LayoutParams gridLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

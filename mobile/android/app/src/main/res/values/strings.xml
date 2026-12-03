@@ -7,4 +7,6 @@
     <string name="accessibility_description">Zoe performs actions only when you explicitly request them</string>
     <string name="shortcut_hi_zoe_short">Hi Zoe</string>
     <string name="shortcut_hi_zoe_long">Hi Zoe, open Zoe Explore</string>
+    <string name="shortcut_ablation_short">Ablation RE</string>
+    <string name="shortcut_ablation_long">Open Ablation Reverse Engineering Lab</string>
 </resources>

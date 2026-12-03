@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Ablation x Zoe Ruby-Sprout Vector Emblem -->
+    <path
+        android:fillColor="#C81034"
+        android:strokeColor="#B50D2D"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round"
+        android:pathData="M34,20 L94,20 L120,49 L64,114 L8,49 Z" />
+    <path
+        android:fillColor="#FF5A78"
+        android:pathData="M34,20 L94,20 L86,31 L42,31 Z" />
+    <path
+        android:fillColor="#F2385A"
+        android:pathData="M34,20 L42,31 L28,49 L8,49 Z" />
+    <path
+        android:fillColor="#D8163E"
+        android:pathData="M94,20 L120,49 L100,49 L86,31 Z" />
+    <path
+        android:fillColor="#D81E49"
+        android:pathData="M8,49 L28,49 L64,96 L64,114 Z" />
+    <path
+        android:fillColor="#B21034"
+        android:pathData="M100,49 L120,49 L64,114 L64,96 Z" />
+    <path
+        android:fillColor="#FFBAC8"
+        android:pathData="M42,31 L86,31 L64,49 Z" />
+    <path
+        android:fillColor="#FDA4B8"
+        android:pathData="M42,31 L64,49 L28,49 Z" />
+    <path
+        android:fillColor="#F97D96"
+        android:pathData="M86,31 L100,49 L64,49 Z" />
+    <path
+        android:fillColor="#F45A7A"
+        android:pathData="M28,49 L64,49 L64,96 Z" />
+    <path
+        android:fillColor="#DE2E56"
+        android:pathData="M64,49 L100,49 L64,96 Z" />
+    <!-- Crisp Facet Hairlines -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#EAFFE4EA"
+        android:strokeWidth="1.4"
+        android:strokeLineJoin="round"
+        android:pathData="M34,20 L94,20 L120,49 L64,114 L8,49 Z M42,31 L86,31 L100,49 L64,96 L28,49 Z M34,20 L42,31 M94,20 L86,31 M8,49 L120,49 M42,31 L64,49 L86,31 M64,49 L64,114" />
+    <!-- Gentle Closed Happy Eyes and Smile -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#3A222B"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M49,44 Q53,38 57,44 M71,44 Q75,38 79,44 M60,46.5 Q64,50.5 68,46.5" />
+    <!-- Two-Leaf Mint-Green Sprout -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#6EE7A2"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M64,93 L64,77" />
+    <path
+        android:fillColor="#6FE6A3"
+        android:pathData="M64,79 C56,79 52,74 54,68 C56,64 62,65 64,72 Z" />
+    <path
+        android:fillColor="#95F4BF"
+        android:pathData="M64,79 C72,78 76,72 74,66 C72,62 66,64 64,72 Z" />
+</vector>

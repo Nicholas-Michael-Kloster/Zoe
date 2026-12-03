@@ -11,4 +11,15 @@
             android:targetPackage="research.zoetic.zoe"
             android:targetClass="research.zoetic.zoe.ZoeLiveActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="ablation_re_lab"
+        android:enabled="true"
+        android:icon="@drawable/ic_ablation_emblem"
+        android:shortcutShortLabel="@string/shortcut_ablation_short"
+        android:shortcutLongLabel="@string/shortcut_ablation_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="research.zoetic.zoe"
+            android:targetClass="research.zoetic.zoe.AblationActivity" />
+    </shortcut>
 </shortcuts>

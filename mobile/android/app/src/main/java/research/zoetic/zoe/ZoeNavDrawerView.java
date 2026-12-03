@@ -33,6 +33,7 @@ final class ZoeNavDrawerView extends FrameLayout {
         void onOpenSisterPicker();
         void onOpenBrainObservatory();
         default void onOpenBodyPresence() {}
+        default void onOpenAblation() {}
         void onRunKlosterLab();
         void onOpenTeachZoe();
         default void onOpenHomeShell() {}
@@ -160,6 +161,10 @@ final class ZoeNavDrawerView extends FrameLayout {
         body.setPadding(Ui.dp(context, 12), 0, Ui.dp(context, 12), Ui.dp(context, 16));
 
         body.addView(sectionHeader(context, "CAPABILITIES", dark));
+        body.addView(capabilityRow(context, "◆", rubyAccent, "Ablation RE Lab", "Offline binary, APK & safety audit", dark, () -> {
+            close();
+            listener.onOpenAblation();
+        }));
         body.addView(capabilityRow(context, "◎", tealAccent, "Live Guided Vision", "Show Zoe your camera live", dark, () -> {
             close();
             listener.onOpenLiveVision();

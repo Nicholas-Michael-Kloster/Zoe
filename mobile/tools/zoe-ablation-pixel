@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# ONE-STEP Google Pixel 7 <-> Ablation Workstation Bridge Launcher (127.0.0.1:8778)
+# 1. Ensures local loopback Ablation Pixel Bridge (127.0.0.1:8778) is running
+# 2. Tunnels USB loopback (adb reverse tcp:8778 tcp:8778)
+# 3. Opens AblationActivity directly on your connected Google Pixel 7!
+set -euo pipefail
+
+if ! curl -fsS http://127.0.0.1:8778/api/ablation/health >/dev/null 2>&1; then
+  PYTHONPATH="/media/cowboy/research/ablation" nohup python3 -u -m ablation.pixel_bridge --host 127.0.0.1 --port 8778 >/tmp/ablation_pixel_bridge_8778.log 2>&1 &
+  for _ in $(seq 1 25); do
+    curl -fsS http://127.0.0.1:8778/api/ablation/health >/dev/null 2>&1 && break
+    sleep 0.25
+  done
+fi
+
+SERIAL="$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')"
+if [ -z "$SERIAL" ]; then
+  echo "No Android/Pixel device detected via USB ADB. Plug in and unlock your Pixel, then run ~/zoe-ablation-pixel again."
+  exit 1
+fi
+
+adb -s "$SERIAL" reverse tcp:8778 tcp:8778 >/dev/null
+adb -s "$SERIAL" shell am start -n research.zoetic.zoe/.AblationActivity --ez ablation_auto_self_audit true >/dev/null
+
+echo "ABLATION LIVE ON GOOGLE PIXEL ($SERIAL)! Bridge tunneled on http://127.0.0.1:8778."

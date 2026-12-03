@@ -36,6 +36,10 @@ final class ConversationResponse {
         if (value.contains("trip") || value.contains("journal") || value.contains("sighting") || value.contains("travel")) {
             return "Open Trip Journal to review your explicitly saved sightings, notes, and offline pixel palettes, or sync them to Zoe's Lab Relay.";
         }
+        if (value.contains("ablation") || value.contains("reverse engineer") || value.contains("decompile")
+                || value.contains("inspect apk") || value.contains("sarif") || value.contains("elf64")) {
+            return "Open Ablation RE Lab for 100% offline ELF, APK, DEX, PE, and Mach-O static analysis, CellGemma residuals, Kloster A_tau(p), SHA-384 Merkle receipts, and optional USB workstation bridge (:8778).";
+        }
         if (value.contains("convert") || value.contains("unit") || value.contains("safeconvert")) {
             return "Open SafeConvert for private, 100% offline unit conversions with zero network access.";
         }

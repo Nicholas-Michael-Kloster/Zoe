@@ -232,4 +232,14 @@
     <item name="home_open_body_btn" type="id" />
     <item name="live_show_world_toggle" type="id" />
     <item name="live_body_pip_container" type="id" />
+    <item name="home_open_ablation_btn" type="id" />
+    <item name="ablation_status_badge" type="id" />
+    <item name="ablation_pick_file_btn" type="id" />
+    <item name="ablation_inspect_app_btn" type="id" />
+    <item name="ablation_self_audit_btn" type="id" />
+    <item name="ablation_workstation_btn" type="id" />
+    <item name="ablation_input_box" type="id" />
+    <item name="ablation_audit_text_btn" type="id" />
+    <item name="ablation_report_text" type="id" />
+    <item name="ablation_share_sarif_btn" type="id" />
 </resources>

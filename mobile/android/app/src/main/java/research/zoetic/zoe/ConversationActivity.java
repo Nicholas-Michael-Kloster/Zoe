@@ -231,6 +231,7 @@ public final class ConversationActivity extends ComponentActivity implements Con
     @Override public void onSelectSister(String key) { selectSister(key, true); }
     @Override public void onOpenBrainObservatory() { startActivity(new Intent(this, BrainObservatoryActivity.class)); }
     @Override public void onOpenBodyPresence() { startActivity(new Intent(this, ZoeBodyPresenceActivity.class)); }
+    @Override public void onOpenAblation() { startActivity(new Intent(this, AblationActivity.class)); }
     @Override public void onOpenHomeShell() { startActivity(new Intent(this, ZoeHomeShellActivity.class)); }
     @Override public void onAttachCamera() { launchSystemChatCapture(false); }
     @Override public void onAttachGallery() { pickPhotoLauncher.launch(new String[]{"image/*"}); }

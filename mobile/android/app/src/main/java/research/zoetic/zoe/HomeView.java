@@ -277,6 +277,11 @@ final class HomeView extends ScrollView {
 
         final AlertDialog dialog = new AlertDialog.Builder(ctx).setView(sheetScroll).create();
 
+        box.addView(Ui.geminiActionRow(ctx, "Ablation RE Lab", "Offline Pixel Binary, APK & Zoe Safety Net Audit",
+                R.drawable.ic_ablation_emblem, Ui.RUBY, v -> {
+                    dialog.dismiss();
+                    host.openAblation();
+                }));
         box.addView(Ui.geminiActionRow(ctx, "Zoe 3D Presence", "Offline Living Presence Atelier (85 mm & 50 mm)",
                 R.drawable.ic_zoe_gem, Ui.GOLD, v -> {
                     dialog.dismiss();
