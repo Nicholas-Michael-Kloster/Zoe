@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zoe-swellmark"
+version = "1.0.0"
+description = "Mesoscopic Bandpass Creativity Optimization, Capped-Tsallis Variational Policy, Poetic Resonance, and Creative Director Advisory Engine"
+readme = "README.md"
+requires-python = ">=3.12"
+license = {text = "GPL-3.0-only"}
+authors = [{name = "Zoe Swellmark Contributors"}]
+dependencies = []
+
+[project.scripts]
+zoe-swellmark = "zoe_swellmark.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
