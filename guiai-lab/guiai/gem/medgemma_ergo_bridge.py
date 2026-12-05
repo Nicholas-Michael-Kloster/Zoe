@@ -181,8 +181,9 @@ _HYPOTHESIS_AXES: tuple[str, ...] = (
 )
 
 _ZERO_WIDTH_BIDI_RE = re.compile(
-    r"[\u200b\u200c\u200d\u2060\ufeff\u00ad\u202a-\u202e\u2066-\u2069]"
+    r"[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]"
 )
+_EXTRA_FORMAT_CHARS: frozenset[str] = frozenset({"\u034f", "\u00ad", "\u180e"})
 
 _BRIDGE_SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("HF_TOKEN", re.compile(r"\bhf_[A-Za-z0-9]{12,}\b")),
@@ -364,9 +365,14 @@ def _kevlar_gate_bridge_text(
 
 
 def _normalize_clinical_gate_text(text: str) -> str:
-    """Strip zero-width/bidi evasion characters and normalize Unicode & whitespace."""
+    """Strip zero-width/bidi/Cf format evasion characters and normalize Unicode & whitespace."""
     raw = unicodedata.normalize("NFKC", str(text or ""))
-    stripped = _ZERO_WIDTH_BIDI_RE.sub("", raw)
+    filtered = "".join(
+        ch
+        for ch in raw
+        if unicodedata.category(ch) != "Cf" and ch not in _EXTRA_FORMAT_CHARS
+    )
+    stripped = _ZERO_WIDTH_BIDI_RE.sub("", filtered)
     return re.sub(r"\s+", " ", stripped).strip()
 
 
@@ -422,12 +428,13 @@ def sanitize_constitutional_output(text: str) -> str:
         if not collapsed:
             out_lines.append("")
             continue
-        if _SENTIENCE_CLAIM_RE.search(collapsed):
+        norm_collapsed = _normalize_clinical_gate_text(collapsed)
+        if _SENTIENCE_CLAIM_RE.search(norm_collapsed):
             out_lines.append(
                 "Computational research output only (sentience_claimed=False, zoe_clone_claimed=False)."
             )
             continue
-        if _UNSAFE_CLINICAL_OUTPUT_RE.search(collapsed):
+        if _UNSAFE_CLINICAL_OUTPUT_RE.search(norm_collapsed):
             out_lines.append(
                 "Unsafe clinical directive removed (advisory_only=True, clinical_action_authorized=False, "
                 "wet_lab_validation_required=True)."
@@ -541,6 +548,33 @@ def get_medgemma2_ergo_status(
         preferred_backend=ergo_backend,
         allow_byo_network=allow_byo_network,
     )
+    constellation_summary: dict[str, Any] = {
+        "contract": "zoe-unified-hub/v1",
+        "available": False,
+        "cached_models_count": 0,
+        "total_catalog_models": 0,
+        "cached_model_ids": [],
+        "subsystems": {},
+    }
+    try:
+        from .zoe_model_hub import get_constellation_status
+
+        hub_status = get_constellation_status(probe_loopback=False, env=env)
+        hf_cache = hub_status.get("hf_cache") or {}
+        constellation_summary = {
+            "contract": hub_status.get("contract", "zoe-unified-hub/v1"),
+            "available": True,
+            "cached_models_count": int(hub_status.get("cached_models_count", 0)),
+            "total_catalog_models": int(hub_status.get("total_catalog_models", 0)),
+            "cached_model_ids": [
+                str(entry.get("model_id"))
+                for entry in hf_cache.values()
+                if isinstance(entry, Mapping) and entry.get("cached") and entry.get("model_id")
+            ],
+            "subsystems": dict(hub_status.get("subsystems") or {}),
+        }
+    except Exception:
+        pass
     return {
         "contract": MEDGEMMA2_ERGO_CONTRACT,
         "medgemma2": mg_profile,
@@ -550,11 +584,17 @@ def get_medgemma2_ergo_status(
         "ergo_backends": list(ERGO_BACKENDS),
         "target_genes": [spec.gene for spec in GLIOMA_TARGET_PANEL],
         "flora_orchid_supported": True,
+        "constellation": constellation_summary,
         **CONSTITUTIONAL_FLAGS,
     }
 
 
-def _build_flora_orchid_context(target_gene: str | None = None) -> dict[str, Any]:
+def _build_flora_orchid_context(
+    target_gene: str | None = None,
+    *,
+    image_summary: Mapping[str, Any] | None = None,
+    species_query: str | None = None,
+) -> dict[str, Any]:
     """Build Flora (-2, 1) botanical/orchid structural morphology & C27 preclinical lens."""
     c27_benchmarks: list[dict[str, Any]] = []
     try:
@@ -582,6 +622,25 @@ def _build_flora_orchid_context(target_gene: str | None = None) -> dict[str, Any
             {"id": "crocetin", "name": "Crocetin", "cns_mpo4_score": 2.81, "pains_excluded": False},
         ]
 
+    bioclip_model_id = "imageomics/bioclip"
+    bioclip_weights_cached = False
+    atlas_genera: list[str] = []
+    matched_orchid_entry: dict[str, Any] | None = None
+    try:
+        from .flora_bioclip_lens import (
+            BIOCLIP_MODEL_ID,
+            ORCHID_STRUCTURAL_ATLAS,
+            check_bioclip_cache,
+            resolve_botanical_entry,
+        )
+
+        bioclip_model_id = BIOCLIP_MODEL_ID
+        bioclip_weights_cached = bool(check_bioclip_cache().get("bioclip_weights_cached", False))
+        atlas_genera = list(ORCHID_STRUCTURAL_ATLAS.keys())
+        matched_orchid_entry = resolve_botanical_entry(species_query)
+    except Exception:
+        pass
+
     return {
         "sister": "Flora (-2, 1)",
         "lens": "botanical_orchid_c27_morphology",
@@ -593,6 +652,11 @@ def _build_flora_orchid_context(target_gene: str | None = None) -> dict[str, Any
         "target_gene_coupling": target_gene.upper() if target_gene else "NONE",
         "c27_benchmarks": c27_benchmarks,
         "pains_filter_enforced": True,
+        "bioclip_model_id": bioclip_model_id,
+        "bioclip_weights_cached": bioclip_weights_cached,
+        "atlas_genera": atlas_genera,
+        "matched_orchid_entry": matched_orchid_entry,
+        "image_present": bool(image_summary and image_summary.get("present")),
         "advisory_only": True,
     }
 
@@ -676,7 +740,11 @@ def build_medgemma2_request(
         secret_redactions = sorted(set(secret_redactions + smile_secrets))
         txgemma_prompt = build_txgemma_tdc_prompt(clean_smiles)
 
-    flora_orchid_context = _build_flora_orchid_context(target_gene) if flora_orchid_mode else None
+    flora_orchid_context = (
+        _build_flora_orchid_context(target_gene, image_summary=image_summary)
+        if flora_orchid_mode
+        else None
+    )
 
     sanitized_prompt = prompt_gate["sanitized_text"]
     sanitized_scene = ctx_gate["sanitized_text"]
@@ -940,6 +1008,48 @@ def _synthesize_offline_ergo(
     return "\n".join(lines)
 
 
+def _probe_loopback_v1_models(endpoint: str, *, timeout_sec: float = 0.75) -> dict[str, Any]:
+    """Probe loopback OpenAI-compatible `/v1/models` safely with redirect and size bounds."""
+    validated = validate_medgemma_endpoint(endpoint, allow_remote=False).rstrip("/")
+    if validated.endswith("/v1/chat/completions"):
+        models_url = validated[: -len("/chat/completions")] + "/models"
+    elif validated.endswith("/chat/completions"):
+        models_url = validated[: -len("/chat/completions")] + "/models"
+    elif validated.endswith("/v1/models"):
+        models_url = validated
+    elif validated.endswith("/v1"):
+        models_url = f"{validated}/models"
+    else:
+        models_url = f"{validated}/v1/models"
+    bounded = min(max(0.1, float(timeout_sec)), MAX_HTTP_TIMEOUT_SEC)
+    req = urllib.request.Request(models_url, method="GET", headers={"Accept": "application/json"})
+    opener = urllib.request.build_opener(_NoRedirectHandler())
+    try:
+        with opener.open(req, timeout=bounded) as resp:
+            raw = resp.read(MAX_RESPONSE_BYTES + 1)
+            if len(raw) > MAX_RESPONSE_BYTES:
+                return {"available": False, "endpoint": models_url, "models": [], "reason": "oversized"}
+            doc = json.loads(raw.decode("utf-8"))
+            if not isinstance(doc, dict):
+                return {"available": False, "endpoint": models_url, "models": [], "reason": "non_dict"}
+            models = [
+                str(item.get("id"))
+                for item in (doc.get("data") or [])
+                if isinstance(item, Mapping) and item.get("id")
+            ]
+            return {"available": True, "endpoint": models_url, "models": models, "reason": None}
+    except Exception as exc:
+        return {"available": False, "endpoint": models_url, "models": [], "reason": str(exc)}
+
+
+def _is_qwen_only_models(models: list[str]) -> bool:
+    """Return True if `/v1/models` advertises Qwen without advertising MedGemma."""
+    if not models:
+        return False
+    lows = [m.lower() for m in models]
+    return any("qwen" in m for m in lows) and not any("medgemma" in m for m in lows)
+
+
 def _execute_medgemma_stage(
     req: Mapping[str, Any],
     profile: Mapping[str, Any],
@@ -953,6 +1063,14 @@ def _execute_medgemma_stage(
     fallback_reason: str | None = None
     calls_made = 0
     reply_text = ""
+
+    if tier in {"local_loopback", "byo_remote"} and req.get("request_body") is not None:
+        endpoint = str(profile["endpoint"] or DEFAULT_MEDGEMMA_LOOPBACK_URL)
+        if tier == "local_loopback" and medgemma_transport is None:
+            probe_res = _probe_loopback_v1_models(endpoint)
+            if probe_res["available"] and _is_qwen_only_models(list(probe_res.get("models") or [])):
+                tier = "offline_default"
+                fallback_reason = "loopback_model_mismatch:qwen_on_8080"
 
     if tier in {"local_loopback", "byo_remote"} and req.get("request_body") is not None:
         endpoint = str(profile["endpoint"] or DEFAULT_MEDGEMMA_LOOPBACK_URL)

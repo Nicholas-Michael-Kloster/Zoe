@@ -42,6 +42,10 @@ DEFAULT_ELIZA_STUDIO_URL = "http://127.0.0.1:8765"
 DEFAULT_ROME_URL = "http://127.0.0.1:8774"
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_LOCAL_QWEN_MODEL = "qwen2.5-3b-instruct"
+LOCAL_QWEN_CACHED_MODELS: Tuple[str, ...] = (
+    "qwen2.5-3b-instruct",
+    "Qwen/Qwen2.5-0.5B-Instruct",
+)
 ALLOWED_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 TIER_ORDER: Tuple[str, ...] = (
@@ -249,6 +253,44 @@ def _probe_json_endpoint(base_url: str, path: str, timeout_sec: float = 0.6) -> 
         return {"available": False, "endpoint": endpoint, "loopback_only": True, "reason": str(exc)}
 
 
+def discover_cached_local_qwen_models(hf_home: str | Path | None = None) -> list[str]:
+    """Scan local Hugging Face hub cache read-only for cached Qwen instruction weights."""
+    if hf_home is not None and str(hf_home).strip():
+        hub_dir = Path(hf_home).expanduser() / "hub"
+    else:
+        raw_home = (os.environ.get("HF_HOME") or "").strip()
+        hub_dir = (
+            Path(raw_home).expanduser() / "hub"
+            if raw_home
+            else (Path.home() / ".cache" / "huggingface" / "hub")
+        )
+    if not hub_dir.is_dir():
+        return []
+    discovered: list[str] = []
+    for entry in sorted(hub_dir.iterdir()):
+        if not entry.is_dir() or not entry.name.startswith("models--"):
+            continue
+        if "qwen" not in entry.name.lower():
+            continue
+        snaps_dir = entry / "snapshots"
+        if not snaps_dir.is_dir():
+            continue
+        has_weights = False
+        for snap in snaps_dir.iterdir():
+            if not snap.is_dir():
+                continue
+            if any(
+                f.is_file() and f.name.endswith((".safetensors", ".bin", ".gguf", ".pt", ".pth"))
+                for f in snap.iterdir()
+            ):
+                has_weights = True
+                break
+        if has_weights:
+            repo_id = entry.name[len("models--") :].replace("--", "/", 1)
+            discovered.append(repo_id)
+    return discovered
+
+
 def probe_local_endpoints(
     *,
     llama_url: str = DEFAULT_LOCAL_QWEN_URL,
@@ -256,6 +298,7 @@ def probe_local_endpoints(
     rome_url: str = DEFAULT_ROME_URL,
     ollama_url: str = DEFAULT_OLLAMA_URL,
     timeout_sec: float = 0.6,
+    hf_home: str | Path | None = None,
 ) -> Dict[str, Any]:
     """Probe loopback local endpoints (:8080, :8765, :8774, :11434) with strict loopback validation."""
     llama = probe_local_qwen(llama_url, timeout_sec=timeout_sec)
@@ -305,6 +348,7 @@ def probe_local_endpoints(
         "rome": rome,
         "ollama": ollama,
     }
+    cached_local_models = discover_cached_local_qwen_models(hf_home=hf_home)
     return {
         "loopback_only": True,
         "llama_server": llama,
@@ -312,6 +356,7 @@ def probe_local_endpoints(
         "rome": rome,
         "ollama": ollama,
         "endpoints": endpoints,
+        "cached_local_models": cached_local_models,
         "any_llm_live": bool(llama["available"] or ollama["available"]),
         "constitutional": constitutional_flags(cloud_tokens_used=0),
     }

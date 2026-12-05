@@ -193,6 +193,7 @@ _HTML_GET_ROUTES: Dict[str, Tuple[str, str]] = {
     "/duodecimal": ("guiai.gem.zoe_artline_duodecimal", "render_adc12_catalog_html"),
     "/forge": ("guiai.gem.zoe_artline_forge", "render_artline_forge_html"),
     "/medgemma-ergo": ("guiai.gem.medgemma_ergo_ui", "render_medgemma_ergo_html"),
+    "/constellation": ("guiai.gem.constellation_ui", "render_constellation_html"),
 }
 
 # Footer API & observatory links preserved on /orbit
@@ -230,6 +231,8 @@ _ORBIT_API_LINKS: Tuple[Tuple[str, str, str], ...] = (
     ("/forge", "/forge (Clean-Room .AF4/.SYF Vector Forge &amp; Toolboxes)", "#ac82ff"),
     ("/medgemma-ergo", "/medgemma-ergo (MedGemma 2 x Amazon Ergo Lab)", "#5ce1e6"),
     ("/api/medgemma-ergo/status", "/api/medgemma-ergo/status", "#7ce8ff"),
+    ("/constellation", "/constellation (Unified Zoe Model &amp; 9-Sister Constellation)", "#d946ef"),
+    ("/api/constellation/status", "/api/constellation/status", "#7ce8ff"),
     ("/api/kloster/proof-packet", "/api/kloster/proof-packet", "#ffb84d"),
     ("/api/orbit/master", "/api/orbit/master", "#7ce8ff"),
 )
@@ -314,6 +317,7 @@ def _render_orbit_html(zoe_root: Path) -> bytes:
         '<a href="/duodecimal" style="border-color:#f8cc30;color:#f8cc30">❖ ADC-12</a>'
         '<a href="/forge" style="border-color:#ac82ff;color:#ac82ff">⚒ Forge</a>'
         '<a href="/medgemma-ergo" style="border-color:#5ce1e6;color:#5ce1e6">🧬 MedGemma×Ergo</a>'
+        '<a href="/constellation" style="border-color:#d946ef;color:#d946ef">✦ Constellation</a>'
         '<a href="/orbit" style="border-color:#5ce1e6;color:#5ce1e6">✦ Orbit</a>'
         "</div>"
         f"<h1>Zoe :: {worlds_total}-World Renaissance Observatory (All {passes_done} Orbital Passes Complete)</h1>"
@@ -515,6 +519,52 @@ def _get_medgemma_ergo_status(handler: Any, _ctx: _ServerContext) -> None:
     handler.send_json(200, payload)
 
 
+def _parse_strict_query_bool(raw: str, name: str) -> bool:
+    low = str(raw).strip().lower()
+    if low in ("1", "true", "yes"):
+        return True
+    if low in ("0", "false", "no"):
+        return False
+    raise ValueError(f"{name} query parameter must be a boolean (true/false/1/0)")
+
+
+# Serve GET /api/constellation/status
+def _get_constellation_status(handler: Any, _ctx: _ServerContext) -> None:
+    from .medgemma_ergo_bridge import ERGO_BACKENDS, MEDGEMMA_VARIANTS
+    from .zoe_model_hub import get_constellation_status
+
+    raw_path = str(getattr(handler, "path", "") or "")
+    qs = parse_qs(urlparse(raw_path).query, keep_blank_values=True)
+    try:
+        variant = "E4B"
+        if "variant" in qs:
+            variant = str(qs["variant"][0]).strip()
+            if variant not in MEDGEMMA_VARIANTS:
+                raise ValueError(f"Unsupported MedGemma variant {variant!r}; expected one of {sorted(MEDGEMMA_VARIANTS)}")
+
+        ergo_backend: str | None = None
+        if "ergo_backend" in qs:
+            raw_backend = str(qs["ergo_backend"][0]).strip()
+            if not raw_backend:
+                raise ValueError("ergo_backend query parameter must not be empty")
+            if raw_backend != "offline_default":
+                if raw_backend not in ERGO_BACKENDS:
+                    raise ValueError(f"Unsupported ergo_backend {raw_backend!r}; expected one of {list(ERGO_BACKENDS)} or offline_default")
+                ergo_backend = raw_backend
+
+        probe_loopback = False
+        if "probe_loopback" in qs:
+            probe_loopback = _parse_strict_query_bool(qs["probe_loopback"][0], "probe_loopback")
+
+        payload = get_constellation_status(probe_loopback=probe_loopback)
+        payload["selected_variant"] = variant
+        payload["selected_ergo_backend"] = ergo_backend or "offline_default"
+    except ValueError as err:
+        handler.send_json(400, {"error": str(err)})
+        return
+    handler.send_json(200, payload)
+
+
 # Special non-uniform GET handlers keyed by route path
 _SPECIAL_GET_ROUTES: Dict[str, Callable[[Any, _ServerContext], None]] = {
     "/": _get_index,
@@ -525,6 +575,7 @@ _SPECIAL_GET_ROUTES: Dict[str, Callable[[Any, _ServerContext], None]] = {
     "/api/adc12/react": _get_adc12_react,
     "/api/forge/catalog": _get_forge_catalog,
     "/api/medgemma-ergo/status": _get_medgemma_ergo_status,
+    "/api/constellation/status": _get_constellation_status,
     "/api/os/mind/gem.svg": _get_os_mind_svg,
     "/api/artline/desk.svg": partial(_get_artline_concept_svg, concept="desk"),
     "/api/artline/chess.svg": partial(_get_artline_concept_svg, concept="chess"),
@@ -967,6 +1018,86 @@ def _post_medgemma_ergo_run(handler: Any, ctx: _ServerContext, body: Dict[str, A
     handler.send_json(status_code, result)
 
 
+# Handle POST /api/constellation/run without holding ctx.lock during inference
+def _post_constellation_run(handler: Any, ctx: _ServerContext, body: Dict[str, Any]) -> None:
+    from .zoe_model_hub import run_zoe_unified_constellation
+
+    raw_prompt = body.get("prompt")
+    if not isinstance(raw_prompt, str) or not raw_prompt.strip():
+        raise ValueError("prompt must be a non-empty string")
+    prompt = raw_prompt.strip()
+
+    variant = _opt_str_arg(body, "variant") or "E4B"
+    raw_backend = _opt_str_arg(body, "ergo_backend")
+    ergo_backend = None if raw_backend in (None, "offline_default") else raw_backend
+    target_gene = _opt_str_arg(body, "target_gene")
+    protein_sequence = _opt_str_arg(body, "protein_sequence")
+    orchid_species = _opt_str_arg(body, "orchid_species")
+    flora_orchid_mode = _opt_bool_arg(body, "flora_orchid_mode", False)
+    scene_context = _opt_str_arg(body, "scene_context") or ""
+    smiles = _opt_str_arg(body, "smiles")
+    image_b64 = _opt_str_arg(body, "image_b64")
+    mime_type = _opt_str_arg(body, "mime_type")
+    audio_b64 = _opt_str_arg(body, "audio_b64")
+    allow_local_weights = _opt_bool_arg(body, "allow_local_weights", False)
+    allow_local_loopback = _opt_bool_arg(body, "allow_local_loopback", False)
+    allow_local_audio = _opt_bool_arg(body, "allow_local_audio", False)
+    allow_byo_network = _opt_bool_arg(body, "allow_byo_network", False)
+    speak_output = _opt_bool_arg(body, "speak_output", False)
+
+    result = run_zoe_unified_constellation(
+        prompt,
+        variant=variant,
+        ergo_backend=ergo_backend,
+        target_gene=target_gene,
+        protein_sequence=protein_sequence,
+        orchid_species=orchid_species,
+        flora_orchid_mode=flora_orchid_mode,
+        scene_context=scene_context,
+        smiles=smiles,
+        image_b64=image_b64,
+        mime_type=mime_type,
+        audio_b64=audio_b64,
+        allow_local_weights=allow_local_weights,
+        allow_local_loopback=allow_local_loopback,
+        allow_local_audio=allow_local_audio,
+        allow_byo_network=allow_byo_network,
+        speak_output=speak_output,
+        repo_root=ctx.zoe_root,
+    )
+
+    with ctx.lock:
+        if not ctx.engine.memory_snapshot().get("stopped", False):
+            existing = ctx.engine.memory.query_facts(subject="constellation_turn", active_only=False)
+            ctx.engine.memory.record_fact(
+                subject="constellation_turn",
+                relation=f"turn_{len(existing) + 1:04d}",
+                obj={
+                    "variant": variant,
+                    "target_gene": target_gene,
+                    "orchid_species": orchid_species,
+                    "epistemic_decision": result.get("epistemic_decision"),
+                    "kevlar_action": result.get("kevlar_action"),
+                    "blocked_by_kevlar": bool(result.get("blocked_by_kevlar", False)),
+                    "blocked_by_clinical_gate": bool(result.get("blocked_by_clinical_gate", False)),
+                    "receipt_sha384": result.get("receipt_sha384"),
+                    "advisory_only": True,
+                    "clinical_action_authorized": False,
+                },
+                confidence=1.0,
+                provenance="zoe_model_hub",
+                evidence_approved=True,
+            )
+
+    if result.get("blocked_by_kevlar"):
+        status_code = 403
+    elif result.get("blocked_by_clinical_gate"):
+        status_code = 400
+    else:
+        status_code = 200
+    handler.send_json(status_code, result)
+
+
 # Handle POST /api/stop
 def _post_stop(handler: Any, ctx: _ServerContext, _body: Dict[str, Any]) -> None:
     with ctx.lock:
@@ -980,6 +1111,7 @@ def _build_post_routes() -> Dict[str, Callable[[Any, _ServerContext, Dict[str, A
         "/api/chat": _post_chat,
         "/api/vision-chat": _post_vision_chat,
         "/api/medgemma-ergo/run": _post_medgemma_ergo_run,
+        "/api/constellation/run": _post_constellation_run,
         "/api/speak": _post_speak,
         "/api/harmonica/wav": _post_harmonica_wav,
         "/api/playroom/jam": _post_playroom_jam,
@@ -1019,7 +1151,7 @@ def dispatch_post(handler: Any, ctx: _ServerContext, path: str) -> None:
     try:
         body = (
             handler.read_json(max_bytes=4_194_304)
-            if path in ("/api/vision-chat", "/api/medgemma-ergo/run")
+            if path in ("/api/vision-chat", "/api/medgemma-ergo/run", "/api/constellation/run")
             else handler.read_json()
         )
         route_fn = _POST_ROUTES.get(path)

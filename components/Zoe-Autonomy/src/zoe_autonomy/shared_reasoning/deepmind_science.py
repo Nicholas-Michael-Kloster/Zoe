@@ -719,6 +719,91 @@ MEDGEMMA2_MODELS: dict[str, dict[str, Any]] = {
 }
 
 
+GEMMA4_OPEN_MODELS: dict[str, dict[str, Any]] = {
+    "E4B": {
+        "variant": "E4B",
+        "model_id": "google/gemma-4-E4B-it",
+        "architecture": "Gemma 4 E4B dense / Per-Layer Embeddings (~4.5B effective, 8B total)",
+        "context_tokens": 131_072,
+        "modalities": ("text", "image_2d", "audio"),
+        "gating": "open_apache_2_0",
+        "role": "Edge multimodal instruction-tuned backbone aligned with MedGemma 2 E4B",
+    },
+    "26B": {
+        "variant": "26B",
+        "model_id": "google/gemma-4-26B-A4B-it",
+        "architecture": "Gemma 4 26B Sparse MoE (~3.8B active parameters per token)",
+        "context_tokens": 262_144,
+        "modalities": ("text", "image_2d"),
+        "gating": "open_apache_2_0",
+        "role": "High-throughput MoE open-weights reasoning and multimodal backbone",
+    },
+}
+
+
+EMBEDDING_GEMMA2_SPEC: dict[str, Any] = {
+    "model_id": "google/embeddinggemma-2",
+    "fallback_model_id": "google/embeddinggemma-300m",
+    "parameter_count": "300M",
+    "context_tokens": 2_048,
+    "embedding_dims": (768, 512, 256, 128),
+    "default_dim": 768,
+    "matryoshka_truncation": True,
+    "gating": "open_gemma_tou",
+    "role": "Compact multilingual Matryoshka text/code/biomedical retrieval embedder",
+}
+
+
+def build_embeddinggemma2_spec(
+    query_text: str | None = None,
+    *,
+    output_dim: int = 768,
+    task_type: str = "RETRIEVAL_DOCUMENT",
+    use_fallback_300m: bool = False,
+) -> dict[str, Any]:
+    """Construct a constitutionally bounded, SHA-256-sealed EmbeddingGemma 2 retrieval spec."""
+    allowed_dims = EMBEDDING_GEMMA2_SPEC["embedding_dims"]
+    if isinstance(output_dim, bool) or not isinstance(output_dim, int) or output_dim not in allowed_dims:
+        raise ValueError(f"Unsupported output_dim {output_dim!r}; expected one of {allowed_dims}")
+    if isinstance(use_fallback_300m, bool) is False:
+        raise ValueError("use_fallback_300m must be a boolean")
+    clean_task = str(task_type or "").replace("\u2014", "-").strip().upper()
+    if not clean_task:
+        raise ValueError("task_type must not be empty")
+
+    clean_query: str | None = None
+    query_sha256: str | None = None
+    if query_text is not None:
+        if not isinstance(query_text, str):
+            raise ValueError("query_text must be a string or None")
+        clean_query = query_text.replace("\u2014", "-").strip()
+        if not clean_query:
+            raise ValueError("query_text must not be empty when provided")
+        query_sha256 = hashlib.sha256(clean_query.encode("utf-8")).hexdigest()
+
+    model_id = (
+        EMBEDDING_GEMMA2_SPEC["fallback_model_id"]
+        if use_fallback_300m
+        else EMBEDDING_GEMMA2_SPEC["model_id"]
+    )
+    doc: dict[str, Any] = {
+        "contract": "zoe-embeddinggemma2-spec/v1",
+        "model_id": model_id,
+        "primary_model_id": EMBEDDING_GEMMA2_SPEC["model_id"],
+        "fallback_model_id": EMBEDDING_GEMMA2_SPEC["fallback_model_id"],
+        "parameter_count": EMBEDDING_GEMMA2_SPEC["parameter_count"],
+        "output_dim": output_dim,
+        "matryoshka_dims": list(allowed_dims),
+        "context_tokens": EMBEDDING_GEMMA2_SPEC["context_tokens"],
+        "task_type": clean_task,
+        "query_present": clean_query is not None,
+        "query_sha256": query_sha256,
+        "constitutional": {**CONSTITUTIONAL_FLAGS, "advisory_only": True, "executed": False},
+    }
+    doc["receipt_sha256"] = _seal_receipt(doc)
+    return doc
+
+
 def build_medgemma2_prompt(
     prompt: str,
     *,
@@ -854,6 +939,20 @@ def list_deepmind_open_models() -> list[dict[str, Any]]:
             "zoe_integration": "build_medgemma2_prompt() + guiai.gem.medgemma_ergo_bridge (MedGemma 2 + Amazon Ergo)",
             "status": "RUNTIME_READY",
         },
+        {
+            "name": "Gemma 4 (google/gemma-4-E4B-it & google/gemma-4-26B-A4B-it)",
+            "category": "Multimodal Open-Weights Foundation & Sparse MoE Reasoning",
+            "access": "Open weights on Hugging Face (Apache 2.0, GGUF / LiteRT-LM / Safetensors)",
+            "zoe_integration": "GEMMA4_OPEN_MODELS + zoe_model_hub Constellation Catalog",
+            "status": "CATALOG_READY",
+        },
+        {
+            "name": "EmbeddingGemma 2 (google/embeddinggemma-2 / google/embeddinggemma-300m)",
+            "category": "300M Matryoshka Multilingual & Biomedical Retrieval Embeddings",
+            "access": "Open weights on Hugging Face (768/512/256/128-d MRL truncation)",
+            "zoe_integration": "EMBEDDING_GEMMA2_SPEC + build_embeddinggemma2_spec() -> Constellation Retrieval Lane",
+            "status": "SPEC_READY",
+        },
     ]
 
 
@@ -958,6 +1057,8 @@ __all__ = [
     "ALPHAFOLD_API_BASE",
     "CONSTITUTIONAL_FLAGS",
     "DEEPMIND_SCIENCE_CONTRACT",
+    "EMBEDDING_GEMMA2_SPEC",
+    "GEMMA4_OPEN_MODELS",
     "GLIOMA_TARGET_PANEL",
     "MEDGEMMA2_MODELS",
     "AlphaFoldDeepMindClient",
@@ -968,6 +1069,7 @@ __all__ = [
     "build_alphafold3_job",
     "build_alphagenome_request",
     "build_deepmind_gem_scene",
+    "build_embeddinggemma2_spec",
     "build_medgemma2_prompt",
     "build_txgemma_tdc_prompt",
     "list_deepmind_open_models",

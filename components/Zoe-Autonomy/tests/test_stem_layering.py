@@ -609,6 +609,73 @@ class StemLayeringTests(unittest.TestCase):
         self.assertEqual(res["verdict"], "ABSTAIN")
         self.assertEqual(res["effective_agents"], 1)
 
+    def test_cached_qwen_discovery_and_stem_mcp_model_autoselect(self) -> None:
+        from zoe_autonomy.stem_layering import (
+            DEFAULT_LOCAL_QWEN_MODEL,
+            LOCAL_QWEN_CACHED_MODELS,
+            discover_cached_local_qwen_models,
+        )
+
+        sys.path.insert(0, str(REPO_ROOT / "scripts"))
+        import zoe_stem_mcp
+
+        self.assertEqual(DEFAULT_LOCAL_QWEN_MODEL, "qwen2.5-3b-instruct")
+        self.assertEqual(
+            LOCAL_QWEN_CACHED_MODELS,
+            ("qwen2.5-3b-instruct", "Qwen/Qwen2.5-0.5B-Instruct"),
+        )
+
+        with tempfile.TemporaryDirectory(prefix="zoe_hf_qwen_") as tmpdir:
+            hf_home = Path(tmpdir)
+            self.assertEqual(discover_cached_local_qwen_models(hf_home=hf_home), [])
+
+            snap = hf_home / "hub" / "models--Qwen--Qwen2.5-0.5B-Instruct" / "snapshots" / "rev123"
+            snap.mkdir(parents=True)
+            (snap / "model.safetensors").write_bytes(b"weights")
+            found = discover_cached_local_qwen_models(hf_home=hf_home)
+            self.assertEqual(found, ["Qwen/Qwen2.5-0.5B-Instruct"])
+
+            with mock.patch("zoe_autonomy.stem_layering.urlrequest.urlopen", side_effect=OSError("offline")):
+                ep = probe_local_endpoints(hf_home=hf_home)
+            self.assertEqual(ep["cached_local_models"], ["Qwen/Qwen2.5-0.5B-Instruct"])
+
+        with mock.patch("zoe_stem_mcp.probe_local_endpoints", return_value={"loopback_only": True, "cached_local_models": ["Qwen/Qwen2.5-0.5B-Instruct"]}):
+            st = zoe_stem_mcp.tool_eliza_studio_status({})
+            self.assertEqual(st["cached_local_models"], ["Qwen/Qwen2.5-0.5B-Instruct"])
+
+        captured_models: list[str] = []
+
+        class _FakeEngine:
+            def __init__(self, *_a, **kw) -> None:
+                captured_models.append(kw["llm_bridge"].preferred_model)
+
+            def respond(self, _prompt: str, *, gear: str = "auto") -> dict:
+                return {
+                    "reply": "Local Qwen 0.5B advisory turn.",
+                    "mode": "gear2_local",
+                    "gear_requested": gear,
+                    "gear_used": "gear2",
+                    "gear2_note": None,
+                    "latency_ms": 1.2,
+                    "metacognition": {"a_tau": 2},
+                    "citations": [],
+                }
+
+        with mock.patch(
+            "zoe_stem_mcp.probe_local_qwen",
+            return_value={
+                "available": True,
+                "endpoint": "http://127.0.0.1:8080/v1/models",
+                "models": ["Qwen/Qwen2.5-0.5B-Instruct"],
+                "loopback_only": True,
+            },
+        ), mock.patch("zoe_stem_mcp.ZoeElizaEngine", _FakeEngine):
+            turn = zoe_stem_mcp.tool_run_local_stem_turn({"prompt": "Summarize local status", "gear": "auto"})
+        self.assertEqual(captured_models, ["Qwen/Qwen2.5-0.5B-Instruct"])
+        self.assertEqual(turn["selected_local_model"], "Qwen/Qwen2.5-0.5B-Instruct")
+        self.assertEqual(turn["cloud_tokens_used"], 0)
+        self.assertEqual(turn["external_actions"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

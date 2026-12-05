@@ -36,6 +36,7 @@ _VIEW_DESCRIPTIONS: dict[str, str] = {
     "reasoning": "run Zoe x Antigravity Shared-Reasoning Architectures (1-9 + Digital Research GEM)",
     "gemos": "inspect and verify Zoe-GEM OS, Pixel 7 Panther, Braille Studio, ViewMAX themes, and Zoeverse",
     "medgemma-ergo": "run MedGemma 2 + Amazon Ergo merged research workbench (CLI + Web UI)",
+    "constellation": "run the Unified Zoe Model & 9-Sister Constellation (CLI + Web UI)",
 }
 
 

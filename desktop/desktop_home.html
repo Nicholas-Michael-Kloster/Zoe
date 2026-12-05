@@ -607,6 +607,37 @@
   @media (max-width: 780px) {
     .mg-grid, .mg-kv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
+
+  /* 9-Sister Model Constellation & Flora Orchid/ESM-2 Studio */
+  .constellation-lab {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 3px solid #d946ef;
+    border-radius: 22px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+  }
+  .hf-pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .hf-pill {
+    font-size: 0.74rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(7, 11, 18, 0.78);
+    color: var(--muted);
+  }
+  .hf-pill.cached {
+    border-color: rgba(52, 211, 153, 0.55);
+    color: var(--emerald);
+  }
 </style>
 </head>
 <body>
@@ -756,6 +787,73 @@
     </div>
 
     <div class="mg-summary" id="mgSummaryOut" aria-live="polite">Run a prompt or 1-click demo preset to synthesize MedGemma 2 + Amazon Ergo telemetry offline ($0.00).</div>
+  </section>
+
+  <section class="constellation-lab" aria-label="9-Sister Model Constellation and Flora Orchid ESM-2 Studio">
+    <div class="studio-header">
+      <div>
+        <h2 class="studio-title">9-Sister Model Constellation &amp; Flora Orchid/ESM-2 Studio</h2>
+        <div class="studio-sub">Qwen2.5-0.5B + faster-whisper + ESM-2 8M + MedGemma 2 + Ergo + Flora BioCLIP/Orchid + Gear-1 ELIZA</div>
+      </div>
+      <span class="badge" id="constStatusBadge">checking HF cache...</span>
+    </div>
+
+    <div class="hf-pill-row" id="constHfPills">
+      <span class="hf-pill">Qwen2.5-0.5B</span>
+      <span class="hf-pill">faster-whisper-base.en</span>
+      <span class="hf-pill">faster-whisper-tiny.en</span>
+      <span class="hf-pill">esm2_t6_8M_UR50D</span>
+    </div>
+
+    <label class="mg-field" for="constPromptInput">
+      Unified Constellation Prompt (advisory_only=True, clinical_action_authorized=False)
+      <textarea class="mg-textarea" id="constPromptInput" placeholder="Enter glioma/protein, Flora orchid morphology, or Gear-1 reasoning prompt..."></textarea>
+    </label>
+
+    <div class="mg-grid">
+      <label class="mg-field" for="constGeneSelect">
+        Target Gene
+        <select id="constGeneSelect">
+          <option value="">None</option>
+          <option value="CLPP">CLPP</option>
+          <option value="H3-3A">H3-3A</option>
+          <option value="EZH2">EZH2</option>
+          <option value="IDH1">IDH1</option>
+        </select>
+      </label>
+      <label class="mg-field" for="constOrchidInput">
+        Flora Orchid Species
+        <input type="text" id="constOrchidInput" placeholder="e.g. Phalaenopsis" autocomplete="off"/>
+      </label>
+      <label class="mg-field" for="constSeqInput">
+        Protein Sequence (ESM-2)
+        <input type="text" id="constSeqInput" placeholder="e.g. MARTKQTARKSTGGKAP" autocomplete="off"/>
+      </label>
+    </div>
+
+    <div class="studio-controls">
+      <div class="toggle-group">
+        <label><input type="checkbox" id="constLocalWeightsToggle"/> allow_local_weights</label>
+        <label><input type="checkbox" id="constLocalLoopbackToggle"/> allow_local_loopback</label>
+      </div>
+      <button type="button" class="btn-mini" id="constTriadChimeBtn">Play Sister Triad Chime</button>
+    </div>
+
+    <div class="mg-actions">
+      <button type="button" class="mg-primary" id="constRunBtn">Run 9-Sister Constellation</button>
+      <button type="button" class="mg-glioma" id="constPresetGliomaBtn">Glioma + ESM-2 Preset</button>
+      <button type="button" class="mg-orchid" id="constPresetOrchidBtn">Flora Orchid Preset</button>
+      <button type="button" id="constPresetGear1Btn">Gear-1 Safe Preset</button>
+    </div>
+
+    <div class="mg-kv-grid">
+      <div class="mg-kv">Decision<strong id="constDecisionVal">--</strong></div>
+      <div class="mg-kv">Kloster A_tau / Phi_4<strong id="constKlosterVal">--</strong></div>
+      <div class="mg-kv">ESM-2 / Stem Tier<strong id="constLanesVal">--</strong></div>
+      <div class="mg-kv">SHA-384 Receipt<strong id="constReceiptVal">--</strong></div>
+    </div>
+
+    <div class="mg-summary" id="constSummaryOut" aria-live="polite">Click a preset or enter a prompt to synthesize across the 9-Sister Model Constellation ($0.00 offline default).</div>
   </section>
 
   <section class="centerpiece" aria-label="Dorothy 3D Brain Centerpiece">
@@ -1469,6 +1567,171 @@
           if (stEl) stEl.textContent = 'ready: ' + tier;
         }
       } catch (e) {}
+
+      try {
+        const ctrl4 = new AbortController();
+        const timer4 = setTimeout(function () { ctrl4.abort(); }, 450);
+        const cResp = await fetch('/api/constellation/status', { signal: ctrl4.signal });
+        clearTimeout(timer4);
+        if (cResp && cResp.ok) {
+          const cSt = await cResp.json();
+          renderConstellationStatus(cSt);
+        }
+      } catch (e) {}
+    }
+
+    function renderConstellationStatus(st) {
+      const badge = document.getElementById('constStatusBadge');
+      if (badge) {
+        badge.textContent = 'HF cached: ' + (st.cached_models_count || 0) + '/' + (st.total_catalog_models || 0);
+      }
+      const pillsEl = document.getElementById('constHfPills');
+      if (!pillsEl || !st.hf_cache) return;
+      if (typeof pillsEl.removeChild === 'function') {
+        while (pillsEl.firstChild) pillsEl.removeChild(pillsEl.firstChild);
+      } else {
+        pillsEl.textContent = '';
+      }
+      ['qwen_05b', 'whisper_base_en', 'whisper_tiny_en', 'esm2_8m', 'bioclip'].forEach(function (k) {
+        const item = st.hf_cache[k];
+        if (!item) return;
+        const sp = document.createElement('span');
+        sp.className = 'hf-pill' + (item.cached ? ' cached' : '');
+        sp.textContent = (item.model_id || k) + (item.cached ? ' [CACHED]' : ' [standby]');
+        pillsEl.appendChild(sp);
+      });
+    }
+
+    function playSisterTriadChime(sisterKey) {
+      const triads = {
+        zoe: [523.25, 659.25, 783.99],
+        lumen: [523.25, 659.25, 987.77],
+        flora: [392.0, 523.25, 659.25]
+      };
+      const freqs = triads[sisterKey] || triads.zoe;
+      const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+      if (!AC) return;
+      try {
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        freqs.forEach(function (hz, idx) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = idx === 1 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(hz, now + idx * 0.05);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.07, now + idx * 0.05 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.05 + 0.65);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.05);
+          osc.stop(now + idx * 0.05 + 0.7);
+        });
+      } catch (e) {}
+    }
+
+    function renderConstellationResult(data) {
+      const cal = data.kloster_calibration || {};
+      const lanes = data.lanes || {};
+      const esm = lanes.esm2_protein || {};
+      const stem = lanes.local_qwen_eliza_stem || {};
+      const decEl = document.getElementById('constDecisionVal');
+      const klEl = document.getElementById('constKlosterVal');
+      const lnEl = document.getElementById('constLanesVal');
+      const rcEl = document.getElementById('constReceiptVal');
+      const sumEl = document.getElementById('constSummaryOut');
+      if (decEl) decEl.textContent = String(data.epistemic_decision || '--');
+      if (klEl) klEl.textContent = 'A=' + (cal.A_tau !== undefined ? cal.A_tau : '--') + ' / Phi4=' + (cal.Phi_4 !== undefined ? cal.Phi_4 : '--');
+      if (lnEl) lnEl.textContent = String(esm.active_tier || '--') + ' | ' + String(stem.active_tier || '--');
+      const rcpt = String(data.receipt_sha384 || '');
+      if (rcEl) rcEl.textContent = rcpt ? rcpt.slice(0, 18) + '...' : '--';
+      if (sumEl) sumEl.textContent = noEmDash(String(data.merged_summary || data.error || 'No summary returned.'));
+    }
+
+    async function runConstellationLab() {
+      const pEl = document.getElementById('constPromptInput');
+      const sumEl = document.getElementById('constSummaryOut');
+      const prompt = String((pEl && pEl.value) || '').trim();
+      if (!prompt) {
+        if (sumEl) sumEl.textContent = 'Please enter a non-clinical constellation prompt.';
+        return;
+      }
+      const geneEl = document.getElementById('constGeneSelect');
+      const orchidEl = document.getElementById('constOrchidInput');
+      const seqEl = document.getElementById('constSeqInput');
+      const wEl = document.getElementById('constLocalWeightsToggle');
+      const lEl = document.getElementById('constLocalLoopbackToggle');
+      const orchidVal = String((orchidEl && orchidEl.value) || '').trim();
+      const payload = {
+        prompt: prompt,
+        target_gene: (geneEl && geneEl.value) || null,
+        orchid_species: orchidVal || null,
+        flora_orchid_mode: Boolean(orchidVal),
+        protein_sequence: String((seqEl && seqEl.value) || '').trim() || null,
+        allow_local_weights: Boolean(wEl && wEl.checked),
+        allow_local_loopback: Boolean(lEl && lEl.checked)
+      };
+      try {
+        const resp = await fetch('/api/constellation/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        renderConstellationResult(data);
+      } catch (err) {
+        if (sumEl) sumEl.textContent = 'Constellation request failed: ' + String(err);
+      }
+    }
+
+    function initConstellationLab() {
+      const runBtn = document.getElementById('constRunBtn');
+      const gBtn = document.getElementById('constPresetGliomaBtn');
+      const oBtn = document.getElementById('constPresetOrchidBtn');
+      const eBtn = document.getElementById('constPresetGear1Btn');
+      const chimeBtn = document.getElementById('constTriadChimeBtn');
+      if (runBtn) runBtn.addEventListener('click', runConstellationLab);
+      if (chimeBtn) chimeBtn.addEventListener('click', function () { playSisterTriadChime(selectedKey); });
+      if (gBtn) {
+        gBtn.addEventListener('click', function () {
+          const p = document.getElementById('constPromptInput');
+          const g = document.getElementById('constGeneSelect');
+          const o = document.getElementById('constOrchidInput');
+          const s = document.getElementById('constSeqInput');
+          if (p) p.value = 'Synthesize CLPP glioma target pathways with ESM-2 biophysical sequence metrics.';
+          if (g) g.value = 'CLPP';
+          if (o) o.value = '';
+          if (s) s.value = 'MWPGILVGGGVRVAPAPGQRWLLQQRLLQPPLRQLASVPVRSGPDLVPTLQLPDYDPYKLLEKLKRDGTLLVGQAVADQMLRVL';
+          runConstellationLab();
+        });
+      }
+      if (oBtn) {
+        oBtn.addEventListener('click', function () {
+          const p = document.getElementById('constPromptInput');
+          const g = document.getElementById('constGeneSelect');
+          const o = document.getElementById('constOrchidInput');
+          const s = document.getElementById('constSeqInput');
+          if (p) p.value = 'Analyze Phalaenopsis orchid labellum symmetry and clean C27 botanical scaffolds.';
+          if (g) g.value = 'EZH2';
+          if (o) o.value = 'Phalaenopsis';
+          if (s) s.value = '';
+          runConstellationLab();
+        });
+      }
+      if (eBtn) {
+        eBtn.addEventListener('click', function () {
+          const p = document.getElementById('constPromptInput');
+          const g = document.getElementById('constGeneSelect');
+          const o = document.getElementById('constOrchidInput');
+          const s = document.getElementById('constSeqInput');
+          if (p) p.value = 'Verify Gear-1 offline safe-mode readiness and Kloster A_tau(p) calibration.';
+          if (g) g.value = '';
+          if (o) o.value = '';
+          if (s) s.value = '';
+          runConstellationLab();
+        });
+      }
     }
 
     function renderMedgemmaResult(data, httpStatus) {
@@ -1636,6 +1899,7 @@
     appendMessage('assistant', byKey('zoe'), byKey('zoe').greeting, { mode: 'offline_ready', clara_note: '' });
     initMic();
     initMedgemmaErgoLab();
+    initConstellationLab();
     probeBackend();
   })();
 </script>

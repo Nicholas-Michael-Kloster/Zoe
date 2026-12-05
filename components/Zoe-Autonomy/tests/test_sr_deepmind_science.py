@@ -269,3 +269,143 @@ def test_medgemma2_catalog_prompt_builder_and_open_models_entry() -> None:
     assert "google/medgemma-2-26B-A4B-it" in mg_entry["name"]
     assert "google/medgemma-1.5-4b-it" in mg_entry["name"]
     assert mg_entry["status"] == "RUNTIME_READY"
+
+
+def test_gemma4_and_embedding_gemma2_catalog_and_spec_builder() -> None:
+    from zoe_autonomy.shared_reasoning.deepmind_science import (
+        EMBEDDING_GEMMA2_SPEC,
+        GEMMA4_OPEN_MODELS,
+        build_embeddinggemma2_spec,
+    )
+
+    assert GEMMA4_OPEN_MODELS["E4B"]["model_id"] == "google/gemma-4-E4B-it"
+    assert GEMMA4_OPEN_MODELS["26B"]["model_id"] == "google/gemma-4-26B-A4B-it"
+    assert EMBEDDING_GEMMA2_SPEC["model_id"] == "google/embeddinggemma-2"
+    assert EMBEDDING_GEMMA2_SPEC["fallback_model_id"] == "google/embeddinggemma-300m"
+
+    spec = build_embeddinggemma2_spec("H3-3A K28M structural domain", output_dim=512)
+    assert spec["contract"] == "zoe-embeddinggemma2-spec/v1"
+    assert spec["model_id"] == "google/embeddinggemma-2"
+    assert spec["output_dim"] == 512
+    assert spec["query_present"] is True
+    assert len(spec["query_sha256"]) == 64
+    assert len(spec["receipt_sha256"]) == 64
+    assert spec["constitutional"]["advisory_only"] is True
+    assert spec["constitutional"]["external_actions"] == 0
+
+    fb_spec = build_embeddinggemma2_spec(output_dim=256, use_fallback_300m=True)
+    assert fb_spec["model_id"] == "google/embeddinggemma-300m"
+    assert fb_spec["query_present"] is False
+
+    with pytest.raises(ValueError):
+        build_embeddinggemma2_spec("hello", output_dim=999)
+
+    models = list_deepmind_open_models()
+    joined_names = " | ".join(str(m.get("name", "")) for m in models)
+    assert "google/gemma-4-E4B-it" in joined_names
+    assert "google/gemma-4-26B-A4B-it" in joined_names
+    assert "google/embeddinggemma-2" in joined_names
+    assert "google/embeddinggemma-300m" in joined_names
+
+
+def test_mcp_inspect_zoe_constellation_and_partner_bridge_m2(tmp_path: Path) -> None:
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import threading
+    from guiai.gem.medgemma_ergo_bridge import (
+        get_medgemma2_ergo_status,
+        run_medgemma2_ergo_pipeline,
+    )
+    from guiai.gem.zoe_collaborative_partner import ZoePartnerCore
+
+    listed = sr_mcp.handle_request({"jsonrpc": "2.0", "id": 10, "method": "tools/list", "params": {}})
+    assert listed is not None
+    names = {t["name"] for t in listed["result"]["tools"]}
+    assert {
+        "run_shared_reasoning_suite",
+        "verify_gem_vdi_desk",
+        "query_deepmind_alphafold_target",
+        "build_alphafold3_complex_job",
+        "inspect_zoe_constellation",
+    }.issubset(names)
+
+    resp = sr_mcp.handle_request({
+        "jsonrpc": "2.0",
+        "id": 11,
+        "method": "tools/call",
+        "params": {"name": "inspect_zoe_constellation", "arguments": {"probe_loopback": False}},
+    })
+    assert resp is not None and resp["result"]["isError"] is False
+    sc = resp["result"]["structuredContent"]
+    assert sc["contract"] == "zoe-unified-hub/v1"
+    assert sc["external_actions"] == 0
+    assert sc["cloud_tokens_used"] == 0
+    assert sc["advisory_only"] is True
+
+    bad_bool = sr_mcp.handle_request({
+        "jsonrpc": "2.0",
+        "id": 12,
+        "method": "tools/call",
+        "params": {"name": "inspect_zoe_constellation", "arguments": {"probe_loopback": "false"}},
+    })
+    assert bad_bool is not None and bad_bool["result"]["isError"] is True
+
+    # Loopback /v1/models Qwen disambiguation never sends MedGemma prompts to a Qwen server
+    post_calls = {"count": 0}
+
+    class _QwenOnlyHandler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+            return
+
+        def do_GET(self) -> None:  # noqa: N802
+            if self.path == "/v1/models":
+                body = json.dumps({"data": [{"id": "Qwen/Qwen2.5-0.5B-Instruct"}]}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            self.send_error(404)
+
+        def do_POST(self) -> None:  # noqa: N802
+            post_calls["count"] += 1
+            self.send_error(500)
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _QwenOnlyHandler)
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        port = srv.server_address[1]
+        mg_res = run_medgemma2_ergo_pipeline(
+            "Summarize CLPP structural alignment",
+            target_gene="CLPP",
+            flora_orchid_mode=True,
+            allow_local_loopback=True,
+            env={"MEDGEMMA_BASE_URL": f"http://127.0.0.1:{port}", "HF_HOME": str(tmp_path / "hf")},
+            repo_root=REPO,
+        )
+        assert post_calls["count"] == 0
+        assert mg_res["medgemma2"]["active_tier"] == "offline_default"
+        assert mg_res["medgemma2"]["fallback_reason"] == "loopback_model_mismatch:qwen_on_8080"
+        assert mg_res["flora_orchid"]["bioclip_model_id"] == "imageomics/bioclip"
+        assert "Phalaenopsis" in mg_res["flora_orchid"]["atlas_genera"]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    status = get_medgemma2_ergo_status(env={"HF_HOME": str(tmp_path / "hf")})
+    assert status["constellation"]["contract"] == "zoe-unified-hub/v1"
+    assert status["constellation"]["available"] is True
+
+    p_status = ZoePartnerCore.constellation_status(probe_loopback=False, hf_home=tmp_path / "hf")
+    assert p_status["contract"] == "zoe-unified-hub/v1"
+    p_turn = ZoePartnerCore.run_unified_constellation(
+        "Synthesize Phalaenopsis morphology and CLPP pathway",
+        target_gene="CLPP",
+        orchid_species="Phalaenopsis",
+        hf_home=tmp_path / "hf",
+        repo_root=REPO,
+    )
+    assert p_turn["contract"] == "zoe-unified-hub/v1"
+    assert p_turn["advisory_only"] is True
+    assert p_turn["network_calls_made"] == 0

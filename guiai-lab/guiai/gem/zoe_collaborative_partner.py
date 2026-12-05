@@ -91,5 +91,19 @@ class ZoePartnerCore:
 
         return run_medgemma2_ergo_pipeline(prompt, **kwargs)
 
+    @classmethod
+    def run_unified_constellation(cls, prompt: str, **kwargs: Any) -> Dict[str, Any]:
+        """Delegate a unified 9-Sister Zoe model constellation turn cleanly to zoe_model_hub."""
+        from .zoe_model_hub import run_zoe_unified_constellation
+
+        return run_zoe_unified_constellation(prompt, **kwargs)
+
+    @classmethod
+    def constellation_status(cls, *, probe_loopback: bool = False, **kwargs: Any) -> Dict[str, Any]:
+        """Return read-only Zoe model constellation status via zoe_model_hub."""
+        from .zoe_model_hub import get_constellation_status
+
+        return get_constellation_status(probe_loopback=probe_loopback, **kwargs)
+
 
 __all__ = ["ZoePartnerCore", "_zcm"]

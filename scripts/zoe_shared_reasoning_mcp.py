@@ -98,6 +98,19 @@ TOOLS: list[dict[str, Any]] = [
             "required": ["protein_sequence"],
         },
     },
+    {
+        "name": "inspect_zoe_constellation",
+        "description": (
+            "Read-only inspection of Zoe's unified local HF cache inventory, 9-Sister council manifest, "
+            "subsystems, and optional loopback service probes (external_actions=0, cloud_tokens_used=0)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "probe_loopback": {"type": "boolean", "default": False},
+            },
+        },
+    },
 ]
 
 
@@ -186,11 +199,24 @@ def tool_build_alphafold3_complex_job(args: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
+def tool_inspect_zoe_constellation(args: dict[str, Any]) -> dict[str, Any]:
+    probe_loopback = args.get("probe_loopback", False)
+    if not isinstance(probe_loopback, bool):
+        raise ValueError("probe_loopback must be a boolean")
+    from guiai.gem.zoe_model_hub import get_constellation_status
+
+    status = get_constellation_status(probe_loopback=probe_loopback)
+    status["external_actions"] = 0
+    status["cloud_tokens_used"] = 0
+    return status
+
+
 _DISPATCH = {
     "run_shared_reasoning_suite": tool_run_shared_reasoning_suite,
     "verify_gem_vdi_desk": tool_verify_gem_vdi_desk,
     "query_deepmind_alphafold_target": tool_query_deepmind_alphafold_target,
     "build_alphafold3_complex_job": tool_build_alphafold3_complex_job,
+    "inspect_zoe_constellation": tool_inspect_zoe_constellation,
 }
 
 

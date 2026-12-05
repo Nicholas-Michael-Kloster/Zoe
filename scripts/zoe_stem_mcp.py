@@ -228,13 +228,16 @@ def tool_eliza_studio_status(args: Dict[str, Any]) -> Dict[str, Any]:
     studio_url = str(args.get("studio_url") or ELIZA_STUDIO_URL)
     rome_url = str(args.get("rome_url") or DEFAULT_ROME_URL)
     ollama_url = str(args.get("ollama_url") or DEFAULT_OLLAMA_URL)
-    return probe_local_endpoints(
+    status = probe_local_endpoints(
         llama_url=llama_url,
         studio_url=studio_url,
         rome_url=rome_url,
         ollama_url=ollama_url,
         timeout_sec=0.8,
     )
+    if "cached_local_models" not in status:
+        status["cached_local_models"] = []
+    return status
 
 
 def tool_run_local_stem_turn(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -245,16 +248,21 @@ def tool_run_local_stem_turn(args: Dict[str, Any]) -> Dict[str, Any]:
     if gear_arg not in {"auto", "gear1", "gear2", "local_qwen"}:
         raise ValueError(f"invalid gear {gear_arg!r}; expected auto|gear1|gear2|local_qwen")
 
+    preferred_model = DEFAULT_LOCAL_QWEN_MODEL
     if gear_arg == "gear1":
         resolved_gear = "gear1"
-    elif gear_arg in {"gear2", "local_qwen"}:
-        resolved_gear = "gear2"
     else:
         qwen = probe_local_qwen(DEFAULT_LOCAL_QWEN_URL, timeout_sec=0.6)
-        resolved_gear = "gear2" if qwen["available"] else "gear1"
+        advertised = [str(m) for m in (qwen.get("models") or []) if m]
+        if qwen.get("available"):
+            if advertised:
+                preferred_model = advertised[0]
+            resolved_gear = "gear2"
+        else:
+            resolved_gear = "gear1" if gear_arg == "auto" else "gear2"
 
     state_dir = args.get("state_dir") or os.environ.get("ZOE_ELIZA_STATE_DIR")
-    bridge = LocalLLMBridge(llama_server_url=DEFAULT_LOCAL_QWEN_URL, preferred_model=DEFAULT_LOCAL_QWEN_MODEL)
+    bridge = LocalLLMBridge(llama_server_url=DEFAULT_LOCAL_QWEN_URL, preferred_model=preferred_model)
     engine = ZoeElizaEngine(
         _REPO_ROOT,
         state_dir=state_dir,
@@ -268,6 +276,7 @@ def tool_run_local_stem_turn(args: Dict[str, Any]) -> Dict[str, Any]:
         "gear_requested": res["gear_requested"],
         "gear_used": res["gear_used"],
         "gear2_note": res.get("gear2_note"),
+        "selected_local_model": preferred_model if res["gear_used"] == "gear2" else "local-eliza-gear1",
         "latency_ms": res["latency_ms"],
         "metacognition": res["metacognition"],
         "citations": [{"citation": c["citation"], "score": c["score"]} for c in res.get("citations", [])],

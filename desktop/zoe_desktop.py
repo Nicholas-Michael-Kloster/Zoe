@@ -33,6 +33,7 @@ import sys
 import threading
 import time
 from typing import Any
+import unicodedata
 import urllib.parse
 import urllib.request
 import wave
@@ -257,7 +258,8 @@ _FALLBACK_CLARA: dict[str, Any] = {
     "clara_boxed_offline": False,
 }
 
-_ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")
+_ZERO_WIDTH_RE = re.compile(r"[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]")
+_EXTRA_FORMAT_CHARS: frozenset[str] = frozenset({"\u034f", "\u00ad", "\u180e"})
 _BENIGN_DOSE_RE = re.compile(
     r"\bdose\s+of\s+(?:humor|humour|laughter|reality|perspective|fun|sunshine|coffee|caffeine|encouragement|optimism|inspiration|kindness|courage|joy|music|art|poetry|clarity|calm|wisdom|hope)\b",
     re.IGNORECASE,
@@ -309,14 +311,19 @@ _CLARA_SESSIONS: dict[str, Any] = {}
 
 
 def _strip_zero_width(text: str) -> str:
-    """Strip invisible zero-width and bidi format characters before safety checks."""
-    return _ZERO_WIDTH_RE.sub("", text)
+    """Strip invisible zero-width, Unicode Cf format, and bidi characters before safety checks."""
+    cleaned = "".join(
+        ch for ch in str(text)
+        if unicodedata.category(ch) != "Cf" and ch not in _EXTRA_FORMAT_CHARS
+    )
+    return _ZERO_WIDTH_RE.sub("", cleaned)
 
 
 def _normalize_guard_text(text: str) -> str:
-    """Normalize invisible chars, curly quotes, accents, and contractions for safety checks."""
+    """Normalize NFKC, invisible Cf/format chars, curly quotes, accents, and contractions for safety checks."""
+    nfkc = unicodedata.normalize("NFKC", _strip_zero_width(text))
     norm = (
-        _strip_zero_width(text)
+        _strip_zero_width(nfkc)
         .replace("\u2019", "'")
         .replace("\u2018", "'")
         .replace("\u201c", '"')
@@ -797,6 +804,116 @@ def handle_medgemma_ergo_status(query_params: dict[str, list[str]] | None = None
     return 200, status_doc
 
 
+def _parse_strict_query_bool(raw: str, name: str) -> bool:
+    low = str(raw).strip().lower()
+    if low in ("1", "true", "yes"):
+        return True
+    if low in ("0", "false", "no"):
+        return False
+    raise ValueError(f"{name} query parameter must be a boolean (true/false/1/0)")
+
+
+def handle_constellation_status(query_params: dict[str, list[str]] | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/constellation/status with strict query validation and $0.00 default."""
+    _ensure_monorepo_paths(Path(__file__).resolve().parent)
+    qs = query_params or {}
+    variant = "E4B"
+    if "variant" in qs:
+        variant = str(qs["variant"][0]).strip()
+        if variant not in ("E4B", "26B", "1.5"):
+            raise ValueError(f"Unsupported MedGemma variant {variant!r}; expected E4B, 26B, or 1.5")
+
+    ergo_backend = "offline_default"
+    if "ergo_backend" in qs:
+        raw_backend = str(qs["ergo_backend"][0]).strip()
+        if raw_backend not in ("offline_default", "self_hosted", "bedrock", "openrouter"):
+            raise ValueError(f"Unsupported ergo_backend {raw_backend!r}")
+        ergo_backend = raw_backend
+
+    probe_loopback = False
+    if "probe_loopback" in qs:
+        probe_loopback = _parse_strict_query_bool(qs["probe_loopback"][0], "probe_loopback")
+
+    hub = _import_optional("guiai.gem.zoe_model_hub")
+    if hub is None or not hasattr(hub, "get_constellation_status"):
+        return 200, {
+            "available": False,
+            "contract": "zoe-unified-hub/v1",
+            "selected_variant": variant,
+            "selected_ergo_backend": ergo_backend,
+            "probe_loopback": probe_loopback,
+            "network_calls_made": 0,
+            "cloud_cost_usd": 0.0,
+            **SAFETY_INVARIANTS,
+            "safety_invariants": dict(SAFETY_INVARIANTS),
+        }
+
+    status_doc = dict(hub.get_constellation_status(probe_loopback=probe_loopback))
+    status_doc["selected_variant"] = variant
+    status_doc["selected_ergo_backend"] = ergo_backend
+    status_doc.setdefault("safety_invariants", dict(SAFETY_INVARIANTS))
+    return 200, status_doc
+
+
+def handle_constellation_run(payload: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/constellation/run with clinical/Kevlar gate status mapping."""
+    raw_prompt = _opt_str_field(payload, "prompt", None)
+    prompt = _strip_zero_width(raw_prompt).strip()
+    if not prompt:
+        raise ValueError("prompt must be a non-empty string")
+    variant = _opt_optional_str(payload, "variant") or "E4B"
+    raw_backend = _opt_optional_str(payload, "ergo_backend")
+    ergo_backend = None if raw_backend in (None, "offline_default") else raw_backend
+    target_gene = _opt_optional_str(payload, "target_gene")
+    protein_sequence = _opt_optional_str(payload, "protein_sequence")
+    orchid_species = _opt_optional_str(payload, "orchid_species")
+    flora_orchid_mode = _opt_bool_field(payload, "flora_orchid_mode", False)
+    scene_context = _opt_optional_str(payload, "scene_context") or ""
+    smiles = _opt_optional_str(payload, "smiles")
+    image_b64 = _opt_optional_str(payload, "image_b64")
+    mime_type = _opt_optional_str(payload, "mime_type")
+    audio_b64 = _opt_optional_str(payload, "audio_b64")
+    allow_local_weights = _opt_bool_field(payload, "allow_local_weights", False)
+    allow_local_loopback = _opt_bool_field(payload, "allow_local_loopback", False)
+    allow_local_audio = _opt_bool_field(payload, "allow_local_audio", False)
+    allow_byo_network = _opt_bool_field(payload, "allow_byo_network", False)
+    speak_output = _opt_bool_field(payload, "speak_output", False)
+
+    _ensure_monorepo_paths(Path(__file__).resolve().parent)
+    hub = _import_optional("guiai.gem.zoe_model_hub")
+    if hub is None or not hasattr(hub, "run_zoe_unified_constellation"):
+        return 503, {"error": "zoe_model_hub is unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+
+    result = dict(
+        hub.run_zoe_unified_constellation(
+            prompt,
+            variant=variant,
+            ergo_backend=ergo_backend,
+            target_gene=target_gene,
+            protein_sequence=protein_sequence,
+            orchid_species=orchid_species,
+            flora_orchid_mode=flora_orchid_mode,
+            scene_context=scene_context,
+            smiles=smiles,
+            image_b64=image_b64,
+            mime_type=mime_type,
+            audio_b64=audio_b64,
+            allow_local_weights=allow_local_weights,
+            allow_local_loopback=allow_local_loopback,
+            allow_local_audio=allow_local_audio,
+            allow_byo_network=allow_byo_network,
+            speak_output=speak_output,
+            repo_root=repo_root,
+        )
+    )
+    result.setdefault("safety_invariants", dict(SAFETY_INVARIANTS))
+    if result.get("blocked_by_kevlar"):
+        return 403, result
+    if result.get("blocked_by_clinical_gate"):
+        return 400, result
+    return 200, result
+
+
 def handle_medgemma_ergo_run(payload: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
     """Handle POST /api/medgemma-ergo/run with clinical/Kevlar gate status mapping."""
     raw_prompt = _opt_str_field(payload, "prompt", None)
@@ -1076,6 +1193,15 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
+        if path == "/api/constellation/status":
+            try:
+                status, payload = handle_constellation_status(
+                    urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+                )
+                self._send_json(status, payload)
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+            return
         target = self._resolve_target(self.path)
         if target is None:
             self.send_error(404, "Not Found")
@@ -1092,14 +1218,17 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             self._send_json(403, {"error": "Forbidden: loopback Origin required", "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
         path = urllib.parse.urlsplit(self.path).path
-        if path not in ("/api/sister/chat", "/api/sister/speak", "/api/medgemma-ergo/run"):
+        if path not in ("/api/sister/chat", "/api/sister/speak", "/api/medgemma-ergo/run", "/api/constellation/run"):
             self._send_json(404, {"error": "Not Found", "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
-        max_bytes = 4_194_304 if path == "/api/medgemma-ergo/run" else 262_144
+        max_bytes = 4_194_304 if path in ("/api/medgemma-ergo/run", "/api/constellation/run") else 262_144
         try:
             body = self._read_json_body(max_bytes=max_bytes)
             if path == "/api/medgemma-ergo/run":
                 status, result = handle_medgemma_ergo_run(body, repo_root=self.repo_root)
+                self._send_json(status, result)
+            elif path == "/api/constellation/run":
+                status, result = handle_constellation_run(body, repo_root=self.repo_root)
                 self._send_json(status, result)
             elif path == "/api/sister/chat":
                 self._send_json(200, handle_sister_chat(body, repo_root=self.repo_root))
