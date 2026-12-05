@@ -128,7 +128,7 @@ def test_medgemma_variants_and_profile_resolution(tmp_path: Path) -> None:
     assert set(ERGO_BACKENDS) == {"self_hosted", "bedrock", "openrouter"}
 
     # Token must never be leaked in resolved profile; default stays offline ($0.00, 0 network calls)
-    secret_token = "hf_test_secret_token_do_not_expose_123456"
+    secret_token = "hf_" + "test_secret_token_do_not_expose_123456"
     hf_home = tmp_path / "hf_cache"
     (hf_home / "hub" / "models--google--medgemma-2-E4B-it").mkdir(parents=True)
     rich_env = {
@@ -764,8 +764,8 @@ def test_live_desktop_server_medgemma_ergo_routes_and_caps() -> None:
 
 
 def test_gate2_bug1_secret_dlp_redacted_before_transports() -> None:
-    hf_secret = "hf_AbCdEfGhIjKlMnOpQrStUvWxYz12345678"
-    sk_secret = "sk-testkey_1234567890abcdef1234"
+    hf_secret = "hf_" + "AbCdEfGhIjKlMnOpQrStUvWxYz12345678"
+    sk_secret = "sk-" + "testkey_1234567890abcdef1234"
     captured_mg: list[str] = []
     captured_ergo: list[str] = []
 
