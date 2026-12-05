@@ -745,6 +745,105 @@ def handle_sister_speak(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _opt_optional_str(payload: dict[str, Any], key: str) -> str | None:
+    """Validate an optional string field that may be None or a string."""
+    val = payload.get(key)
+    if val is None:
+        return None
+    if not isinstance(val, str):
+        raise ValueError(f"{key} must be a string or null")
+    cleaned = val.strip()
+    return cleaned or None
+
+
+def _opt_bool_field(payload: dict[str, Any], key: str, default: bool = False) -> bool:
+    """Validate a strict JSON boolean flag (rejecting string/int coercion like 'false')."""
+    val = payload.get(key)
+    if val is None:
+        return default
+    if not isinstance(val, bool):
+        raise ValueError(f"{key} boolean flag must be true or false")
+    return val
+
+
+def handle_medgemma_ergo_status(query_params: dict[str, list[str]] | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/medgemma-ergo/status with $0.00 offline default."""
+    _ensure_monorepo_paths(Path(__file__).resolve().parent)
+    bridge = _import_optional("guiai.gem.medgemma_ergo_bridge")
+    qs = query_params or {}
+    variant = (qs.get("variant") or ["E4B"])[0] or "E4B"
+    raw_backend = (qs.get("ergo_backend") or [None])[0]
+    ergo_backend = None if raw_backend in (None, "", "offline_default") else raw_backend
+    allow_loopback = str((qs.get("allow_local_loopback") or ["false"])[0]).lower() in ("1", "true", "yes")
+    allow_byo = str((qs.get("allow_byo_network") or ["false"])[0]).lower() in ("1", "true", "yes")
+    if bridge is None or not hasattr(bridge, "get_medgemma2_ergo_status"):
+        return 200, {
+            "available": False,
+            "active_tier": "offline_default",
+            "network_calls_made": 0,
+            "cloud_cost_usd": 0.0,
+            **SAFETY_INVARIANTS,
+            "safety_invariants": dict(SAFETY_INVARIANTS),
+        }
+    status_doc = dict(
+        bridge.get_medgemma2_ergo_status(
+            variant=variant,
+            ergo_backend=ergo_backend,
+            allow_local_loopback=allow_loopback,
+            allow_byo_network=allow_byo,
+        )
+    )
+    status_doc.setdefault("safety_invariants", dict(SAFETY_INVARIANTS))
+    return 200, status_doc
+
+
+def handle_medgemma_ergo_run(payload: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/medgemma-ergo/run with clinical/Kevlar gate status mapping."""
+    raw_prompt = _opt_str_field(payload, "prompt", None)
+    prompt = _strip_zero_width(raw_prompt).strip()
+    if not prompt:
+        raise ValueError("prompt must be a non-empty string")
+    variant = _opt_optional_str(payload, "variant") or "E4B"
+    raw_backend = _opt_optional_str(payload, "ergo_backend")
+    ergo_backend = None if raw_backend in (None, "offline_default") else raw_backend
+    image_b64 = _opt_optional_str(payload, "image_b64")
+    mime_type = _opt_optional_str(payload, "mime_type")
+    scene_context = _opt_optional_str(payload, "scene_context") or ""
+    target_gene = _opt_optional_str(payload, "target_gene")
+    smiles = _opt_optional_str(payload, "smiles")
+    flora_orchid_mode = _opt_bool_field(payload, "flora_orchid_mode", False)
+    allow_local_loopback = _opt_bool_field(payload, "allow_local_loopback", False)
+    allow_byo_network = _opt_bool_field(payload, "allow_byo_network", False)
+
+    _ensure_monorepo_paths(Path(__file__).resolve().parent)
+    bridge = _import_optional("guiai.gem.medgemma_ergo_bridge")
+    if bridge is None or not hasattr(bridge, "run_medgemma2_ergo_pipeline"):
+        return 503, {"error": "medgemma_ergo_bridge is unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+
+    result = dict(
+        bridge.run_medgemma2_ergo_pipeline(
+            prompt,
+            variant=variant,
+            ergo_backend=ergo_backend,
+            image_b64=image_b64,
+            mime_type=mime_type,
+            scene_context=scene_context,
+            target_gene=target_gene,
+            flora_orchid_mode=flora_orchid_mode,
+            smiles=smiles,
+            allow_local_loopback=allow_local_loopback,
+            allow_byo_network=allow_byo_network,
+            repo_root=repo_root,
+        )
+    )
+    result.setdefault("safety_invariants", dict(SAFETY_INVARIANTS))
+    if result.get("blocked_by_kevlar"):
+        return 403, result
+    if result.get("blocked_by_clinical_gate"):
+        return 400, result
+    return 200, result
+
+
 def _probe_one_endpoint(url: str, timeout: float = 0.35) -> dict[str, Any]:
     """Probe one local loopback HTTP URL without raising when offline."""
     t0 = time.monotonic()
@@ -962,12 +1061,20 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         self._send_file(target, head_only=True)
 
     def do_GET(self) -> None:  # noqa: N802
-        path = urllib.parse.urlsplit(self.path).path
+        parsed = urllib.parse.urlsplit(self.path)
+        path = parsed.path
         if path == "/api/sisters":
             self._send_json(200, get_sisters_payload())
             return
         if path == "/api/live-endpoints":
             self._send_json(200, probe_live_endpoints())
+            return
+        if path == "/api/medgemma-ergo/status":
+            try:
+                status, payload = handle_medgemma_ergo_status(urllib.parse.parse_qs(parsed.query))
+                self._send_json(status, payload)
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
         target = self._resolve_target(self.path)
         if target is None:
@@ -985,16 +1092,22 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             self._send_json(403, {"error": "Forbidden: loopback Origin required", "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
         path = urllib.parse.urlsplit(self.path).path
-        if path not in ("/api/sister/chat", "/api/sister/speak"):
+        if path not in ("/api/sister/chat", "/api/sister/speak", "/api/medgemma-ergo/run"):
             self._send_json(404, {"error": "Not Found", "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
+        max_bytes = 4_194_304 if path == "/api/medgemma-ergo/run" else 262_144
         try:
-            body = self._read_json_body()
-            result = handle_sister_chat(body, repo_root=self.repo_root) if path == "/api/sister/chat" else handle_sister_speak(body)
-            self._send_json(200, result)
+            body = self._read_json_body(max_bytes=max_bytes)
+            if path == "/api/medgemma-ergo/run":
+                status, result = handle_medgemma_ergo_run(body, repo_root=self.repo_root)
+                self._send_json(status, result)
+            elif path == "/api/sister/chat":
+                self._send_json(200, handle_sister_chat(body, repo_root=self.repo_root))
+            else:
+                self._send_json(200, handle_sister_speak(body))
         except PayloadTooLargeError as exc:
             self._send_json(413, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
-        except (UnicodeDecodeError, ValueError, json.JSONDecodeError) as exc:
+        except (UnicodeDecodeError, ValueError, TypeError, json.JSONDecodeError) as exc:
             self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
 
 

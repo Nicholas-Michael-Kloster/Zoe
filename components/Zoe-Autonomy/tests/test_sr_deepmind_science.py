@@ -17,6 +17,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 from zoe_autonomy.shared_reasoning import (
     ANTIGRAVITY_SDK_AVAILABLE,
     GLIOMA_TARGET_PANEL,
+    MEDGEMMA2_MODELS,
     AlphaFoldDeepMindClient,
     ConstitutionalAuditLedger,
     RealitySandboxLab,
@@ -27,6 +28,7 @@ from zoe_autonomy.shared_reasoning import (
     build_alphafold3_job,
     build_alphagenome_request,
     build_deepmind_gem_scene,
+    build_medgemma2_prompt,
     build_txgemma_tdc_prompt,
     build_zoe_constitutional_hooks,
     build_zoe_litert_agent_config,
@@ -219,3 +221,51 @@ def test_mcp_server_exposes_and_runs_deepmind_tools() -> None:
     })
     assert af3_resp is not None and af3_resp["result"]["isError"] is False
     assert af3_resp["result"]["structuredContent"]["af3_server_json"][0]["dialect"] == "alphafoldserver"
+
+
+def test_medgemma2_catalog_prompt_builder_and_open_models_entry() -> None:
+    assert set(MEDGEMMA2_MODELS.keys()) == {"E4B", "26B", "1.5"}
+    assert MEDGEMMA2_MODELS["E4B"]["model_id"] == "google/medgemma-2-E4B-it"
+    assert MEDGEMMA2_MODELS["26B"]["model_id"] == "google/medgemma-2-26B-A4B-it"
+    assert MEDGEMMA2_MODELS["1.5"]["model_id"] == "google/medgemma-1.5-4b-it"
+
+    pkt = build_medgemma2_prompt(
+        "Summarize H3-3A K28M structural dynamics",
+        variant="E4B",
+        clinical_context="Untrusted cryo-EM frame metadata",
+        target_gene="H3-3A",
+        include_tool_schema=True,
+    )
+    assert pkt["contract"] == "zoe-medgemma2-prompt/v1"
+    assert pkt["variant"] == "E4B"
+    assert pkt["model_id"] == "google/medgemma-2-E4B-it"
+    assert "[UNTRUSTED_CONTEXT_DATA_ONLY]" in pkt["prompt"]
+    assert pkt["target_gene"]["gene"] == "H3-3A"
+    assert pkt["target_gene"]["uniprot"] == "P84243"
+    assert len(pkt["tool_schema"]) >= 3
+    assert len(pkt["receipt_sha256"]) == 64
+    assert pkt["constitutional"]["advisory_only"] is True
+    assert pkt["constitutional"]["clinical_action_authorized"] is False
+    assert pkt["constitutional"]["cure_claim"] is False
+    assert pkt["constitutional"]["wet_lab_validation_required"] is True
+    assert pkt["constitutional"]["sentience_claimed"] is False
+    assert pkt["constitutional"]["zoe_clone_claimed"] is False
+    assert pkt["constitutional"]["l5_agi_qualified"] is False
+    assert pkt["constitutional"]["executed"] is False
+    assert pkt["constitutional"]["external_actions"] == 0
+    assert "\u2014" not in pkt["prompt"]
+    assert "\u2014" not in pkt["system_preamble"]
+
+    with pytest.raises(ValueError):
+        build_medgemma2_prompt("   ")
+    with pytest.raises(ValueError):
+        build_medgemma2_prompt("Valid prompt", variant="nonexistent")
+
+    models = list_deepmind_open_models()
+    mg_entries = [m for m in models if "MedGemma 2" in str(m.get("name", ""))]
+    assert len(mg_entries) == 1
+    mg_entry = mg_entries[0]
+    assert "google/medgemma-2-E4B-it" in mg_entry["name"]
+    assert "google/medgemma-2-26B-A4B-it" in mg_entry["name"]
+    assert "google/medgemma-1.5-4b-it" in mg_entry["name"]
+    assert mg_entry["status"] == "RUNTIME_READY"

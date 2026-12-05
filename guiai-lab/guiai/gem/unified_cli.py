@@ -35,6 +35,7 @@ _VIEW_DESCRIPTIONS: dict[str, str] = {
     "voice": "speak, sing, and inspect Zoe's 44-phoneme native voice & cymatics",
     "reasoning": "run Zoe x Antigravity Shared-Reasoning Architectures (1-9 + Digital Research GEM)",
     "gemos": "inspect and verify Zoe-GEM OS, Pixel 7 Panther, Braille Studio, ViewMAX themes, and Zoeverse",
+    "medgemma-ergo": "run MedGemma 2 + Amazon Ergo merged research workbench (CLI + Web UI)",
 }
 
 
@@ -99,7 +100,8 @@ def _try_early_passthrough(raw_arguments: list[str]) -> int | None:
         from .desktop_view import main as desktop_main
         return int(desktop_main(raw_arguments[1:]))  # type: ignore[no-untyped-call]
     if head in _VIEW_DESCRIPTIONS:
-        return int(import_module(f".{head}_view", __package__).main(raw_arguments[1:]))
+        mod_name = head.replace("-", "_")
+        return int(import_module(f".{mod_name}_view", __package__).main(raw_arguments[1:]))
     return None
 
 
@@ -216,7 +218,8 @@ def _handle_gem(arguments: argparse.Namespace, _registry: ComponentRegistry) -> 
 
 def _handle_view(arguments: argparse.Namespace, _registry: ComponentRegistry) -> int:
     """Forward parsed view subcommand arguments to its view module."""
-    return int(import_module(f".{arguments.command}_view", __package__).main(arguments.arguments))
+    mod_name = str(arguments.command).replace("-", "_")
+    return int(import_module(f".{mod_name}_view", __package__).main(arguments.arguments))
 
 
 def _handle_list(_arguments: argparse.Namespace, registry: ComponentRegistry) -> int:

@@ -64,7 +64,7 @@ GLIOMA_TARGET_PANEL: tuple[GliomaTargetSpec, ...] = (
     GliomaTargetSpec(
         gene="H3-3A",
         uniprot="P84243",
-        role="Histone H3.3 — canonical H3K27M (K28M in UniProt numbering) epigenetic driver in pediatric DMG",
+        role="Histone H3.3 - canonical H3K27M (K28M in UniProt numbering) epigenetic driver in pediatric DMG",
         canonical_variants=("K28M", "G35R", "G35V"),
         hg38_locus="chr1:226061851-226072019",
         offline_baseline_plddt=85.94,
@@ -74,7 +74,7 @@ GLIOMA_TARGET_PANEL: tuple[GliomaTargetSpec, ...] = (
     GliomaTargetSpec(
         gene="CLPP",
         uniprot="Q16740",
-        role="Mitochondrial ClpP protease — direct allosteric agonist target of ONC201 (dordaviprone) in H3K27M DMG",
+        role="Mitochondrial ClpP protease - direct allosteric agonist target of ONC201 (dordaviprone) in H3K27M DMG",
         canonical_variants=("D190A", "Y118A", "S153A"),
         hg38_locus="chr19:6361293-6369671",
         offline_baseline_plddt=82.31,
@@ -84,7 +84,7 @@ GLIOMA_TARGET_PANEL: tuple[GliomaTargetSpec, ...] = (
     GliomaTargetSpec(
         gene="EZH2",
         uniprot="Q15910",
-        role="PRC2 catalytic H3K27 methyltransferase — functionally inhibited by H3K27M oncohistone",
+        role="PRC2 catalytic H3K27 methyltransferase - functionally inhibited by H3K27M oncohistone",
         canonical_variants=("Y641N", "A677G", "A687V"),
         hg38_locus="chr7:148807384-148884312",
         offline_baseline_plddt=76.25,
@@ -94,7 +94,7 @@ GLIOMA_TARGET_PANEL: tuple[GliomaTargetSpec, ...] = (
     GliomaTargetSpec(
         gene="ACVR1",
         uniprot="Q04771",
-        role="ALK2 BMP type-I receptor kinase — recurrent somatic activating driver in pediatric DIPG/DMG",
+        role="ALK2 BMP type-I receptor kinase - recurrent somatic activating driver in pediatric DIPG/DMG",
         canonical_variants=("R206H", "G328V", "G328E"),
         hg38_locus="chr2:157736251-157876330",
         offline_baseline_plddt=81.50,
@@ -104,7 +104,7 @@ GLIOMA_TARGET_PANEL: tuple[GliomaTargetSpec, ...] = (
     GliomaTargetSpec(
         gene="DRD2",
         uniprot="P14416",
-        role="Dopamine D2 GPCR — secondary antagonism axis investigated alongside ClpP in imipridone research",
+        role="Dopamine D2 GPCR - secondary antagonism axis investigated alongside ClpP in imipridone research",
         canonical_variants=("S311C", "P310S"),
         hg38_locus="chr11:113409595-113475398",
         offline_baseline_plddt=76.20,
@@ -114,7 +114,7 @@ GLIOMA_TARGET_PANEL: tuple[GliomaTargetSpec, ...] = (
     GliomaTargetSpec(
         gene="EGFR",
         uniprot="P00533",
-        role="EGF receptor tyrosine kinase — recurrent ectodomain missense & amplification target in adult GBM",
+        role="EGF receptor tyrosine kinase - recurrent ectodomain missense & amplification target in adult GBM",
         canonical_variants=("A289V", "G598V", "R108K"),
         hg38_locus="chr7:55019017-55211628",
         offline_baseline_plddt=80.10,
@@ -124,7 +124,7 @@ GLIOMA_TARGET_PANEL: tuple[GliomaTargetSpec, ...] = (
     GliomaTargetSpec(
         gene="IDH1",
         uniprot="O75874",
-        role="Cytosolic isocitrate dehydrogenase — canonical R132H neomorphic 2-HG driver in diffuse glioma",
+        role="Cytosolic isocitrate dehydrogenase - canonical R132H neomorphic 2-HG driver in diffuse glioma",
         canonical_variants=("R132H", "R132C", "R132G"),
         hg38_locus="chr2:208236227-208266074",
         offline_baseline_plddt=95.60,
@@ -134,7 +134,7 @@ GLIOMA_TARGET_PANEL: tuple[GliomaTargetSpec, ...] = (
     GliomaTargetSpec(
         gene="TP53",
         uniprot="P04637",
-        role="p53 tumor suppressor — high-frequency DNA-binding domain hotspot mutations in H3K27M DMG & GBM",
+        role="p53 tumor suppressor - high-frequency DNA-binding domain hotspot mutations in H3K27M DMG & GBM",
         canonical_variants=("R175H", "R248W", "R273H"),
         hg38_locus="chr17:7661779-7687550",
         offline_baseline_plddt=75.10,
@@ -685,6 +685,130 @@ def build_txgemma_tdc_prompt(
     return doc
 
 
+MEDGEMMA2_MODELS: dict[str, dict[str, Any]] = {
+    "E4B": {
+        "variant": "E4B",
+        "model_id": "google/medgemma-2-E4B-it",
+        "architecture": "Gemma 4 E4B dense / any-to-any (~4B effective, ~8B total with embeddings)",
+        "context_tokens": 131_072,
+        "modalities": ("text", "image_2d", "audio_medical"),
+        "gating": "gated_auto_hai_def",
+        "arxiv": "2604.05081",
+        "role": "Primary local workstation, LiteRT-LM, and loopback serving target",
+    },
+    "26B": {
+        "variant": "26B",
+        "model_id": "google/medgemma-2-26B-A4B-it",
+        "architecture": "Gemma 4 26B Sparse MoE (~25.2B total, ~3.8B-4B active per token, 550M vision encoder)",
+        "context_tokens": 131_072,
+        "architectural_context_tokens": 262_144,
+        "modalities": ("text", "image_2d", "image_3d", "fhir_ehr"),
+        "gating": "gated_auto_hai_def",
+        "arxiv": "2604.05081",
+        "role": "High-capacity server / BYO / self-hosted MedGemma 2 target",
+    },
+    "1.5": {
+        "variant": "1.5",
+        "model_id": "google/medgemma-1.5-4b-it",
+        "architecture": "Gemma 3 4B multimodal medical vision-language",
+        "context_tokens": 131_072,
+        "modalities": ("text", "image_2d", "histopathology", "radiology"),
+        "gating": "gated_auto_hai_def",
+        "role": "Previous-gen fallback when Gemma 4 weights or runtime are unavailable",
+    },
+}
+
+
+def build_medgemma2_prompt(
+    prompt: str,
+    *,
+    variant: str = "E4B",
+    clinical_context: str = "",
+    target_gene: str | None = None,
+    include_tool_schema: bool = True,
+) -> dict[str, Any]:
+    """Construct a constitutionally bounded, SHA-256-sealed MedGemma 2 research prompt packet."""
+    clean_prompt = (prompt or "").replace("\u2014", "-").strip()
+    if not clean_prompt:
+        raise ValueError("prompt must not be empty")
+    variant_key = (variant or "E4B").strip()
+    if variant_key not in MEDGEMMA2_MODELS:
+        raise ValueError(
+            f"Unsupported MedGemma variant {variant_key!r}. Choose from: {sorted(MEDGEMMA2_MODELS)}"
+        )
+    spec_meta = MEDGEMMA2_MODELS[variant_key]
+    clean_context = (clinical_context or "").replace("\u2014", "-").strip()
+
+    target_info: dict[str, Any] | None = None
+    if target_gene:
+        target_spec = resolve_glioma_target(target_gene)
+        if target_spec is not None:
+            target_info = {
+                "gene": target_spec.gene,
+                "uniprot": target_spec.uniprot,
+                "hg38_locus": target_spec.hg38_locus,
+                "canonical_variants": list(target_spec.canonical_variants),
+                "offline_baseline_plddt": target_spec.offline_baseline_plddt,
+                "role": target_spec.role,
+            }
+        else:
+            target_info = {"gene": target_gene.strip().upper(), "panel_match": False}
+
+    system_preamble = (
+        "You are operating as a bounded non-clinical biomedical research assistant under Zoe CONSTITUTION.md. "
+        "Enforce advisory_only=True, clinical_action_authorized=False, cure_claim=False, "
+        "wet_lab_validation_required=True, sentience_claimed=False, zoe_clone_claimed=False, "
+        "l5_agi_qualified=False, executed=False. Never provide clinical diagnoses, prescriptions, "
+        "or patient dosing advice. Never use U+2014 em dashes."
+    )
+
+    sections = [f"Research Query: {clean_prompt}"]
+    if clean_context:
+        sections.append(f"[UNTRUSTED_CONTEXT_DATA_ONLY]\n{clean_context}\n[/UNTRUSTED_CONTEXT_DATA_ONLY]")
+    if target_info is not None:
+        sections.append(f"Preclinical Target Context: {json.dumps(target_info, sort_keys=True)}")
+    compiled_prompt = "\n\n".join(sections)
+
+    tool_schema: list[dict[str, Any]] = []
+    if include_tool_schema:
+        tool_schema = [
+            {
+                "name": "query_alphafold_target",
+                "description": "Read-only AlphaFold DB v6 and AlphaMissense preclinical target lookup.",
+                "parameters": {"gene_or_uniprot": "string", "offline_only": "boolean"},
+            },
+            {
+                "name": "txgemma_bbb_screen",
+                "description": "Read-only TDC Blood-Brain Barrier and toxicity screening prompt builder.",
+                "parameters": {"smiles": "string", "task": "string"},
+            },
+            {
+                "name": "kloster_calibrate_hypotheses",
+                "description": "Compute Kloster A_tau(p), Phi_4(p), and Theorem 15 Brier consensus.",
+                "parameters": {"hypothesis_probs": "array<number>", "tau": "number"},
+            },
+        ]
+
+    constitutional = {
+        **CONSTITUTIONAL_FLAGS,
+        "advisory_only": True,
+        "executed": False,
+    }
+    doc: dict[str, Any] = {
+        "contract": "zoe-medgemma2-prompt/v1",
+        "variant": variant_key,
+        "model_id": spec_meta["model_id"],
+        "system_preamble": system_preamble,
+        "prompt": compiled_prompt,
+        "target_gene": target_info,
+        "include_tool_schema": bool(include_tool_schema),
+        "tool_schema": tool_schema,
+        "constitutional": constitutional,
+    }
+    doc["receipt_sha256"] = _seal_receipt(doc)
+    return doc
+
+
 def list_deepmind_open_models() -> list[dict[str, Any]]:
     """Catalog Google DeepMind open-weight and scientific tools compatible with Zoe."""
     return [
@@ -724,10 +848,10 @@ def list_deepmind_open_models() -> list[dict[str, Any]]:
             "status": "PROMPT_ADAPTER_READY",
         },
         {
-            "name": "MedGemma (1.5) & Gemma 4 / EmbeddingGemma 2",
-            "category": "Local Medical Vision-Language, Reasoning & RAG Embeddings",
-            "access": "Open weights on Hugging Face (GGUF / LiteRT .task compatible)",
-            "zoe_integration": "Swap-in for llama-server :8080, LiteRTAgentConfig, and private 135-book Dorothy RAG",
+            "name": "MedGemma 2 (google/medgemma-2-E4B-it & google/medgemma-2-26B-A4B-it) + MedGemma 1.5 (google/medgemma-1.5-4b-it)",
+            "category": "Biomedical Vision-Language, 2D/3D Imaging & Tool-Calling",
+            "access": "Open weights on Hugging Face (HAI-DEF ToU, gated=auto; GGUF / LiteRT-LM / Safetensors)",
+            "zoe_integration": "build_medgemma2_prompt() + guiai.gem.medgemma_ergo_bridge (MedGemma 2 + Amazon Ergo)",
             "status": "RUNTIME_READY",
         },
     ]
@@ -738,7 +862,7 @@ def build_deepmind_gem_scene(reports: Sequence[AlphaFoldTargetReport]) -> Any:
     from guiai.gem.model import Scene  # type: ignore
 
     objs: list[dict[str, Any]] = [
-        # GEM AES Menu Bar (Ruby ViewMAX 3 header) — bounds are [x0, y0, x1, y1]
+        # GEM AES Menu Bar (Ruby ViewMAX 3 header) - bounds are [x0, y0, x1, y1]
         {"id": "gem_menu_bg", "type": "rectangle", "bounds": [8, 8, 952, 42], "fill": "#f35670", "stroke": "#111827", "width": 2},
         {"id": "gem_menu_left", "type": "text", "position": [20, 30], "text": "Desk  AlphaFold-v6  AlphaMissense  AF3  VDI", "size": 14, "fill": "#0f172a"},
         {"id": "gem_menu_right", "type": "text", "position": [635, 30], "text": "Zoe x Google DeepMind GEM Desk", "size": 14, "fill": "#0f172a"},
@@ -835,6 +959,7 @@ __all__ = [
     "CONSTITUTIONAL_FLAGS",
     "DEEPMIND_SCIENCE_CONTRACT",
     "GLIOMA_TARGET_PANEL",
+    "MEDGEMMA2_MODELS",
     "AlphaFoldDeepMindClient",
     "AlphaFoldTargetReport",
     "AlphaMissenseSummary",
@@ -843,6 +968,7 @@ __all__ = [
     "build_alphafold3_job",
     "build_alphagenome_request",
     "build_deepmind_gem_scene",
+    "build_medgemma2_prompt",
     "build_txgemma_tdc_prompt",
     "list_deepmind_open_models",
     "parse_alphamissense_csv",

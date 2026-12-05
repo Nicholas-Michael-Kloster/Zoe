@@ -42,6 +42,7 @@ class ZoePartnerCore:
             "mission": cls.MISSION,
             "cellgemma_backbone": _zcm.CELLGEMMA_MODEL_ID,
             "ergo_backbone": _zcm.AMAZON_ERGO_SPEC["model_id"],
+            "medgemma2_ergo_contract": "zoe-medgemma2-ergo/v1",
             "nine_sister_shards": [s["sister"] for s in _zcm.NINE_SISTER_CELLGEMMA_SHARDS],
             "merged_engines": [
                 "KlosterCellGemmaCalibrator (Theorems 1-17)",
@@ -82,6 +83,13 @@ class ZoePartnerCore:
             "kv_sharding_wall_speedup_x": sharding["end_to_end_wall_speedup_x"],
             "constitutional": dict(cls.CONSTITUTIONAL),
         }
+
+    @classmethod
+    def run_medgemma2_ergo_turn(cls, prompt: str, **kwargs: Any) -> Dict[str, Any]:
+        """Delegate a merged MedGemma 2 + Amazon Ergo research turn cleanly to medgemma_ergo_bridge."""
+        from .medgemma_ergo_bridge import run_medgemma2_ergo_pipeline
+
+        return run_medgemma2_ergo_pipeline(prompt, **kwargs)
 
 
 __all__ = ["ZoePartnerCore", "_zcm"]

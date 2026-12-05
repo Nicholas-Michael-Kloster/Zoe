@@ -15,7 +15,7 @@ import tempfile
 import threading
 from typing import Any, Callable, Dict, Protocol, Tuple
 from urllib import error as urlerror
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote, urlparse
 
 
 class _SynthesizeWavFn(Protocol):
@@ -192,6 +192,7 @@ _HTML_GET_ROUTES: Dict[str, Tuple[str, str]] = {
     "/physics": ("guiai.gem.zoe_wombats_physics_room", "render_physics_room_html"),
     "/duodecimal": ("guiai.gem.zoe_artline_duodecimal", "render_adc12_catalog_html"),
     "/forge": ("guiai.gem.zoe_artline_forge", "render_artline_forge_html"),
+    "/medgemma-ergo": ("guiai.gem.medgemma_ergo_ui", "render_medgemma_ergo_html"),
 }
 
 # Footer API & observatory links preserved on /orbit
@@ -227,6 +228,8 @@ _ORBIT_API_LINKS: Tuple[Tuple[str, str, str], ...] = (
     ("/physics", "/physics (Optional-Physics Room &amp; Page A-2 Wombats)", "#52e5a8"),
     ("/duodecimal", "/duodecimal (ADC-12 Base-12 Shorthand Catalog)", "#f8cc30"),
     ("/forge", "/forge (Clean-Room .AF4/.SYF Vector Forge &amp; Toolboxes)", "#ac82ff"),
+    ("/medgemma-ergo", "/medgemma-ergo (MedGemma 2 x Amazon Ergo Lab)", "#5ce1e6"),
+    ("/api/medgemma-ergo/status", "/api/medgemma-ergo/status", "#7ce8ff"),
     ("/api/kloster/proof-packet", "/api/kloster/proof-packet", "#ffb84d"),
     ("/api/orbit/master", "/api/orbit/master", "#7ce8ff"),
 )
@@ -310,6 +313,7 @@ def _render_orbit_html(zoe_root: Path) -> bytes:
         '<a href="/physics" style="border-color:#52e5a8;color:#52e5a8">✺ Physics</a>'
         '<a href="/duodecimal" style="border-color:#f8cc30;color:#f8cc30">❖ ADC-12</a>'
         '<a href="/forge" style="border-color:#ac82ff;color:#ac82ff">⚒ Forge</a>'
+        '<a href="/medgemma-ergo" style="border-color:#5ce1e6;color:#5ce1e6">🧬 MedGemma×Ergo</a>'
         '<a href="/orbit" style="border-color:#5ce1e6;color:#5ce1e6">✦ Orbit</a>'
         "</div>"
         f"<h1>Zoe :: {worlds_total}-World Renaissance Observatory (All {passes_done} Orbital Passes Complete)</h1>"
@@ -487,6 +491,30 @@ def _get_artline_concept_svg(handler: Any, _ctx: _ServerContext, *, concept: str
     handler.send_bytes(200, "image/svg+xml; charset=utf-8", render_concept_svg_bytes(concept))
 
 
+# Serve GET /api/medgemma-ergo/status
+def _get_medgemma_ergo_status(handler: Any, _ctx: _ServerContext) -> None:
+    from .medgemma_ergo_bridge import get_medgemma2_ergo_status
+
+    raw_path = str(getattr(handler, "path", "") or "")
+    qs = parse_qs(urlparse(raw_path).query)
+    variant = (qs.get("variant") or ["E4B"])[0] or "E4B"
+    raw_backend = (qs.get("ergo_backend") or [None])[0]
+    ergo_backend = None if raw_backend in (None, "", "offline_default") else raw_backend
+    allow_loopback = str((qs.get("allow_local_loopback") or ["false"])[0]).lower() in ("1", "true", "yes")
+    allow_byo = str((qs.get("allow_byo_network") or ["false"])[0]).lower() in ("1", "true", "yes")
+    try:
+        payload = get_medgemma2_ergo_status(
+            variant=variant,
+            ergo_backend=ergo_backend,
+            allow_local_loopback=allow_loopback,
+            allow_byo_network=allow_byo,
+        )
+    except ValueError as err:
+        handler.send_json(400, {"error": str(err)})
+        return
+    handler.send_json(200, payload)
+
+
 # Special non-uniform GET handlers keyed by route path
 _SPECIAL_GET_ROUTES: Dict[str, Callable[[Any, _ServerContext], None]] = {
     "/": _get_index,
@@ -496,6 +524,7 @@ _SPECIAL_GET_ROUTES: Dict[str, Callable[[Any, _ServerContext], None]] = {
     "/api/memory": _get_memory,
     "/api/adc12/react": _get_adc12_react,
     "/api/forge/catalog": _get_forge_catalog,
+    "/api/medgemma-ergo/status": _get_medgemma_ergo_status,
     "/api/os/mind/gem.svg": _get_os_mind_svg,
     "/api/artline/desk.svg": partial(_get_artline_concept_svg, concept="desk"),
     "/api/artline/chess.svg": partial(_get_artline_concept_svg, concept="chess"),
@@ -851,6 +880,93 @@ def _post_vision_chat(handler: Any, ctx: _ServerContext, body: Dict[str, Any]) -
     handler.send_json(200, payload)
 
 
+def _opt_str_arg(body: Dict[str, Any], key: str) -> str | None:
+    val = body.get(key)
+    if val is None:
+        return None
+    if not isinstance(val, str):
+        raise ValueError(f"{key} must be a string or null")
+    cleaned = val.strip()
+    return cleaned or None
+
+
+def _opt_bool_arg(body: Dict[str, Any], key: str, default: bool = False) -> bool:
+    val = body.get(key)
+    if val is None:
+        return default
+    if not isinstance(val, bool):
+        raise ValueError(f"{key} boolean flag must be true or false")
+    return val
+
+
+# Handle POST /api/medgemma-ergo/run without holding ctx.lock during inference
+def _post_medgemma_ergo_run(handler: Any, ctx: _ServerContext, body: Dict[str, Any]) -> None:
+    from .medgemma_ergo_bridge import run_medgemma2_ergo_pipeline
+
+    raw_prompt = body.get("prompt")
+    if not isinstance(raw_prompt, str) or not raw_prompt.strip():
+        raise ValueError("prompt must be a non-empty string")
+    prompt = raw_prompt.strip()
+
+    variant = _opt_str_arg(body, "variant") or "E4B"
+    raw_backend = _opt_str_arg(body, "ergo_backend")
+    ergo_backend = None if raw_backend in (None, "offline_default") else raw_backend
+    image_b64 = _opt_str_arg(body, "image_b64")
+    mime_type = _opt_str_arg(body, "mime_type")
+    scene_context = _opt_str_arg(body, "scene_context") or ""
+    target_gene = _opt_str_arg(body, "target_gene")
+    smiles = _opt_str_arg(body, "smiles")
+    flora_orchid_mode = _opt_bool_arg(body, "flora_orchid_mode", False)
+    allow_local_loopback = _opt_bool_arg(body, "allow_local_loopback", False)
+    allow_byo_network = _opt_bool_arg(body, "allow_byo_network", False)
+
+    result = run_medgemma2_ergo_pipeline(
+        prompt,
+        variant=variant,
+        ergo_backend=ergo_backend,
+        image_b64=image_b64,
+        mime_type=mime_type,
+        scene_context=scene_context,
+        target_gene=target_gene,
+        flora_orchid_mode=flora_orchid_mode,
+        smiles=smiles,
+        allow_local_loopback=allow_local_loopback,
+        allow_byo_network=allow_byo_network,
+        repo_root=ctx.zoe_root,
+    )
+
+    with ctx.lock:
+        if not ctx.engine.memory_snapshot().get("stopped", False):
+            existing = ctx.engine.memory.query_facts(subject="medgemma_ergo_turn", active_only=False)
+            ctx.engine.memory.record_fact(
+                subject="medgemma_ergo_turn",
+                relation=f"turn_{len(existing) + 1:04d}",
+                obj={
+                    "variant": str((result.get("medgemma2") or {}).get("variant") or variant),
+                    "target_gene": target_gene,
+                    "flora_orchid_mode": flora_orchid_mode,
+                    "epistemic_decision": result.get("epistemic_decision"),
+                    "kevlar_action": result.get("kevlar_action"),
+                    "blocked_by_kevlar": bool(result.get("blocked_by_kevlar", False)),
+                    "blocked_by_clinical_gate": bool(result.get("blocked_by_clinical_gate", False)),
+                    "receipt_sha384": result.get("receipt_sha384"),
+                    "advisory_only": True,
+                    "clinical_action_authorized": False,
+                },
+                confidence=1.0,
+                provenance="medgemma_ergo_bridge",
+                evidence_approved=True,
+            )
+
+    if result.get("blocked_by_kevlar"):
+        status_code = 403
+    elif result.get("blocked_by_clinical_gate"):
+        status_code = 400
+    else:
+        status_code = 200
+    handler.send_json(status_code, result)
+
+
 # Handle POST /api/stop
 def _post_stop(handler: Any, ctx: _ServerContext, _body: Dict[str, Any]) -> None:
     with ctx.lock:
@@ -863,6 +979,7 @@ def _build_post_routes() -> Dict[str, Callable[[Any, _ServerContext, Dict[str, A
     routes: Dict[str, Callable[[Any, _ServerContext, Dict[str, Any]], None]] = {
         "/api/chat": _post_chat,
         "/api/vision-chat": _post_vision_chat,
+        "/api/medgemma-ergo/run": _post_medgemma_ergo_run,
         "/api/speak": _post_speak,
         "/api/harmonica/wav": _post_harmonica_wav,
         "/api/playroom/jam": _post_playroom_jam,
@@ -900,7 +1017,11 @@ def dispatch_get(handler: Any, ctx: _ServerContext, path: str) -> None:
 # Dispatch an incoming POST request path with JSON error mapping
 def dispatch_post(handler: Any, ctx: _ServerContext, path: str) -> None:
     try:
-        body = handler.read_json(max_bytes=4_194_304) if path == "/api/vision-chat" else handler.read_json()
+        body = (
+            handler.read_json(max_bytes=4_194_304)
+            if path in ("/api/vision-chat", "/api/medgemma-ergo/run")
+            else handler.read_json()
+        )
         route_fn = _POST_ROUTES.get(path)
         if route_fn is None:
             handler.send_error(404, "not found")

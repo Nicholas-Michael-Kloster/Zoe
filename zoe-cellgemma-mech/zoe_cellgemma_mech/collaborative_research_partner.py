@@ -102,7 +102,7 @@ COMPANION_BIO_STACK: List[Dict[str, str]] = [
     },
     {
         "stage": "5. Multimodal Imaging & Literature Grounding",
-        "model": "MedGemma (4B / 27B, Google Health AI)",
+        "model": "MedGemma 2 (google/medgemma-2-E4B-it / 26B-A4B-it, fallback 1.5-4b-it, Google Health AI)",
         "role": "Connects predicted transcriptional/fibrotic signatures to histopathology MTF features and published biomedical literature.",
     },
     {

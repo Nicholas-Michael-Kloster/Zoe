@@ -511,6 +511,102 @@
     .sub-actions, .topics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hero-visual { height: 220px; }
   }
+
+  /* MedGemma 2 x Amazon Ergo Lab Panel */
+  .medgemma-lab {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--cyan);
+    border-radius: 22px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+  }
+  .mg-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .mg-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .mg-field select, .mg-field input[type="text"], .mg-textarea {
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(7, 11, 18, 0.85);
+    color: var(--text);
+    padding: 8px 12px;
+    font-size: 0.88rem;
+    font-family: inherit;
+  }
+  .mg-textarea { min-height: 76px; resize: vertical; }
+  .mg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .mg-actions button {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+  }
+  .mg-actions button.mg-primary {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.18);
+    color: #ffffff;
+  }
+  .mg-actions button.mg-glioma { border-color: rgba(245, 208, 120, 0.6); color: var(--gold); }
+  .mg-actions button.mg-orchid { border-color: rgba(52, 211, 153, 0.6); color: var(--emerald); }
+  .mg-kv-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .mg-kv {
+    background: rgba(7, 11, 18, 0.78);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-size: 0.74rem;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .mg-kv strong {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.84rem;
+    color: var(--cyan);
+    word-break: break-word;
+  }
+  .mg-summary {
+    background: rgba(7, 11, 18, 0.82);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 68px;
+  }
+  @media (max-width: 780px) {
+    .mg-grid, .mg-kv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
 </style>
 </head>
 <body>
@@ -577,6 +673,89 @@
       <button type="submit" class="btn-send">Send</button>
     </form>
     <div class="mic-hint" id="micHint">Ready for live text or voice ($0.00 offline baseline).</div>
+  </section>
+
+  <section class="medgemma-lab" aria-label="MedGemma 2 x Amazon Ergo Lab">
+    <div class="studio-header">
+      <div>
+        <h2 class="studio-title">MedGemma 2 x Amazon Ergo Lab</h2>
+        <div class="studio-sub">Non-Clinical Biomedical Vision-Language &amp; 1M-Context Consensus · Kloster A_tau(p) / Phi_4(p) · Kevlar CDR · $0.00 Offline Default</div>
+      </div>
+      <span class="badge" id="mgStatusBadge">checking...</span>
+    </div>
+
+    <label class="mg-field" for="mgPromptInput">
+      Research Prompt (advisory_only=True, clinical_action_authorized=False)
+      <textarea class="mg-textarea" id="mgPromptInput" placeholder="Enter preclinical pathway, structural biology, or orchid morphology research prompt..."></textarea>
+    </label>
+
+    <div class="mg-grid">
+      <label class="mg-field" for="mgVariantSelect">
+        MedGemma 2 Variant
+        <select id="mgVariantSelect">
+          <option value="E4B">E4B (google/medgemma-2-E4B-it)</option>
+          <option value="26B">26B (google/medgemma-2-26B-A4B-it)</option>
+          <option value="1.5">1.5 (google/medgemma-1.5-4b-it)</option>
+        </select>
+      </label>
+      <label class="mg-field" for="mgErgoSelect">
+        Ergo Backend
+        <select id="mgErgoSelect">
+          <option value="offline_default">offline_default ($0.00)</option>
+          <option value="self_hosted">self_hosted (Amazon-FMR/Ergo)</option>
+          <option value="bedrock">bedrock (amazon.ergo-1.0)</option>
+          <option value="openrouter">openrouter (amazon/ergo-1.0)</option>
+        </select>
+      </label>
+      <label class="mg-field" for="mgGeneSelect">
+        Target Gene
+        <select id="mgGeneSelect">
+          <option value="">None</option>
+          <option value="H3-3A">H3-3A</option>
+          <option value="CLPP">CLPP</option>
+          <option value="EZH2">EZH2</option>
+          <option value="IDH1">IDH1</option>
+          <option value="ACVR1">ACVR1</option>
+          <option value="TP53">TP53</option>
+          <option value="EGFR">EGFR</option>
+          <option value="ATRX">ATRX</option>
+          <option value="BRAF">BRAF</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="studio-controls">
+      <div class="toggle-group">
+        <label><input type="checkbox" id="mgFloraToggle"/> Flora Botanical / Orchid Lens (-2, 1)</label>
+        <label class="mg-field" style="flex-direction:row;align-items:center;gap:8px;">
+          Image (PNG/JPG/WEBP):
+          <input type="file" id="mgImageInput" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"/>
+        </label>
+        <button type="button" class="btn-mini" id="mgClearImageBtn">Clear Image</button>
+      </div>
+      <span class="mic-hint" id="mgImageStatus">No image attached.</span>
+    </div>
+
+    <div class="mg-actions">
+      <button type="button" class="mg-primary" id="mgRunBtn">Run MedGemma 2 + Ergo</button>
+      <button type="button" class="mg-glioma" id="mgDemoGliomaBtn">Run Preclinical Glioma Demo</button>
+      <button type="button" class="mg-orchid" id="mgDemoOrchidBtn">Run Orchid Morphology Demo</button>
+      <button type="button" id="mgSpeakBtn">Speak Summary</button>
+      <span class="badge" id="mgSpeakBadge">voice: ready</span>
+    </div>
+
+    <div class="mg-kv-grid">
+      <div class="mg-kv">Epistemic Decision<strong id="mgDecisionVal">--</strong></div>
+      <div class="mg-kv">Kloster A_tau(p)<strong id="mgAtauVal">--</strong></div>
+      <div class="mg-kv">Kloster Phi_4(p)<strong id="mgPhi4Val">--</strong></div>
+      <div class="mg-kv">Theorem 15 Brier<strong id="mgBrierVal">--</strong></div>
+      <div class="mg-kv">Kevlar Status<strong id="mgKevlarVal">--</strong></div>
+      <div class="mg-kv">Net Calls / Cost<strong id="mgCostVal">0 / $0.00</strong></div>
+      <div class="mg-kv">SHA-384 Receipt<strong id="mgReceiptVal">--</strong></div>
+      <div class="mg-kv">Constitutional Gate<strong id="mgConstVal">advisory_only=True</strong></div>
+    </div>
+
+    <div class="mg-summary" id="mgSummaryOut" aria-live="polite">Run a prompt or 1-click demo preset to synthesize MedGemma 2 + Amazon Ergo telemetry offline ($0.00).</div>
   </section>
 
   <section class="centerpiece" aria-label="Dorothy 3D Brain Centerpiece">
@@ -738,6 +917,9 @@
     let audioCtx = null;
     let recognition = null;
     let listening = false;
+    let mgImageB64 = null;
+    let mgImageMime = null;
+    let mgLastSummary = '';
 
     const gridEl = document.getElementById('sisterGrid');
     const feedEl = document.getElementById('sisterChatFeed');
@@ -1274,6 +1456,149 @@
           setEndpointBadge('epRome', 'Rome :8774', Boolean(eps.rome && eps.rome.reachable));
         }
       } catch (e) {}
+
+      try {
+        const ctrl3 = new AbortController();
+        const timer3 = setTimeout(function () { ctrl3.abort(); }, 450);
+        const mgResp = await fetch('/api/medgemma-ergo/status', { signal: ctrl3.signal });
+        clearTimeout(timer3);
+        if (mgResp && mgResp.ok) {
+          const mgSt = await mgResp.json();
+          const stEl = document.getElementById('mgStatusBadge');
+          const tier = (mgSt.medgemma2 && mgSt.medgemma2.active_tier) || mgSt.active_tier || 'offline_default';
+          if (stEl) stEl.textContent = 'ready: ' + tier;
+        }
+      } catch (e) {}
+    }
+
+    function renderMedgemmaResult(data, httpStatus) {
+      const cal = data.kloster_calibration || {};
+      const aTau = cal.A_tau !== undefined ? cal.A_tau : cal.a_tau;
+      const phi4 = cal.Phi_4 !== undefined ? cal.Phi_4 : cal.phi_4;
+      document.getElementById('mgDecisionVal').textContent = String(data.epistemic_decision || '--');
+      document.getElementById('mgAtauVal').textContent = aTau !== undefined ? String(aTau) : '--';
+      document.getElementById('mgPhi4Val').textContent = phi4 !== undefined ? String(phi4) : '--';
+      const brier = cal.brier_disagreement !== undefined ? cal.brier_disagreement : cal.theorem15_brier_disagreement;
+      document.getElementById('mgBrierVal').textContent = brier !== undefined ? String(brier) : '--';
+      document.getElementById('mgKevlarVal').textContent = String(data.kevlar_action || 'allow') + ' (HTTP ' + httpStatus + ')';
+      const netCalls = data.network_calls_made !== undefined ? data.network_calls_made : 0;
+      const costUsd = data.cloud_cost_usd !== undefined ? Number(data.cloud_cost_usd).toFixed(2) : '0.00';
+      document.getElementById('mgCostVal').textContent = netCalls + ' / $' + costUsd;
+      const rcpt = String(data.receipt_sha384 || '');
+      document.getElementById('mgReceiptVal').textContent = rcpt ? rcpt.slice(0, 18) + '...' : '--';
+      document.getElementById('mgConstVal').textContent =
+        data.blocked_by_kevlar ? 'kevlar_blocked=True' : (data.blocked_by_clinical_gate ? 'clinical_abstain=True' : 'advisory_only=True');
+      const summary = noEmDash(String(data.merged_summary || data.error || 'No summary returned.'));
+      mgLastSummary = summary;
+      document.getElementById('mgSummaryOut').textContent = summary;
+    }
+
+    async function runMedgemmaErgoLab() {
+      const promptEl = document.getElementById('mgPromptInput');
+      const prompt = String((promptEl && promptEl.value) || '').trim();
+      if (!prompt) {
+        document.getElementById('mgSummaryOut').textContent = 'Please enter a non-clinical research prompt.';
+        return;
+      }
+      const ergoVal = document.getElementById('mgErgoSelect').value;
+      const payload = {
+        prompt: prompt,
+        variant: document.getElementById('mgVariantSelect').value || 'E4B',
+        ergo_backend: ergoVal === 'offline_default' ? null : ergoVal,
+        target_gene: document.getElementById('mgGeneSelect').value || null,
+        flora_orchid_mode: Boolean(document.getElementById('mgFloraToggle').checked),
+        image_b64: mgImageB64,
+        mime_type: mgImageMime
+      };
+      try {
+        const resp = await fetch('/api/medgemma-ergo/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        renderMedgemmaResult(data, resp.status);
+      } catch (err) {
+        document.getElementById('mgSummaryOut').textContent = 'Bridge request failed: ' + String(err);
+      }
+    }
+
+    function initMedgemmaErgoLab() {
+      const imgInput = document.getElementById('mgImageInput');
+      const imgStatus = document.getElementById('mgImageStatus');
+      const clearBtn = document.getElementById('mgClearImageBtn');
+      const runBtn = document.getElementById('mgRunBtn');
+      const gliomaBtn = document.getElementById('mgDemoGliomaBtn');
+      const orchidBtn = document.getElementById('mgDemoOrchidBtn');
+      const speakBtn = document.getElementById('mgSpeakBtn');
+
+      if (imgInput) {
+        imgInput.addEventListener('change', function (ev) {
+          const files = ev.target && ev.target.files;
+          const file = files && files[0];
+          if (!file) return;
+          const mime = String(file.type || '').toLowerCase();
+          if (['image/png', 'image/jpeg', 'image/webp'].indexOf(mime) === -1) {
+            if (imgStatus) imgStatus.textContent = 'Unsupported image type (use PNG, JPG, or WEBP).';
+            return;
+          }
+          if (file.size > 2621440) {
+            if (imgStatus) imgStatus.textContent = 'Image exceeds 2.5 MiB limit.';
+            return;
+          }
+          if (typeof FileReader === 'undefined') {
+            if (imgStatus) imgStatus.textContent = 'FileReader unavailable in this environment.';
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = function () {
+            const raw = String(reader.result || '');
+            const idx = raw.indexOf(',');
+            mgImageB64 = idx >= 0 ? raw.slice(idx + 1) : raw;
+            mgImageMime = mime;
+            if (imgStatus) imgStatus.textContent = 'Attached: ' + file.name + ' (' + mime + ')';
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+          mgImageB64 = null;
+          mgImageMime = null;
+          if (imgInput) imgInput.value = '';
+          if (imgStatus) imgStatus.textContent = 'No image attached.';
+        });
+      }
+      if (runBtn) runBtn.addEventListener('click', runMedgemmaErgoLab);
+      if (gliomaBtn) {
+        gliomaBtn.addEventListener('click', function () {
+          document.getElementById('mgPromptInput').value =
+            'Synthesize H3-3A K28M diffuse midline glioma preclinical pathway dependencies and AlphaFold context.';
+          document.getElementById('mgVariantSelect').value = 'E4B';
+          document.getElementById('mgErgoSelect').value = 'offline_default';
+          document.getElementById('mgGeneSelect').value = 'H3-3A';
+          document.getElementById('mgFloraToggle').checked = false;
+          runMedgemmaErgoLab();
+        });
+      }
+      if (orchidBtn) {
+        orchidBtn.addEventListener('click', function () {
+          document.getElementById('mgPromptInput').value =
+            'Analyze Phalaenopsis orchid structural homology and C27 botanical blood-brain barrier scaffolds.';
+          document.getElementById('mgVariantSelect').value = 'E4B';
+          document.getElementById('mgErgoSelect').value = 'offline_default';
+          document.getElementById('mgGeneSelect').value = 'EZH2';
+          document.getElementById('mgFloraToggle').checked = true;
+          runMedgemmaErgoLab();
+        });
+      }
+      if (speakBtn) {
+        speakBtn.addEventListener('click', function () {
+          const text = (mgLastSummary || document.getElementById('mgSummaryOut').textContent || '').trim();
+          if (!text) return;
+          speakSisterText(text, byKey('zoe'), document.getElementById('mgSpeakBadge'));
+        });
+      }
     }
 
     document.getElementById('hearGreetingBtn').addEventListener('click', function () {
@@ -1310,6 +1635,7 @@
     updateActiveCard();
     appendMessage('assistant', byKey('zoe'), byKey('zoe').greeting, { mode: 'offline_ready', clara_note: '' });
     initMic();
+    initMedgemmaErgoLab();
     probeBackend();
   })();
 </script>
