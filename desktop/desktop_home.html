@@ -639,8 +639,8 @@
     color: var(--emerald);
   }
 
-  /* Mindful FaceTime & Guided Vision Studio + Workspace Bridge */
-  .facetime-lab, .workspace-lab {
+  /* Mindful FaceTime & Guided Vision Studio + Workspace Bridge + Docs Encyclopedia */
+  .facetime-lab, .workspace-lab, .docs-encyclopedia-lab {
     background: var(--panel);
     border: 1px solid var(--border);
     border-top: 3px solid var(--cyan);
@@ -653,6 +653,27 @@
   }
   .workspace-lab {
     border-top-color: var(--emerald);
+  }
+  .docs-encyclopedia-lab {
+    border-top-color: var(--gold);
+  }
+  .mg-actions a.mg-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+    border: 1px solid var(--cyan);
+    background: rgba(56, 189, 248, 0.18);
+    color: #ffffff;
+  }
+  .mg-actions a.mg-link-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
   }
 </style>
 </head>
@@ -924,6 +945,30 @@
     </div>
 
     <div class="mg-summary" id="wsSummaryOut" aria-live="polite">Workspace Bridge ready ($0.00 offline default; rclone probe disabled unless explicitly requested).</div>
+  </section>
+
+  <section class="docs-encyclopedia-lab" aria-label="Unified Documentation Encyclopedia">
+    <div class="studio-header">
+      <div>
+        <h2 class="studio-title">Unified Documentation Encyclopedia</h2>
+        <div class="studio-sub">Single-File Zero-CDN HTML5 Hub (/home/cowboy/docs/index.html) &amp; Master Markdown Book ($0.00 Offline)</div>
+      </div>
+      <span class="badge" id="docsStatusBadge">checking hub...</span>
+    </div>
+
+    <div class="mg-kv-grid">
+      <div class="mg-kv">Contract<strong id="docsContractVal">zoe-docs-encyclopedia/v1</strong></div>
+      <div class="mg-kv">Volumes / Chapters<strong id="docsVolumesVal">--</strong></div>
+      <div class="mg-kv">Commands Indexed<strong id="docsCommandsVal">--</strong></div>
+      <div class="mg-kv">Hub Readiness<strong id="docsReadinessVal">--</strong></div>
+    </div>
+
+    <div class="mg-actions">
+      <a class="mg-link-btn" href="/docs-encyclopedia" id="docsOpenLink">Open Documentation Encyclopedia</a>
+      <button type="button" class="mg-glioma" id="docsRefreshBtn">Refresh Hub Status</button>
+    </div>
+
+    <div class="mg-summary" id="docsSummaryOut" aria-live="polite">Unified Documentation Encyclopedia ready ($0.00 offline loopback route /docs-encyclopedia; zero external CDNs).</div>
   </section>
 
   <section class="centerpiece" aria-label="Dorothy 3D Brain Centerpiece">
@@ -1668,6 +1713,16 @@
           renderWorkspaceStatus(await wsResp.json());
         }
       } catch (e) {}
+
+      try {
+        const ctrl7 = new AbortController();
+        const timer7 = setTimeout(function () { ctrl7.abort(); }, 650);
+        const docsResp = await fetch('/api/docs-encyclopedia/status', { signal: ctrl7.signal });
+        clearTimeout(timer7);
+        if (docsResp && docsResp.ok) {
+          renderDocsEncyclopediaStatus(await docsResp.json());
+        }
+      } catch (e) {}
     }
 
     function renderConstellationStatus(st) {
@@ -2128,6 +2183,56 @@
       }
     }
 
+    function renderDocsEncyclopediaStatus(doc) {
+      const badge = document.getElementById('docsStatusBadge');
+      const contractEl = document.getElementById('docsContractVal');
+      const volsEl = document.getElementById('docsVolumesVal');
+      const cmdsEl = document.getElementById('docsCommandsVal');
+      const readyEl = document.getElementById('docsReadinessVal');
+      const sumEl = document.getElementById('docsSummaryOut');
+      const avail = Boolean(doc && doc.available);
+      if (badge) badge.textContent = avail ? 'hub ready' : String((doc && doc.mode) || 'ci_fallback');
+      if (contractEl) contractEl.textContent = String((doc && doc.contract) || 'zoe-docs-encyclopedia/v1');
+      if (volsEl) {
+        volsEl.textContent = String(doc && doc.volumes_count !== undefined ? doc.volumes_count : 0) +
+          ' / ' + String(doc && doc.chapters_count !== undefined ? doc.chapters_count : 0);
+      }
+      if (cmdsEl) cmdsEl.textContent = String(doc && doc.commands_indexed !== undefined ? doc.commands_indexed : 0);
+      if (readyEl) {
+        const pct = doc && doc.hub_readiness_pct !== undefined ? Number(doc.hub_readiness_pct).toFixed(1) + '%' : '--';
+        readyEl.textContent = pct + ' (' + String((doc && doc.hub_artifacts_ready) || 0) + '/' + String((doc && doc.hub_artifacts_total) || 4) + ')';
+      }
+      if (sumEl && doc) {
+        sumEl.textContent = noEmDash(
+          'Mode=' + String(doc.mode || 'canonical_hub') +
+          ' | manuals=' + String(doc.manuals_count || 0) +
+          ' | html_bytes=' + String(doc.html_bytes || 0) +
+          ' | em_dashes=' + String(doc.em_dash_count || 0) +
+          ' | net_calls=' + String(doc.network_calls_made || 0)
+        );
+      }
+    }
+
+    function initDocsEncyclopediaLab() {
+      const refreshBtn = document.getElementById('docsRefreshBtn');
+      if (refreshBtn) {
+        refreshBtn.addEventListener('click', async function () {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(function () { ctrl.abort(); }, 800);
+            const resp = await fetch('/api/docs-encyclopedia/status', { signal: ctrl.signal });
+            clearTimeout(timer);
+            if (resp.ok) {
+              renderDocsEncyclopediaStatus(await resp.json());
+            }
+          } catch (err) {
+            const sumEl = document.getElementById('docsSummaryOut');
+            if (sumEl) sumEl.textContent = 'Encyclopedia status offline ($0.00 standalone fallback active).';
+          }
+        });
+      }
+    }
+
     document.getElementById('hearGreetingBtn').addEventListener('click', function () {
       const p = byKey(selectedKey);
       speakSisterText(p.greeting, p, null);
@@ -2166,6 +2271,7 @@
     initConstellationLab();
     initSimaFacetimeLab();
     initWorkspaceBridgeLab();
+    initDocsEncyclopediaLab();
     probeBackend();
   })();
 </script>

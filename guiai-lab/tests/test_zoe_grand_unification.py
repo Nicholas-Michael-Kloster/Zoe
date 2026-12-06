@@ -556,10 +556,13 @@ def test_desktop_sima_facetime_and_workspace_surfaces(
     _assert_html_clean_and_valid_js(home_html, "desktop_home.html")
     assert "Mindful FaceTime" in home_html
     assert "Workspace Bridge" in home_html
+    assert "Unified Documentation Encyclopedia" in home_html
     assert "/api/sima-facetime/status" in home_html
     assert "/api/sima-facetime/check" in home_html
     assert "/api/workspace/status" in home_html
     assert "/api/workspace/validate" in home_html
+    assert "/api/docs-encyclopedia/status" in home_html
+    assert "/docs-encyclopedia" in home_html
 
     server, base = zoe_desktop.start_local_server(desk_dir, obs_dir, port=0)
     try:

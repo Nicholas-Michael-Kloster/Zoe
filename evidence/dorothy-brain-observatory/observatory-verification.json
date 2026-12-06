@@ -28,7 +28,7 @@
     },
     {
       "check": "06_docs_links_and_evidence_json_integrity",
-      "detail": "docs=101 links=2129 broken=0 jsons=152",
+      "detail": "docs=101 links=2132 broken=0 jsons=152",
       "passed": true
     }
   ],
@@ -54,10 +54,10 @@
     "broken_links_sample": [],
     "evidence_json_files_valid": 152,
     "invalid_json_files": [],
-    "local_links_checked": 2129,
+    "local_links_checked": 2132,
     "markdown_docs_checked": 101
   },
-  "evidence_sha256": "5faf48e9fdc5b91e072a345a57c364e3f41dcbb1d2a8fde807271cd4dec826f8",
+  "evidence_sha256": "f8af0d489d18dc862f727041a6b98a5923f434c265b86b0a4bc69eb788ed11c1",
   "observatory_core": {
     "assets/observatory.js": {
       "bytes": 133890,

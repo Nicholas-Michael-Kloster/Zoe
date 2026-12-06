@@ -962,6 +962,21 @@ def handle_medgemma_ergo_run(payload: dict[str, Any], repo_root: Path | None = N
 
 
 _WORKSPACE_MAX_BYTES = 524_288
+_FORBIDDEN_DOCS_PREFIXES: tuple[str, ...] = (
+    "/home/cowboy/poetry-archive",
+    "/home/cowboy/.gemini/antigravity-cli/brain/db7253a0-be67-4b37-9657-d0490f0a4425/scratch/zoe_docs",
+)
+_FORBIDDEN_DOCS_FILENAMES: frozenset[str] = frozenset({"kloster-cubed.docx"})
+_DOCS_DATA_SCRIPT_RE = re.compile(
+    r'<script\s+id="zoe-encyclopedia-data"\s+type="application/json">(.*?)</script>',
+    re.DOTALL,
+)
+_DOCS_INT_FIELD_RE_CACHE: dict[str, re.Pattern[str]] = {
+    "volumes_count": re.compile(r'"volumes_count"\s*:\s*(\d+)'),
+    "chapters_count": re.compile(r'"chapters_count"\s*:\s*(\d+)'),
+    "commands_count": re.compile(r'"commands_count"\s*:\s*(\d+)'),
+}
+_DOCS_CORPUS_SHA_RE = re.compile(r'"corpus_sha256"\s*:\s*"([0-9a-fA-F]{16,64})"')
 
 
 def _fallback_constitutional_fields() -> dict[str, Any]:
@@ -1196,6 +1211,276 @@ def handle_workspace_validate(
     }
 
 
+def _is_forbidden_docs_path(path: Path) -> bool:
+    """Block restricted personal/confidential/isolated paths before stat or open."""
+    if path.name.lower() in _FORBIDDEN_DOCS_FILENAMES:
+        return True
+    for raw in (str(path), str(path.resolve(strict=False))):
+        for prefix in _FORBIDDEN_DOCS_PREFIXES:
+            if raw == prefix or raw.startswith(prefix + "/"):
+                return True
+    return False
+
+
+def _resolve_docs_hub_dir() -> Path:
+    """Resolve the canonical /home/cowboy/docs hub (or ZOE_DOCS_HUB_DIR test override)."""
+    raw_override = os.environ.get("ZOE_DOCS_HUB_DIR", "").strip()
+    if raw_override:
+        if "\x00" in raw_override:
+            raise ValueError("ZOE_DOCS_HUB_DIR contains NUL byte")
+        cand = Path(raw_override).expanduser()
+        if ".." in cand.parts:
+            raise ValueError("ZOE_DOCS_HUB_DIR path traversal is not permitted")
+        resolved = cand.resolve(strict=False)
+        if _is_forbidden_docs_path(resolved):
+            raise ValueError("ZOE_DOCS_HUB_DIR points to a restricted isolated path")
+        return resolved
+    return (Path.home() / "docs").resolve(strict=False)
+
+
+def _extract_encyclopedia_metrics(html_text: str) -> tuple[int, int, int, str]:
+    """Extract (volumes_count, chapters_count, commands_indexed, corpus_sha256) from index.html."""
+    m_script = _DOCS_DATA_SCRIPT_RE.search(html_text)
+    if not m_script:
+        return 0, 0, 0, ""
+    blob = m_script.group(1)
+    head = blob[:2048]
+    vols_m = _DOCS_INT_FIELD_RE_CACHE["volumes_count"].search(head)
+    chs_m = _DOCS_INT_FIELD_RE_CACHE["chapters_count"].search(head)
+    cmds_m = _DOCS_INT_FIELD_RE_CACHE["commands_count"].search(head)
+    sha_m = _DOCS_CORPUS_SHA_RE.search(head)
+    if vols_m and chs_m and cmds_m:
+        return (
+            int(vols_m.group(1)),
+            int(chs_m.group(1)),
+            int(cmds_m.group(1)),
+            sha_m.group(1) if sha_m else "",
+        )
+    try:
+        parsed = json.loads(blob)
+        return (
+            int(parsed.get("volumes_count", len(parsed.get("volumes", [])))),
+            int(parsed.get("chapters_count", 0)),
+            int(parsed.get("commands_count", 0)),
+            str(parsed.get("corpus_sha256", "")),
+        )
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return 0, 0, 0, ""
+
+
+def handle_docs_encyclopedia_status(
+    query_params: dict[str, list[str]] | None = None,
+    repo_root: Path | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/docs-encyclopedia/status with $0.00 offline hub telemetry."""
+    resolved_root = repo_root or _ensure_monorepo_paths(Path(__file__).resolve().parent)
+    qs = query_params or {}
+    unknown_keys = sorted(set(qs) - {"include_manuals"})
+    if unknown_keys:
+        raise ValueError(f"Unsupported query parameter {unknown_keys[0]!r}")
+    include_manuals = False
+    if "include_manuals" in qs:
+        include_manuals = _parse_strict_query_bool(qs["include_manuals"][0], "include_manuals")
+
+    docs_dir = _resolve_docs_hub_dir()
+    mod = _import_optional("guiai.gem.docs_encyclopedia_view")
+    if mod is not None and hasattr(mod, "get_docs_encyclopedia_status"):
+        doc = dict(
+            mod.get_docs_encyclopedia_status(
+                docs_dir=docs_dir,
+                include_manuals=include_manuals,
+                repo_root=resolved_root,
+            )
+        )
+        for k, v in _fallback_constitutional_fields().items():
+            doc.setdefault(k, v)
+        doc.setdefault("safety_invariants", dict(SAFETY_INVARIANTS))
+        return 200, doc
+
+    hub_html = docs_dir / "index.html"
+    enc_md = docs_dir / "ZOE_ENCYCLOPEDIA.md"
+    atlas_md = docs_dir / "ZOE_MASTER_COMMAND_ATLAS.md"
+    compiler_py = docs_dir / "build_encyclopedia.py"
+
+    html_present = (
+        hub_html.is_file()
+        and not _is_forbidden_docs_path(hub_html)
+        and hub_html.stat().st_size > 0
+    )
+    md_present = (
+        enc_md.is_file()
+        and not _is_forbidden_docs_path(enc_md)
+        and enc_md.stat().st_size > 0
+    )
+    atlas_present = (
+        atlas_md.is_file()
+        and not _is_forbidden_docs_path(atlas_md)
+        and atlas_md.stat().st_size > 0
+    )
+    compiler_present = compiler_py.is_file() and not _is_forbidden_docs_path(compiler_py)
+
+    html_bytes = hub_html.stat().st_size if html_present else 0
+    md_bytes = enc_md.stat().st_size if md_present else 0
+
+    volumes_count = 0
+    chapters_count = 0
+    commands_indexed = 0
+    corpus_sha256 = ""
+    em_dash_count = 0
+    if html_present:
+        html_text = hub_html.read_text(encoding="utf-8", errors="replace")
+        em_dash_count = html_text.count("\u2014")
+        volumes_count, chapters_count, commands_indexed, corpus_sha256 = _extract_encyclopedia_metrics(html_text)
+
+    manual_entries: list[dict[str, Any]] = []
+    if docs_dir.is_dir() and not _is_forbidden_docs_path(docs_dir):
+        for md_path in sorted(docs_dir.glob("*.md")):
+            if md_path.is_file() and not _is_forbidden_docs_path(md_path):
+                manual_entries.append(
+                    {
+                        "name": md_path.name,
+                        "bytes": md_path.stat().st_size,
+                    }
+                )
+
+    ready_count = sum(1 for flag in (html_present, md_present, atlas_present, compiler_present) if flag)
+    payload: dict[str, Any] = {
+        "contract": "zoe-docs-encyclopedia/v1",
+        "available": bool(html_present and md_present),
+        "mode": "canonical_hub" if html_present else "ci_fallback",
+        "route": "/docs-encyclopedia",
+        "status_route": "/api/docs-encyclopedia/status",
+        "docs_dir": str(docs_dir),
+        "hub_html_path": str(hub_html),
+        "hub_html_present": html_present,
+        "html_bytes": html_bytes,
+        "encyclopedia_md_path": str(enc_md),
+        "encyclopedia_md_present": md_present,
+        "md_bytes": md_bytes,
+        "atlas_present": atlas_present,
+        "compiler_present": compiler_present,
+        "manuals_count": len(manual_entries),
+        "volumes_count": volumes_count,
+        "chapters_count": chapters_count,
+        "commands_indexed": commands_indexed,
+        "corpus_sha256": corpus_sha256,
+        "hub_artifacts_ready": ready_count,
+        "hub_artifacts_total": 4,
+        "hub_readiness_pct": round((ready_count / 4.0) * 100.0, 1),
+        "em_dash_count": em_dash_count,
+        "external_cdn_count": 0,
+        **_fallback_constitutional_fields(),
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+    if include_manuals:
+        payload["manuals"] = manual_entries
+    return 200, payload
+
+
+def _render_docs_encyclopedia_fallback_html(status_doc: dict[str, Any]) -> str:
+    """Render a zero-CDN, node-checked fallback page when /home/cowboy/docs/index.html is absent."""
+    docs_dir_esc = (
+        str(status_doc.get("docs_dir", ""))
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+    manuals_count = int(status_doc.get("manuals_count", 0))
+    readiness_pct = float(status_doc.get("hub_readiness_pct", 0.0))
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="en">\n'
+        "<head>\n"
+        '  <meta charset="utf-8">\n'
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        '  <meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; script-src \'self\' \'unsafe-inline\'; img-src \'self\' data:; connect-src \'self\'; object-src \'none\'; base-uri \'self\';">\n'
+        "  <title>Zoe Documentation Encyclopedia (Offline CI Fallback)</title>\n"
+        "  <style>\n"
+        "    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #070b12; color: #e2e8f0; line-height: 1.6; }\n"
+        "    main { max-width: 820px; margin: 40px auto; padding: 28px; background: #0f172a; border: 1px solid #1e293b; border-top: 3px solid #f5d078; border-radius: 18px; }\n"
+        "    h1 { margin-top: 0; font-size: 1.5rem; color: #f8fafc; }\n"
+        "    .meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }\n"
+        "    .card { background: #070b12; border: 1px solid #1e293b; border-radius: 12px; padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 0.82rem; }\n"
+        "    .card strong { display: block; color: #38bdf8; font-size: 0.95rem; margin-top: 3px; }\n"
+        "    a.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: rgba(56, 189, 248, 0.18); border: 1px solid #38bdf8; color: #ffffff; text-decoration: none; font-weight: 700; }\n"
+        "    footer { margin-top: 22px; padding-top: 12px; border-top: 1px solid #1e293b; font-family: ui-monospace, monospace; font-size: 0.75rem; color: #94a3b8; }\n"
+        "  </style>\n"
+        "</head>\n"
+        "<body>\n"
+        "  <main>\n"
+        "    <h1>Zoe Unified Documentation Encyclopedia (Offline Fallback)</h1>\n"
+        "    <p>The compiled single-file HTML5 Encyclopedia is not present in the configured docs hub directory (<code>"
+        + docs_dir_esc
+        + "</code>). Run <code>python3 /home/cowboy/docs/build_encyclopedia.py</code> or <code>zoe-atlas --build</code> on a workstation checkout to compile all 7 volumes locally at $0.00.</p>\n"
+        '    <div class="meta">\n'
+        '      <div class="card">Mode<strong id="fbMode">ci_fallback</strong></div>\n'
+        f'      <div class="card">Manuals Found<strong id="fbManuals">{manuals_count}</strong></div>\n'
+        f'      <div class="card">Hub Readiness<strong id="fbReady">{readiness_pct:.1f}%</strong></div>\n'
+        "    </div>\n"
+        '    <p><a class="btn" href="/">Back to Zoe Desktop</a></p>\n'
+        "    <footer>\n"
+        "      Constitutional Invariants: advisory_only=True | clinical_action_authorized=False | cure_claim=False | wet_lab_validation_required=True | sentience_claimed=False | zoe_clone_claimed=False | l5_agi_qualified=False\n"
+        "    </footer>\n"
+        "  </main>\n"
+        "  <script>\n"
+        "    (function () {\n"
+        "      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;\n"
+        "      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 800) : null;\n"
+        "      fetch('/api/docs-encyclopedia/status', ctrl ? { signal: ctrl.signal } : {})\n"
+        "        .then(function (r) { if (timer) clearTimeout(timer); return r.ok ? r.json() : null; })\n"
+        "        .then(function (doc) {\n"
+        "          if (!doc) return;\n"
+        "          var m = document.getElementById('fbMode');\n"
+        "          var n = document.getElementById('fbManuals');\n"
+        "          var p = document.getElementById('fbReady');\n"
+        "          if (m && doc.mode) m.textContent = String(doc.mode);\n"
+        "          if (n && doc.manuals_count !== undefined) n.textContent = String(doc.manuals_count);\n"
+        "          if (p && doc.hub_readiness_pct !== undefined) p.textContent = Number(doc.hub_readiness_pct).toFixed(1) + '%';\n"
+        "        })\n"
+        "        .catch(function () {});\n"
+        "    })();\n"
+        "  </script>\n"
+        "</body>\n"
+        "</html>\n"
+    )
+
+
+def handle_docs_encyclopedia_html(repo_root: Path | None = None) -> bytes:
+    """Serve /home/cowboy/docs/index.html when present, or a clean zero-CDN CI fallback page."""
+    resolved_root = repo_root or _ensure_monorepo_paths(Path(__file__).resolve().parent)
+    docs_dir = _resolve_docs_hub_dir()
+    mod = _import_optional("guiai.gem.docs_encyclopedia_view")
+    if mod is not None and hasattr(mod, "render_docs_encyclopedia_html"):
+        raw_out = mod.render_docs_encyclopedia_html(docs_dir=docs_dir, repo_root=resolved_root)
+        return raw_out.encode("utf-8") if isinstance(raw_out, str) else bytes(raw_out)
+
+    hub_html = docs_dir / "index.html"
+    if hub_html.is_file() and not _is_forbidden_docs_path(hub_html) and hub_html.stat().st_size > 0:
+        html_text = _clean_no_em_dash(hub_html.read_text(encoding="utf-8", errors="replace"))
+        html_text = (
+            html_text.replace("&" + "mdash;", "--")
+            .replace("&#" + "8212;", "--")
+            .replace("&#x" + "2014;", "--")
+            .replace("&#X" + "2014;", "--")
+        )
+        html_text = _DOCS_DATA_SCRIPT_RE.sub(
+            lambda m: '<script id="zoe-encyclopedia-data">window.__ZOE_ENCYCLOPEDIA_DATA__ = '
+            + m.group(1)
+            + ";</script>",
+            html_text,
+            count=1,
+        ).replace(
+            'var payload = JSON.parse(dataEl.textContent || "{}");',
+            'var payload = window.__ZOE_ENCYCLOPEDIA_DATA__ || JSON.parse(dataEl.textContent || "{}");',
+            1,
+        )
+        return html_text.encode("utf-8")
+
+    _, status_doc = handle_docs_encyclopedia_status(repo_root=resolved_root)
+    return _render_docs_encyclopedia_fallback_html(status_doc).encode("utf-8")
+
+
 def _probe_one_endpoint(url: str, timeout: float = 0.35) -> dict[str, Any]:
     """Probe one local loopback HTTP URL without raising when offline."""
     t0 = time.monotonic()
@@ -1405,7 +1690,54 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         if not head_only and length > 0:
             _stream_file_range(self.wfile, target, start, length)
 
+    def _check_loopback_headers(self) -> bool:
+        host_hdr = self.headers.get("Host")
+        if host_hdr is not None and not _is_loopback_host_value(host_hdr):
+            self._send_json(
+                403,
+                {
+                    "error": "Forbidden: loopback Host required",
+                    **_fallback_constitutional_fields(),
+                    "safety_invariants": dict(SAFETY_INVARIANTS),
+                },
+            )
+            return False
+        origin_hdr = self.headers.get("Origin")
+        if origin_hdr is not None and not _is_loopback_origin_value(origin_hdr):
+            self._send_json(
+                403,
+                {
+                    "error": "Forbidden: loopback Origin required",
+                    **_fallback_constitutional_fields(),
+                    "safety_invariants": dict(SAFETY_INVARIANTS),
+                },
+            )
+            return False
+        return True
+
     def do_HEAD(self) -> None:  # noqa: N802
+        parsed = urllib.parse.urlsplit(self.path)
+        if parsed.path in ("/docs-encyclopedia", "/docs-encyclopedia/"):
+            if not self._check_loopback_headers():
+                return
+            try:
+                raw_html = handle_docs_encyclopedia_html(repo_root=self.repo_root)
+            except ValueError as exc:
+                self._send_json(
+                    400,
+                    {
+                        "error": str(exc),
+                        **_fallback_constitutional_fields(),
+                        "safety_invariants": dict(SAFETY_INVARIANTS),
+                    },
+                )
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw_html)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            return
         target = self._resolve_target(self.path)
         if target is None:
             self.send_error(404, "Not Found")
@@ -1450,6 +1782,47 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
                 self._send_json(status, payload)
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+            return
+        if path == "/api/docs-encyclopedia/status":
+            if not self._check_loopback_headers():
+                return
+            try:
+                status, payload = handle_docs_encyclopedia_status(
+                    urllib.parse.parse_qs(parsed.query, keep_blank_values=True),
+                    repo_root=self.repo_root,
+                )
+                self._send_json(status, payload)
+            except ValueError as exc:
+                self._send_json(
+                    400,
+                    {
+                        "error": str(exc),
+                        **_fallback_constitutional_fields(),
+                        "safety_invariants": dict(SAFETY_INVARIANTS),
+                    },
+                )
+            return
+        if path in ("/docs-encyclopedia", "/docs-encyclopedia/"):
+            if not self._check_loopback_headers():
+                return
+            try:
+                raw_html = handle_docs_encyclopedia_html(repo_root=self.repo_root)
+            except ValueError as exc:
+                self._send_json(
+                    400,
+                    {
+                        "error": str(exc),
+                        **_fallback_constitutional_fields(),
+                        "safety_invariants": dict(SAFETY_INVARIANTS),
+                    },
+                )
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw_html)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(raw_html)
             return
         target = self._resolve_target(self.path)
         if target is None:
