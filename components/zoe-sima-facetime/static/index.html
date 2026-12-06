@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self';"
+  />
+  <title>Zoe · Mindful FaceTime &amp; Guided Vision Studio</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="toast-banner studio-card hidden" role="status" aria-live="polite">
+    <div class="toast-inner">
+      <span class="toast-dot"></span>
+      <span id="toastText">Ready</span>
+    </div>
+  </div>
+
+  <!-- Top Navigation / Call Bar -->
+  <header class="studio-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-avatar" aria-hidden="true">&#x2698;</div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">Zoe · Mindful FaceTime Studio</h1>
+            <span id="activeGearBadge" class="teal-badge gear-pill">
+              <span class="pulse-dot"></span>
+              <span id="activeGearText">Omni 1.2 Rest · LOW (32 tok/s)</span>
+            </span>
+          </div>
+          <p class="brand-subtitle">
+            Creative Intelligence · Guided Vision Reframing + Gemini 4 Live Proactive Video + Zoe-SIMA Motor Policy + Genie 4 Bursts
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          id="audioToggleBtn"
+          type="button"
+          class="hdr-btn studio-card"
+          title="Toggle 48 kHz studio rain Foley and mindfulness chimes"
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <span id="audioBtnLabel">Foley Off</span>
+        </button>
+
+        <button
+          id="ttsToggleBtn"
+          type="button"
+          class="hdr-btn studio-card"
+          title="Play Zoe's 24 kHz spoken voice stream"
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+          <span id="ttsBtnLabel">Voice Off</span>
+        </button>
+
+        <button
+          id="micToggleBtn"
+          type="button"
+          class="hdr-btn studio-card"
+          title="Stream live 16 kHz microphone PCM to /ws/zoe-studio"
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a8 8 0 0 0 0-6"></path>
+            <path d="M4.6 9a8 8 0 0 0 0 6"></path>
+          </svg>
+          <span id="micBtnLabel">Mic Off</span>
+        </button>
+
+        <span
+          id="bridgeStatusBadge"
+          class="bridge-pill studio-card"
+          title="Server-managed bridge mode (GEMINI_API_KEY stays strictly on server)"
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <span id="apiStatusLabel">Offline $0.00 Mock</span>
+        </span>
+
+        <button
+          id="resetSessionBtn"
+          type="button"
+          class="hdr-btn ruby-badge"
+          title="Reset session timers and token counters"
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="1 4 1 10 7 10"></polyline>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+          </svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Grid -->
+  <main class="workspace-main">
+
+    <!-- Left Column: Shared FaceTime & Spatial Viewport -->
+    <section class="stage-column">
+
+      <!-- Mode Switcher Pills -->
+      <div class="mode-grid">
+        <button id="modeRestBtn" type="button" class="mode-btn studio-card active-rest" data-gear="rest_omni">
+          <div class="mode-btn-top">
+            <span>1. Calm Call</span>
+            <span class="mode-tag tag-teal">32 tok/s</span>
+          </div>
+          <div class="mode-sub">Omni 1.2 cached loop + LOW watch</div>
+        </button>
+
+        <button id="modeGuidedBtn" type="button" class="mode-btn studio-card" data-gear="guided_vision">
+          <div class="mode-btn-top">
+            <span>2. Guided Vision</span>
+            <span class="mode-tag tag-amber">64-&gt;256 tok</span>
+          </div>
+          <div class="mode-sub">Mindful reframe before HIGH zoom</div>
+        </button>
+
+        <button id="modeGenieBtn" type="button" class="mode-btn studio-card" data-gear="genie_burst">
+          <div class="mode-btn-top">
+            <span>3. Genie 4 + SIMA</span>
+            <span class="mode-tag tag-ruby">5,888 tok/s</span>
+          </div>
+          <div class="mode-sub">24 fps burst + sketch walk</div>
+        </button>
+      </div>
+
+      <!-- 16:9 Layered Interactive FaceTime + World Stage -->
+      <div class="stage-shell studio-card">
+        <img
+          id="omniRestImg"
+          src="/assets/studio_rest.jpg"
+          alt="Zoe resting studio loop frame"
+          class="stage-layer stage-layer-omni"
+        />
+        <video
+          id="omniLoopVideo"
+          playsinline
+          muted
+          loop
+          class="stage-layer stage-layer-video hidden"
+        ></video>
+        <canvas
+          id="genieWorldCanvas"
+          width="1280"
+          height="720"
+          class="stage-layer stage-layer-world"
+        ></canvas>
+        <canvas
+          id="sketchOverlayCanvas"
+          width="1280"
+          height="720"
+          class="stage-layer stage-layer-sketch"
+        ></canvas>
+
+        <!-- Top-Left HUD Overlay -->
+        <div class="hud-top-left">
+          <span id="hudResolutionChip" class="hud-chip">
+            MEDIA_RESOLUTION_LOW · 64 tok @ 0.5 fps
+          </span>
+          <span id="hudCriChip" class="hud-chip hud-cri-chip">
+            CRI: ANSWER · Calm Presence
+          </span>
+        </div>
+
+        <!-- Top-Right FaceTime PiP Card -->
+        <div class="pip-card">
+          <div class="pip-frame">
+            <video id="webcamVideo" autoplay playsinline muted class="pip-media pip-video-mirror hidden"></video>
+            <canvas id="pipSimCanvas" width="160" height="120" class="pip-media"></canvas>
+            <span class="pip-label">You · PiP</span>
+            <button
+              id="toggleWebcamBtn"
+              type="button"
+              class="pip-cam-btn"
+              title="Switch between synthetic sketch cam and live browser webcam"
+            >
+              Cam
+            </button>
+          </div>
+        </div>
+
+        <!-- Genie 4 120s Session Horizon Bar -->
+        <div id="genieHorizonWrap" class="genie-horizon-wrap hidden">
+          <div class="genie-horizon-meta">
+            <span class="genie-horizon-title">Genie 4 Live Session Window (720p burst)</span>
+            <span id="genieTimerLabel" class="genie-timer-label">0.0s / 75s soft handoff (120s max)</span>
+          </div>
+          <div class="genie-track">
+            <div id="genieProgressBar" class="genie-progress-bar"></div>
+            <div class="genie-handoff-marker" title="75s Optimal Coherence Soft Handoff"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Live Subtitle / Guided Cue Ribbon -->
+        <div class="subtitle-bar">
+          <div class="subtitle-pill">
+            <span class="subtitle-speaker">&#x2698; Zoe:</span>
+            <span id="liveSubtitleText">
+              We're resting on the cached studio loop: almost zero visual tokens while we talk.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tactile Controls: SIMA Sketch, WASD Steering, Complete(), & Scenarios -->
+      <div class="controls-card studio-card">
+        <div class="controls-top-row">
+          <div class="dpad-group">
+            <span class="dpad-label">Steer / Frame:</span>
+            <button type="button" data-move="left" class="steer-btn" title="Pan Left (A)">A &larr;</button>
+            <button type="button" data-move="up" class="steer-btn" title="Step Forward / Tilt Up (W)">W &uarr;</button>
+            <button type="button" data-move="down" class="steer-btn" title="Step Back / Tilt Down (S)">S &darr;</button>
+            <button type="button" data-move="right" class="steer-btn" title="Pan Right (D)">D &rarr;</button>
+          </div>
+
+          <div class="action-group">
+            <button id="sketchToggleBtn" type="button" class="sketch-btn">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                <path d="M2 2l7.586 7.586"></path>
+                <circle cx="11" cy="11" r="2"></circle>
+              </svg>
+              <span id="sketchBtnText">Draw SIMA Path</span>
+            </button>
+
+            <label
+              class="autosleep-label"
+              title="Automatically call session.complete() and return to cached loop after idle exploration"
+            >
+              <input id="autoMindfulCheck" type="checkbox" checked />
+              <span>Auto-Sleep</span>
+            </label>
+
+            <button id="completeGenieBtn" type="button" class="complete-btn ruby-badge">
+              session.complete()
+            </button>
+          </div>
+        </div>
+
+        <div class="scenarios-section">
+          <div class="scenarios-heading">Try a Mindful Guided Vision + SIMA Scenario:</div>
+          <div class="scenarios-grid">
+            <button type="button" data-scenario="offcenter" class="scenario-btn">
+              <div class="scenario-title title-amber">1. Hold Up Off-Center Sketch</div>
+              <div class="scenario-desc">Triggers CRI: ASK verbal reframe at 64 tok instead of blurry 256 tok</div>
+            </button>
+            <button type="button" data-scenario="center_spine" class="scenario-btn">
+              <div class="scenario-title title-teal">2. Center MZ-01 Titanium Spine</div>
+              <div class="scenario-desc">Locks reticle -&gt; escalates to HIGH (256 tok 2x2 zoom loupe)</div>
+            </button>
+            <button type="button" data-scenario="sima_window" class="scenario-btn">
+              <div class="scenario-title title-ruby">3. Zoe-SIMA Co-Walk to Window</div>
+              <div class="scenario-desc">Seeds Genie 4 (&lt;48 KB JPEG) + autonomous SIMA WASD walk</div>
+            </button>
+            <button type="button" data-scenario="handoff_75s" class="scenario-btn">
+              <div class="scenario-title title-emerald">4. Test 75s Coherence Handoff</div>
+              <div class="scenario-desc">Triggers 75s Genie mark -&gt; clean complete() crossfade to Omni</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Mindful Token Telemetry + Embodied Dialogue -->
+    <aside class="telemetry-column">
+
+      <!-- Mindful Token & Cost Metering Card -->
+      <div class="telemetry-card studio-card">
+        <div class="card-header-row">
+          <div>
+            <h2 class="card-title">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="#18b8bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+                <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+              </svg>
+              <span>Mindful Attention vs. Brute-Force Burn</span>
+            </h2>
+            <p class="card-sub">Live Gemini API rates (Genie 4 $17.50/1M · Live Video $1.00/1M)</p>
+          </div>
+          <div class="savings-box">
+            <div id="savingsPctReadout" class="savings-pct">99.5%</div>
+            <div class="savings-caption">Tokens Saved</div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box kpi-teal">
+            <div class="kpi-label">Mindful Studio</div>
+            <div id="mindfulTokReadout" class="kpi-value val-teal">0 tok</div>
+            <div id="mindfulCostReadout" class="kpi-sub">$0.0000</div>
+          </div>
+          <div class="kpi-box kpi-ruby">
+            <div class="kpi-label">Always-On 24fps</div>
+            <div id="bruteTokReadout" class="kpi-value val-ruby">0 tok</div>
+            <div id="bruteCostReadout" class="kpi-sub">$0.0000</div>
+          </div>
+          <div class="kpi-box kpi-emerald">
+            <div class="kpi-label">Mindful Savings</div>
+            <div id="usdSavedReadout" class="kpi-value val-emerald">$0.0000</div>
+            <div id="elapsedTimeReadout" class="kpi-sub kpi-sub-muted">0s call</div>
+          </div>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="tokenChart"></canvas>
+        </div>
+
+        <div class="inspector-grid">
+          <div class="inspector-cell">
+            <span class="inspector-label">Motor Stream:</span>
+            <span id="motorKeyReadout" class="inspector-val">idle</span>
+          </div>
+          <div class="inspector-cell">
+            <span class="inspector-label">Framing Lock:</span>
+            <span id="framingOffsetReadout" class="inspector-val">100% calm</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collaborative FaceTime Transcript & Input -->
+      <div class="dialogue-card studio-card">
+        <div class="dialogue-header">
+          <h2 class="card-title">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="#18b8bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4c0-1.1.9-2 2-2h8a2 2 0 0 1 2 2v5Z"></path>
+              <path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"></path>
+            </svg>
+            <span>Embodied FaceTime Dialogue</span>
+          </h2>
+          <button id="copyLogBtn" type="button" class="copy-btn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copy Log</span>
+          </button>
+        </div>
+
+        <div id="chatStream" class="chat-stream"></div>
+
+        <form id="chatForm" class="chat-form">
+          <input
+            id="chatInput"
+            type="text"
+            placeholder="Talk to Zoe (e.g. 'look closer at the calipers' or 'walk to the window')..."
+            class="chat-input"
+          />
+          <button type="submit" class="chat-submit-btn">
+            <span>Send</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="studio-footer">
+    <div class="constitutional-note studio-card">
+      <span>
+        <span class="constitutional-strong">Creative Intelligence Research Studio</span>:
+        Non-clinical computational workspace (`advisory_only=True`, `clinical_action_authorized=False`, `cure_claim=False`, `wet_lab_validation_required=True`).
+      </span>
+      <span id="cloudCostFooter">Cloud Cost: $0.0000 (Offline Simulation)</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/studio_app.js"></script>
+</body>
+</html>
