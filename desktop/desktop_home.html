@@ -638,6 +638,22 @@
     border-color: rgba(52, 211, 153, 0.55);
     color: var(--emerald);
   }
+
+  /* Mindful FaceTime & Guided Vision Studio + Workspace Bridge */
+  .facetime-lab, .workspace-lab {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--cyan);
+    border-radius: 22px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+  }
+  .workspace-lab {
+    border-top-color: var(--emerald);
+  }
 </style>
 </head>
 <body>
@@ -854,6 +870,60 @@
     </div>
 
     <div class="mg-summary" id="constSummaryOut" aria-live="polite">Click a preset or enter a prompt to synthesize across the 9-Sister Model Constellation ($0.00 offline default).</div>
+  </section>
+
+  <section class="facetime-lab" aria-label="Mindful FaceTime and Guided Vision Studio">
+    <div class="studio-header">
+      <div>
+        <h2 class="studio-title">Mindful FaceTime &amp; Guided Vision Studio</h2>
+        <div class="studio-sub">Three-Gear Studio: Rest Omni (&lt;48 KB) + Guided Vision (64 to 256 Token Lock) + Genie 4 Burst (75s/15s Teardown)</div>
+      </div>
+      <span class="badge" id="ftStatusBadge">checking studio...</span>
+    </div>
+
+    <div class="mg-kv-grid">
+      <div class="mg-kv">Contract<strong id="ftContractVal">zoe-sima-facetime/v1</strong></div>
+      <div class="mg-kv">Runtime Mode<strong id="ftModeVal">--</strong></div>
+      <div class="mg-kv">Assets Checked<strong id="ftAssetsVal">--</strong></div>
+      <div class="mg-kv">Em-Dash / CDN<strong id="ftHygieneVal">--</strong></div>
+    </div>
+
+    <div class="mg-actions">
+      <button type="button" class="mg-primary" id="ftRefreshBtn">Refresh FaceTime Status</button>
+      <button type="button" class="mg-glioma" id="ftCheckBtn">Run Offline Dry Check</button>
+    </div>
+
+    <div class="mg-summary" id="ftSummaryOut" aria-live="polite">Mindful FaceTime Studio ready in $0.00 offline mock mode (0 network calls).</div>
+  </section>
+
+  <section class="workspace-lab" aria-label="Workspace Bridge Sites and Task Sync">
+    <div class="studio-header">
+      <div>
+        <h2 class="studio-title">Workspace Bridge (Sites &amp; Task Sync)</h2>
+        <div class="studio-sub">Zero-CDN Portal Validator, Firebase CSP Precedence, Skills &amp; MCP Readiness ($0.00 Offline Default)</div>
+      </div>
+      <span class="badge" id="wsStatusBadge">checking bridge...</span>
+    </div>
+
+    <div class="mg-kv-grid">
+      <div class="mg-kv">Contract<strong id="wsContractVal">zoe-workspace-bridge/v1</strong></div>
+      <div class="mg-kv">Skills Ready<strong id="wsSkillsVal">--</strong></div>
+      <div class="mg-kv">OAuth Placeholder<strong id="wsOauthVal">--</strong></div>
+      <div class="mg-kv">Portal Check<strong id="wsValidVal">--</strong></div>
+    </div>
+
+    <label class="mg-field" for="wsHtmlInput">
+      Optional Inline Portal HTML to Validate (max 512 KiB)
+      <textarea class="mg-textarea" id="wsHtmlInput" placeholder="Paste single-file zero-CDN portal HTML or click Validate Sample Portal..."></textarea>
+    </label>
+
+    <div class="mg-actions">
+      <button type="button" class="mg-orchid" id="wsRefreshBtn">Refresh Bridge Status</button>
+      <button type="button" class="mg-primary" id="wsValidateBtn">Validate Portal HTML</button>
+      <button type="button" id="wsSampleBtn">Load Sample Portal</button>
+    </div>
+
+    <div class="mg-summary" id="wsSummaryOut" aria-live="polite">Workspace Bridge ready ($0.00 offline default; rclone probe disabled unless explicitly requested).</div>
   </section>
 
   <section class="centerpiece" aria-label="Dorothy 3D Brain Centerpiece">
@@ -1578,6 +1648,26 @@
           renderConstellationStatus(cSt);
         }
       } catch (e) {}
+
+      try {
+        const ctrl5 = new AbortController();
+        const timer5 = setTimeout(function () { ctrl5.abort(); }, 450);
+        const ftResp = await fetch('/api/sima-facetime/status', { signal: ctrl5.signal });
+        clearTimeout(timer5);
+        if (ftResp && ftResp.ok) {
+          renderSimaFacetimeStatus(await ftResp.json());
+        }
+      } catch (e) {}
+
+      try {
+        const ctrl6 = new AbortController();
+        const timer6 = setTimeout(function () { ctrl6.abort(); }, 450);
+        const wsResp = await fetch('/api/workspace/status?probe_rclone=false', { signal: ctrl6.signal });
+        clearTimeout(timer6);
+        if (wsResp && wsResp.ok) {
+          renderWorkspaceStatus(await wsResp.json());
+        }
+      } catch (e) {}
     }
 
     function renderConstellationStatus(st) {
@@ -1864,6 +1954,180 @@
       }
     }
 
+    function renderSimaFacetimeStatus(doc) {
+      const badge = document.getElementById('ftStatusBadge');
+      const contractEl = document.getElementById('ftContractVal');
+      const modeEl = document.getElementById('ftModeVal');
+      const sumEl = document.getElementById('ftSummaryOut');
+      if (badge) badge.textContent = doc.available ? ('ready: ' + (doc.mode || 'mock')) : 'standby';
+      if (contractEl) contractEl.textContent = String(doc.contract || 'zoe-sima-facetime/v1');
+      if (modeEl) modeEl.textContent = String(doc.mode || 'mock');
+      if (sumEl) {
+        const models = doc.models || {};
+        sumEl.textContent = noEmDash(
+          'Mode=' + String(doc.mode || 'mock') +
+          ' | live=' + String(models.live_model || 'gemini-4-live') +
+          ' | sima=' + String(models.sima_motor_model || 'gemini-3.5-flash-lite') +
+          ' | net_calls=' + String(doc.network_calls_made || 0)
+        );
+      }
+    }
+
+    function renderSimaFacetimeCheck(doc) {
+      const assetsEl = document.getElementById('ftAssetsVal');
+      const hygEl = document.getElementById('ftHygieneVal');
+      const sumEl = document.getElementById('ftSummaryOut');
+      let assetItems = [];
+      if (Array.isArray(doc.assets)) {
+        assetItems = doc.assets.map(function (a) { return Boolean(a && (a.exists || a.present)); });
+      } else if (doc.assets && typeof doc.assets === 'object') {
+        assetItems = Object.keys(doc.assets).map(function (k) {
+          const a = doc.assets[k] || {};
+          return Boolean(a.present !== undefined ? a.present : a.exists);
+        });
+      }
+      const okCount = assetItems.filter(Boolean).length;
+      if (assetsEl) assetsEl.textContent = assetItems.length ? (okCount + '/' + assetItems.length) : String(doc.assets_checked || '--');
+      const emCount = Array.isArray(doc.em_dash_findings) ? doc.em_dash_findings.length : (doc.em_dash_count || 0);
+      const cdnCount = Array.isArray(doc.cdn_findings) ? doc.cdn_findings.length : (doc.external_cdn_count || 0);
+      const secCount = Array.isArray(doc.secret_findings) ? doc.secret_findings.length : (doc.secret_hits || 0);
+      if (hygEl) hygEl.textContent = String(emCount) + ' / ' + String(cdnCount);
+      if (sumEl) {
+        sumEl.textContent = noEmDash(
+          'Offline dry check ok=' + String(Boolean(doc.ok !== undefined ? doc.ok : doc.passed)) +
+          ' | secrets=' + String(secCount) +
+          ' | cloud_cost_usd=' + String(doc.cloud_cost_usd || 0.0)
+        );
+      }
+    }
+
+    function initSimaFacetimeLab() {
+      const refreshBtn = document.getElementById('ftRefreshBtn');
+      const checkBtn = document.getElementById('ftCheckBtn');
+      if (refreshBtn) {
+        refreshBtn.addEventListener('click', async function () {
+          try {
+            const resp = await fetch('/api/sima-facetime/status');
+            renderSimaFacetimeStatus(await resp.json());
+          } catch (err) {
+            const sumEl = document.getElementById('ftSummaryOut');
+            if (sumEl) sumEl.textContent = 'FaceTime status error: ' + String(err);
+          }
+        });
+      }
+      if (checkBtn) {
+        checkBtn.addEventListener('click', async function () {
+          try {
+            const resp = await fetch('/api/sima-facetime/check', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: '{}'
+            });
+            renderSimaFacetimeCheck(await resp.json());
+          } catch (err) {
+            const sumEl = document.getElementById('ftSummaryOut');
+            if (sumEl) sumEl.textContent = 'FaceTime check error: ' + String(err);
+          }
+        });
+      }
+    }
+
+    function renderWorkspaceStatus(doc) {
+      const badge = document.getElementById('wsStatusBadge');
+      const contractEl = document.getElementById('wsContractVal');
+      const skillsEl = document.getElementById('wsSkillsVal');
+      const oauthEl = document.getElementById('wsOauthVal');
+      const sumEl = document.getElementById('wsSummaryOut');
+      const skills = doc.skills || {};
+      const keys = Object.keys(skills);
+      const okCount = keys.filter(function (k) {
+        const val = skills[k];
+        return typeof val === 'object' && val !== null ? Boolean(val.available) : Boolean(val);
+      }).length;
+      const mcpAvail = doc.monorepo_mcp_script
+        ? Boolean(doc.monorepo_mcp_script.available)
+        : Boolean(doc.workspace_mcp_available);
+      if (badge) badge.textContent = doc.available !== false ? 'bridge ready' : 'partial';
+      if (contractEl) contractEl.textContent = String(doc.contract || 'zoe-workspace-bridge/v1');
+      if (skillsEl) skillsEl.textContent = keys.length ? (okCount + '/' + keys.length) : '--';
+      const oauthMap = (doc.mcp_config && doc.mcp_config.oauth_is_placeholder) || doc.oauth_is_placeholder;
+      if (oauthEl) {
+        if (oauthMap && typeof oauthMap === 'object') {
+          const oKeys = Object.keys(oauthMap);
+          const allPh = oKeys.length > 0 && oKeys.every(function (k) { return Boolean(oauthMap[k]); });
+          oauthEl.textContent = oKeys.length ? (allPh ? 'true (placeholders)' : 'configured') : 'none';
+        } else {
+          oauthEl.textContent = oauthMap === undefined ? '--' : String(Boolean(oauthMap));
+        }
+      }
+      if (sumEl) {
+        sumEl.textContent = noEmDash(
+          'Workspace MCP=' + String(mcpAvail) +
+          ' | rclone_probed=' + String(Boolean(doc.rclone_probed)) +
+          ' | net_calls=' + String(doc.network_calls_made || 0)
+        );
+      }
+    }
+
+    function renderWorkspaceValidation(doc, httpStatus) {
+      const validEl = document.getElementById('wsValidVal');
+      const sumEl = document.getElementById('wsSummaryOut');
+      const htmlRep = doc.html || null;
+      const missingCount = htmlRep
+        ? Math.max(0, Number(htmlRep.core_markers_total || 6) - Number(htmlRep.core_markers_present || 0))
+        : (doc.missing_constitutional_markers || []).length;
+      if (validEl) validEl.textContent = String(Boolean(doc.ok)) + ' (HTTP ' + httpStatus + ')';
+      if (sumEl) {
+        sumEl.textContent = doc.error
+          ? ('Validation error: ' + noEmDash(String(doc.error)))
+          : ('Portal valid=' + String(Boolean(doc.ok)) +
+             ' | wet_lab_marker=' + String(Boolean(doc.has_wet_lab_marker)) +
+             ' | missing=' + String(missingCount));
+      }
+    }
+
+    function initWorkspaceBridgeLab() {
+      const refreshBtn = document.getElementById('wsRefreshBtn');
+      const validateBtn = document.getElementById('wsValidateBtn');
+      const sampleBtn = document.getElementById('wsSampleBtn');
+      const htmlEl = document.getElementById('wsHtmlInput');
+      if (refreshBtn) {
+        refreshBtn.addEventListener('click', async function () {
+          try {
+            const resp = await fetch('/api/workspace/status?probe_rclone=false');
+            renderWorkspaceStatus(await resp.json());
+          } catch (err) {
+            const sumEl = document.getElementById('wsSummaryOut');
+            if (sumEl) sumEl.textContent = 'Workspace status error: ' + String(err);
+          }
+        });
+      }
+      if (sampleBtn && htmlEl) {
+        sampleBtn.addEventListener('click', function () {
+          htmlEl.value =
+            '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Zoe Portal</title></head>' +
+            '<body><p>advisory_only=True clinical_action_authorized=False cure_claim=False ' +
+            'wet_lab_validation_required=True sentience_claimed=False zoe_clone_claimed=False l5_agi_qualified=False</p></body></html>';
+        });
+      }
+      if (validateBtn) {
+        validateBtn.addEventListener('click', async function () {
+          const content = htmlEl ? htmlEl.value : '';
+          try {
+            const resp = await fetch('/api/workspace/validate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ html_content: content || null })
+            });
+            renderWorkspaceValidation(await resp.json(), resp.status);
+          } catch (err) {
+            const sumEl = document.getElementById('wsSummaryOut');
+            if (sumEl) sumEl.textContent = 'Workspace validate error: ' + String(err);
+          }
+        });
+      }
+    }
+
     document.getElementById('hearGreetingBtn').addEventListener('click', function () {
       const p = byKey(selectedKey);
       speakSisterText(p.greeting, p, null);
@@ -1900,6 +2164,8 @@
     initMic();
     initMedgemmaErgoLab();
     initConstellationLab();
+    initSimaFacetimeLab();
+    initWorkspaceBridgeLab();
     probeBackend();
   })();
 </script>

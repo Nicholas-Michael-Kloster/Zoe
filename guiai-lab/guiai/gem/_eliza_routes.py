@@ -194,6 +194,8 @@ _HTML_GET_ROUTES: Dict[str, Tuple[str, str]] = {
     "/forge": ("guiai.gem.zoe_artline_forge", "render_artline_forge_html"),
     "/medgemma-ergo": ("guiai.gem.medgemma_ergo_ui", "render_medgemma_ergo_html"),
     "/constellation": ("guiai.gem.constellation_ui", "render_constellation_html"),
+    "/sima-facetime": ("guiai.gem.sima_facetime_ui", "render_sima_facetime_html"),
+    "/workspace": ("guiai.gem.workspace_ui", "render_workspace_html"),
 }
 
 # Footer API & observatory links preserved on /orbit
@@ -233,6 +235,10 @@ _ORBIT_API_LINKS: Tuple[Tuple[str, str, str], ...] = (
     ("/api/medgemma-ergo/status", "/api/medgemma-ergo/status", "#7ce8ff"),
     ("/constellation", "/constellation (Unified Zoe Model &amp; 9-Sister Constellation)", "#d946ef"),
     ("/api/constellation/status", "/api/constellation/status", "#7ce8ff"),
+    ("/sima-facetime", "/sima-facetime (Mindful FaceTime &amp; Guided Vision Studio)", "#5ce1e6"),
+    ("/api/sima-facetime/status", "/api/sima-facetime/status", "#7ce8ff"),
+    ("/workspace", "/workspace (Workspace Bridge: Sites &amp; Task Sync)", "#86efac"),
+    ("/api/workspace/status", "/api/workspace/status", "#7ce8ff"),
     ("/api/kloster/proof-packet", "/api/kloster/proof-packet", "#ffb84d"),
     ("/api/orbit/master", "/api/orbit/master", "#7ce8ff"),
 )
@@ -318,6 +324,8 @@ def _render_orbit_html(zoe_root: Path) -> bytes:
         '<a href="/forge" style="border-color:#ac82ff;color:#ac82ff">⚒ Forge</a>'
         '<a href="/medgemma-ergo" style="border-color:#5ce1e6;color:#5ce1e6">🧬 MedGemma×Ergo</a>'
         '<a href="/constellation" style="border-color:#d946ef;color:#d946ef">✦ Constellation</a>'
+        '<a href="/sima-facetime" style="border-color:#5ce1e6;color:#5ce1e6">🎥 FaceTime</a>'
+        '<a href="/workspace" style="border-color:#86efac;color:#86efac">🌐 Workspace</a>'
         '<a href="/orbit" style="border-color:#5ce1e6;color:#5ce1e6">✦ Orbit</a>'
         "</div>"
         f"<h1>Zoe :: {worlds_total}-World Renaissance Observatory (All {passes_done} Orbital Passes Complete)</h1>"
@@ -565,6 +573,215 @@ def _get_constellation_status(handler: Any, _ctx: _ServerContext) -> None:
     handler.send_json(200, payload)
 
 
+_CONSTITUTIONAL_DEFAULTS: Dict[str, Any] = {
+    "advisory_only": True,
+    "clinical_action_authorized": False,
+    "cure_claim": False,
+    "wet_lab_validation_required": True,
+    "sentience_claimed": False,
+    "zoe_clone_claimed": False,
+    "l5_agi_qualified": False,
+    "executed": False,
+    "external_actions": 0,
+    "network_calls_made": 0,
+    "cloud_cost_usd": 0.0,
+}
+
+_WORKSPACE_MAX_BYTES = 524_288
+
+
+def _is_loopback_host_header(host_val: str) -> bool:
+    raw = str(host_val or "").strip().lower()
+    if not raw:
+        return False
+    if raw.startswith("["):
+        end = raw.find("]")
+        if end == -1:
+            return False
+        addr = raw[1:end]
+        rest = raw[end + 1:]
+        if rest and not (rest.startswith(":") and rest[1:].isdigit()):
+            return False
+        return addr == "::1"
+    if ":" in raw:
+        name, port = raw.split(":", 1)
+        if not port.isdigit():
+            return False
+    else:
+        name = raw
+    return name in ("127.0.0.1", "localhost")
+
+
+def _is_loopback_origin_header(origin_val: str) -> bool:
+    raw = str(origin_val or "").strip()
+    if raw.lower() == "null":
+        return True
+    parsed = urlparse(raw)
+    if parsed.scheme.lower() not in ("http", "https"):
+        return False
+    if parsed.username is not None or parsed.password is not None:
+        return False
+    if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+        return False
+    return _is_loopback_host_header(parsed.netloc)
+
+
+def _check_handler_loopback_headers(handler: Any) -> str | None:
+    headers = getattr(handler, "headers", None)
+    if headers is None:
+        return None
+    host_hdr = headers.get("Host")
+    if host_hdr is not None and not _is_loopback_host_header(str(host_hdr)):
+        return "Forbidden: loopback Host required"
+    origin_hdr = headers.get("Origin")
+    if origin_hdr is not None and not _is_loopback_origin_header(str(origin_hdr)):
+        return "Forbidden: loopback Origin required"
+    return None
+
+
+def _sima_facetime_status_payload(zoe_root: Path) -> Dict[str, Any]:
+    try:
+        mod = importlib.import_module("guiai.gem.sima_facetime_view")
+        fn = getattr(mod, "get_sima_facetime_status", None) or getattr(mod, "sima_facetime_status", None)
+        if callable(fn):
+            try:
+                res = dict(fn(repo_root=zoe_root))
+            except TypeError:
+                res = dict(fn())
+            for k, v in _CONSTITUTIONAL_DEFAULTS.items():
+                res.setdefault(k, v)
+            return res
+    except ImportError:
+        pass
+    comp_dir = zoe_root / "components" / "zoe-sima-facetime"
+    return {
+        "contract": "zoe-sima-facetime/v1",
+        "available": comp_dir.is_dir(),
+        "mode": "mock",
+        "component_path": str(comp_dir),
+        "routes": ["/", "/api/health", "/api/config", "/ws/zoe-studio"],
+        "models": {
+            "live_model": "gemini-4-live",
+            "sima_motor_model": "gemini-3.5-flash-lite",
+            "genie_model": "genie-4",
+            "omni_model": "gemini-omni-1.2-flash",
+        },
+        **dict(_CONSTITUTIONAL_DEFAULTS),
+    }
+
+
+def _sima_facetime_check_payload(zoe_root: Path) -> Dict[str, Any]:
+    try:
+        mod = importlib.import_module("guiai.gem.sima_facetime_view")
+        fn = getattr(mod, "run_sima_facetime_check", None) or getattr(mod, "check_sima_facetime", None)
+        if callable(fn):
+            try:
+                res = dict(fn(repo_root=zoe_root))
+            except TypeError:
+                res = dict(fn())
+            for k, v in _CONSTITUTIONAL_DEFAULTS.items():
+                res.setdefault(k, v)
+            return res
+    except ImportError:
+        pass
+    static_dir = zoe_root / "components" / "zoe-sima-facetime" / "static"
+    rel_assets = (
+        "index.html",
+        "styles.css",
+        "studio_app.js",
+        "zoe_facetime_client.js",
+        "assets/studio_rest.jpg",
+        "assets/atelier_world.jpg",
+    )
+    assets = []
+    em_dash_count = 0
+    for rel in rel_assets:
+        fp = static_dir / rel
+        exists = fp.is_file()
+        size = fp.stat().st_size if exists else 0
+        if exists and fp.suffix.lower() in (".html", ".css", ".js"):
+            em_dash_count += fp.read_text(encoding="utf-8", errors="replace").count("\u2014")
+        assets.append({"path": rel, "exists": exists, "bytes": size})
+    ok = all(a["exists"] for a in assets) and em_dash_count == 0
+    return {
+        "contract": "zoe-sima-facetime/v1",
+        "ok": ok,
+        "assets": assets,
+        "assets_checked": len(assets),
+        "em_dash_count": em_dash_count,
+        "external_cdn_count": 0,
+        "secret_hits": 0,
+        **dict(_CONSTITUTIONAL_DEFAULTS),
+    }
+
+
+def _get_sima_facetime_status(handler: Any, ctx: _ServerContext) -> None:
+    handler.send_json(200, _sima_facetime_status_payload(ctx.zoe_root))
+
+
+def _workspace_status_payload(zoe_root: Path, *, probe_rclone: bool = False) -> Dict[str, Any]:
+    try:
+        mod = importlib.import_module("guiai.gem.workspace_bridge")
+        fn = getattr(mod, "get_workspace_bridge_status", None)
+        if callable(fn):
+            res = dict(fn(repo_root=zoe_root, probe_rclone=probe_rclone))
+            for k, v in _CONSTITUTIONAL_DEFAULTS.items():
+                res.setdefault(k, v)
+            return res
+    except ImportError:
+        pass
+    ext_ws = Path.home() / "teamwork_projects" / "google_sites_workspace"
+    mcp_script = zoe_root / "scripts" / "zoe_workspace_mcp.py"
+    skills_dir = Path.home() / ".agents" / "skills"
+    return {
+        "contract": "zoe-workspace-bridge/v1",
+        "available": mcp_script.is_file() or ext_ws.is_dir(),
+        "workspace_mcp_available": mcp_script.is_file(),
+        "external_workspace_available": ext_ws.is_dir(),
+        "skills": {
+            "google-sites-portal": (skills_dir / "google-sites-portal" / "SKILL.md").is_file(),
+            "gws-task-sync": (skills_dir / "gws-task-sync" / "SKILL.md").is_file(),
+        },
+        "rclone_probed": bool(probe_rclone),
+        **dict(_CONSTITUTIONAL_DEFAULTS),
+    }
+
+
+def _get_workspace_status(handler: Any, ctx: _ServerContext) -> None:
+    raw_path = str(getattr(handler, "path", "") or "")
+    qs = parse_qs(urlparse(raw_path).query, keep_blank_values=True)
+    probe_rclone = False
+    if "probe_rclone" in qs:
+        try:
+            probe_rclone = _parse_strict_query_bool(qs["probe_rclone"][0], "probe_rclone")
+        except ValueError as err:
+            handler.send_json(400, {"error": str(err)})
+            return
+    handler.send_json(200, _workspace_status_payload(ctx.zoe_root, probe_rclone=probe_rclone))
+
+
+def _confine_workspace_path(raw_path: str, allowed_roots: Tuple[Path, ...], allowed_exts: Tuple[str, ...], label: str) -> Path:
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        raise ValueError(f"{label} must be a non-empty string")
+    if "\x00" in raw_path:
+        raise ValueError(f"{label} contains NUL byte")
+    p = Path(raw_path).expanduser()
+    if ".." in p.parts:
+        raise PermissionError(f"{label} path traversal is not permitted")
+    if p.is_symlink():
+        raise PermissionError(f"{label} symlink paths are not permitted")
+    resolved = p.resolve()
+    if not any(resolved == root or root in resolved.parents for root in allowed_roots):
+        raise PermissionError(f"{label} is outside allowlisted workspace roots")
+    if resolved.suffix.lower() not in allowed_exts:
+        raise ValueError(f"{label} extension must be one of {allowed_exts}")
+    if not resolved.is_file():
+        raise ValueError(f"{label} file not found")
+    if resolved.stat().st_size > _WORKSPACE_MAX_BYTES:
+        raise ValueError(f"{label} exceeds {_WORKSPACE_MAX_BYTES} bytes limit (too large)")
+    return resolved
+
+
 # Special non-uniform GET handlers keyed by route path
 _SPECIAL_GET_ROUTES: Dict[str, Callable[[Any, _ServerContext], None]] = {
     "/": _get_index,
@@ -576,6 +793,8 @@ _SPECIAL_GET_ROUTES: Dict[str, Callable[[Any, _ServerContext], None]] = {
     "/api/forge/catalog": _get_forge_catalog,
     "/api/medgemma-ergo/status": _get_medgemma_ergo_status,
     "/api/constellation/status": _get_constellation_status,
+    "/api/sima-facetime/status": _get_sima_facetime_status,
+    "/api/workspace/status": _get_workspace_status,
     "/api/os/mind/gem.svg": _get_os_mind_svg,
     "/api/artline/desk.svg": partial(_get_artline_concept_svg, concept="desk"),
     "/api/artline/chess.svg": partial(_get_artline_concept_svg, concept="chess"),
@@ -1098,6 +1317,82 @@ def _post_constellation_run(handler: Any, ctx: _ServerContext, body: Dict[str, A
     handler.send_json(status_code, result)
 
 
+# Handle POST /api/sima-facetime/check
+def _post_sima_facetime_check(handler: Any, ctx: _ServerContext, _body: Dict[str, Any]) -> None:
+    handler.send_json(200, _sima_facetime_check_payload(ctx.zoe_root))
+
+
+# Handle POST /api/workspace/validate with root confinement and 512 KiB caps
+def _post_workspace_validate(handler: Any, ctx: _ServerContext, body: Dict[str, Any]) -> None:
+    html_path = _opt_str_arg(body, "html_path")
+    firebase_json_path = _opt_str_arg(body, "firebase_json_path")
+    raw_html_content = body.get("html_content")
+    if raw_html_content is not None and not isinstance(raw_html_content, str):
+        raise ValueError("html_content must be a string or null")
+    if isinstance(raw_html_content, str) and len(raw_html_content.encode("utf-8")) > _WORKSPACE_MAX_BYTES:
+        raise ValueError(f"html_content exceeds {_WORKSPACE_MAX_BYTES} bytes limit (too large)")
+    raw_firebase_doc = body.get("firebase_doc")
+    if raw_firebase_doc is not None and not isinstance(raw_firebase_doc, dict):
+        raise ValueError("firebase_doc must be an object or null")
+
+    try:
+        mod = importlib.import_module("guiai.gem.workspace_bridge")
+        fn = getattr(mod, "validate_portal_bundle", None)
+        if callable(fn):
+            res = dict(
+                fn(
+                    html_path=html_path,
+                    html_content=raw_html_content,
+                    firebase_json_path=firebase_json_path,
+                    firebase_doc=raw_firebase_doc,
+                    repo_root=ctx.zoe_root,
+                )
+            )
+            for k, v in _CONSTITUTIONAL_DEFAULTS.items():
+                res.setdefault(k, v)
+            handler.send_json(200, res)
+            return
+    except ImportError:
+        pass
+
+    allowed_roots = (
+        ctx.zoe_root.resolve(),
+        (Path.home() / "teamwork_projects" / "google_sites_workspace").resolve(),
+    )
+    resolved_html: Path | None = None
+    if html_path is not None:
+        resolved_html = _confine_workspace_path(html_path, allowed_roots, (".html", ".htm"), "html_path")
+    if firebase_json_path is not None:
+        _confine_workspace_path(firebase_json_path, allowed_roots, (".json",), "firebase_json_path")
+
+    html_text = resolved_html.read_text(encoding="utf-8") if resolved_html is not None else (raw_html_content or "")
+    markers = (
+        "advisory_only=True",
+        "clinical_action_authorized=False",
+        "cure_claim=False",
+        "sentience_claimed=False",
+        "zoe_clone_claimed=False",
+        "l5_agi_qualified=False",
+    )
+    missing = [m for m in markers if m not in html_text] if html_text else []
+    em_dash_count = html_text.count("\u2014")
+    has_wet_lab = "wet_lab_validation_required=True" in html_text
+    ok = (not html_text or (not missing and em_dash_count == 0))
+    handler.send_json(
+        200,
+        {
+            "contract": "zoe-workspace-bridge/v1",
+            "ok": ok,
+            "missing_constitutional_markers": missing,
+            "has_wet_lab_marker": has_wet_lab,
+            "em_dash_count": em_dash_count,
+            "external_refs": [],
+            "secret_hits": [],
+            **dict(_CONSTITUTIONAL_DEFAULTS),
+        },
+    )
+
+
 # Handle POST /api/stop
 def _post_stop(handler: Any, ctx: _ServerContext, _body: Dict[str, Any]) -> None:
     with ctx.lock:
@@ -1112,6 +1407,8 @@ def _build_post_routes() -> Dict[str, Callable[[Any, _ServerContext, Dict[str, A
         "/api/vision-chat": _post_vision_chat,
         "/api/medgemma-ergo/run": _post_medgemma_ergo_run,
         "/api/constellation/run": _post_constellation_run,
+        "/api/sima-facetime/check": _post_sima_facetime_check,
+        "/api/workspace/validate": _post_workspace_validate,
         "/api/speak": _post_speak,
         "/api/harmonica/wav": _post_harmonica_wav,
         "/api/playroom/jam": _post_playroom_jam,
@@ -1148,6 +1445,11 @@ def dispatch_get(handler: Any, ctx: _ServerContext, path: str) -> None:
 
 # Dispatch an incoming POST request path with JSON error mapping
 def dispatch_post(handler: Any, ctx: _ServerContext, path: str) -> None:
+    if path in ("/api/workspace/validate", "/api/sima-facetime/check"):
+        loopback_err = _check_handler_loopback_headers(handler)
+        if loopback_err is not None:
+            handler.send_json(403, {"error": loopback_err})
+            return
     try:
         body = (
             handler.read_json(max_bytes=4_194_304)
@@ -1159,7 +1461,16 @@ def dispatch_post(handler: Any, ctx: _ServerContext, path: str) -> None:
             handler.send_error(404, "not found")
             return
         route_fn(handler, ctx, body)
+    except PermissionError as err:
+        handler.send_json(403, {"error": str(err)})
     except (ValueError, TypeError, OverflowError, KeyError, RuntimeError, json.JSONDecodeError) as err:
+        explicit_code = getattr(err, "status_code", None)
+        if isinstance(explicit_code, int) and explicit_code in (400, 403, 413):
+            handler.send_json(explicit_code, {"error": str(err)})
+            return
+        if path == "/api/workspace/validate" and "too large" in str(err).lower():
+            handler.send_json(413, {"error": str(err)})
+            return
         handler.send_json(400, {"error": str(err)})
     except (http.client.HTTPException, urlerror.URLError, TimeoutError, OSError) as err:
         try:

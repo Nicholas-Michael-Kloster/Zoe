@@ -295,6 +295,8 @@ MEDGEMMA_ERGO_HTML = r"""<!DOCTYPE html>
     <nav class="nav" aria-label="Workspace Navigation">
       <a class="nav-link" href="/">Eliza-GEM Studio</a>
       <a class="nav-link" href="/constellation">Constellation</a>
+      <a class="nav-link" href="/sima-facetime">Mindful FaceTime</a>
+      <a class="nav-link" href="/workspace">Workspace Bridge</a>
       <a class="nav-link" href="/botanical">C27 Atlas</a>
       <a class="nav-link" href="/optics">Optics Lab</a>
       <a class="nav-link" href="/proof">Proof Lab</a>

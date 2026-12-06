@@ -294,9 +294,11 @@ def _check_suite6_and_ablation() -> dict[str, Any]:
         and ab.get("ok")
         and ab.get("orphan_count") == 0
         and ab.get("total_active_os_units") == 55
-        and ab.get("folded_component_dirs") == 6
+        and ab.get("folded_component_dirs") == 8
         and "zoe-os-crypto" in folded_ids
         and "zoe-guided-vision" in folded_ids
+        and "zoe-swellmark" in folded_ids
+        and "zoe-sima-facetime" in folded_ids
         and len(merkle) == 96
         and sha512_ready
         and nextgen_ready

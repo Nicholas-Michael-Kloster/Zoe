@@ -1343,6 +1343,22 @@
       "parent_source_id": "Zoe-Autonomy",
       "suite": 4,
       "rationale": "3-layer multimodal guided-vision math engine (Python/ONNX/C++ reference) folded cleanly under AUTONOMY.SYS (Suite 4) while keeping 55 active OS units."
+    },
+    {
+      "source_id": "zoe-swellmark",
+      "source_path": "components/zoe-swellmark",
+      "parent_os_unit": "VOLUME.SYS",
+      "parent_source_id": "constraint-is-freedom",
+      "suite": 4,
+      "rationale": "Mesoscopic A_tau(p) bandpass creativity, Capped-Tsallis policy, poetic resonance R_tau(w), and Creative Director linter folded cleanly under VOLUME.SYS (Suite 4) while keeping 55 active OS units."
+    },
+    {
+      "source_id": "zoe-sima-facetime",
+      "source_path": "components/zoe-sima-facetime",
+      "parent_os_unit": "AUTONOMY.SYS",
+      "parent_source_id": "Zoe-Autonomy",
+      "suite": 4,
+      "rationale": "Mindful FaceTime, Guided Vision 64->256 token lock, and SIMA-Genie 4 loopback studio folded cleanly under AUTONOMY.SYS (Suite 4) while keeping 55 active OS units."
     }
   ],
   "system": "Zoe-GEM OS (GEMZ)",

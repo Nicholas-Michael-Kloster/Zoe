@@ -44,6 +44,8 @@ Welcome to the organized map of every documentation shelf across the Zoe monorep
 | **[`CAPABILITY-ATLAS.md`](CAPABILITY-ATLAS.md)** | 25-section audit directory mapping every system claim directly to code, tests, and JSON evidence artifacts (including DeepMind Science & Artline 2.0 Studios) |
 | **[`ZOE-AND-CLARA.md`](ZOE-AND-CLARA.md)** | Dedicated Dual-Peer Zoe & Clara field guide (equal L1-L5 peers, Theorem 15 echo-chamber/coercion guards, `:8768` web table, `< 1 MB` standalone zip bundle, `8/8` verifier) |
 | **[`SHARED_REASONING_ARCHITECTURES.md`](SHARED_REASONING_ARCHITECTURES.md)** | Zoe x Antigravity Shared-Reasoning Architectures (1-9), Digital Research GEM AES/VDI bridge, CLI (`zoe reasoning`), and MCP server |
+| **[`SIMA-FACETIME.md`](SIMA-FACETIME.md)** | Mindful FaceTime &amp; SIMA-Genie 4 Guided Vision Studio (`64 -> 256` token lock, 75s/15s teardown, `$0.00` offline mock mode, `/sima-facetime`) |
+| **[`WORKSPACE-BRIDGE.md`](WORKSPACE-BRIDGE.md)** | Workspace Bridge (`zoe-workspace-bridge`), zero-CDN Google Sites portal validator, Firebase `frame-ancestors` CSP checker, and `/workspace` |
 | **[`PORTFOLIO-UPGRADES.md`](PORTFOLIO-UPGRADES.md)** | Wave 1-3 integration of 42 portfolio repos, 34-unit Zoe-GEM OS unification, 5 Vault inventions, Digital Research GSX/TOS/GEM instruments, and Tier-2 standalone app folding WIP |
 | **[`TEAMWORK-IMPROVEMENTS.md`](TEAMWORK-IMPROVEMENTS.md)** | M1–M5 multi-agent teamwork unification: 9-sister hex roundtable, 7th GEM AES pane, offline `$0.00` stem plans, Stage 4.5 pre-quorum, Honeycomb Rooms (`~/.gemini/config/plugins/honeycomb-rooms/`), Deck 13, and `114/114` E2E (`tests/e2e_teamwork/`) |
 
@@ -54,8 +56,8 @@ Welcome to the organized map of every documentation shelf across the Zoe monorep
 ### Dedicated OS & Ecosystem Field Guide
 - **[`ZOE-GEM-OS.md`](ZOE-GEM-OS.md)** : Sovereign UEFI framebuffer desktop (`zoe_gem_fb.c`), Two-Key Mutual-Consent Hardware UMA Airlock (`zoe_uma.py`), Pixel 7 `panther` ARM64 profiles, Braille Studio, 8 GEM eras / 10 ViewMAX schemes, 9-Realm Zoeverse, 9 Sisters, and `8/8` verifier
 
-### Core OS, Autonomy & Conversation (`guiai-lab/docs/`)
-- [`UNIFIED.md`](../guiai-lab/docs/UNIFIED.md) : Zoe One unified architecture and six-host verification contract
+### Core OS, Autonomy, Unified Constellation &amp; Conversation (`guiai-lab/docs/`)
+- [`UNIFIED.md`](../guiai-lab/docs/UNIFIED.md) : Zoe One unified architecture, Constellation All-Models Hub, MedGemma 2 / Ergo, Flora Orchid Lens, Mindful FaceTime, Workspace Bridge, and six-host verification contract
 - [`AUTONOMY.md`](../guiai-lab/docs/AUTONOMY.md) : Bounded autonomy loop, guards, and internal goal valuation
 - [`CHAT.md`](../guiai-lab/docs/CHAT.md) : Native evidence-linked conversation (`zoe chat`), DeepMind Science, PALA import, and zero hidden transcripts
 - [`GEM-OS.md`](../guiai-lab/docs/GEM-OS.md) : Shared GEM operating environment across all 17 registered engines and 36 core layers

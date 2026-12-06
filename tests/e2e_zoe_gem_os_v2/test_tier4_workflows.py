@@ -28,7 +28,7 @@ def test_t4_w01_full_os_status_verify_and_airlock_release_gate(tmp_path: Path) -
     # Step 1: status
     st = parse_json_stdout(run_gemos_cli(["status", "--json"], tmp_path))
     assert st["unified_components"] == 55
-    assert st["folded_components"] == 6
+    assert st["folded_components"] == 8
     assert st["os_suites"] == 6
     assert st["hal_silicon_tiers"] == 6
 

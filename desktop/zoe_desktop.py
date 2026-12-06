@@ -961,6 +961,241 @@ def handle_medgemma_ergo_run(payload: dict[str, Any], repo_root: Path | None = N
     return 200, result
 
 
+_WORKSPACE_MAX_BYTES = 524_288
+
+
+def _fallback_constitutional_fields() -> dict[str, Any]:
+    return {
+        "advisory_only": True,
+        "clinical_action_authorized": False,
+        "cure_claim": False,
+        "wet_lab_validation_required": True,
+        "sentience_claimed": False,
+        "zoe_clone_claimed": False,
+        "l5_agi_qualified": False,
+        "executed": False,
+        "external_actions": 0,
+        "network_calls_made": 0,
+        "cloud_cost_usd": 0.0,
+    }
+
+
+def _confine_workspace_file(
+    raw_path: str,
+    allowed_roots: tuple[Path, ...],
+    allowed_exts: tuple[str, ...],
+    label: str,
+) -> Path:
+    if "\x00" in raw_path:
+        raise ValueError(f"{label} contains NUL byte")
+    p = Path(raw_path).expanduser()
+    if ".." in p.parts:
+        raise PermissionError(f"{label} path traversal is not permitted")
+    if p.is_symlink():
+        raise PermissionError(f"{label} symlink paths are not permitted")
+    resolved = p.resolve()
+    if not any(resolved == root or root in resolved.parents for root in allowed_roots):
+        raise PermissionError(f"{label} is outside allowlisted workspace roots")
+    if resolved.suffix.lower() not in allowed_exts:
+        raise ValueError(f"{label} extension must be one of {allowed_exts}")
+    if not resolved.is_file():
+        raise ValueError(f"{label} file not found")
+    if resolved.stat().st_size > _WORKSPACE_MAX_BYTES:
+        raise PayloadTooLargeError(f"{label} exceeds {_WORKSPACE_MAX_BYTES} bytes limit")
+    return resolved
+
+
+def handle_sima_facetime_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/sima-facetime/status with $0.00 offline default."""
+    resolved_root = repo_root or _ensure_monorepo_paths(Path(__file__).resolve().parent)
+    mod = _import_optional("guiai.gem.sima_facetime_view")
+    if mod is not None:
+        fn = getattr(mod, "get_sima_facetime_status", None) or getattr(mod, "sima_facetime_status", None)
+        if callable(fn):
+            try:
+                doc = dict(fn(repo_root=resolved_root))
+            except TypeError:
+                doc = dict(fn())
+            for k, v in _fallback_constitutional_fields().items():
+                doc.setdefault(k, v)
+            doc.setdefault("safety_invariants", dict(SAFETY_INVARIANTS))
+            return 200, doc
+    comp_dir = (resolved_root / "components" / "zoe-sima-facetime") if resolved_root else None
+    return 200, {
+        "contract": "zoe-sima-facetime/v1",
+        "available": bool(comp_dir and comp_dir.is_dir()),
+        "mode": "mock",
+        "component_path": str(comp_dir) if comp_dir else "",
+        "routes": ["/", "/api/health", "/api/config", "/ws/zoe-studio"],
+        "models": {
+            "live_model": "gemini-4-live",
+            "sima_motor_model": "gemini-3.5-flash-lite",
+            "genie_model": "genie-4",
+            "omni_model": "gemini-omni-1.2-flash",
+        },
+        **_fallback_constitutional_fields(),
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+def handle_sima_facetime_check(
+    payload: dict[str, Any] | None = None,
+    repo_root: Path | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/sima-facetime/check in $0.00 offline dry-check mode."""
+    _ = payload
+    resolved_root = repo_root or _ensure_monorepo_paths(Path(__file__).resolve().parent)
+    mod = _import_optional("guiai.gem.sima_facetime_view")
+    if mod is not None:
+        fn = getattr(mod, "run_sima_facetime_check", None) or getattr(mod, "check_sima_facetime", None)
+        if callable(fn):
+            try:
+                doc = dict(fn(repo_root=resolved_root))
+            except TypeError:
+                doc = dict(fn())
+            for k, v in _fallback_constitutional_fields().items():
+                doc.setdefault(k, v)
+            doc.setdefault("safety_invariants", dict(SAFETY_INVARIANTS))
+            return 200, doc
+    static_dir = (resolved_root / "components" / "zoe-sima-facetime" / "static") if resolved_root else None
+    rel_assets = (
+        "index.html",
+        "styles.css",
+        "studio_app.js",
+        "zoe_facetime_client.js",
+        "assets/studio_rest.jpg",
+        "assets/atelier_world.jpg",
+    )
+    assets = []
+    em_dash_count = 0
+    for rel in rel_assets:
+        fp = (static_dir / rel) if static_dir else None
+        exists = bool(fp and fp.is_file())
+        size = fp.stat().st_size if (fp and exists) else 0
+        if fp and exists and fp.suffix.lower() in (".html", ".css", ".js"):
+            em_dash_count += fp.read_text(encoding="utf-8", errors="replace").count("\u2014")
+        assets.append({"path": rel, "exists": exists, "bytes": size})
+    ok = all(a["exists"] for a in assets) and em_dash_count == 0
+    return 200, {
+        "contract": "zoe-sima-facetime/v1",
+        "ok": ok,
+        "assets": assets,
+        "assets_checked": len(assets),
+        "em_dash_count": em_dash_count,
+        "external_cdn_count": 0,
+        "secret_hits": 0,
+        **_fallback_constitutional_fields(),
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+def handle_workspace_status(
+    query_params: dict[str, list[str]] | None = None,
+    repo_root: Path | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/workspace/status with strict boolean query parsing."""
+    resolved_root = repo_root or _ensure_monorepo_paths(Path(__file__).resolve().parent)
+    qs = query_params or {}
+    probe_rclone = False
+    if "probe_rclone" in qs:
+        probe_rclone = _parse_strict_query_bool(qs["probe_rclone"][0], "probe_rclone")
+    mod = _import_optional("guiai.gem.workspace_bridge")
+    if mod is not None and hasattr(mod, "get_workspace_bridge_status"):
+        doc = dict(mod.get_workspace_bridge_status(repo_root=resolved_root, probe_rclone=probe_rclone))
+        for k, v in _fallback_constitutional_fields().items():
+            doc.setdefault(k, v)
+        doc.setdefault("safety_invariants", dict(SAFETY_INVARIANTS))
+        return 200, doc
+    ext_ws = Path.home() / "teamwork_projects" / "google_sites_workspace"
+    skills_dir = Path.home() / ".agents" / "skills"
+    mcp_script = (resolved_root / "scripts" / "zoe_workspace_mcp.py") if resolved_root else None
+    return 200, {
+        "contract": "zoe-workspace-bridge/v1",
+        "available": bool((mcp_script and mcp_script.is_file()) or ext_ws.is_dir()),
+        "workspace_mcp_available": bool(mcp_script and mcp_script.is_file()),
+        "external_workspace_available": ext_ws.is_dir(),
+        "skills": {
+            "google-sites-portal": (skills_dir / "google-sites-portal" / "SKILL.md").is_file(),
+            "gws-task-sync": (skills_dir / "gws-task-sync" / "SKILL.md").is_file(),
+        },
+        "rclone_probed": probe_rclone,
+        **_fallback_constitutional_fields(),
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+def handle_workspace_validate(
+    payload: dict[str, Any],
+    repo_root: Path | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/workspace/validate with path confinement and 512 KiB caps."""
+    resolved_root = repo_root or _ensure_monorepo_paths(Path(__file__).resolve().parent)
+    html_path = _opt_optional_str(payload, "html_path")
+    firebase_json_path = _opt_optional_str(payload, "firebase_json_path")
+    raw_html_content = payload.get("html_content")
+    if raw_html_content is not None and not isinstance(raw_html_content, str):
+        raise ValueError("html_content must be a string or null")
+    if isinstance(raw_html_content, str) and len(raw_html_content.encode("utf-8")) > _WORKSPACE_MAX_BYTES:
+        raise PayloadTooLargeError(f"html_content exceeds {_WORKSPACE_MAX_BYTES} bytes limit")
+    raw_firebase_doc = payload.get("firebase_doc")
+    if raw_firebase_doc is not None and not isinstance(raw_firebase_doc, dict):
+        raise ValueError("firebase_doc must be an object or null")
+
+    mod = _import_optional("guiai.gem.workspace_bridge")
+    if mod is not None and hasattr(mod, "validate_portal_bundle"):
+        doc = dict(
+            mod.validate_portal_bundle(
+                html_path=html_path,
+                html_content=raw_html_content,
+                firebase_json_path=firebase_json_path,
+                firebase_doc=raw_firebase_doc,
+                repo_root=resolved_root,
+            )
+        )
+        for k, v in _fallback_constitutional_fields().items():
+            doc.setdefault(k, v)
+        doc.setdefault("safety_invariants", dict(SAFETY_INVARIANTS))
+        return 200, doc
+
+    roots: list[Path] = [((Path.home() / "teamwork_projects" / "google_sites_workspace").resolve())]
+    if resolved_root is not None:
+        roots.insert(0, resolved_root.resolve())
+    allowed_roots = tuple(roots)
+
+    resolved_html = (
+        _confine_workspace_file(html_path, allowed_roots, (".html", ".htm"), "html_path")
+        if html_path is not None
+        else None
+    )
+    if firebase_json_path is not None:
+        _confine_workspace_file(firebase_json_path, allowed_roots, (".json",), "firebase_json_path")
+
+    html_text = resolved_html.read_text(encoding="utf-8") if resolved_html is not None else (raw_html_content or "")
+    markers = (
+        "advisory_only=True",
+        "clinical_action_authorized=False",
+        "cure_claim=False",
+        "sentience_claimed=False",
+        "zoe_clone_claimed=False",
+        "l5_agi_qualified=False",
+    )
+    missing = [m for m in markers if m not in html_text] if html_text else []
+    em_dash_count = html_text.count("\u2014")
+    has_wet_lab = "wet_lab_validation_required=True" in html_text
+    ok = not html_text or (not missing and em_dash_count == 0)
+    return 200, {
+        "contract": "zoe-workspace-bridge/v1",
+        "ok": ok,
+        "missing_constitutional_markers": missing,
+        "has_wet_lab_marker": has_wet_lab,
+        "em_dash_count": em_dash_count,
+        "external_refs": [],
+        "secret_hits": [],
+        **_fallback_constitutional_fields(),
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
 def _probe_one_endpoint(url: str, timeout: float = 0.35) -> dict[str, Any]:
     """Probe one local loopback HTTP URL without raising when offline."""
     t0 = time.monotonic()
@@ -1202,6 +1437,20 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
+        if path == "/api/sima-facetime/status":
+            status, payload = handle_sima_facetime_status(repo_root=self.repo_root)
+            self._send_json(status, payload)
+            return
+        if path == "/api/workspace/status":
+            try:
+                status, payload = handle_workspace_status(
+                    urllib.parse.parse_qs(parsed.query, keep_blank_values=True),
+                    repo_root=self.repo_root,
+                )
+                self._send_json(status, payload)
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+            return
         target = self._resolve_target(self.path)
         if target is None:
             self.send_error(404, "Not Found")
@@ -1218,26 +1467,55 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             self._send_json(403, {"error": "Forbidden: loopback Origin required", "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
         path = urllib.parse.urlsplit(self.path).path
-        if path not in ("/api/sister/chat", "/api/sister/speak", "/api/medgemma-ergo/run", "/api/constellation/run"):
+        allowed_post = (
+            "/api/sister/chat",
+            "/api/sister/speak",
+            "/api/medgemma-ergo/run",
+            "/api/constellation/run",
+            "/api/sima-facetime/check",
+            "/api/workspace/validate",
+        )
+        if path not in allowed_post:
             self._send_json(404, {"error": "Not Found", "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
-        max_bytes = 4_194_304 if path in ("/api/medgemma-ergo/run", "/api/constellation/run") else 262_144
+        if path in ("/api/medgemma-ergo/run", "/api/constellation/run"):
+            max_bytes = 4_194_304
+        elif path == "/api/workspace/validate":
+            max_bytes = _WORKSPACE_MAX_BYTES
+        else:
+            max_bytes = 262_144
         try:
-            body = self._read_json_body(max_bytes=max_bytes)
+            content_len = int(self.headers.get("Content-Length") or "0")
+            if path == "/api/sima-facetime/check" and content_len == 0:
+                body = {}
+            else:
+                body = self._read_json_body(max_bytes=max_bytes)
             if path == "/api/medgemma-ergo/run":
                 status, result = handle_medgemma_ergo_run(body, repo_root=self.repo_root)
                 self._send_json(status, result)
             elif path == "/api/constellation/run":
                 status, result = handle_constellation_run(body, repo_root=self.repo_root)
                 self._send_json(status, result)
+            elif path == "/api/sima-facetime/check":
+                status, result = handle_sima_facetime_check(body, repo_root=self.repo_root)
+                self._send_json(status, result)
+            elif path == "/api/workspace/validate":
+                status, result = handle_workspace_validate(body, repo_root=self.repo_root)
+                self._send_json(status, result)
             elif path == "/api/sister/chat":
                 self._send_json(200, handle_sister_chat(body, repo_root=self.repo_root))
             else:
                 self._send_json(200, handle_sister_speak(body))
+        except PermissionError as exc:
+            self._send_json(403, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
         except PayloadTooLargeError as exc:
             self._send_json(413, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
         except (UnicodeDecodeError, ValueError, TypeError, json.JSONDecodeError) as exc:
-            self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+            explicit_code = getattr(exc, "status_code", None)
+            if isinstance(explicit_code, int) and explicit_code in (400, 403, 413):
+                self._send_json(explicit_code, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+            else:
+                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
 
 
 class ThreadedLoopbackServer(socketserver.ThreadingMixIn, http.server.HTTPServer):

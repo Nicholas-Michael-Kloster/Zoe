@@ -55,9 +55,9 @@ export ZOE_VOICE_ID="Kore"
 
 ```bash
 /home/cowboy/security-tools/bin/python3 -m py_compile \
-  /media/cowboy/research/zoe-sima-facetime-wt/components/zoe-sima-facetime/zoe_sima_orchestrator.py \
-  /media/cowboy/research/zoe-sima-facetime-wt/components/zoe-sima-facetime/zoe_sima_mock.py
+  components/zoe-sima-facetime/zoe_sima_orchestrator.py \
+  components/zoe-sima-facetime/zoe_sima_mock.py
 
 /home/cowboy/security-tools/bin/pytest -v \
-  /media/cowboy/research/zoe-sima-facetime-wt/components/zoe-sima-facetime/tests
+  components/zoe-sima-facetime/tests
 ```

@@ -56,6 +56,12 @@ COMPONENTS = (
 )
 
 
+EXTENSION_COMPONENTS = (
+    Component("sima-facetime", "Zoe Mindful FaceTime & Guided Vision Studio", "zoe-sima-facetime", "https://github.com/Nicholas-Michael-Kloster/Zoe", None, "Mindful FaceTime, Guided Vision 64->256 token lock, and SIMA-Genie 4 offline/live studio", "zoe_sima_orchestrator.py", ("",), "zoe_sima_orchestrator", ("--host", "127.0.0.1", "--port", "8088")),
+    Component("workspace", "Zoe Workspace Bridge (Sites & Task Sync)", "guiai-lab", "https://github.com/Nicholas-Michael-Kloster/Zoe", None, "Offline-safe Google Sites zero-CDN portal validator, Firebase CSP checker, and Drive/Task readiness bridge", "guiai/gem/workspace_bridge.py", ("",), "guiai.gem.workspace_view", ("status", "--json")),
+)
+
+
 def _path_on_noexec_mount(path: Path) -> bool:
     """Detect Linux ST_NOEXEC mount flag so native tools (PALA/Cerotto) stage safely in /tmp."""
     try:
@@ -121,8 +127,89 @@ class ComponentRegistry:
     def __init__(self, root=None):
         self.root = Path(root or os.environ.get("ZOE_ROOT") or Path(__file__).resolve().parents[3]).expanduser().resolve()
         self.components = {component.identifier: component for component in COMPONENTS}
+        self._extensions = {ext.identifier: ext for ext in EXTENSION_COMPONENTS}
         from .knowledge import KnowledgeField
         self.knowledge = KnowledgeField.source_demo(self.manifest())
+
+    def extensions(self):
+        return EXTENSION_COMPONENTS
+
+    def extension(self, identifier):
+        if identifier not in self._extensions:
+            raise ValueError(f"unknown unified extension: {identifier}")
+        return self._extensions[identifier]
+
+    def extension_source(self, identifier):
+        ext = self.extension(identifier)
+        if ext.identifier == "workspace" or ext.checkout == "guiai-lab":
+            path = self.root / ext.checkout
+            if not (path / ext.anchor).is_file():
+                package_root = Path(__file__).resolve().parents[2]
+                if (package_root / ext.anchor).is_file():
+                    path = package_root
+            available = (path / ext.anchor).is_file()
+            mode = "zoe" if available else "missing"
+        else:
+            bundled = self.root / "components" / ext.checkout
+            available = (bundled / ext.anchor).is_file()
+            path = bundled
+            mode = "bundled" if available else "missing"
+        return {
+            "path": path,
+            "mode": mode,
+            "available": available,
+        }
+
+    def extension_environment(self, identifier):
+        ext = self.extension(identifier)
+        source = self.extension_source(identifier)
+        if not source["available"]:
+            raise ValueError(f"extension source is unavailable: {identifier} ({source['path']})")
+        paths = [source["path"] / relative for relative in ext.python_paths]
+        dependencies = os.environ.get("ZOE_PYTHON_DEPENDENCIES", "")
+        paths.extend(Path(item) for item in dependencies.split(os.pathsep) if item)
+        distribution = Path("/usr/lib/python3/dist-packages")
+        if distribution.is_dir():
+            paths.append(distribution)
+        environment = os.environ.copy()
+        environment["PYTHONPATH"] = os.pathsep.join(str(path) for path in paths)
+        environment["ZOE_ROOT"] = str(self.root)
+        environment["ZOE_EXTENSION_ID"] = identifier
+        environment["ZOE_UNIFIED"] = "1"
+        return environment
+
+    def extension_command(self, identifier, arguments=None):
+        ext = self.extension(identifier)
+        if arguments is not None and (
+            len(arguments) > 128
+            or any(not isinstance(item, str) or not item or len(item) > 4096 for item in arguments)
+        ):
+            raise ValueError("extension arguments must contain at most 128 nonempty strings of at most 4096 characters")
+        args = list(ext.default_args if arguments is None else arguments)
+        source = self.extension_source(identifier)
+        cwd = source["path"] / ext.python_paths[0] if ext.python_paths and ext.python_paths[0] else source["path"]
+        return [_python(), "-m", ext.module, *args], cwd
+
+    def extension_manifest(self):
+        rows = []
+        for ext in EXTENSION_COMPONENTS:
+            source = self.extension_source(ext.identifier)
+            row = asdict(ext)
+            row["source"] = {
+                "path": str(source["path"]),
+                "mode": source["mode"],
+                "source_present": source["available"],
+                "runtime_verified": False,
+                **_checkout_provenance(source["path"]),
+            }
+            rows.append(row)
+        return {
+            "schema_version": 1,
+            "identity": IDENTITY,
+            "extension_count": len(rows),
+            "core_entrypoint_count": len(COMPONENTS),
+            "extensions": rows,
+        }
 
     def component(self, identifier):
         if identifier not in self.components:

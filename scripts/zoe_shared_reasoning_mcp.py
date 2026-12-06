@@ -203,9 +203,15 @@ def tool_inspect_zoe_constellation(args: dict[str, Any]) -> dict[str, Any]:
     probe_loopback = args.get("probe_loopback", False)
     if not isinstance(probe_loopback, bool):
         raise ValueError("probe_loopback must be a boolean")
+    from guiai.gem.sima_facetime_view import get_sima_facetime_status
+    from guiai.gem.workspace_bridge import get_workspace_bridge_status
     from guiai.gem.zoe_model_hub import get_constellation_status
 
     status = get_constellation_status(probe_loopback=probe_loopback)
+    status["extensions"] = {
+        "sima_facetime": get_sima_facetime_status(repo_root=_REPO_ROOT),
+        "workspace_bridge": get_workspace_bridge_status(repo_root=_REPO_ROOT, probe_rclone=False),
+    }
     status["external_actions"] = 0
     status["cloud_tokens_used"] = 0
     return status
@@ -246,7 +252,8 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any] | None:
         return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": TOOLS}}
     if method == "tools/call":
         name = params.get("name")
-        arguments = params.get("arguments") or {}
+        raw_arguments = params.get("arguments")
+        arguments = {} if raw_arguments is None else raw_arguments
         if name not in _DISPATCH or not isinstance(arguments, dict):
             return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": f"Invalid tool call: {name!r}"}}
         try:
@@ -286,6 +293,11 @@ def serve_stdio() -> int:
             sys.stdout.flush()
             continue
         if not isinstance(req, dict):
+            sys.stdout.write(
+                json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}})
+                + "\n"
+            )
+            sys.stdout.flush()
             continue
         resp = handle_request(req)
         if resp is not None:

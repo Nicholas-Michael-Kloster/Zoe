@@ -104,6 +104,16 @@ The graph uses canonical JSON, sequence numbers, previous-event hashes, SHA-256,
 
 Component permissions and no-overwrite export rules remain in force. External agent processes and actuation still require their own explicit commands or grants.
 
+## Additive Unified Extensions & Research Hubs (`tokens_used=0` Offline Default)
+
+Without altering the immutable 17-entry `ComponentRegistry.COMPONENTS` tuple or the `55`-unit / `0`-orphan `zoe-gem-os` registry (`59` `components/` directories: `51` active component dirs + `4` module-backed units + `8` folded directories including `zoe-swellmark` and `zoe-sima-facetime`), `zoe-monorepo` exposes five integrated research and operator hubs under verbatim constitutional invariants (`advisory_only=True`, `clinical_action_authorized=False`, `cure_claim=False`, `wet_lab_validation_required=True`, `sentience_claimed=False`, `zoe_clone_claimed=False`, `l5_agi_qualified=False`, `executed=False`, `external_actions=0`):
+
+- **Constellation All-Models Hub (`zoe constellation` / `/constellation`):** Unified multi-lane hub in [`zoe_model_hub.py`](../guiai/gem/zoe_model_hub.py) and [`constellation_ui.py`](../guiai/gem/constellation_ui.py) connecting ESM-2 8M protein, `Qwen2.5-0.5B` / Gear-1 ELIZA stem-layering, Whisper + `zoe_phonetics` + `zoe_cymatics` audio, CellGemma/MechGemma, and DeepMind Science lanes.
+- **MedGemma 2 x Amazon Ergo Bridge (`zoe medgemma-ergo` / `/medgemma-ergo`):** Multimodal research bridge in [`medgemma_ergo_bridge.py`](../guiai/gem/medgemma_ergo_bridge.py) and [`medgemma_ergo_ui.py`](../guiai/gem/medgemma_ergo_ui.py) pairing MedGemma 2 (`E4B`, `26B`, `1.5` fallback) with Ergo consensus behind pre-flight clinical safety gates and Kevlar CDR filtering.
+- **Flora Orchid / BioCLIP Structural Lens (`zoe constellation orchid`):** Botanical morphology and 10-genus Orchidaceae / C27 atlas in [`flora_bioclip_lens.py`](../guiai/gem/flora_bioclip_lens.py) with honest read-only HF cache checks and CNS MPO-4 / PAINS-excluded coupling.
+- **Mindful FaceTime & SIMA-Genie 4 Studio (`zoe sima-facetime` / `/sima-facetime`):** Additive `EXTENSION_COMPONENTS` entry `"sima-facetime"` backed by [`components/zoe-sima-facetime/`](../../components/zoe-sima-facetime/README.md) and [`SIMA-FACETIME.md`](../../docs/SIMA-FACETIME.md) (`rest_omni` -> `guided_vision` `64 -> 256` token lock -> `genie_burst` `<48 KB` seed + 75s/15s bounded teardowns, `$0.00` offline mock mode, loopback-only host checks).
+- **Workspace Bridge (`zoe workspace` / `/workspace`):** Additive `EXTENSION_COMPONENTS` entry `"workspace"` backed by `guiai/gem/workspace_bridge.py`, `scripts/zoe_workspace_mcp.py`, and [`WORKSPACE-BRIDGE.md`](../../docs/WORKSPACE-BRIDGE.md) (zero-CDN Google Sites portal validator, Firebase `frame-ancestors` precedence checker, `<= 524_288`-byte path confinement, and `$0.00` offline readiness with `probe_rclone=False` default).
+
 The [Declaration](../../docs/DECLARATION.md) and [Constitution](../../docs/CONSTITUTION.md) define agency, honesty, privacy, accessibility, provenance, reversibility, and review commitments.
 
 ## Component verification

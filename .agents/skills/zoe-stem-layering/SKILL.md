@@ -15,9 +15,9 @@ Selects the lightest sufficient cognitive stem for a task via **Kloster Operatio
 | :--- | :--- | :--- | :--- | :--- |
 | `gear1_eliza` | `ZoeElizaEngine` (`Gear 1` symbolic + citations) | `None` | `0` | Deterministic rules, ELIZA/cymatics/memory cues, or offline fallback when local LLM is down |
 | `local_qwen` | `qwen2.5-3b-instruct` (`127.0.0.1:8080/v1`, `LocalOpenAIAgentConfig.lightweight()`) | `None` | `0` | `offline_only` / `privacy_sensitive` / local drafting when loopback `llama-server` is live |
-| `flash_lite` | Antigravity `flash_lite` (`GeminiModelOptions`) | `ThinkingLevel.LOW` (`low`) | Cloud | Quick triage, formatting, short read-only summaries |
-| `flash` | Antigravity `flash` (`GeminiModelOptions`) | `ThinkingLevel.MEDIUM` (`medium`) | Cloud | Standard single-module edits, bug fixes, and unit tests |
-| `pro` | Antigravity `pro` (`GeminiModelOptions`) | `ThinkingLevel.HIGH` / `EXTRA_HIGH` (`high` / `xhigh`) | Cloud | Deep reasoning, proofs, security/AST audits; sets `teamwork_recommended=True` for `/teamwork` swarm |
+| `flash_lite` | Antigravity `flash_lite` (Hydrogen - opt-in only) | `ThinkingLevel.LOW` (`low`) | Cloud | Explicit user opt-in only; otherwise use 0-token local scripts or `inherit`/`pro` (Carbon/Neon) |
+| `flash` | Antigravity `flash` (Hydrogen - opt-in only) | `ThinkingLevel.MEDIUM` (`medium`) | Cloud | Explicit user opt-in only; otherwise keep `inherit`/`pro` (Carbon/Neon) to avoid rework loops |
+| `pro` | Antigravity `pro` / `inherit` (Carbon & Neon) | `ThinkingLevel.HIGH` / `EXTRA_HIGH` (`high` / `xhigh`) | Cloud | Default cloud tier for all coding, specs, UI, reviews, and `/teamwork` runs |
 
 ## CLI Router (`zoe_stem_router.py`)
 
@@ -44,10 +44,10 @@ Supported flags:
 ## Local Studio & MCP Tools
 
 When `zoe-stem-layering` is registered in `/home/cowboy/.gemini/config/mcp_config.json` (`scripts/zoe_stem_mcp.py`), four pure-stdlib MCP tools are available:
-1. `route_cognitive_stem` — compute Kloster $A_\tau(p)$ stem decision (`selected_tier`, `thinking_level`, `teamwork_recommended`, `probabilities`).
-2. `build_antigravity_sdk_config` — construct or validate `GeminiModelOptions` / `LocalOpenAIAgentConfig.lightweight()` config descriptors (lazy-imports `google.antigravity` if installed).
-3. `eliza_studio_status` — loopback health probe of `127.0.0.1:8080/v1/models` and `127.0.0.1:8765/api/status`.
-4. `run_local_stem_turn` — execute a zero-cloud-token turn via `LocalLLMBridge` (`127.0.0.1:8080`) or `ZoeElizaEngine` (`Gear 1` fallback).
+1. `route_cognitive_stem` - compute Kloster $A_\tau(p)$ stem decision (`selected_tier`, `thinking_level`, `teamwork_recommended`, `probabilities`).
+2. `build_antigravity_sdk_config` - construct or validate `GeminiModelOptions` / `LocalOpenAIAgentConfig.lightweight()` config descriptors (lazy-imports `google.antigravity` if installed).
+3. `eliza_studio_status` - loopback health probe of `127.0.0.1:8080/v1/models` and `127.0.0.1:8765/api/status`.
+4. `run_local_stem_turn` - execute a zero-cloud-token turn via `LocalLLMBridge` (`127.0.0.1:8080`) or `ZoeElizaEngine` (`Gear 1` fallback).
 
 To launch the local studio manually when needed:
 ```bash
@@ -57,6 +57,7 @@ ZOE_ROOT=/media/cowboy/research/zoe-monorepo /home/cowboy/security-tools/bin/zoe
 
 ## Escalation & Safety Rules
 
+- **Carbon & Neon First (No Hydrogen Rework):** For all cloud coding, architecture, spec writing, UI work, and verification, keep subagents on `inherit` (Carbon/Neon) or `pro`. Use 0-token local scripts (`sisters_cli.py`, `swellmark.py`, `pytest`, `gear1_eliza`) for fast mechanical checks rather than downgrading subagents to `flash` or `flash_lite` (Hydrogen), unless the user explicitly asks for Hydrogen.
 - If `teamwork_recommended` is `true`, prefer native `/teamwork` decomposition with scoped worker roles instead of serial single-agent edits.
 - Never modify `/home/cowboy/.gemini/antigravity-cli/settings.json` or bypass harness controls.
 - Keep `local_qwen` and `eliza_studio_status` strictly on loopback (`127.0.0.1` / `localhost` / `::1`).

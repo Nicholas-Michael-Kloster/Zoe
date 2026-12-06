@@ -37,6 +37,8 @@ _VIEW_DESCRIPTIONS: dict[str, str] = {
     "gemos": "inspect and verify Zoe-GEM OS, Pixel 7 Panther, Braille Studio, ViewMAX themes, and Zoeverse",
     "medgemma-ergo": "run MedGemma 2 + Amazon Ergo merged research workbench (CLI + Web UI)",
     "constellation": "run the Unified Zoe Model & 9-Sister Constellation (CLI + Web UI)",
+    "sima-facetime": "run Zoe Mindful FaceTime, Guided Vision 64->256, and SIMA-Genie 4 studio",
+    "workspace": "run Zoe Workspace Bridge (zero-CDN Google Sites portal validator, Firebase CSP, and readiness)",
 }
 
 

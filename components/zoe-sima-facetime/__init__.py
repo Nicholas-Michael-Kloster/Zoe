@@ -1,25 +1,47 @@
 """Zoe Mindful FaceTime + SIMA-Genie 4 Bridge component."""
 
-from .zoe_sima_orchestrator import (
-    CONSTITUTIONAL_INVARIANTS,
-    LANDMARKS,
-    NATIVE_GENIE_KEYS,
-    RATES,
-    CriGate,
-    GenieWorldSession,
-    MotorAction,
-    SimaPolicyDecision,
-    StudioConfig,
-    StudioGear,
-    ZoeMindfulBridgeSession,
-    ZoeSimaMotorController,
-    ZoeVoiceManager,
-    app,
-    compress_seed_image_under_48kb,
-    create_app,
-    generate_omni_atelier_loop,
-    resolve_studio_mode,
-)
+if __package__:
+    from .zoe_sima_orchestrator import (
+        CONSTITUTIONAL_INVARIANTS,
+        LANDMARKS,
+        NATIVE_GENIE_KEYS,
+        RATES,
+        CriGate,
+        GenieWorldSession,
+        MotorAction,
+        SimaPolicyDecision,
+        StudioConfig,
+        StudioGear,
+        ZoeMindfulBridgeSession,
+        ZoeSimaMotorController,
+        ZoeVoiceManager,
+        app,
+        compress_seed_image_under_48kb,
+        create_app,
+        generate_omni_atelier_loop,
+        resolve_studio_mode,
+    )
+else:  # pragma: no cover - top-level component import fallback
+    from zoe_sima_orchestrator import (  # type: ignore[no-redef]
+        CONSTITUTIONAL_INVARIANTS,
+        LANDMARKS,
+        NATIVE_GENIE_KEYS,
+        RATES,
+        CriGate,
+        GenieWorldSession,
+        MotorAction,
+        SimaPolicyDecision,
+        StudioConfig,
+        StudioGear,
+        ZoeMindfulBridgeSession,
+        ZoeSimaMotorController,
+        ZoeVoiceManager,
+        app,
+        compress_seed_image_under_48kb,
+        create_app,
+        generate_omni_atelier_loop,
+        resolve_studio_mode,
+    )
 
 __all__ = [
     "CONSTITUTIONAL_INVARIANTS",
