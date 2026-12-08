@@ -111,7 +111,7 @@ def _dispatch_unified_app(raw_args: list[str]) -> int:
     panes = {
         "home", "talk", "voice", "studio", "video", "eliza", "clara",
         "brain", "brain3d", "askzoe", "media", "rome", "frontier",
-        "labs", "docs", "stack",
+        "labs", "equations", "docs", "stack",
     }
     if not args:
         return int(desk_mod.main([]))

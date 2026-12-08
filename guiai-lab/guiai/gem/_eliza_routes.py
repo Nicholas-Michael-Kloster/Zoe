@@ -822,6 +822,46 @@ _GET_ROUTES: Dict[str, Callable[[Any, _ServerContext], None]] = _build_get_route
 
 
 # Handle POST /api/chat
+def _enrich_eliza_with_equation_core(msg: str, res: Dict[str, Any]) -> Dict[str, Any]:
+    """Attach the 16-equation live core (autonomy, J_Zoe, 6D color, Lyapunov) non-destructively."""
+    try:
+        import importlib
+        import sys
+        desk_dir = Path(__file__).resolve().parents[3] / "desktop"
+        if desk_dir.is_dir() and str(desk_dir) not in sys.path:
+            sys.path.insert(0, str(desk_dir))
+        eq_mod = importlib.import_module("zoe_equation_core")
+        reply_txt = str(res.get("reply") or "")
+        abstained = str(res.get("mode") or "") == "honest_abstain" or bool(res.get("abstained"))
+        eq_doc = eq_mod.evaluate_zoe_turn(
+            prompt=msg,
+            reply=reply_txt,
+            selected_sister="eliza",
+            routed_sister="zoe",
+            abstained=abstained,
+            source_surface="zoe_eliza_8765",
+        )
+        enriched = dict(res)
+        existing_mc = dict(enriched.get("metacognition") or {})
+        for k, v in eq_doc["metacognition"].items():
+            existing_mc.setdefault(k, v)
+        enriched["metacognition"] = existing_mc
+        enriched["equations_wired"] = eq_doc["equations_wired"]
+        enriched["autonomy"] = eq_doc["autonomy"]
+        enriched["super_equation"] = eq_doc["super_equation"]
+        enriched["consensus_theorem15"] = eq_doc["consensus_theorem15"]
+        enriched["bandpass_kkt"] = eq_doc["bandpass_kkt"]
+        enriched["language_resonance"] = eq_doc["language_resonance"]
+        enriched["capability_rulers"] = eq_doc["capability_rulers"]
+        enriched["afl_and_4stage"] = eq_doc["afl_and_4stage"]
+        enriched["color_6d"] = eq_doc["color_6d"]
+        enriched["lyapunov_forge"] = eq_doc["lyapunov_forge"]
+        enriched["equation_receipt_sha384"] = eq_doc["receipt_sha384"]
+        return enriched
+    except Exception:
+        return res
+
+
 def _post_chat(handler: Any, ctx: _ServerContext, body: Dict[str, Any]) -> None:
     msg = str(body.get("message") or "").strip()
     low = msg.lower()
@@ -835,7 +875,7 @@ def _post_chat(handler: Any, ctx: _ServerContext, body: Dict[str, Any]) -> None:
             return
     with ctx.lock:
         res = ctx.engine.respond(msg, gear=body.get("gear"), model=body.get("model"))
-    handler.send_json(200, res)
+    handler.send_json(200, _enrich_eliza_with_equation_core(msg, res))
 
 
 # Handle POST /api/speak

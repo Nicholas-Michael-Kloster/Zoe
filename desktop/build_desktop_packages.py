@@ -68,6 +68,7 @@ def build_linux_package(root: Path, staging: Path, out_dir: Path) -> Path:
     copy_public_observatory(root, pkg / "dorothy_brain_observatory")
     shutil.copy2(root / "desktop" / "zoe_desktop.py", pkg / "zoe_desktop.py")
     shutil.copy2(root / "desktop" / "zoe_stack_supervisor.py", pkg / "zoe_stack_supervisor.py")
+    shutil.copy2(root / "desktop" / "zoe_equation_core.py", pkg / "zoe_equation_core.py")
     shutil.copy2(root / "desktop" / "desktop_home.html", pkg / "desktop_home.html")
     shutil.copy2(root / "desktop" / "README.md", pkg / "README.md")
     shutil.copy2(root / "assets" / "branding" / "zoe-gem.png", pkg / "icon.png")
@@ -89,6 +90,7 @@ def build_windows_package(root: Path, staging: Path, out_dir: Path) -> Path:
     shutil.copy2(root / "desktop" / "desktop_home.html", pkg / "desktop_home.html")
     shutil.copy2(root / "desktop" / "zoe_desktop.py", pkg / "zoe_desktop.py")
     shutil.copy2(root / "desktop" / "zoe_stack_supervisor.py", pkg / "zoe_stack_supervisor.py")
+    shutil.copy2(root / "desktop" / "zoe_equation_core.py", pkg / "zoe_equation_core.py")
     shutil.copy2(root / "desktop" / "README.md", pkg / "README.md")
     shutil.copy2(root / "assets" / "branding" / "zoe-gem.png", pkg / "icon.png")
     shutil.copy2(root / "desktop" / "windows" / "Launch Zoe.bat", pkg / "Launch Zoe.bat")
@@ -120,6 +122,7 @@ def build_macos_package(root: Path, staging: Path, out_dir: Path) -> Path:
 
     shutil.copy2(root / "desktop" / "zoe_desktop.py", res_desk / "zoe_desktop.py")
     shutil.copy2(root / "desktop" / "zoe_stack_supervisor.py", res_desk / "zoe_stack_supervisor.py")
+    shutil.copy2(root / "desktop" / "zoe_equation_core.py", res_desk / "zoe_equation_core.py")
     shutil.copy2(root / "desktop" / "desktop_home.html", res_desk / "desktop_home.html")
     shutil.copy2(root / "assets" / "branding" / "zoe-gem.png", res_desk / "icon.png")
     shutil.copy2(root / "desktop" / "macos" / "ZoeMacApp.swift", pkg / "ZoeMacApp.swift")

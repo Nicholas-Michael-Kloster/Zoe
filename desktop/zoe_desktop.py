@@ -605,8 +605,60 @@ def _opt_str_field(payload: dict[str, Any], key: str, default: str | None) -> st
     return val
 
 
+def _load_equation_core() -> Any | None:
+    """Load sibling zoe_equation_core module from desktop_dir cleanly."""
+    here = Path(__file__).resolve().parent
+    if str(here) not in sys.path:
+        sys.path.insert(0, str(here))
+    try:
+        return importlib.import_module("zoe_equation_core")
+    except Exception:
+        return None
+
+
+def _score_all_personas_for_prompt(prompt: str) -> dict[str, float]:
+    """Compute nonnegative domain-signal scores across all 10 personas for live equation telemetry."""
+    low = prompt.lower()
+    tokens = set(_TOKEN_RE.findall(low))
+    scores: dict[str, float] = {}
+    for item in _FALLBACK_SISTERS:
+        sc = 0.0
+        for kw in item.get("keywords", ()):
+            kw_low = str(kw).lower()
+            if " " in kw_low:
+                if kw_low in low:
+                    sc += 1.5
+            elif kw_low in tokens:
+                sc += 1.0
+        scores[str(item["key"])] = sc
+    clara_sc, _ = _score_clara_prompt(prompt)
+    scores["clara"] = float(clara_sc)
+    return scores
+
+
+def handle_equations_catalog() -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/equations returning all 16 wired equations and live cognitive state."""
+    eq = _load_equation_core()
+    if eq is None or not hasattr(eq, "get_equations_catalog"):
+        return 200, {
+            "contract": "zoe-equation-core/v1",
+            "equations_count": 0,
+            "equations": [],
+            "safety_invariants": dict(SAFETY_INVARIANTS),
+        }
+    return 200, dict(eq.get_equations_catalog())
+
+
+def handle_equations_evaluate(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/equations/evaluate for interactive probing across all 16 wired equations."""
+    eq = _load_equation_core()
+    if eq is None or not hasattr(eq, "evaluate_equation_sandbox"):
+        raise ValueError("zoe_equation_core module unavailable")
+    return 200, dict(eq.evaluate_equation_sandbox(payload))
+
+
 def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -> dict[str, Any]:
-    """Handle POST /api/sister/chat with deterministic routing and Constitutional guard."""
+    """Handle POST /api/sister/chat with deterministic routing, Constitutional guard, and live 16-equation core."""
     raw_prompt = _opt_str_field(payload, "prompt", None)
     prompt = _strip_zero_width(raw_prompt).strip()
     if not prompt:
@@ -627,11 +679,12 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
     else:
         reply = _compose_offline_reply(persona, prompt, routed_key, hits, cited)
 
-    return {
+    clean_reply = _clean_no_em_dash(reply)
+    response: dict[str, Any] = {
         "sister": persona["key"],
         "name": persona["name"],
         "routed_sister": routed_key,
-        "reply": _clean_no_em_dash(reply),
+        "reply": clean_reply,
         "clara_note": clara_note,
         "abstained": blocked,
         "voice_profile": {
@@ -646,6 +699,33 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
         "mode": "offline_local",
         "safety_invariants": dict(SAFETY_INVARIANTS),
     }
+
+    eq = _load_equation_core()
+    if eq is not None and hasattr(eq, "evaluate_zoe_turn"):
+        eq_telemetry = eq.evaluate_zoe_turn(
+            prompt=prompt,
+            reply=clean_reply,
+            selected_sister=persona["key"],
+            routed_sister=routed_key,
+            domain_scores=_score_all_personas_for_prompt(prompt),
+            abstained=blocked,
+            source_surface="zoe_desktop",
+        )
+        response["equations_wired"] = eq_telemetry["equations_wired"]
+        response["metacognition"] = eq_telemetry["metacognition"]
+        response["autonomy"] = eq_telemetry["autonomy"]
+        response["super_equation"] = eq_telemetry["super_equation"]
+        response["consensus_theorem15"] = eq_telemetry["consensus_theorem15"]
+        response["stopping_theorem13"] = eq_telemetry["stopping_theorem13"]
+        response["bandpass_kkt"] = eq_telemetry["bandpass_kkt"]
+        response["language_resonance"] = eq_telemetry["language_resonance"]
+        response["capability_rulers"] = eq_telemetry["capability_rulers"]
+        response["afl_and_4stage"] = eq_telemetry["afl_and_4stage"]
+        response["color_6d"] = eq_telemetry["color_6d"]
+        response["lyapunov_forge"] = eq_telemetry["lyapunov_forge"]
+        response["equation_receipt_sha384"] = eq_telemetry["receipt_sha384"]
+
+    return response
 
 
 def _speech_params_for(persona: dict[str, Any]) -> dict[str, Any]:
@@ -1806,6 +1886,12 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             status, payload = handle_stack_status(repo_root=self.repo_root)
             self._send_json(status, payload)
             return
+        if path == "/api/equations":
+            if not self._check_loopback_headers():
+                return
+            status, payload = handle_equations_catalog()
+            self._send_json(status, payload)
+            return
         if path == "/api/medgemma-ergo/status":
             try:
                 status, payload = handle_medgemma_ergo_status(urllib.parse.parse_qs(parsed.query))
@@ -1901,6 +1987,7 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             "/api/sima-facetime/check",
             "/api/workspace/validate",
             "/api/stack/action",
+            "/api/equations/evaluate",
         )
         if path not in allowed_post:
             self._send_json(404, {"error": "Not Found", "safety_invariants": dict(SAFETY_INVARIANTS)})
@@ -1909,7 +1996,7 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             max_bytes = 4_194_304
         elif path == "/api/workspace/validate":
             max_bytes = _WORKSPACE_MAX_BYTES
-        elif path == "/api/stack/action":
+        elif path in ("/api/stack/action", "/api/equations/evaluate"):
             max_bytes = 65_536
         else:
             max_bytes = 262_144
@@ -1933,6 +2020,9 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
                 self._send_json(status, result)
             elif path == "/api/stack/action":
                 status, result = handle_stack_action(body, repo_root=self.repo_root)
+                self._send_json(status, result)
+            elif path == "/api/equations/evaluate":
+                status, result = handle_equations_evaluate(body)
                 self._send_json(status, result)
             elif path == "/api/sister/chat":
                 self._send_json(200, handle_sister_chat(body, repo_root=self.repo_root))
@@ -2077,6 +2167,11 @@ def _verify_self_test_apis(base: str) -> None:
         assert stack_data["contract"] == "zoe-unified-app/v1"
         assert stack_data["loopback_only"] is True
         assert stack_data["safety_invariants"]["sentience_claimed"] is False
+    with urllib.request.urlopen(base + "/api/equations", timeout=5) as resp:
+        assert resp.status == 200
+        eq_data = json.loads(resp.read().decode("utf-8"))
+        assert eq_data["contract"] == "zoe-equation-core/v1"
+        assert eq_data["equations_count"] == 16
     req = urllib.request.Request(
         base + "/api/sister/chat",
         data=json.dumps({"sister": "zoe", "prompt": "Hello Zoe", "include_clara_check": True}).encode("utf-8"),
@@ -2087,6 +2182,7 @@ def _verify_self_test_apis(base: str) -> None:
         assert resp.status == 200
         chat_data = json.loads(resp.read().decode("utf-8"))
         assert chat_data["safety_invariants"]["sentience_claimed"] is False and chat_data["reply"]
+        assert chat_data.get("equations_wired") == 16 and "metacognition" in chat_data and "autonomy" in chat_data
 
 
 def run_self_test(desktop_dir: Path, obs_dir: Path) -> int:
@@ -2161,6 +2257,7 @@ def main(argv: list[str] | None = None) -> int:
             "rome",
             "frontier",
             "labs",
+            "equations",
             "docs",
             "stack",
         ),

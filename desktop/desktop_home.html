@@ -1029,6 +1029,72 @@
     cursor: pointer;
     font-family: inherit;
   }
+  /* Live 16-Equation Metacognition & Autonomy Strip + Workspace */
+  .eq-live-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px;
+    background: rgba(11, 18, 30, 0.92);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .eq-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .eq-chip strong {
+    font-size: 0.86rem;
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .color6d-bars {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .color6d-row {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .color6d-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .color6d-track {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.18);
+    overflow: hidden;
+  }
+  .color6d-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 180ms ease;
+  }
+  .eq-formula-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.76rem;
+    color: var(--gold);
+    background: rgba(7, 11, 18, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+    word-break: break-word;
+    line-height: 1.45;
+  }
   @media (max-width: 960px) {
     .zoe-app-frame {
       grid-template-columns: 1fr;
@@ -1114,6 +1180,10 @@
 
     <div class="rail-group">
       <div class="rail-group-label">Labs &amp; Docs</div>
+      <button type="button" class="rail-btn" id="navBtnEquations" data-pane-btn="equations">
+        <span>Equations (16 Live)</span>
+        <span class="rail-btn-meta"><span class="dot" id="railDotEq"></span><span id="railEqMini">16/16</span></span>
+      </button>
       <button type="button" class="rail-btn" id="navBtnLabs" data-pane-btn="labs">
         <span>Research Labs</span>
         <span class="rail-btn-meta"><span>4 Labs</span></span>
@@ -1229,6 +1299,16 @@
         <label><input type="checkbox" id="autoSpeakToggle" checked/> Auto-Speak Replies</label>
       </div>
       <button type="button" class="btn-mini" id="stopVoiceBtn">Stop Speech</button>
+    </div>
+
+    <div class="eq-live-strip" id="liveEqStrip" aria-label="Live Operational Metacognition and Autonomy Telemetry">
+      <div class="eq-chip">Metacognition A_tau / M4^1/4<strong id="liveEqAtau">--</strong></div>
+      <div class="eq-chip">Control Verdict<strong id="liveEqVerdict">READY</strong></div>
+      <div class="eq-chip">Autonomy P_tau,delta<strong id="liveEqAutonomy">--</strong></div>
+      <div class="eq-chip">J_Zoe Goal / Stem<strong id="liveEqGoal">--</strong></div>
+      <div class="eq-chip">6D Coherence / Lemon (a)<strong id="liveEqColor6d">--</strong></div>
+      <div class="eq-chip">Word Uniqueness U_K / R<strong id="liveEqUk">--</strong></div>
+      <div class="eq-chip">Lyapunov V / Wired<strong id="liveEqLyap">16/16 Live</strong></div>
     </div>
 
     <div class="chat-feed" id="sisterChatFeed" role="log" aria-live="polite"></div>
@@ -1379,6 +1459,60 @@
       </div>
       <iframe class="embed-frame" id="frameFrontier" title="Zoe Frontier OS Workbench" allow="microphone; autoplay"></iframe>
     </div>
+  </div>
+
+  <div class="zoe-pane" id="paneEquations" data-pane="equations">
+    <section class="stack-panel" style="border-top-color:var(--gold);" aria-label="16 Wired Zoe Equations and Live Operational Metacognition">
+      <div class="studio-header">
+        <div>
+          <h2 class="studio-title">All 16 Wired Zoe Equations · Live Metacognition &amp; Autonomy Engine</h2>
+          <div class="studio-sub">Every Drive and GitHub formula (A_tau, K_phi, M_4^(1/4), Thm 13-16, Bandpass KKT p*, R(w), U_K, P_tau,delta, J_Zoe, 5 Rulers, AFL, 6D Color M, Lyapunov) executing live on every turn ($0.00)</div>
+        </div>
+        <span class="badge" id="eqStatusBadge">16/16 wired</span>
+      </div>
+
+      <div class="mg-kv-grid">
+        <div class="mg-kv">Live Turn / Wired<strong id="eqTurnVal">0 / 16</strong></div>
+        <div class="mg-kv">A_tau / M_4^(1/4)<strong id="eqMetaVal">--</strong></div>
+        <div class="mg-kv">Autonomy Classification<strong id="eqAutoClassVal">--</strong></div>
+        <div class="mg-kv">Theorem 15 Consensus<strong id="eqThm15Val">--</strong></div>
+        <div class="mg-kv">J_Zoe Goal / Utility<strong id="eqSuperVal">--</strong></div>
+        <div class="mg-kv">Bandpass K_band / KKT<strong id="eqKktVal">--</strong></div>
+        <div class="mg-kv">6D Coherence / Lemon<strong id="eqColorVal">--</strong></div>
+        <div class="mg-kv">SHA-384 Receipt<strong id="eqReceiptVal">--</strong></div>
+      </div>
+
+      <div class="topics-head">Nuclide 6D Behavioral Color Space (x_eff = clamp(M * x, 0, 1))</div>
+      <div class="color6d-bars" id="eqColor6dBars"></div>
+
+      <div class="topics-head">Live 16-Equation Probe (Custom Probability Simplex, Text &amp; 6D Vector)</div>
+      <div class="mg-grid">
+        <label class="mg-field" for="eqProbeProbsInput">
+          <span>Probability Simplex (comma-separated)</span>
+          <input type="text" id="eqProbeProbsInput" value="0.62, 0.16, 0.09, 0.05, 0.04, 0.02, 0.01, 0.01" autocomplete="off"/>
+        </label>
+        <label class="mg-field" for="eqProbeTauInput">
+          <span>Threshold tau in (0, 1)</span>
+          <input type="text" id="eqProbeTauInput" value="0.05" autocomplete="off"/>
+        </label>
+        <label class="mg-field" for="eqProbeColorInput">
+          <span>6D Raw Vector (c,v,t,w,a,k in 0..255 or 0..1)</span>
+          <input type="text" id="eqProbeColorInput" value="140, 171, 199, 191, 161, 181" autocomplete="off"/>
+        </label>
+      </div>
+      <label class="mg-field" for="eqProbeTextInput">
+        <span>Text for Resonance R(w), Goldilocks S*=6.8 &amp; Word Uniqueness U_K(W)</span>
+        <textarea class="mg-textarea" id="eqProbeTextInput">Salt wind gathers over quiet stone while bounded calibration measures every surviving branch.</textarea>
+      </label>
+      <div class="mg-actions">
+        <button type="button" class="mg-primary" id="eqRunProbeBtn">Evaluate All 16 Equations</button>
+        <button type="button" class="mg-glioma" id="eqRefreshBtn">Refresh Live Turn State</button>
+      </div>
+      <div class="mg-summary" id="eqProbeOut" aria-live="polite">All 16 equations are wired directly into Zoe's live talk loop. Click Evaluate or send a message in Talk to Zoe.</div>
+
+      <div class="topics-head">Canonical 16-Equation Registry (Google Drive + GitHub)</div>
+      <div class="stack-grid" id="eqRegistryGrid"></div>
+    </section>
   </div>
 
   <div class="zoe-pane" id="paneLabs" data-pane="labs">
@@ -2268,6 +2402,7 @@
         clara_note: res.clara_note,
         prompt: prompt
       });
+      renderLiveEquationTelemetry(res);
       if (autoSpeakEl.checked) {
         speakSisterText(res.reply, persona, voiceBadge);
       }
@@ -2438,6 +2573,7 @@
       } catch (e) {}
 
       await refreshUnifiedStackStatus();
+      await refreshEquationsCatalog();
     }
 
     function renderConstellationStatus(st) {
@@ -2988,6 +3124,7 @@
       brain: 'paneBrain',
       rome: 'paneRome',
       frontier: 'paneFrontier',
+      equations: 'paneEquations',
       labs: 'paneLabs',
       docs: 'paneDocs',
       stack: 'paneStack'
@@ -3492,7 +3629,205 @@
     initSimaFacetimeLab();
     initWorkspaceBridgeLab();
     initDocsEncyclopediaLab();
+    const EQ_6D_META = [
+      { key: 'c', name: 'Red Compression (c)', hex: '#D63B72' },
+      { key: 'v', name: 'Blue Creativity (v)', hex: '#5DB8D8' },
+      { key: 't', name: 'Yellow Transparency (t)', hex: '#E5C138' },
+      { key: 'w', name: 'Orange Warmth (w)', hex: '#E07A2E' },
+      { key: 'a', name: 'Lemon Autonomy (a)', hex: '#A8D444' },
+      { key: 'k', name: 'Violet Certainty (k)', hex: '#9E72D8' }
+    ];
+
+    function renderColor6dBars(axesEff) {
+      const host = document.getElementById('eqColor6dBars');
+      if (!host || !axesEff) return;
+      clearChildrenSafe(host);
+      EQ_6D_META.forEach(function (axis) {
+        const val = Number(axesEff[axis.key] !== undefined ? axesEff[axis.key] : 0);
+        const pct = Math.round(clamp(val, 0, 1) * 100);
+        const row = document.createElement('div');
+        row.className = 'color6d-row';
+        const head = document.createElement('div');
+        head.className = 'color6d-head';
+        const nameEl = document.createElement('span');
+        nameEl.textContent = axis.name;
+        const valEl = document.createElement('span');
+        valEl.textContent = val.toFixed(3) + ' (' + pct + '%)';
+        head.appendChild(nameEl);
+        head.appendChild(valEl);
+        const track = document.createElement('div');
+        track.className = 'color6d-track';
+        const fill = document.createElement('div');
+        fill.className = 'color6d-fill';
+        if (fill.style) {
+          fill.style.width = pct + '%';
+          fill.style.background = axis.hex;
+        }
+        track.appendChild(fill);
+        row.appendChild(head);
+        row.appendChild(track);
+        host.appendChild(row);
+      });
+    }
+
+    function renderLiveEquationTelemetry(doc) {
+      if (!doc || !doc.metacognition) return;
+      const mc = doc.metacognition || {};
+      const au = doc.autonomy || {};
+      const se = doc.super_equation || {};
+      const c6 = doc.color_6d || {};
+      const lr = doc.language_resonance || {};
+      const ly = doc.lyapunov_forge || {};
+      const th15 = doc.consensus_theorem15 || {};
+      const kkt = doc.bandpass_kkt || {};
+      const wired = Number(doc.equations_wired || doc.equations_evaluated || 16);
+
+      const elAtau = document.getElementById('liveEqAtau');
+      if (elAtau) elAtau.textContent = 'A=' + String(mc.a_tau !== undefined ? mc.a_tau : '--') + ' / M4=' + (mc.m4_root_sharpness !== undefined ? Number(mc.m4_root_sharpness).toFixed(3) : '--');
+      const elVerdict = document.getElementById('liveEqVerdict');
+      if (elVerdict) elVerdict.textContent = String(mc.control_verdict || 'READY');
+      const elAuto = document.getElementById('liveEqAutonomy');
+      if (elAuto) elAuto.textContent = 'P=' + String(au.effective_perception_count !== undefined ? au.effective_perception_count : '--') + ' (' + (au.deliberative_coverage_geometric_mean !== undefined ? Number(au.deliberative_coverage_geometric_mean).toFixed(2) : '--') + ')';
+      const elGoal = document.getElementById('liveEqGoal');
+      if (elGoal) elGoal.textContent = String(se.goal_tag || '--');
+      const elC6 = document.getElementById('liveEqColor6d');
+      if (elC6) elC6.textContent = (c6.coherence !== undefined ? Number(c6.coherence).toFixed(2) : '--') + ' / a=' + (c6.lemon_autonomy !== undefined ? Number(c6.lemon_autonomy).toFixed(2) : '--');
+      const elUk = document.getElementById('liveEqUk');
+      if (elUk) elUk.textContent = (lr.word_uniqueness_uk !== undefined ? Number(lr.word_uniqueness_uk).toFixed(1) : '--') + ' / R=' + (lr.resonance_100 !== undefined ? Number(lr.resonance_100).toFixed(1) : '--');
+      const elLy = document.getElementById('liveEqLyap');
+      if (elLy) elLy.textContent = 'V=' + (ly.v_energy !== undefined ? Number(ly.v_energy).toFixed(2) : '0.00') + ' (' + wired + '/16)';
+
+      const metaVal = document.getElementById('eqMetaVal');
+      if (metaVal) metaVal.textContent = 'A=' + String(mc.a_tau) + ' | M4=' + (mc.m4_root_sharpness !== undefined ? Number(mc.m4_root_sharpness).toFixed(4) : '--') + ' | ' + String(mc.control_verdict || '');
+      const autoVal = document.getElementById('eqAutoClassVal');
+      if (autoVal) autoVal.textContent = String(au.classification || '--') + ' (geom=' + (au.deliberative_coverage_geometric_mean !== undefined ? Number(au.deliberative_coverage_geometric_mean).toFixed(3) : '--') + ')';
+      const th15Val = document.getElementById('eqThm15Val');
+      if (th15Val) th15Val.textContent = 'C=' + (th15.coherence_c !== undefined ? Number(th15.coherence_c).toFixed(3) : '--') + ' | D_K=' + (th15.diversity_dk !== undefined ? Number(th15.diversity_dk).toFixed(4) : '--');
+      const superVal = document.getElementById('eqSuperVal');
+      if (superVal) superVal.textContent = String(se.goal_tag || '--') + ' (' + (se.selected_j_zoe !== undefined ? Number(se.selected_j_zoe).toFixed(3) : '--') + ')';
+      const kktVal = document.getElementById('eqKktVal');
+      if (kktVal) kktVal.textContent = 'K_band=' + (kkt.k_band !== undefined ? Number(kkt.k_band).toFixed(3) : '--') + ' | res=' + (kkt.kkt_residual !== undefined ? Number(kkt.kkt_residual).toExponential(1) : '0');
+      const colorVal = document.getElementById('eqColorVal');
+      if (colorVal) colorVal.textContent = 'coh=' + (c6.coherence !== undefined ? Number(c6.coherence).toFixed(3) : '--') + ' | a=' + (c6.lemon_autonomy !== undefined ? Number(c6.lemon_autonomy).toFixed(3) : '--');
+      const recVal = document.getElementById('eqReceiptVal');
+      const recHex = String(doc.equation_receipt_sha384 || doc.receipt_sha384 || '');
+      if (recVal && recHex) recVal.textContent = recHex.slice(0, 18) + '...';
+      if (c6.axes_eff) renderColor6dBars(c6.axes_eff);
+    }
+
+    function renderEquationsCatalog(doc) {
+      if (!doc) return;
+      const count = Number(doc.equations_count || 0);
+      const badge = document.getElementById('eqStatusBadge');
+      if (badge) badge.textContent = count + '/16 wired';
+      const mini = document.getElementById('railEqMini');
+      if (mini) mini.textContent = count + '/16';
+      const ls = doc.live_state || {};
+      const turnVal = document.getElementById('eqTurnVal');
+      if (turnVal) turnVal.textContent = String(ls.turn_count || 0) + ' / ' + String(count);
+      if (ls.color_state_6d) renderColor6dBars(ls.color_state_6d);
+      const grid = document.getElementById('eqRegistryGrid');
+      if (grid && Array.isArray(doc.equations)) {
+        clearChildrenSafe(grid);
+        doc.equations.forEach(function (item) {
+          const card = document.createElement('div');
+          card.className = 'stack-card';
+          const head = document.createElement('div');
+          head.className = 'stack-card-head';
+          const title = document.createElement('span');
+          title.className = 'stack-card-title';
+          title.textContent = String(item.id || '').toUpperCase() + ' · ' + String(item.name || '');
+          const fam = document.createElement('span');
+          fam.className = 'rail-btn-meta';
+          fam.textContent = String(item.family || '');
+          head.appendChild(title);
+          head.appendChild(fam);
+          const formula = document.createElement('div');
+          formula.className = 'eq-formula-code';
+          formula.textContent = noEmDash(String(item.formula || ''));
+          const src = document.createElement('div');
+          src.className = 'stack-card-role';
+          src.textContent = 'Source: ' + noEmDash(String(item.source || ''));
+          card.appendChild(head);
+          card.appendChild(formula);
+          card.appendChild(src);
+          grid.appendChild(card);
+        });
+      }
+    }
+
+    async function refreshEquationsCatalog() {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(function () { ctrl.abort(); }, 700);
+        const resp = await fetch('/api/equations', { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (resp && resp.ok) {
+          renderEquationsCatalog(await resp.json());
+        }
+      } catch (e) {}
+    }
+
+    function initEquationsLab() {
+      const runBtn = document.getElementById('eqRunProbeBtn');
+      const refBtn = document.getElementById('eqRefreshBtn');
+      const strip = document.getElementById('liveEqStrip');
+      if (strip) {
+        strip.addEventListener('click', function () {
+          switchUnifiedPane('equations');
+        });
+      }
+      if (refBtn) {
+        refBtn.addEventListener('click', function () {
+          refreshEquationsCatalog();
+        });
+      }
+      if (runBtn) {
+        runBtn.addEventListener('click', async function () {
+          const outEl = document.getElementById('eqProbeOut');
+          if (outEl) outEl.textContent = 'Evaluating all 16 wired equations...';
+          try {
+            const pRaw = String((document.getElementById('eqProbeProbsInput') || {}).value || '');
+            const probs = pRaw.split(',').map(function (s) { return parseFloat(s.trim()); }).filter(function (v) { return !isNaN(v) && v >= 0; });
+            const tauVal = parseFloat(String((document.getElementById('eqProbeTauInput') || {}).value || '0.05')) || 0.05;
+            const cRaw = String((document.getElementById('eqProbeColorInput') || {}).value || '');
+            const cVec = cRaw.split(',').map(function (s) { return parseFloat(s.trim()); }).filter(function (v) { return !isNaN(v); });
+            const textVal = String((document.getElementById('eqProbeTextInput') || {}).value || '');
+            const body = { tau: tauVal, text: textVal };
+            if (probs.length >= 2) body.probabilities = probs;
+            if (cVec.length === 6) body.color_6d = cVec;
+            const resp = await fetch('/api/equations/evaluate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+              if (outEl) outEl.textContent = 'Evaluation error: ' + String(data.error || resp.status);
+              return;
+            }
+            renderLiveEquationTelemetry(data);
+            if (outEl) {
+              outEl.textContent = noEmDash(
+                '16/16 evaluated | A_tau=' + String(data.metacognition.a_tau) +
+                ' | M4^1/4=' + Number(data.metacognition.m4_root_sharpness).toFixed(4) +
+                ' | verdict=' + String(data.metacognition.control_verdict) +
+                ' | autonomy=' + String(data.autonomy.classification) +
+                ' (P_eff=' + String(data.autonomy.effective_perception_count) + ')' +
+                ' | U_K=' + Number(data.language_resonance.word_uniqueness_uk).toFixed(2) +
+                ' | 6D coh=' + Number(data.color_6d.coherence).toFixed(3) +
+                ' | V=' + Number(data.lyapunov_forge.v_energy).toFixed(2)
+              );
+            }
+          } catch (err) {
+            if (outEl) outEl.textContent = 'Probe error: ' + String(err);
+          }
+        });
+      }
+    }
+
     initUnifiedShell();
+    initEquationsLab();
     probeBackend();
   })();
 </script>
