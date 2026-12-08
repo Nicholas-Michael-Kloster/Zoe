@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Build portable Zoe Desktop release packages for Linux, Windows, and Apple macOS.
 
-Packages ONLY public Dorothy 3D Brain Observatory assets (zero private/copyrighted
-books, zero local user paths) into reproducible archives with SHA-256 checksums:
-  - zoe-desktop-v0.9.6-linux.tar.gz
-  - zoe-desktop-v0.9.6-windows-x64.zip
-  - zoe-desktop-v0.9.6-macos.zip
+Packages the Unified All-in-One Zoe Program (Talk-first 9 Sisters + Clara + local
+stack supervisor + public Dorothy 3D Brain Observatory assets; zero private books,
+zero local user paths) into reproducible archives with SHA-256 checksums:
+  - zoe-desktop-v1.0.0-linux.tar.gz
+  - zoe-desktop-v1.0.0-windows-x64.zip
+  - zoe-desktop-v1.0.0-macos.zip
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-VERSION = "v0.9.6"
+VERSION = "v1.0.0"
 
 
 def repo_root() -> Path:
@@ -66,6 +67,7 @@ def build_linux_package(root: Path, staging: Path, out_dir: Path) -> Path:
     pkg.mkdir(parents=True)
     copy_public_observatory(root, pkg / "dorothy_brain_observatory")
     shutil.copy2(root / "desktop" / "zoe_desktop.py", pkg / "zoe_desktop.py")
+    shutil.copy2(root / "desktop" / "zoe_stack_supervisor.py", pkg / "zoe_stack_supervisor.py")
     shutil.copy2(root / "desktop" / "desktop_home.html", pkg / "desktop_home.html")
     shutil.copy2(root / "desktop" / "README.md", pkg / "README.md")
     shutil.copy2(root / "assets" / "branding" / "zoe-gem.png", pkg / "icon.png")
@@ -86,6 +88,7 @@ def build_windows_package(root: Path, staging: Path, out_dir: Path) -> Path:
     copy_public_observatory(root, pkg / "dorothy_brain_observatory")
     shutil.copy2(root / "desktop" / "desktop_home.html", pkg / "desktop_home.html")
     shutil.copy2(root / "desktop" / "zoe_desktop.py", pkg / "zoe_desktop.py")
+    shutil.copy2(root / "desktop" / "zoe_stack_supervisor.py", pkg / "zoe_stack_supervisor.py")
     shutil.copy2(root / "desktop" / "README.md", pkg / "README.md")
     shutil.copy2(root / "assets" / "branding" / "zoe-gem.png", pkg / "icon.png")
     shutil.copy2(root / "desktop" / "windows" / "Launch Zoe.bat", pkg / "Launch Zoe.bat")
@@ -116,6 +119,7 @@ def build_macos_package(root: Path, staging: Path, out_dir: Path) -> Path:
     launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
     shutil.copy2(root / "desktop" / "zoe_desktop.py", res_desk / "zoe_desktop.py")
+    shutil.copy2(root / "desktop" / "zoe_stack_supervisor.py", res_desk / "zoe_stack_supervisor.py")
     shutil.copy2(root / "desktop" / "desktop_home.html", res_desk / "desktop_home.html")
     shutil.copy2(root / "assets" / "branding" / "zoe-gem.png", res_desk / "icon.png")
     shutil.copy2(root / "desktop" / "macos" / "ZoeMacApp.swift", pkg / "ZoeMacApp.swift")

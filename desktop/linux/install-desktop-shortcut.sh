@@ -4,6 +4,9 @@ set -euo pipefail
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 APP_BIN="$HERE/zoe-desktop"
 ICON_PATH="$HERE/icon.png"
+if [ ! -f "$ICON_PATH" ] && [ -f "$HERE/../../assets/branding/zoe-gem.png" ]; then
+  ICON_PATH="$(cd "$HERE/../.." && pwd)/assets/branding/zoe-gem.png"
+fi
 chmod +x "$APP_BIN"
 
 mkdir -p "$HOME/.local/share/applications"
@@ -11,14 +14,15 @@ DESKTOP_FILE="$HOME/.local/share/applications/zoe-desktop.desktop"
 
 cat > "$DESKTOP_FILE" <<EOF
 [Desktop Entry]
+Version=1.0
 Type=Application
 Name=Zoe
-GenericName=Dorothy 3D Brain Research Partner
-Comment=Zoe Research Partner and Dorothy 3D Brain Observatory
+GenericName=All-in-One Zoe Voice, Video & Research Studio
+Comment=Unified Zoe Program: Talk, Voice Studio, Video Call, 9 Sisters, Dorothy 3D Brain, ELIZA, Clara, GEM Desktop & Frontier OS
 Exec="$APP_BIN"
 Icon=$ICON_PATH
 Terminal=false
-Categories=Science;Education;MedicalSoftware;
+Categories=Science;Education;AudioVideo;Utility;
 StartupNotify=true
 EOF
 
@@ -27,4 +31,4 @@ if [ -d "$HOME/Desktop" ]; then
   cp "$DESKTOP_FILE" "$HOME/Desktop/Zoe.desktop"
   chmod +x "$HOME/Desktop/Zoe.desktop"
 fi
-echo "Installed Zoe Desktop launcher at $DESKTOP_FILE"
+echo "Installed unified Zoe Desktop launcher at $DESKTOP_FILE"

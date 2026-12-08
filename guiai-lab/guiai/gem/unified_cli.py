@@ -74,6 +74,8 @@ def parser() -> argparse.ArgumentParser:
     knowledge.add_argument("--output", required=True, help="new JSON knowledge-memory path")
     show = commands.add_parser("show", help="inspect a component without launching a process")
     show.add_argument("component", help="component identifier from `zoe list`")
+    app_command = commands.add_parser("app", help="open the unified All-in-One Zoe desktop app and local stack manager")
+    app_command.add_argument("arguments", nargs=argparse.REMAINDER, help="[talk|voice|video|eliza|clara|brain|rome|frontier|labs|docs|stack|status|start|wake|package|self-test]")
     os_command = commands.add_parser("os", help="open one ZOE and one GEM desktop")
     os_command.add_argument("arguments", nargs=argparse.REMAINDER)
     gem_command = commands.add_parser("gem", help="use the shared GEM operating environment")
@@ -91,11 +93,52 @@ def parser() -> argparse.ArgumentParser:
     return result
 
 
+def _dispatch_unified_app(raw_args: list[str]) -> int:
+    """Dispatch `zoe app [...]` to the unified all-in-one desktop/zoe_desktop.py program."""
+    repo_root = Path(__file__).resolve().parents[3]
+    desk_dir = repo_root / "desktop"
+    if not (desk_dir / "zoe_desktop.py").is_file():
+        raise RuntimeError(f"Unified Zoe app not found at {desk_dir / 'zoe_desktop.py'}")
+    if str(desk_dir) not in sys.path:
+        sys.path.insert(0, str(desk_dir))
+
+    args = list(raw_args)
+    if args and args[0] == "package":
+        pkg_mod = import_module("build_desktop_packages")
+        return int(pkg_mod.main())
+
+    desk_mod = import_module("zoe_desktop")
+    panes = {
+        "home", "talk", "voice", "studio", "video", "eliza", "clara",
+        "brain", "brain3d", "askzoe", "media", "rome", "frontier",
+        "labs", "docs", "stack",
+    }
+    if not args:
+        return int(desk_mod.main([]))
+    head = args[0]
+    rest = args[1:]
+    if head in panes:
+        return int(desk_mod.main(["--start", head, *rest]))
+    if head == "status":
+        return int(desk_mod.main(["--status", *rest]))
+    if head == "start":
+        return int(desk_mod.main(["--start-stack", *rest]))
+    if head == "wake":
+        mode = rest[0] if rest and rest[0] in ("on", "off", "toggle", "status") else "status"
+        tail = rest[1:] if rest and rest[0] in ("on", "off", "toggle", "status") else rest
+        return int(desk_mod.main(["--wake", mode, *tail]))
+    if head == "self-test":
+        return int(desk_mod.main(["--self-test", *rest]))
+    return int(desk_mod.main(args))
+
+
 def _try_early_passthrough(raw_arguments: list[str]) -> int | None:
-    """Bypass argparse for `zoe os` and direct view module invocations."""
+    """Bypass argparse for `zoe app`, `zoe os`, and direct view module invocations."""
     if not raw_arguments:
         return None
     head = raw_arguments[0]
+    if head == "app":
+        return _dispatch_unified_app(raw_arguments[1:])
     if head == "os":
         if len(raw_arguments) == 1:
             from .chat_view import main as chat_main
@@ -106,6 +149,11 @@ def _try_early_passthrough(raw_arguments: list[str]) -> int | None:
         mod_name = head.replace("-", "_")
         return int(import_module(f".{mod_name}_view", __package__).main(raw_arguments[1:]))
     return None
+
+
+def _handle_app(arguments: argparse.Namespace, _registry: ComponentRegistry) -> int:
+    """Launch or manage the unified All-in-One Zoe desktop app."""
+    return _dispatch_unified_app(list(arguments.arguments))
 
 
 def _handle_os(arguments: argparse.Namespace, _registry: ComponentRegistry) -> int:
@@ -287,6 +335,7 @@ def _handle_defense(arguments: argparse.Namespace, _registry: ComponentRegistry)
 
 # Declarative dispatch table for parsed `zoe` subcommands.
 _COMMAND_HANDLERS = {
+    "app": _handle_app,
     "os": _handle_os,
     "gem": _handle_gem,
     "workbench": _handle_workbench,

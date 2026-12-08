@@ -1503,8 +1503,22 @@ def _probe_one_endpoint(url: str, timeout: float = 0.35) -> dict[str, Any]:
         }
 
 
+def _load_stack_supervisor() -> Any | None:
+    """Load sibling zoe_stack_supervisor module from desktop_dir cleanly."""
+    here = Path(__file__).resolve().parent
+    if str(here) not in sys.path:
+        sys.path.insert(0, str(here))
+    try:
+        return importlib.import_module("zoe_stack_supervisor")
+    except Exception:
+        return None
+
+
 def probe_live_endpoints(timeout: float = 0.35) -> dict[str, Any]:
-    """Probe optional loopback endpoints (:8766 Kokoro, :8767 Whisper, :8774 Rome)."""
+    """Probe unified local loopback endpoints in parallel (:8766 Kokoro, :8767 Whisper, :8774 Rome, etc.)."""
+    sup = _load_stack_supervisor()
+    if sup is not None and hasattr(sup, "probe_all_services"):
+        return dict(sup.probe_all_services(timeout=timeout, include_system_checks=False))
     targets = {
         "kokoro": os.environ.get("ZOE_KOKORO_URL", "http://127.0.0.1:8766").rstrip("/") + "/api/status",
         "whisper": os.environ.get("ZOE_WHISPER_URL", "http://127.0.0.1:8767").rstrip("/") + "/api/status",
@@ -1516,6 +1530,39 @@ def probe_live_endpoints(timeout: float = 0.35) -> dict[str, Any]:
         "loopback_only": True,
         "safety_invariants": dict(SAFETY_INVARIANTS),
     }
+
+
+def handle_stack_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/stack/status for the unified all-in-one Zoe supervisor."""
+    sup = _load_stack_supervisor()
+    if sup is not None and hasattr(sup, "probe_all_services"):
+        return 200, dict(sup.probe_all_services(timeout=0.35, repo_root=repo_root, include_system_checks=True))
+    fallback = probe_live_endpoints(timeout=0.35)
+    fallback.setdefault("contract", "zoe-unified-app/v1")
+    fallback.setdefault("services", [])
+    fallback.setdefault("companions", [])
+    fallback.setdefault("wake_word", {"available": False, "active": False, "mode": "stopped"})
+    fallback.setdefault("summary", {"core_online": 0, "core_total": 0, "total_online": 0, "total_services": 0, "all_core_ready": False})
+    return 200, fallback
+
+
+def handle_stack_action(payload: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/stack/action with strict allowlist validation."""
+    action = _opt_str_field(payload, "action", None)
+    if not action or not action.strip():
+        raise ValueError("action must be a non-empty string")
+    target = _opt_optional_str(payload, "target")
+    dry_run = _opt_bool_field(payload, "dry_run", False)
+    sup = _load_stack_supervisor()
+    if sup is None or not hasattr(sup, "perform_stack_action"):
+        return 200, {
+            "contract": "zoe-unified-app/v1",
+            "action_result": {"ok": False, "action": action.strip().lower(), "message": "Stack supervisor module unavailable in standalone bundle."},
+            "stack": handle_stack_status(repo_root=repo_root)[1],
+            **_fallback_constitutional_fields(),
+            "safety_invariants": dict(SAFETY_INVARIANTS),
+        }
+    return 200, dict(sup.perform_stack_action(action, target=target, repo_root=repo_root, dry_run=dry_run))
 
 
 def resolve_roots() -> tuple[Path, Path]:
@@ -1753,6 +1800,12 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         if path == "/api/live-endpoints":
             self._send_json(200, probe_live_endpoints())
             return
+        if path == "/api/stack/status":
+            if not self._check_loopback_headers():
+                return
+            status, payload = handle_stack_status(repo_root=self.repo_root)
+            self._send_json(status, payload)
+            return
         if path == "/api/medgemma-ergo/status":
             try:
                 status, payload = handle_medgemma_ergo_status(urllib.parse.parse_qs(parsed.query))
@@ -1847,6 +1900,7 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             "/api/constellation/run",
             "/api/sima-facetime/check",
             "/api/workspace/validate",
+            "/api/stack/action",
         )
         if path not in allowed_post:
             self._send_json(404, {"error": "Not Found", "safety_invariants": dict(SAFETY_INVARIANTS)})
@@ -1855,6 +1909,8 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             max_bytes = 4_194_304
         elif path == "/api/workspace/validate":
             max_bytes = _WORKSPACE_MAX_BYTES
+        elif path == "/api/stack/action":
+            max_bytes = 65_536
         else:
             max_bytes = 262_144
         try:
@@ -1874,6 +1930,9 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
                 self._send_json(status, result)
             elif path == "/api/workspace/validate":
                 status, result = handle_workspace_validate(body, repo_root=self.repo_root)
+                self._send_json(status, result)
+            elif path == "/api/stack/action":
+                status, result = handle_stack_action(body, repo_root=self.repo_root)
                 self._send_json(status, result)
             elif path == "/api/sister/chat":
                 self._send_json(200, handle_sister_chat(body, repo_root=self.repo_root))
@@ -1921,8 +1980,8 @@ def launch_linux_gtk_window(url: str, icon_path: Path | None) -> bool:
     except Exception:
         return False
 
-    win = Gtk.Window(title="Zoe \u00b7 Dorothy 3D Brain")
-    win.set_default_size(1340, 860)
+    win = Gtk.Window(title="Zoe")
+    win.set_default_size(1400, 900)
     win.set_position(Gtk.WindowPosition.CENTER)
     if icon_path and icon_path.is_file():
         try:
@@ -1940,6 +1999,31 @@ def launch_linux_gtk_window(url: str, icon_path: Path | None) -> bool:
     settings.set_enable_javascript(True)
     settings.set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.ALWAYS)
     settings.set_media_playback_requires_user_gesture(False)
+    if hasattr(settings, "set_enable_media_stream"):
+        settings.set_enable_media_stream(True)
+    if hasattr(settings, "set_enable_webaudio"):
+        settings.set_enable_webaudio(True)
+    if hasattr(settings, "set_enable_mediasource"):
+        settings.set_enable_mediasource(True)
+
+    def _on_permission_request(webview: Any, request: Any) -> bool:
+        try:
+            uri = str(webview.get_uri() or "")
+            host = (urllib.parse.urlsplit(uri).hostname or "").strip().lower()
+            is_loopback = host in ("127.0.0.1", "localhost", "::1")
+            user_media_cls = getattr(WebKit2, "UserMediaPermissionRequest", None)
+            if is_loopback and user_media_cls is not None and isinstance(request, user_media_cls):
+                request.allow()
+                return True
+        except Exception:
+            pass
+        try:
+            request.deny()
+        except Exception:
+            pass
+        return True
+
+    wv.connect("permission-request", _on_permission_request)
     wv.set_background_color(rgba)
     wv.load_uri(url)
 
@@ -1987,6 +2071,12 @@ def _verify_self_test_apis(base: str) -> None:
         assert len(sisters_data["sisters"]) == 9 and sisters_data["clara"]["key"] == "clara"
     with urllib.request.urlopen(base + "/api/live-endpoints", timeout=5) as resp:
         assert resp.status == 200 and json.loads(resp.read().decode("utf-8"))["loopback_only"] is True
+    with urllib.request.urlopen(base + "/api/stack/status", timeout=5) as resp:
+        assert resp.status == 200
+        stack_data = json.loads(resp.read().decode("utf-8"))
+        assert stack_data["contract"] == "zoe-unified-app/v1"
+        assert stack_data["loopback_only"] is True
+        assert stack_data["safety_invariants"]["sentience_claimed"] is False
     req = urllib.request.Request(
         base + "/api/sister/chat",
         data=json.dumps({"sister": "zoe", "prompt": "Hello Zoe", "include_clara_check": True}).encode("utf-8"),
@@ -2019,22 +2109,104 @@ def run_self_test(desktop_dir: Path, obs_dir: Path) -> int:
         server.server_close()
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Zoe Desktop App (Dorothy 3D Brain Centerpiece)")
+def _build_start_url(base: str, start: str) -> str:
+    """Resolve the startup route inside the unified Zoe Desktop app."""
+    if start in ("brain3d", "askzoe", "media"):
+        return f"{base}/brain/index.html?tab={start}"
+    if start in ("home", "talk"):
+        return f"{base}/"
+    return f"{base}/?pane={urllib.parse.quote(start)}"
+
+
+def _print_stack_summary(doc: dict[str, Any], *, as_json: bool) -> None:
+    """Emit unified Zoe stack status as JSON or concise human-readable text."""
+    if as_json:
+        print(json.dumps(doc, indent=2, sort_keys=True))
+        return
+    stack = doc.get("stack", doc)
+    summary = stack.get("summary") or {}
+    print(
+        f"Zoe Unified Stack: {summary.get('core_online', 0)}/{summary.get('core_total', 0)} core online "
+        f"({summary.get('total_online', 0)}/{summary.get('total_services', 0)} total)"
+    )
+    if "action_result" in doc:
+        print(f"Action: {doc['action_result'].get('message', '')}")
+    wake = stack.get("wake_word") or {}
+    if wake:
+        state = "ON" if wake.get("active") else "OFF"
+        print(f"Wake-word: {state} (mode={wake.get('mode', 'stopped')}, phrase=\"{wake.get('wake_phrase', '')}\")")
+    for svc in stack.get("services") or []:
+        mark = "ONLINE " if svc.get("reachable") else "OFFLINE"
+        print(f"  [{mark}] :{svc.get('port')} {svc.get('label')} ({svc.get('base_url')})")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Zoe Unified All-in-One Desktop App & Local Stack Manager")
     parser.add_argument("--port", type=int, default=0, help="Loopback TCP port (default: ephemeral)")
-    parser.add_argument("--start", default="home", choices=("home", "brain3d", "askzoe", "media"))
+    parser.add_argument(
+        "--start",
+        default="home",
+        choices=(
+            "home",
+            "talk",
+            "voice",
+            "video",
+            "studio",
+            "eliza",
+            "clara",
+            "brain",
+            "brain3d",
+            "askzoe",
+            "media",
+            "rome",
+            "frontier",
+            "labs",
+            "docs",
+            "stack",
+        ),
+        help="Initial workspace pane to open (default: home / Talk to Zoe)",
+    )
     parser.add_argument("--headless", action="store_true", help="Serve on 127.0.0.1 without opening a window")
     parser.add_argument("--browser", action="store_true", help="Prefer standalone browser app window over GTK")
-    parser.add_argument("--self-test", action="store_true", help="Verify loopback server and 206 video streaming")
-    args = parser.parse_args()
+    parser.add_argument("--self-test", action="store_true", help="Verify loopback server, stack API, and 206 video streaming")
+    parser.add_argument("--status", action="store_true", help="Print unified Zoe local stack & wake-word status and exit")
+    parser.add_argument("--start-stack", action="store_true", help="Ensure all core local Zoe services are running and exit")
+    parser.add_argument("--wake", choices=("on", "off", "toggle", "status"), help="Control or inspect hands-free wake-word daemon and exit")
+    parser.add_argument("--no-autostart", action="store_true", help="Do not auto-start local Zoe services on desktop window launch")
+    parser.add_argument("--json", action="store_true", help="Emit JSON output for --status, --start-stack, or --wake")
+    args = parser.parse_args(argv)
 
     desktop_dir, obs_dir = resolve_roots()
+    repo_root = _ensure_monorepo_paths(desktop_dir)
+
+    if args.status:
+        _, doc = handle_stack_status(repo_root=repo_root)
+        _print_stack_summary(doc, as_json=args.json)
+        return 0
+    if args.start_stack:
+        _, doc = handle_stack_action({"action": "start_all"}, repo_root=repo_root)
+        _print_stack_summary(doc, as_json=args.json)
+        return 0
+    if args.wake:
+        wake_action = {"on": "wake_start", "off": "wake_stop", "toggle": "wake_toggle", "status": "status"}[args.wake]
+        _, doc = handle_stack_action({"action": wake_action}, repo_root=repo_root)
+        _print_stack_summary(doc, as_json=args.json)
+        return 0
     if args.self_test:
         return run_self_test(desktop_dir, obs_dir)
 
+    if not args.headless and not args.no_autostart:
+        sup = _load_stack_supervisor()
+        if sup is not None and hasattr(sup, "ensure_core_stack_background"):
+            threading.Thread(
+                target=sup.ensure_core_stack_background,
+                kwargs={"repo_root": repo_root},
+                daemon=True,
+            ).start()
+
     server, base = start_local_server(desktop_dir, obs_dir, port=args.port)
-    url = base + ("/" if args.start == "home" else f"/brain/index.html?tab={args.start}")
-    print(f"Zoe Desktop running at {url}")
+    url = _build_start_url(base, args.start)
+    print(f"Zoe Unified App running at {url}")
 
     if args.headless:
         try:
@@ -2053,7 +2225,7 @@ def main() -> int:
     if not opened_blocking:
         opened_blocking = launch_browser_app_window(url)
     if not opened_blocking:
-        print("Opened Zoe Desktop in your browser. Press Ctrl+C in this window to quit.")
+        print("Opened Zoe in your browser. Press Ctrl+C in this window to quit.")
         try:
             threading.Event().wait()
         except KeyboardInterrupt:

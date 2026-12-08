@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Zoe · 9 Sisters &amp; Dorothy 3D Brain</title>
+<title>Zoe · Unified All-in-One Research &amp; Voice Studio</title>
 <style>
   :root {
     --bg: #070b12;
@@ -675,9 +675,474 @@
     border-color: var(--gold);
     color: var(--gold);
   }
+
+  /* Unified All-in-One Left Rail + Workspace Stage */
+  .zoe-app-frame {
+    display: grid;
+    grid-template-columns: 252px minmax(0, 1fr);
+    min-height: 100vh;
+    width: 100%;
+  }
+  .zoe-rail {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: rgba(10, 16, 28, 0.96);
+    border-right: 1px solid var(--border);
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    z-index: 20;
+  }
+  .rail-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 4px 6px 10px;
+    border-bottom: 1px solid rgba(34, 48, 73, 0.75);
+  }
+  .rail-brand img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 10px rgba(243, 86, 112, 0.35));
+  }
+  .rail-brand-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .rail-brand-sub {
+    font-size: 0.74rem;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+  .rail-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .rail-group-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 2px 8px;
+  }
+  .rail-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #d6e2f5;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+  .rail-btn:hover {
+    background: rgba(20, 29, 46, 0.9);
+    border-color: var(--border);
+    color: #ffffff;
+  }
+  .rail-btn.is-active {
+    background: rgba(243, 86, 112, 0.16);
+    border-color: rgba(243, 86, 112, 0.65);
+    color: #ffffff;
+  }
+  .rail-btn-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .rail-wake-card {
+    margin-top: auto;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .rail-wake-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .rail-wake-phrase {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .rail-wake-btn {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--cyan);
+    background: rgba(56, 189, 248, 0.16);
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .rail-wake-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .zoe-stage {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .zoe-stage .shell {
+    max-width: 1180px;
+    width: 100%;
+    padding: 18px 24px 32px;
+  }
+  .zoe-pane {
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .zoe-pane.is-active {
+    display: flex;
+  }
+  .talk-mode-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 14px;
+  }
+  .mode-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .mode-tab-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mode-tab-btn.is-active {
+    border-color: var(--sister-accent);
+    background: rgba(243, 86, 112, 0.18);
+    color: #ffffff;
+  }
+  .embed-shell {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--cyan);
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+  }
+  .embed-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .embed-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .embed-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .embed-sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .embed-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .embed-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 7px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(14, 22, 36, 0.9);
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .embed-action-btn:hover {
+    border-color: var(--cyan);
+    color: #ffffff;
+  }
+  .embed-action-btn.primary {
+    border-color: var(--emerald);
+    background: rgba(52, 211, 153, 0.16);
+  }
+  .embed-subnav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 8px 16px;
+    background: rgba(11, 18, 30, 0.95);
+    border-bottom: 1px solid var(--border);
+  }
+  .embed-subnav-btn {
+    min-height: 36px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .embed-subnav-btn:hover, .embed-subnav-btn.is-active {
+    border-color: var(--cyan);
+    color: #ffffff;
+    background: rgba(56, 189, 248, 0.16);
+  }
+  .embed-frame {
+    width: 100%;
+    height: calc(100vh - 230px);
+    min-height: 540px;
+    border: 0;
+    background: #070b12;
+    display: block;
+  }
+  .embed-offline-banner {
+    padding: 18px 20px;
+    background: rgba(15, 23, 42, 0.95);
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.55;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+  .embed-offline-banner.is-visible {
+    display: flex;
+  }
+  .stack-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--emerald);
+    border-radius: 22px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+  }
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 12px;
+  }
+  .stack-card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .stack-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .stack-card-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stack-card-role {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .stack-card-meta {
+    font-size: 0.74rem;
+    color: var(--cyan);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .stack-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    flex-wrap: wrap;
+  }
+  .status-pill-btn {
+    cursor: pointer;
+    font-family: inherit;
+  }
+  @media (max-width: 960px) {
+    .zoe-app-frame {
+      grid-template-columns: 1fr;
+    }
+    .zoe-rail {
+      position: static;
+      height: auto;
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+      padding: 12px;
+    }
+    .rail-group {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    .rail-group-label {
+      width: 100%;
+    }
+    .rail-btn {
+      width: auto;
+      flex: 1 1 150px;
+    }
+    .rail-wake-card {
+      margin-top: 4px;
+    }
+    .embed-frame {
+      height: 70vh;
+      min-height: 440px;
+    }
+  }
 </style>
 </head>
 <body>
+<div class="zoe-app-frame">
+  <aside class="zoe-rail" aria-label="Zoe Unified Navigation">
+    <div class="rail-brand">
+      <img src="/zoe-gem.png" alt="Zoe Emblem"/>
+      <div>
+        <div class="rail-brand-title">Zoe</div>
+        <div class="rail-brand-sub" id="railStackCount">All-in-One · $0.00 Local</div>
+      </div>
+    </div>
+
+    <div class="rail-group">
+      <div class="rail-group-label">Talk</div>
+      <button type="button" class="rail-btn is-active" id="navBtnTalk" data-pane-btn="talk">
+        <span>Talk to Zoe</span>
+        <span class="rail-btn-meta"><span class="dot" id="railDotTalk"></span><span>Live</span></span>
+      </button>
+      <button type="button" class="rail-btn" id="navBtnVoice" data-pane-btn="voice">
+        <span>Voice Studio</span>
+        <span class="rail-btn-meta"><span class="dot dot-off" id="railDotVoice"></span><span>:8767</span></span>
+      </button>
+      <button type="button" class="rail-btn" id="navBtnVideo" data-pane-btn="video">
+        <span>Video Call</span>
+        <span class="rail-btn-meta"><span class="dot dot-off" id="railDotVideo"></span><span>:8769</span></span>
+      </button>
+    </div>
+
+    <div class="rail-group">
+      <div class="rail-group-label">Workspaces</div>
+      <button type="button" class="rail-btn" id="navBtnEliza" data-pane-btn="eliza">
+        <span>ELIZA Atelier</span>
+        <span class="rail-btn-meta"><span class="dot dot-off" id="railDotEliza"></span><span>:8765</span></span>
+      </button>
+      <button type="button" class="rail-btn" id="navBtnClara" data-pane-btn="clara">
+        <span>Dual-Peer Clara</span>
+        <span class="rail-btn-meta"><span class="dot dot-off" id="railDotClara"></span><span>:8768</span></span>
+      </button>
+      <button type="button" class="rail-btn" id="navBtnBrain" data-pane-btn="brain">
+        <span>Dorothy 3D Brain</span>
+        <span class="rail-btn-meta"><span class="dot"></span><span>3D</span></span>
+      </button>
+      <button type="button" class="rail-btn" id="navBtnRome" data-pane-btn="rome">
+        <span>GEM / Rome OS</span>
+        <span class="rail-btn-meta"><span class="dot dot-off" id="railDotRome"></span><span>:8774</span></span>
+      </button>
+      <button type="button" class="rail-btn" id="navBtnFrontier" data-pane-btn="frontier">
+        <span>Frontier OS</span>
+        <span class="rail-btn-meta"><span class="dot dot-off" id="railDotFrontier"></span><span>:8780</span></span>
+      </button>
+    </div>
+
+    <div class="rail-group">
+      <div class="rail-group-label">Labs &amp; Docs</div>
+      <button type="button" class="rail-btn" id="navBtnLabs" data-pane-btn="labs">
+        <span>Research Labs</span>
+        <span class="rail-btn-meta"><span>4 Labs</span></span>
+      </button>
+      <button type="button" class="rail-btn" id="navBtnDocs" data-pane-btn="docs">
+        <span>Docs Encyclopedia</span>
+        <span class="rail-btn-meta"><span>Manuals</span></span>
+      </button>
+    </div>
+
+    <div class="rail-group">
+      <div class="rail-group-label">System</div>
+      <button type="button" class="rail-btn" id="navBtnStack" data-pane-btn="stack">
+        <span>Stack &amp; Launchers</span>
+        <span class="rail-btn-meta"><span class="dot dot-off" id="railDotStack"></span><span id="railStackMini">--</span></span>
+      </button>
+    </div>
+
+    <div class="rail-wake-card">
+      <div class="rail-wake-head">
+        <span>Hands-Free Wake</span>
+        <span class="rail-btn-meta"><span class="dot dot-off" id="railWakeDot"></span><span id="railWakeState">Checking</span></span>
+      </div>
+      <div class="rail-wake-phrase" id="railWakePhrase">Say "Hi Zoe, it's Nick" to wake, "bye zoe" to sleep.</div>
+      <button type="button" class="rail-wake-btn" id="wakeToggleRailBtn">Toggle Wake-Word</button>
+    </div>
+  </aside>
+
+  <div class="zoe-stage">
 <main class="shell">
   <header class="topbar">
     <div class="brand-row">
@@ -686,9 +1151,11 @@
     </div>
     <div class="status-cluster">
       <span class="status-pill" id="runtimeModePill"><span class="dot" id="runtimeDot"></span><span id="runtimeModeText">Offline Standalone · $0.00</span></span>
+      <button type="button" class="status-pill status-pill-btn" id="wakeStatusPill"><span class="dot dot-off" id="wakeTopDot"></span><span id="wakeTopText">Wake: --</span></button>
       <span class="status-pill" id="epKokoro"><span class="dot dot-off"></span><span>Kokoro :8766</span></span>
       <span class="status-pill" id="epWhisper"><span class="dot dot-off"></span><span>Whisper :8767</span></span>
       <span class="status-pill" id="epRome"><span class="dot dot-off"></span><span>Rome :8774</span></span>
+      <button type="button" class="status-pill status-pill-btn" id="stackSummaryPill"><span class="dot dot-off" id="stackSummaryDot"></span><span id="stackSummaryText">Stack: --</span></button>
       <a class="status-pill" href="/brain/index.html" id="studioStatus">
         <span class="dot"></span>
         <span>Zoe · Ready</span>
@@ -696,7 +1163,38 @@
     </div>
   </header>
 
-  <section class="sisters-studio" aria-label="9 Sisters and Clara Live Voice Studio">
+  <div class="zoe-pane is-active" id="paneTalk" data-pane="talk">
+    <div class="talk-mode-bar">
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab-btn is-active" id="talkModeSistersBtn">9 Sisters + Clara Studio</button>
+        <button type="button" class="mode-tab-btn" id="talkModeMicBtn">Live Whisper Mic (:8767)</button>
+        <button type="button" class="mode-tab-btn" id="talkJumpVideoBtn">Open Video Call (:8769)</button>
+      </div>
+      <div class="mode-tabs">
+        <button type="button" class="embed-action-btn primary" id="talkStartAllBtn">Ensure Stack Online</button>
+      </div>
+    </div>
+
+    <div class="embed-shell" id="talkLiveBridgeWrap" style="display:none;">
+      <div class="embed-bar">
+        <div class="embed-title-wrap">
+          <h2 class="embed-title">Talk with Zoe (Live Offline Whisper Microphone Bridge)</h2>
+          <div class="embed-sub">127.0.0.1:8767 · faster-whisper STT + Zoe-ELIZA + Kokoro expressive speech</div>
+        </div>
+        <div class="embed-actions">
+          <button type="button" class="embed-action-btn" id="talkLiveReloadBtn">Reload</button>
+          <button type="button" class="embed-action-btn primary" data-start-svc="whisper">Start :8767</button>
+          <a class="embed-action-btn" href="http://127.0.0.1:8767/" target="_blank" rel="noopener">Pop Out</a>
+        </div>
+      </div>
+      <div class="embed-offline-banner" id="offlineBannerTalkLive">
+        <span>Talk with Zoe (:8767) is currently offline. Click Start :8767 or continue using the built-in 9 Sisters + Clara Studio right here.</span>
+        <button type="button" class="embed-action-btn primary" data-start-svc="whisper">Start Talk Bridge</button>
+      </div>
+      <iframe class="embed-frame" id="frameTalkLive" title="Talk with Zoe Voice Studio" allow="microphone; camera; autoplay"></iframe>
+    </div>
+
+  <section class="sisters-studio" id="sistersStudioSection" aria-label="9 Sisters and Clara Live Voice Studio">
     <div class="studio-header">
       <div>
         <h2 class="studio-title">9 Sisters + Clara Live Voice &amp; Text Studio</h2>
@@ -742,7 +1240,148 @@
     </form>
     <div class="mic-hint" id="micHint">Ready for live text or voice ($0.00 offline baseline).</div>
   </section>
+  </div>
 
+  <div class="zoe-pane" id="paneVoice" data-pane="voice">
+    <div class="embed-shell">
+      <div class="embed-bar">
+        <div class="embed-title-wrap">
+          <h2 class="embed-title" id="voiceEmbedTitle">Voice Studio · Talk with Zoe (:8767) &amp; Kokoro Synth (:8766)</h2>
+          <div class="embed-sub" id="voiceEmbedSub">Switch seamlessly between Whisper live voice conversation and Kokoro MIDI mood synthesis</div>
+        </div>
+        <div class="embed-actions">
+          <button type="button" class="embed-action-btn primary" id="voiceSwitchWhisperBtn">Whisper Talk (:8767)</button>
+          <button type="button" class="embed-action-btn" id="voiceSwitchKokoroBtn">Kokoro Synth (:8766)</button>
+          <button type="button" class="embed-action-btn" data-reload-frame="frameVoice">Reload</button>
+          <button type="button" class="embed-action-btn" data-start-svc="whisper">Start :8767</button>
+          <button type="button" class="embed-action-btn" data-start-svc="kokoro">Start :8766</button>
+        </div>
+      </div>
+      <div class="embed-offline-banner" id="offlineBannerVoice">
+        <span>Selected voice service is currently offline. Click Start to bring it online locally ($0.00).</span>
+        <button type="button" class="embed-action-btn primary" data-start-svc="whisper">Start Voice Stack</button>
+      </div>
+      <iframe class="embed-frame" id="frameVoice" title="Zoe Voice Studio" allow="microphone; camera; autoplay"></iframe>
+    </div>
+  </div>
+
+  <div class="zoe-pane" id="paneVideo" data-pane="video">
+    <div class="embed-shell">
+      <div class="embed-bar">
+        <div class="embed-title-wrap">
+          <h2 class="embed-title">Zoe Live Video Call</h2>
+          <div class="embed-sub">127.0.0.1:8769 · Local webcam, microphone, and animated avatar ($0.00 offline)</div>
+        </div>
+        <div class="embed-actions">
+          <button type="button" class="embed-action-btn" data-reload-frame="frameVideo">Reload</button>
+          <button type="button" class="embed-action-btn primary" data-start-svc="video">Start :8769</button>
+          <a class="embed-action-btn" href="http://127.0.0.1:8769/" target="_blank" rel="noopener">Pop Out</a>
+        </div>
+      </div>
+      <div class="embed-offline-banner" id="offlineBannerVideo">
+        <span>Zoe Live Video Call (:8769) is currently offline. Click Start :8769 to launch it locally.</span>
+        <button type="button" class="embed-action-btn primary" data-start-svc="video">Start Video Call</button>
+      </div>
+      <iframe class="embed-frame" id="frameVideo" title="Zoe Live Video Call" allow="microphone; camera; autoplay"></iframe>
+    </div>
+  </div>
+
+  <div class="zoe-pane" id="paneEliza" data-pane="eliza">
+    <div class="embed-shell">
+      <div class="embed-bar">
+        <div class="embed-title-wrap">
+          <h2 class="embed-title">Zoe-ELIZA x GEM Web Atelier</h2>
+          <div class="embed-sub">127.0.0.1:8765 · Two-gear offline conversational atelier and specialized studio routes</div>
+        </div>
+        <div class="embed-actions">
+          <button type="button" class="embed-action-btn" data-reload-frame="frameEliza">Reload</button>
+          <button type="button" class="embed-action-btn primary" data-start-svc="eliza">Start :8765</button>
+          <a class="embed-action-btn" href="http://127.0.0.1:8765/" target="_blank" rel="noopener">Pop Out</a>
+        </div>
+      </div>
+      <div class="embed-subnav" id="elizaSubnav">
+        <button type="button" class="embed-subnav-btn is-active" data-eliza-path="/">Atelier Home</button>
+        <button type="button" class="embed-subnav-btn" data-eliza-path="/orbit">Orbit</button>
+        <button type="button" class="embed-subnav-btn" data-eliza-path="/proof">Proof</button>
+        <button type="button" class="embed-subnav-btn" data-eliza-path="/artline">Artline</button>
+        <button type="button" class="embed-subnav-btn" data-eliza-path="/forge">Forge</button>
+        <button type="button" class="embed-subnav-btn" data-eliza-path="/botanical">Botanical</button>
+        <button type="button" class="embed-subnav-btn" data-eliza-path="/optics">Optics</button>
+        <button type="button" class="embed-subnav-btn" data-eliza-path="/constellation">Constellation</button>
+        <button type="button" class="embed-subnav-btn" data-eliza-path="/medgemma-ergo">MedGemma-Ergo</button>
+      </div>
+      <div class="embed-offline-banner" id="offlineBannerEliza">
+        <span>Zoe-ELIZA Atelier (:8765) is currently offline. Click Start :8765 to launch it locally.</span>
+        <button type="button" class="embed-action-btn primary" data-start-svc="eliza">Start ELIZA</button>
+      </div>
+      <iframe class="embed-frame" id="frameEliza" title="Zoe-ELIZA x GEM Atelier" allow="microphone; autoplay"></iframe>
+    </div>
+  </div>
+
+  <div class="zoe-pane" id="paneClara" data-pane="clara">
+    <div class="embed-shell">
+      <div class="embed-bar">
+        <div class="embed-title-wrap">
+          <h2 class="embed-title">Dual-Peer Zoe &amp; Clara Observatory</h2>
+          <div class="embed-sub">127.0.0.1:8768 · Equal L1-L5 epistemic balance peer calibrated by Theorem 15</div>
+        </div>
+        <div class="embed-actions">
+          <button type="button" class="embed-action-btn" data-reload-frame="frameClara">Reload</button>
+          <button type="button" class="embed-action-btn primary" data-start-svc="clara">Start :8768</button>
+          <a class="embed-action-btn" href="http://127.0.0.1:8768/" target="_blank" rel="noopener">Pop Out</a>
+        </div>
+      </div>
+      <div class="embed-offline-banner" id="offlineBannerClara">
+        <span>Dual-Peer Clara (:8768) is currently offline. Click Start :8768 to launch it locally.</span>
+        <button type="button" class="embed-action-btn primary" data-start-svc="clara">Start Clara</button>
+      </div>
+      <iframe class="embed-frame" id="frameClara" title="Dual-Peer Zoe and Clara" allow="microphone; autoplay"></iframe>
+    </div>
+  </div>
+
+  <div class="zoe-pane" id="paneRome" data-pane="rome">
+    <div class="embed-shell">
+      <div class="embed-bar">
+        <div class="embed-title-wrap">
+          <h2 class="embed-title">Zoe GEM / Atari TOS / NeoDesk 4 / Rome Desktop</h2>
+          <div class="embed-sub">127.0.0.1:8774 · Binary .GEM/.IMG worlds, 4 Sister worlds, and Browser Rome</div>
+        </div>
+        <div class="embed-actions">
+          <button type="button" class="embed-action-btn" data-reload-frame="frameRome">Reload</button>
+          <button type="button" class="embed-action-btn primary" data-start-svc="rome">Start :8774</button>
+          <a class="embed-action-btn" href="http://127.0.0.1:8774/" target="_blank" rel="noopener">Pop Out</a>
+        </div>
+      </div>
+      <div class="embed-offline-banner" id="offlineBannerRome">
+        <span>GEM / Rome Desktop (:8774) is currently offline. Click Start :8774 to launch it locally.</span>
+        <button type="button" class="embed-action-btn primary" data-start-svc="rome">Start GEM / Rome</button>
+      </div>
+      <iframe class="embed-frame" id="frameRome" title="Zoe GEM and Rome Desktop" allow="microphone; autoplay"></iframe>
+    </div>
+  </div>
+
+  <div class="zoe-pane" id="paneFrontier" data-pane="frontier">
+    <div class="embed-shell">
+      <div class="embed-bar">
+        <div class="embed-title-wrap">
+          <h2 class="embed-title">Zoe Creative Intelligence Frontier OS</h2>
+          <div class="embed-sub">127.0.0.1:8780 · 12-tab interactive Creative Intelligence local workbench</div>
+        </div>
+        <div class="embed-actions">
+          <button type="button" class="embed-action-btn" data-reload-frame="frameFrontier">Reload</button>
+          <button type="button" class="embed-action-btn primary" data-start-svc="frontier">Start :8780</button>
+          <a class="embed-action-btn" href="http://127.0.0.1:8780/" target="_blank" rel="noopener">Pop Out</a>
+        </div>
+      </div>
+      <div class="embed-offline-banner" id="offlineBannerFrontier">
+        <span>Frontier OS (:8780) is currently offline. Click Start :8780 to launch it locally.</span>
+        <button type="button" class="embed-action-btn primary" data-start-svc="frontier">Start Frontier OS</button>
+      </div>
+      <iframe class="embed-frame" id="frameFrontier" title="Zoe Frontier OS Workbench" allow="microphone; autoplay"></iframe>
+    </div>
+  </div>
+
+  <div class="zoe-pane" id="paneLabs" data-pane="labs">
   <section class="medgemma-lab" aria-label="MedGemma 2 x Amazon Ergo Lab">
     <div class="studio-header">
       <div>
@@ -946,7 +1585,9 @@
 
     <div class="mg-summary" id="wsSummaryOut" aria-live="polite">Workspace Bridge ready ($0.00 offline default; rclone probe disabled unless explicitly requested).</div>
   </section>
+  </div>
 
+  <div class="zoe-pane" id="paneDocs" data-pane="docs">
   <section class="docs-encyclopedia-lab" aria-label="Unified Documentation Encyclopedia">
     <div class="studio-header">
       <div>
@@ -970,7 +1611,43 @@
 
     <div class="mg-summary" id="docsSummaryOut" aria-live="polite">Unified Documentation Encyclopedia ready ($0.00 offline loopback route /docs-encyclopedia; zero external CDNs).</div>
   </section>
+    <div class="embed-shell" id="docsInlineWrap" style="display:none;">
+      <div class="embed-bar">
+        <div class="embed-title-wrap">
+          <h2 class="embed-title">Documentation Encyclopedia Reader</h2>
+          <div class="embed-sub">Loopback /docs-encyclopedia · 100% offline zero-CDN manuals &amp; command atlas</div>
+        </div>
+        <div class="embed-actions">
+          <button type="button" class="embed-action-btn" id="docsHideInlineBtn">Close Reader</button>
+        </div>
+      </div>
+      <iframe class="embed-frame" id="frameDocs" title="Zoe Documentation Encyclopedia"></iframe>
+    </div>
+  </div>
 
+  <div class="zoe-pane" id="paneBrain" data-pane="brain">
+    <div class="talk-mode-bar">
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab-btn is-active" id="brainModeCardBtn">Observatory Overview &amp; Ask Zoe</button>
+        <button type="button" class="mode-tab-btn" id="brainModeInlineBtn">Open 3D Brain Inline</button>
+      </div>
+      <div class="mode-tabs">
+        <a class="embed-action-btn" href="/brain/index.html">Full Window 3D</a>
+      </div>
+    </div>
+    <div class="embed-shell" id="brainInlineWrap" style="display:none;">
+      <div class="embed-bar">
+        <div class="embed-title-wrap">
+          <h2 class="embed-title">Dorothy 3D Brain Observatory (Live WebGL2)</h2>
+          <div class="embed-sub">240,376 stereotaxic triangles · ICBM152, AAL-116, CIT168 deep nuclei, Circle of Willis</div>
+        </div>
+        <div class="embed-actions">
+          <button type="button" class="embed-action-btn" id="brainReloadInlineBtn">Reload 3D</button>
+          <a class="embed-action-btn" href="/brain/index.html">Full Window</a>
+        </div>
+      </div>
+      <iframe class="embed-frame" id="frameBrain" title="Dorothy 3D Brain Observatory"></iframe>
+    </div>
   <section class="centerpiece" aria-label="Dorothy 3D Brain Centerpiece">
     <a class="hero-visual" href="/brain/index.html" style="display:block;">
       <img src="/brain/previews/hero_brain_card.jpg" alt="Dorothy 3D Brain ICBM152 Cortex"/>
@@ -1003,11 +1680,47 @@
     <input id="askInput" type="text" placeholder="Ask Zoe about the brain..." autocomplete="off"/>
     <button type="submit">Ask Zoe</button>
   </form>
+  </div>
+
+  <div class="zoe-pane" id="paneStack" data-pane="stack">
+    <section class="stack-panel" aria-label="Zoe Unified Stack and Launchers">
+      <div class="studio-header">
+        <div>
+          <h2 class="studio-title">All-in-One Zoe Stack, Wake-Word &amp; Companion Launchers</h2>
+          <div class="studio-sub">Every local Zoe engine, voice service, wake-word daemon, and native launcher managed from one screen ($0.00 loopback-only)</div>
+        </div>
+        <span class="badge" id="stackStatusBadge">probing...</span>
+      </div>
+
+      <div class="mg-kv-grid">
+        <div class="mg-kv">Core Services Online<strong id="stackCoreVal">--</strong></div>
+        <div class="mg-kv">Total Local Endpoints<strong id="stackTotalVal">--</strong></div>
+        <div class="mg-kv">Hands-Free Wake-Word<strong id="stackWakeVal">--</strong></div>
+        <div class="mg-kv">Runtime Boundary<strong id="stackCostVal">127.0.0.1 · $0.00</strong></div>
+      </div>
+
+      <div class="mg-actions">
+        <button type="button" class="mg-primary" id="stackStartAllBtn">Start All Core Services</button>
+        <button type="button" class="mg-orchid" id="stackWakeToggleBtn">Toggle Wake-Word</button>
+        <button type="button" class="mg-glioma" id="stackRefreshBtn">Refresh Stack Status</button>
+      </div>
+
+      <div class="mg-summary" id="stackActionOut" aria-live="polite">Ready. All local Zoe services run strictly on 127.0.0.1 at $0.00 cloud cost.</div>
+
+      <div class="topics-head">Local Services (10 Loopback Engines)</div>
+      <div class="stack-grid" id="stackServicesGrid"></div>
+
+      <div class="topics-head">Native Companion Apps (Consolidated Into Zoe)</div>
+      <div class="stack-grid" id="stackCompanionsGrid"></div>
+    </section>
+  </div>
 
   <footer class="constitutional-footer" id="constitutionalFooter">
-    Educational &amp; research companion · $0.00 offline capable · sentience_claimed=False · l5_agi_qualified=False · zoe_clone_claimed=False · clinical_action_authorized=False · external_actions=0 · loopback_only=True
+    Educational &amp; research companion · $0.00 offline capable · advisory_only=True · sentience_claimed=False · l5_agi_qualified=False · zoe_clone_claimed=False · clinical_action_authorized=False · cure_claim=False · wet_lab_validation_required=True · external_actions=0 · loopback_only=True
   </footer>
 </main>
+  </div>
+</div>
 
 <script>
   (function () {
@@ -1723,6 +2436,8 @@
           renderDocsEncyclopediaStatus(await docsResp.json());
         }
       } catch (e) {}
+
+      await refreshUnifiedStackStatus();
     }
 
     function renderConstellationStatus(st) {
@@ -2263,6 +2978,511 @@
       window.location.href = '/brain/index.html?tab=askzoe&q=' + encodeURIComponent(q);
     });
 
+    const UNIFIED_PANE_IDS = {
+      talk: 'paneTalk',
+      voice: 'paneVoice',
+      studio: 'paneVoice',
+      video: 'paneVideo',
+      eliza: 'paneEliza',
+      clara: 'paneClara',
+      brain: 'paneBrain',
+      rome: 'paneRome',
+      frontier: 'paneFrontier',
+      labs: 'paneLabs',
+      docs: 'paneDocs',
+      stack: 'paneStack'
+    };
+
+    const UNIFIED_EMBED_MAP = {
+      voice: { frameId: 'frameVoice', bannerId: 'offlineBannerVoice', svcKey: 'whisper', defaultUrl: 'http://127.0.0.1:8767/' },
+      video: { frameId: 'frameVideo', bannerId: 'offlineBannerVideo', svcKey: 'video', defaultUrl: 'http://127.0.0.1:8769/' },
+      eliza: { frameId: 'frameEliza', bannerId: 'offlineBannerEliza', svcKey: 'eliza', defaultUrl: 'http://127.0.0.1:8765/' },
+      clara: { frameId: 'frameClara', bannerId: 'offlineBannerClara', svcKey: 'clara', defaultUrl: 'http://127.0.0.1:8768/' },
+      rome: { frameId: 'frameRome', bannerId: 'offlineBannerRome', svcKey: 'rome', defaultUrl: 'http://127.0.0.1:8774/' },
+      frontier: { frameId: 'frameFrontier', bannerId: 'offlineBannerFrontier', svcKey: 'frontier', defaultUrl: 'http://127.0.0.1:8780/' }
+    };
+
+    let activePane = 'talk';
+    let voiceSubSvc = 'whisper';
+    let elizaSubPath = '/';
+    let latestStackDoc = null;
+
+    function clearChildrenSafe(el) {
+      if (!el) return;
+      if (typeof el.removeChild === 'function') {
+        while (el.firstChild) el.removeChild(el.firstChild);
+      } else {
+        el.textContent = '';
+      }
+    }
+
+    function setDotState(dotId, isOn) {
+      const dot = document.getElementById(dotId);
+      if (dot) dot.className = 'dot' + (isOn ? '' : ' dot-off');
+    }
+
+    function getServiceRecord(key) {
+      if (!latestStackDoc || !Array.isArray(latestStackDoc.services)) return null;
+      return latestStackDoc.services.find(function (s) { return s.key === key; }) || null;
+    }
+
+    function getServiceBaseUrl(key, fallbackUrl) {
+      const rec = getServiceRecord(key);
+      if (rec && rec.base_url) return String(rec.base_url).replace(/\/+$/, '');
+      return String(fallbackUrl || '').replace(/\/+$/, '');
+    }
+
+    function setBannerVisible(bannerId, visible) {
+      const el = document.getElementById(bannerId);
+      if (!el || !el.classList) return;
+      if (visible) el.classList.add('is-visible');
+      else el.classList.remove('is-visible');
+    }
+
+    function ensureFrameLoaded(frameId, url, forceReload) {
+      const frame = document.getElementById(frameId);
+      if (!frame) return;
+      const current = frame.dataset && frame.dataset.loadedUrl ? frame.dataset.loadedUrl : '';
+      if (!forceReload && current === url) return;
+      if (frame.dataset) frame.dataset.loadedUrl = url;
+      try {
+        frame.src = url;
+      } catch (e) {}
+    }
+
+    function syncEmbedForPane(paneKey, forceReload) {
+      if (paneKey === 'voice') {
+        const svcKey = voiceSubSvc === 'kokoro' ? 'kokoro' : 'whisper';
+        const fallback = svcKey === 'kokoro' ? 'http://127.0.0.1:8766' : 'http://127.0.0.1:8767';
+        const url = getServiceBaseUrl(svcKey, fallback) + '/';
+        const rec = getServiceRecord(svcKey);
+        setBannerVisible('offlineBannerVoice', Boolean(rec && !rec.reachable));
+        ensureFrameLoaded('frameVoice', url, forceReload);
+        return;
+      }
+      if (paneKey === 'eliza') {
+        const url = getServiceBaseUrl('eliza', 'http://127.0.0.1:8765') + elizaSubPath;
+        const rec = getServiceRecord('eliza');
+        setBannerVisible('offlineBannerEliza', Boolean(rec && !rec.reachable));
+        ensureFrameLoaded('frameEliza', url, forceReload);
+        return;
+      }
+      const cfg = UNIFIED_EMBED_MAP[paneKey];
+      if (!cfg) return;
+      const url = getServiceBaseUrl(cfg.svcKey, cfg.defaultUrl) + '/';
+      const rec = getServiceRecord(cfg.svcKey);
+      setBannerVisible(cfg.bannerId, Boolean(rec && !rec.reachable));
+      ensureFrameLoaded(cfg.frameId, url, forceReload);
+    }
+
+    function switchUnifiedPane(paneKey) {
+      const normalized = paneKey === 'studio' ? 'voice' : (UNIFIED_PANE_IDS[paneKey] ? paneKey : 'talk');
+      if (paneKey === 'studio') voiceSubSvc = 'kokoro';
+      activePane = normalized;
+      Object.keys(UNIFIED_PANE_IDS).forEach(function (k) {
+        const id = UNIFIED_PANE_IDS[k];
+        const paneEl = document.getElementById(id);
+        if (!paneEl || !paneEl.classList) return;
+        if (id === UNIFIED_PANE_IDS[normalized]) paneEl.classList.add('is-active');
+        else paneEl.classList.remove('is-active');
+      });
+      document.querySelectorAll('[data-pane-btn]').forEach(function (btn) {
+        const key = (btn.dataset && btn.dataset.paneBtn) || (typeof btn.getAttribute === 'function' ? btn.getAttribute('data-pane-btn') : '');
+        if (!btn.classList) return;
+        if (key === normalized) btn.classList.add('is-active');
+        else btn.classList.remove('is-active');
+      });
+      syncEmbedForPane(normalized, false);
+    }
+
+    function renderUnifiedStack(doc) {
+      if (!doc) return;
+      latestStackDoc = doc;
+      const summary = doc.summary || {};
+      const coreOnline = Number(summary.core_online || 0);
+      const coreTotal = Number(summary.core_total || 0);
+      const totalOnline = Number(summary.total_online || 0);
+      const totalServices = Number(summary.total_services || 0);
+      const allCore = Boolean(summary.all_core_ready);
+
+      const railCount = document.getElementById('railStackCount');
+      if (railCount) railCount.textContent = coreOnline + '/' + coreTotal + ' core online · $0.00';
+      const railMini = document.getElementById('railStackMini');
+      if (railMini) railMini.textContent = coreOnline + '/' + coreTotal;
+      setDotState('railDotStack', allCore);
+
+      const topStackText = document.getElementById('stackSummaryText');
+      if (topStackText) topStackText.textContent = 'Stack: ' + coreOnline + '/' + coreTotal;
+      setDotState('stackSummaryDot', allCore);
+
+      const badge = document.getElementById('stackStatusBadge');
+      if (badge) badge.textContent = allCore ? 'all core online' : (coreOnline + '/' + coreTotal + ' core online');
+      const coreVal = document.getElementById('stackCoreVal');
+      if (coreVal) coreVal.textContent = coreOnline + ' / ' + coreTotal;
+      const totalVal = document.getElementById('stackTotalVal');
+      if (totalVal) totalVal.textContent = totalOnline + ' / ' + totalServices;
+
+      const eps = doc.endpoints || {};
+      const whisperOn = Boolean(eps.whisper && eps.whisper.reachable);
+      const kokoroOn = Boolean(eps.kokoro && eps.kokoro.reachable);
+      const videoOn = Boolean(eps.video && eps.video.reachable);
+      const elizaOn = Boolean(eps.eliza && eps.eliza.reachable);
+      const claraOn = Boolean(eps.clara && eps.clara.reachable);
+      const romeOn = Boolean(eps.rome && eps.rome.reachable);
+      const frontierOn = Boolean(eps.frontier && eps.frontier.reachable);
+
+      setEndpointBadge('epKokoro', 'Kokoro :8766', kokoroOn);
+      setEndpointBadge('epWhisper', 'Whisper :8767', whisperOn);
+      setEndpointBadge('epRome', 'Rome :8774', romeOn);
+      setDotState('railDotVoice', whisperOn || kokoroOn);
+      setDotState('railDotVideo', videoOn);
+      setDotState('railDotEliza', elizaOn);
+      setDotState('railDotClara', claraOn);
+      setDotState('railDotRome', romeOn);
+      setDotState('railDotFrontier', frontierOn);
+
+      const wake = doc.wake_word || {};
+      const wakeOn = Boolean(wake.active);
+      const wakeMode = String(wake.mode || (wakeOn ? 'standby' : 'stopped'));
+      setDotState('railWakeDot', wakeOn);
+      setDotState('wakeTopDot', wakeOn);
+      const railWakeState = document.getElementById('railWakeState');
+      if (railWakeState) railWakeState.textContent = wakeOn ? wakeMode : 'paused';
+      const wakeTopText = document.getElementById('wakeTopText');
+      if (wakeTopText) wakeTopText.textContent = 'Wake: ' + (wakeOn ? 'ON' : 'OFF');
+      const wakeVal = document.getElementById('stackWakeVal');
+      if (wakeVal) wakeVal.textContent = wakeOn ? ('ON (' + wakeMode + ')') : 'OFF';
+      const wakeBtn = document.getElementById('wakeToggleRailBtn');
+      if (wakeBtn) wakeBtn.textContent = wakeOn ? 'Pause Wake-Word' : 'Enable Wake-Word';
+
+      const svcGrid = document.getElementById('stackServicesGrid');
+      if (svcGrid && Array.isArray(doc.services)) {
+        clearChildrenSafe(svcGrid);
+        const paneBySvc = {
+          whisper: 'voice',
+          kokoro: 'studio',
+          video: 'video',
+          eliza: 'eliza',
+          clara: 'clara',
+          rome: 'rome',
+          frontier: 'frontier'
+        };
+        doc.services.forEach(function (svc) {
+          const card = document.createElement('div');
+          card.className = 'stack-card';
+
+          const head = document.createElement('div');
+          head.className = 'stack-card-head';
+          const title = document.createElement('span');
+          title.className = 'stack-card-title';
+          title.textContent = String(svc.label || svc.key);
+          const pill = document.createElement('span');
+          pill.className = 'rail-btn-meta';
+          const dot = document.createElement('span');
+          dot.className = 'dot' + (svc.reachable ? '' : ' dot-off');
+          const stTxt = document.createElement('span');
+          stTxt.textContent = svc.reachable ? 'ONLINE' : 'OFFLINE';
+          pill.appendChild(dot);
+          pill.appendChild(stTxt);
+          head.appendChild(title);
+          head.appendChild(pill);
+
+          const role = document.createElement('div');
+          role.className = 'stack-card-role';
+          role.textContent = noEmDash(String(svc.role || ''));
+
+          const meta = document.createElement('div');
+          meta.className = 'stack-card-meta';
+          meta.textContent = String(svc.base_url || '') + ' · ' + String(svc.latency_ms || 0) + ' ms';
+
+          const acts = document.createElement('div');
+          acts.className = 'stack-card-actions';
+
+          if (paneBySvc[svc.key]) {
+            const openBtn = document.createElement('button');
+            openBtn.type = 'button';
+            openBtn.className = 'embed-action-btn primary';
+            openBtn.textContent = 'Open in Zoe';
+            openBtn.addEventListener('click', function () {
+              switchUnifiedPane(paneBySvc[svc.key]);
+            });
+            acts.appendChild(openBtn);
+          }
+
+          const startBtn = document.createElement('button');
+          startBtn.type = 'button';
+          startBtn.className = 'embed-action-btn';
+          startBtn.textContent = svc.reachable ? 'Verify' : 'Start Service';
+          startBtn.addEventListener('click', function () {
+            runUnifiedStackAction(svc.reachable ? 'status' : 'start_service', svc.key);
+          });
+          acts.appendChild(startBtn);
+
+          card.appendChild(head);
+          card.appendChild(role);
+          card.appendChild(meta);
+          card.appendChild(acts);
+          svcGrid.appendChild(card);
+        });
+      }
+
+      const compGrid = document.getElementById('stackCompanionsGrid');
+      if (compGrid && Array.isArray(doc.companions)) {
+        clearChildrenSafe(compGrid);
+        doc.companions.forEach(function (comp) {
+          const card = document.createElement('div');
+          card.className = 'stack-card';
+
+          const head = document.createElement('div');
+          head.className = 'stack-card-head';
+          const title = document.createElement('span');
+          title.className = 'stack-card-title';
+          title.textContent = String(comp.label || comp.key);
+          const pill = document.createElement('span');
+          pill.className = 'rail-btn-meta';
+          const dot = document.createElement('span');
+          dot.className = 'dot' + (comp.running ? '' : ' dot-off');
+          const stTxt = document.createElement('span');
+          stTxt.textContent = comp.running ? 'RUNNING' : (comp.available ? 'READY' : 'NOT INSTALLED');
+          pill.appendChild(dot);
+          pill.appendChild(stTxt);
+          head.appendChild(title);
+          head.appendChild(pill);
+
+          const desc = document.createElement('div');
+          desc.className = 'stack-card-role';
+          desc.textContent = noEmDash(String(comp.description || ''));
+
+          const acts = document.createElement('div');
+          acts.className = 'stack-card-actions';
+          const launchBtn = document.createElement('button');
+          launchBtn.type = 'button';
+          launchBtn.className = 'embed-action-btn primary';
+          launchBtn.textContent = 'Launch App';
+          launchBtn.addEventListener('click', function () {
+            runUnifiedStackAction('launch_companion', comp.key);
+          });
+          acts.appendChild(launchBtn);
+
+          card.appendChild(head);
+          card.appendChild(desc);
+          card.appendChild(acts);
+          compGrid.appendChild(card);
+        });
+      }
+
+      if (activePane !== 'talk' && activePane !== 'labs' && activePane !== 'docs' && activePane !== 'brain' && activePane !== 'stack') {
+        syncEmbedForPane(activePane, false);
+      }
+    }
+
+    async function refreshUnifiedStackStatus() {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(function () { ctrl.abort(); }, 900);
+        const resp = await fetch('/api/stack/status', { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (resp && resp.ok) {
+          renderUnifiedStack(await resp.json());
+        }
+      } catch (e) {}
+    }
+
+    async function runUnifiedStackAction(action, target) {
+      const outEl = document.getElementById('stackActionOut');
+      if (outEl) outEl.textContent = 'Running ' + String(action) + (target ? ' (' + String(target) + ')' : '') + '...';
+      try {
+        const body = { action: action };
+        if (target) body.target = target;
+        const resp = await fetch('/api/stack/action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await resp.json();
+        if (data && data.stack) renderUnifiedStack(data.stack);
+        if (outEl) {
+          const msg = (data && data.action_result && data.action_result.message) || (data && data.error) || 'Completed.';
+          outEl.textContent = noEmDash(String(msg));
+        }
+        if (action === 'start_service' || action === 'start_all') {
+          setTimeout(function () {
+            refreshUnifiedStackStatus();
+            syncEmbedForPane(activePane, true);
+          }, 1500);
+        }
+      } catch (err) {
+        if (outEl) outEl.textContent = 'Action error: ' + String(err);
+      }
+    }
+
+    function initUnifiedShell() {
+      document.querySelectorAll('[data-pane-btn]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const key = (btn.dataset && btn.dataset.paneBtn) || (typeof btn.getAttribute === 'function' ? btn.getAttribute('data-pane-btn') : 'talk');
+          switchUnifiedPane(key || 'talk');
+        });
+      });
+
+      document.querySelectorAll('[data-start-svc]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const svc = (btn.dataset && btn.dataset.startSvc) || (typeof btn.getAttribute === 'function' ? btn.getAttribute('data-start-svc') : '');
+          if (svc) runUnifiedStackAction('start_service', svc);
+        });
+      });
+
+      document.querySelectorAll('[data-reload-frame]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const fid = (btn.dataset && btn.dataset.reloadFrame) || (typeof btn.getAttribute === 'function' ? btn.getAttribute('data-reload-frame') : '');
+          if (fid === 'frameVoice') syncEmbedForPane('voice', true);
+          else if (fid === 'frameVideo') syncEmbedForPane('video', true);
+          else if (fid === 'frameEliza') syncEmbedForPane('eliza', true);
+          else if (fid === 'frameClara') syncEmbedForPane('clara', true);
+          else if (fid === 'frameRome') syncEmbedForPane('rome', true);
+          else if (fid === 'frameFrontier') syncEmbedForPane('frontier', true);
+        });
+      });
+
+      const talkSistersBtn = document.getElementById('talkModeSistersBtn');
+      const talkMicBtn = document.getElementById('talkModeMicBtn');
+      const talkJumpVideoBtn = document.getElementById('talkJumpVideoBtn');
+      const talkStartAllBtn = document.getElementById('talkStartAllBtn');
+      const talkLiveWrap = document.getElementById('talkLiveBridgeWrap');
+      const sistersSec = document.getElementById('sistersStudioSection');
+      const talkLiveReloadBtn = document.getElementById('talkLiveReloadBtn');
+
+      if (talkSistersBtn) {
+        talkSistersBtn.addEventListener('click', function () {
+          if (talkSistersBtn.classList) talkSistersBtn.classList.add('is-active');
+          if (talkMicBtn && talkMicBtn.classList) talkMicBtn.classList.remove('is-active');
+          if (talkLiveWrap && talkLiveWrap.style) talkLiveWrap.style.display = 'none';
+          if (sistersSec && sistersSec.style) sistersSec.style.display = 'flex';
+        });
+      }
+      if (talkMicBtn) {
+        talkMicBtn.addEventListener('click', function () {
+          if (talkMicBtn.classList) talkMicBtn.classList.add('is-active');
+          if (talkSistersBtn && talkSistersBtn.classList) talkSistersBtn.classList.remove('is-active');
+          if (talkLiveWrap && talkLiveWrap.style) talkLiveWrap.style.display = 'flex';
+          if (sistersSec && sistersSec.style) sistersSec.style.display = 'none';
+          const url = getServiceBaseUrl('whisper', 'http://127.0.0.1:8767') + '/';
+          const rec = getServiceRecord('whisper');
+          setBannerVisible('offlineBannerTalkLive', Boolean(rec && !rec.reachable));
+          ensureFrameLoaded('frameTalkLive', url, false);
+        });
+      }
+      if (talkLiveReloadBtn) {
+        talkLiveReloadBtn.addEventListener('click', function () {
+          ensureFrameLoaded('frameTalkLive', getServiceBaseUrl('whisper', 'http://127.0.0.1:8767') + '/', true);
+        });
+      }
+      if (talkJumpVideoBtn) {
+        talkJumpVideoBtn.addEventListener('click', function () { switchUnifiedPane('video'); });
+      }
+      if (talkStartAllBtn) {
+        talkStartAllBtn.addEventListener('click', function () { runUnifiedStackAction('start_all', null); });
+      }
+
+      const voiceWhisperBtn = document.getElementById('voiceSwitchWhisperBtn');
+      const voiceKokoroBtn = document.getElementById('voiceSwitchKokoroBtn');
+      if (voiceWhisperBtn) {
+        voiceWhisperBtn.addEventListener('click', function () {
+          voiceSubSvc = 'whisper';
+          if (voiceWhisperBtn.classList) voiceWhisperBtn.classList.add('primary');
+          if (voiceKokoroBtn && voiceKokoroBtn.classList) voiceKokoroBtn.classList.remove('primary');
+          syncEmbedForPane('voice', true);
+        });
+      }
+      if (voiceKokoroBtn) {
+        voiceKokoroBtn.addEventListener('click', function () {
+          voiceSubSvc = 'kokoro';
+          if (voiceKokoroBtn.classList) voiceKokoroBtn.classList.add('primary');
+          if (voiceWhisperBtn && voiceWhisperBtn.classList) voiceWhisperBtn.classList.remove('primary');
+          syncEmbedForPane('voice', true);
+        });
+      }
+
+      document.querySelectorAll('[data-eliza-path]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const p = (btn.dataset && btn.dataset.elizaPath) || (typeof btn.getAttribute === 'function' ? btn.getAttribute('data-eliza-path') : '/');
+          elizaSubPath = p || '/';
+          document.querySelectorAll('[data-eliza-path]').forEach(function (b) {
+            if (b.classList) b.classList.remove('is-active');
+          });
+          if (btn.classList) btn.classList.add('is-active');
+          syncEmbedForPane('eliza', true);
+        });
+      });
+
+      const brainCardBtn = document.getElementById('brainModeCardBtn');
+      const brainInlineBtn = document.getElementById('brainModeInlineBtn');
+      const brainInlineWrap = document.getElementById('brainInlineWrap');
+      const brainReloadBtn = document.getElementById('brainReloadInlineBtn');
+      if (brainCardBtn) {
+        brainCardBtn.addEventListener('click', function () {
+          if (brainCardBtn.classList) brainCardBtn.classList.add('is-active');
+          if (brainInlineBtn && brainInlineBtn.classList) brainInlineBtn.classList.remove('is-active');
+          if (brainInlineWrap && brainInlineWrap.style) brainInlineWrap.style.display = 'none';
+        });
+      }
+      if (brainInlineBtn) {
+        brainInlineBtn.addEventListener('click', function () {
+          if (brainInlineBtn.classList) brainInlineBtn.classList.add('is-active');
+          if (brainCardBtn && brainCardBtn.classList) brainCardBtn.classList.remove('is-active');
+          if (brainInlineWrap && brainInlineWrap.style) brainInlineWrap.style.display = 'flex';
+          ensureFrameLoaded('frameBrain', '/brain/index.html', false);
+        });
+      }
+      if (brainReloadBtn) {
+        brainReloadBtn.addEventListener('click', function () {
+          ensureFrameLoaded('frameBrain', '/brain/index.html', true);
+        });
+      }
+
+      const docsOpenLink = document.getElementById('docsOpenLink');
+      const docsInlineWrap = document.getElementById('docsInlineWrap');
+      const docsHideInlineBtn = document.getElementById('docsHideInlineBtn');
+      if (docsOpenLink && docsInlineWrap) {
+        docsOpenLink.addEventListener('click', function (e) {
+          if (e && typeof e.preventDefault === 'function') e.preventDefault();
+          if (docsInlineWrap.style) docsInlineWrap.style.display = 'flex';
+          ensureFrameLoaded('frameDocs', '/docs-encyclopedia', false);
+        });
+      }
+      if (docsHideInlineBtn && docsInlineWrap) {
+        docsHideInlineBtn.addEventListener('click', function () {
+          if (docsInlineWrap.style) docsInlineWrap.style.display = 'none';
+        });
+      }
+
+      const wakeRailBtn = document.getElementById('wakeToggleRailBtn');
+      const wakeTopBtn = document.getElementById('wakeStatusPill');
+      const stackWakeBtn = document.getElementById('stackWakeToggleBtn');
+      const stackStartAllBtn = document.getElementById('stackStartAllBtn');
+      const stackRefreshBtn = document.getElementById('stackRefreshBtn');
+      const stackSummaryPill = document.getElementById('stackSummaryPill');
+
+      if (wakeRailBtn) wakeRailBtn.addEventListener('click', function () { runUnifiedStackAction('wake_toggle', null); });
+      if (wakeTopBtn) wakeTopBtn.addEventListener('click', function () { runUnifiedStackAction('wake_toggle', null); });
+      if (stackWakeBtn) stackWakeBtn.addEventListener('click', function () { runUnifiedStackAction('wake_toggle', null); });
+      if (stackStartAllBtn) stackStartAllBtn.addEventListener('click', function () { runUnifiedStackAction('start_all', null); });
+      if (stackRefreshBtn) stackRefreshBtn.addEventListener('click', function () { refreshUnifiedStackStatus(); });
+      if (stackSummaryPill) stackSummaryPill.addEventListener('click', function () { switchUnifiedPane('stack'); });
+
+      try {
+        const search = (typeof window !== 'undefined' && window.location && typeof window.location.search === 'string')
+          ? window.location.search
+          : '';
+        if (search && typeof URLSearchParams === 'function') {
+          const qp = new URLSearchParams(search);
+          const initialPane = (qp.get('pane') || '').trim().toLowerCase();
+          if (initialPane && UNIFIED_PANE_IDS[initialPane]) {
+            switchUnifiedPane(initialPane);
+          }
+        }
+      } catch (e) {}
+    }
+
     renderGrid();
     updateActiveCard();
     appendMessage('assistant', byKey('zoe'), byKey('zoe').greeting, { mode: 'offline_ready', clara_note: '' });
@@ -2272,6 +3492,7 @@
     initSimaFacetimeLab();
     initWorkspaceBridgeLab();
     initDocsEncyclopediaLab();
+    initUnifiedShell();
     probeBackend();
   })();
 </script>

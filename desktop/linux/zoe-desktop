@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-exec python3 "$HERE/zoe_desktop.py" "$@"
+PY_BIN="${ZOE_PYTHON:-}"
+if [ -z "$PY_BIN" ]; then
+  if [ -x "$HOME/security-tools/bin/python3" ]; then
+    PY_BIN="$HOME/security-tools/bin/python3"
+  else
+    PY_BIN="$(command -v python3)"
+  fi
+fi
+exec "$PY_BIN" "$HERE/zoe_desktop.py" "$@"
