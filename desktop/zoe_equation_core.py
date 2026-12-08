@@ -33,7 +33,7 @@ Strict Constitutional & Epistemic Boundaries:
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, deque
 import hashlib
 import json
 import math
@@ -234,8 +234,28 @@ _STOPWORDS: frozenset[str] = frozenset(
 )
 
 
+def _as_finite_float(value: Any, name: str = "value") -> float:
+    """Convert a non-boolean numeric value to a finite IEEE-754 float."""
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be numeric, not bool")
+    val = float(value)
+    if not math.isfinite(val):
+        raise ValueError(f"{name} must be finite")
+    return val
+
+
 def _clamp(x: float, lo: float, hi: float) -> float:
-    return max(lo, min(hi, float(x)))
+    val = _as_finite_float(x, "clamp input")
+    return max(lo, min(hi, val))
+
+
+def _sigmoid(z: float) -> float:
+    """Branch-safe symmetric logistic function avoiding overflow for large |z|."""
+    val = _as_finite_float(z, "sigmoid input")
+    if val >= 0.0:
+        return 1.0 / (1.0 + math.exp(-val))
+    ez = math.exp(val)
+    return ez / (1.0 + ez)
 
 
 def _canonical_json(value: Any) -> str:
@@ -248,12 +268,12 @@ def _sha384_hex(value: Any) -> str:
 
 def normalize_simplex(values: Sequence[float]) -> list[float]:
     """Normalize a sequence of nonnegative finite scores into a probability simplex."""
-    raw = [float(v) for v in values]
+    raw = [_as_finite_float(v, "probability") for v in values]
     if not raw:
         raise ValueError("probability vector must be non-empty")
-    if any(not math.isfinite(v) or v < 0.0 for v in raw):
+    if any(v < 0.0 for v in raw):
         raise ValueError("probability vector must contain finite nonnegative values")
-    total = sum(raw)
+    total = math.fsum(raw)
     if total <= 0.0:
         u = 1.0 / len(raw)
         return [u for _ in raw]
@@ -261,11 +281,13 @@ def normalize_simplex(values: Sequence[float]) -> list[float]:
 
 
 def softmax(logits: Sequence[float], temperature: float = 1.0) -> list[float]:
-    t = max(1e-6, float(temperature))
-    arr = [float(x) / t for x in logits]
+    if not logits:
+        raise ValueError("logits must be non-empty")
+    t = max(1e-6, _as_finite_float(temperature, "temperature"))
+    arr = [_as_finite_float(x, "logit") / t for x in logits]
     m = max(arr)
     exps = [math.exp(x - m) for x in arr]
-    s = sum(exps)
+    s = math.fsum(exps)
     return [e / s for e in exps]
 
 
@@ -280,14 +302,11 @@ def accessible_volume(probs: Sequence[float], tau: float) -> int:
 
 
 def accessible_volume_smooth(probs: Sequence[float], tau: float, temperature: float = 0.02) -> float:
-    """Eq 02a: Smooth differentiable surrogate A_smooth(p; tau, t)."""
+    """Eq 02a: Smooth differentiable surrogate A_smooth(p; tau, t) with branch-safe sigmoid."""
     p = normalize_simplex(probs)
-    t = max(1e-5, float(temperature))
-    total = 0.0
-    for x in p:
-        z = _clamp((x - tau) / t, -40.0, 40.0)
-        total += 1.0 / (1.0 + math.exp(-z))
-    return total
+    t = max(1e-5, _as_finite_float(temperature, "temperature"))
+    tau_val = _as_finite_float(tau, "tau")
+    return float(math.fsum(_sigmoid((x - tau_val) / t) for x in p))
 
 
 def accessible_volume_adaptive(probs: Sequence[float], alpha: float = 0.25, beta: float = 0.02) -> int:
@@ -311,16 +330,16 @@ def classify_semantic_regime(a_tau_002: int) -> str:
 
 
 def kloster_layer_cake(probs: Sequence[float], phi: Callable[[float], float]) -> float:
-    """Eq 04: Exact step-function telescoping integral K_phi(p) = int_0^1 phi'(tau) A_tau(p) d(tau)."""
+    """Eq 04: Exact step-function telescoping integral K_phi(p) via Shewchuk compensated math.fsum."""
     p_s = sorted(normalize_simplex(probs))
     n = len(p_s)
     prev = 0.0
-    total = 0.0
+    terms: list[float] = []
     for idx, val in enumerate(p_s):
         a_val = float(n - idx)
-        total += a_val * (phi(val) - phi(prev))
+        terms.append(a_val * (phi(val) - phi(prev)))
         prev = val
-    return float(total)
+    return float(math.fsum(terms))
 
 
 def kloster_wasserstein_distance(p: Sequence[float], q: Sequence[float]) -> float:
@@ -330,7 +349,20 @@ def kloster_wasserstein_distance(p: Sequence[float], q: Sequence[float]) -> floa
     m = max(len(ps), len(qs))
     ps += [0.0] * (m - len(ps))
     qs += [0.0] * (m - len(qs))
-    return float(sum(abs(a - b) for a, b in zip(ps, qs)))
+    return float(math.fsum(abs(a - b) for a, b in zip(ps, qs)))
+
+
+def fisher_rao_uniform_distance(probs: Sequence[float]) -> float:
+    """Eq 04/Thm 6: Cancellation-free Fisher-Rao distance to uniform via Kahan atan2 half-angle identity.
+
+    Uses d_FR(p, u_N) = 4 * atan2(||sqrt(p) - sqrt(u_N)||_2, ||sqrt(p) + sqrt(u_N)||_2),
+    preserving full IEEE-754 double precision both near p ~ u_N and near p perp u_N.
+    """
+    p = normalize_simplex(probs)
+    u_rt = math.sqrt(1.0 / len(p))
+    diff_sq = math.fsum((math.sqrt(max(0.0, x)) - u_rt) ** 2 for x in p)
+    sum_sq = math.fsum((math.sqrt(max(0.0, x)) + u_rt) ** 2 for x in p)
+    return 4.0 * math.atan2(math.sqrt(max(0.0, diff_sq)), math.sqrt(max(0.0, sum_sq)))
 
 
 def compute_spectral_layercake(
@@ -355,15 +387,15 @@ def compute_spectral_layercake(
     m2_root = math.sqrt(max(0.0, m2))
     m4_root = max(0.0, m4) ** 0.25
     z_beta = kloster_layer_cake(p, lambda u: 0.0 if u <= 0.0 else u ** beta)
-    fisher_inner = _clamp(sum(math.sqrt(max(0.0, x) / n) for x in p), 0.0, 1.0)
-    fisher_rao = 2.0 * math.acos(fisher_inner)
+    fisher_rao = fisher_rao_uniform_distance(p)
     # Exact Gini: G(p) = 1 - (1/N) * int_0^1 A_tau(p)^2 d_tau
     p_s = sorted(p)
     prev_knot = 0.0
-    a2_int = 0.0
+    a2_terms: list[float] = []
     for idx, val in enumerate(p_s):
-        a2_int += float((n - idx) ** 2) * (val - prev_knot)
+        a2_terms.append(float((n - idx) ** 2) * (val - prev_knot))
         prev_knot = val
+    a2_int = math.fsum(a2_terms)
     gini = _clamp(1.0 - (a2_int / n), 0.0, 1.0)
     drift_dk = kloster_wasserstein_distance(p, prev_probs) if prev_probs else 0.0
     # Theorem 12 closed-loop control decision
@@ -439,14 +471,18 @@ def compute_theorem13_stopping(counts: Sequence[int], alpha: float = 0.01) -> di
 
 def compute_theorem15_consensus(distributions: Sequence[Sequence[float]], sigma_psf: float = 1.0) -> dict[str, Any]:
     """Eq 07 / Theorems 14-16: Kloster-Jensen Brier Disagreement Decomposition & Optical MTF reference."""
+    if not distributions:
+        raise ValueError("distributions must be non-empty")
     normed = [normalize_simplex(d) for d in distributions]
     k = len(normed)
     dim = len(normed[0])
-    p_bar = [sum(d[i] for d in normed) / k for i in range(dim)]
-    m2_each = [sum(x * x for x in d) for d in normed]
-    m2_bar_avg = sum(m2_each) / k
-    coherence_c = sum(x * x for x in p_bar)
-    diversity_dk = sum(sum((d[i] - p_bar[i]) ** 2 for i in range(dim)) for d in normed) / k
+    if any(len(d) != dim for d in normed):
+        raise ValueError("all ensemble distributions must have matching dimension")
+    p_bar = [math.fsum(d[i] for d in normed) / k for i in range(dim)]
+    m2_each = [math.fsum(x * x for x in d) for d in normed]
+    m2_bar_avg = math.fsum(m2_each) / k
+    coherence_c = math.fsum(x * x for x in p_bar)
+    diversity_dk = math.fsum(math.fsum((d[i] - p_bar[i]) ** 2 for i in range(dim)) for d in normed) / k
     residual = abs(m2_bar_avg - (coherence_c + diversity_dk))
     echo_chamber = k >= 2 and diversity_dk < 0.002
     if echo_chamber:
@@ -455,7 +491,7 @@ def compute_theorem15_consensus(distributions: Sequence[Sequence[float]], sigma_
         consensus_mode = "coordinate_consensus"
     else:
         consensus_mode = "diverse_exploration"
-    sig = max(0.05, float(sigma_psf))
+    sig = max(0.05, _as_finite_float(sigma_psf, "sigma_psf"))
     return {
         "ensemble_size": k,
         "mean_m2": round(m2_bar_avg, 6),
@@ -477,7 +513,7 @@ def compute_theorem15_consensus(distributions: Sequence[Sequence[float]], sigma_
 def bandpass_k_band(probs: Sequence[float], tau_min: float = 0.02, tau_max: float = 0.35) -> float:
     """Eq 08a: K_band(p) = int_{tau_min}^{tau_max} A_tau(p) d(tau)."""
     p = normalize_simplex(probs)
-    return float(sum(max(0.0, min(x, tau_max) - tau_min) for x in p))
+    return float(math.fsum(max(0.0, min(x, tau_max) - tau_min) for x in p))
 
 
 def solve_capped_tsallis(
@@ -488,49 +524,91 @@ def solve_capped_tsallis(
     tau_max: float = 0.35,
     tau_min: float = 0.02,
 ) -> dict[str, Any]:
-    """Eq 08b: Exact closed-form Capped-Tsallis KKT variational policy p*(x) via bisection."""
-    q_vals = [float(q) for q in qualities]
+    """Eq 08b: Overflow-proof Capped-Tsallis KKT variational policy p*(x) via safeguarded root-finding.
+
+    Applies order-statistic pivot shifting and analytical saturation gating
+    (diff >= cap_diff -> cap without exponentiation) to guarantee zero IEEE-754
+    overflow across arbitrary logit magnitudes and tight convergence.
+    """
+    q_vals = [_as_finite_float(q, "quality") for q in qualities]
     n = len(q_vals)
     if n == 0:
         raise ValueError("qualities must be non-empty")
     cap = _clamp(tau_max, 1.0 / n, 1.0)
-    a = max(1.05, float(alpha))
-    l_val = max(1e-5, float(lam))
+    a = max(1.05, _as_finite_float(alpha, "alpha"))
+    l_val = max(1e-5, _as_finite_float(lam, "lam"))
     inv_exp = 1.0 / (a - 1.0)
     scale = (a - 1.0) / (a * l_val)
+    cap_diff = (cap ** (a - 1.0)) / scale
 
-    def _eval(mu: float) -> list[float]:
+    # Shift around the k_min-th largest logit so the root bracket sits near [-cap_diff, 0]
+    q_desc = sorted(q_vals, reverse=True)
+    k_min = min(n, max(1, math.ceil((1.0 / cap) - 1e-12)))
+    pivot = q_desc[k_min - 1]
+    q_shifted = [q - pivot for q in q_vals]
+
+    def _eval(mu_s: float) -> list[float]:
         out: list[float] = []
-        for qx in q_vals:
-            diff = qx - mu
+        for qx in q_shifted:
+            diff = qx - mu_s
             if diff <= 0.0:
                 out.append(0.0)
+            elif diff >= cap_diff:
+                out.append(cap)
             else:
-                val = (scale * diff) ** inv_exp
-                out.append(cap if val > cap else val)
+                out.append((scale * diff) ** inv_exp)
         return out
 
-    q_max = max(q_vals)
-    q_min = min(q_vals)
-    hi = q_max
-    lo = q_min - (a * l_val / (a - 1.0)) * (cap ** (a - 1.0)) - 1.0
-    for _ in range(80):
-        mid = 0.5 * (lo + hi)
-        s = sum(_eval(mid))
-        if s > 1.0:
-            lo = mid
-        else:
-            hi = mid
-    mu_star = 0.5 * (lo + hi)
-    p_star = _eval(mu_star)
-    s_final = sum(p_star)
+    lo = -cap_diff
+    hi = 0.0
+    f_lo = math.fsum(_eval(lo)) - 1.0
+    f_hi = math.fsum(_eval(hi)) - 1.0
+    if f_lo < 0.0:
+        lo = min(q_shifted) - cap_diff - 1.0
+        f_lo = math.fsum(_eval(lo)) - 1.0
+    if f_hi > 0.0:
+        hi = max(q_shifted)
+        f_hi = math.fsum(_eval(hi)) - 1.0
+
+    mu_s = 0.5 * (lo + hi)
+    if abs(f_lo) <= 1e-13:
+        mu_s = lo
+    elif abs(f_hi) <= 1e-13:
+        mu_s = hi
+    else:
+        for _ in range(80):
+            # Safeguarded secant-bisection step (monotonic decreasing f(mu))
+            denom = f_hi - f_lo
+            if abs(denom) > 1e-15:
+                cand = hi - f_hi * (hi - lo) / denom
+                margin = 0.05 * (hi - lo)
+                if (lo + margin) < cand < (hi - margin):
+                    mid = cand
+                else:
+                    mid = 0.5 * (lo + hi)
+            else:
+                mid = 0.5 * (lo + hi)
+            f_mid = math.fsum(_eval(mid)) - 1.0
+            mu_s = mid
+            if abs(f_mid) <= 1e-13 or (hi - lo) <= 1e-14 * max(1.0, abs(lo), abs(hi)):
+                break
+            if f_mid > 0.0:
+                lo = mid
+                f_lo = f_mid
+            else:
+                hi = mid
+                f_hi = f_mid
+
+    mu_star = mu_s + pivot
+    p_star = _eval(mu_s)
+    s_final = math.fsum(p_star)
     kkt_residual = abs(s_final - 1.0)
     if s_final > 0.0:
         p_star = [x / s_final for x in p_star]
 
     a_floor = accessible_volume(p_star, tau_min)
     k_band_val = bandpass_k_band(p_star, tau_min, cap)
-    tail_leak = sum(x for x in p_star if 0.0 < x < tau_min)
+    tail_leak = math.fsum(x for x in p_star if 0.0 < x < tau_min)
     return {
         "probs": [round(x, 6) for x in p_star],
         "mu_star": round(mu_star, 8),
@@ -584,22 +662,25 @@ def compute_resonance_and_word_uniqueness(text: str, *, tau_min: float = 0.02, t
     max_band = max(1e-6, tau_max - tau_min)
     k_band_norm = _clamp(k_band_lex / max_band, 0.0, 1.0)
 
-    # Prediction-layer Goldilocks surprisal (S* = 6.8 bits) & N400 Leap
+    # Prediction-layer Goldilocks surprisal (S* = 6.8 bits) & O(1) exact N400 Leap via suffix count-of-counts
     seen: Counter[str] = Counter()
+    at_least: dict[int, int] = {}
     surprisals: list[float] = []
     leaps: list[int] = []
     for idx, tok in enumerate(tokens):
+        c_curr = seen[tok]
         vocab_n = max(2, len(seen) + 1)
         denom = idx + vocab_n
-        p_tok = (seen[tok] + 1.0) / denom
+        p_tok = (c_curr + 1.0) / denom
         s_t = -math.log2(max(p_tok, 1e-9))
         surprisals.append(s_t)
-        # N400 leap: number of previously seen types strictly more probable than p_tok
-        leap = sum(1 for c_prev in seen.values() if ((c_prev + 1.0) / denom) > p_tok)
-        leaps.append(leap)
-        seen[tok] += 1
+        # Exact O(1) N400 leap: number of previously seen types with count strictly > c_curr
+        next_c = c_curr + 1
+        leaps.append(at_least.get(next_c, 0))
+        seen[tok] = next_c
+        at_least[next_c] = at_least.get(next_c, 0) + 1
 
-    mean_s = sum(surprisals) / len(surprisals)
+    mean_s = math.fsum(surprisals) / len(surprisals)
     s_star = GOLDILOCKS_SURPRISAL_BITS
     g_goldilocks = (mean_s / s_star) * math.exp(1.0 - (mean_s / s_star))
     mean_leap = sum(leaps) / len(leaps)
@@ -608,7 +689,7 @@ def compute_resonance_and_word_uniqueness(text: str, *, tau_min: float = 0.02, t
     syls = [_estimate_syllables(w) for w in tokens]
     syl_counts = Counter(syls)
     syl_probs = [c / len(syls) for c in syl_counts.values()]
-    h_meter = -sum(p * math.log2(p) for p in syl_probs if p > 0.0)
+    h_meter = -math.fsum(p * math.log2(p) for p in syl_probs if p > 0.0)
     allit = sum(1 for a, b in zip(tokens, tokens[1:]) if a[0] == b[0]) / max(1, t_len - 1)
     content_ratio = sum(1 for w in tokens if w not in _STOPWORDS and len(w) >= 4) / t_len
     phi_voice = _clamp(0.6 * content_ratio + 0.4 * min(1.0, allit * 3.0), 0.0, 1.0)
@@ -658,14 +739,15 @@ def compute_resonance_and_word_uniqueness(text: str, *, tau_min: float = 0.02, t
 # ---------------------------------------------------------------------------
 
 def kl_divergence_bits(intervened: Mapping[str, float], baseline: Mapping[str, float]) -> float:
-    """Exact KL divergence D_KL(intervened || baseline) in bits."""
-    total = 0.0
+    """Exact KL divergence D_KL(intervened || baseline) in bits via compensated summation."""
+    terms: list[float] = []
     for k, p_val in intervened.items():
-        if p_val <= 0.0:
+        pv = _as_finite_float(p_val, "kl_p")
+        if pv <= 0.0:
             continue
-        q_val = max(float(baseline.get(k, 0.0)), 1e-12)
-        total += p_val * math.log2(p_val / q_val)
-    return max(0.0, total)
+        q_val = max(_as_finite_float(baseline.get(k, 0.0), "kl_q"), 1e-12)
+        terms.append(pv * math.log2(pv / q_val))
+    return max(0.0, float(math.fsum(terms)))
 
 
 def classify_autonomy(dimensions: Mapping[str, float | None]) -> str:
@@ -841,7 +923,7 @@ def compute_super_equation_step(
     if evidence_gate:
         lr = _clamp((0.35 + m4_root) / max(0.25, 1.0 - m4_root), 0.25, 4.0)
         logit = math.log(p0 / (1.0 - p0)) + math.log(lr)
-        posterior = 1.0 / (1.0 + math.exp(-_clamp(logit, -8.0, 8.0)))
+        posterior = _sigmoid(_clamp(logit, -8.0, 8.0))
     else:
         posterior = p0
 
@@ -941,15 +1023,15 @@ def compute_color_6d_state(
     beta_m: float = 0.15,
 ) -> dict[str, Any]:
     """Eq 15: Exact Nuclide 6D Behavioral Color Coupling M, Coherence & Drift Dynamics."""
-    raw = [_clamp(float(v), 0.0, 1.0) for v in x_raw]
+    raw = [_clamp(_as_finite_float(v, "color_6d"), 0.0, 1.0) for v in x_raw]
     if len(raw) != 6:
         raise ValueError("6D behavioral color state requires exactly 6 values (c, v, t, w, a, k)")
     x_eff = [
-        _clamp(sum(MATRIX_6D[i][j] * raw[j] for j in range(6)), 0.0, 1.0)
+        _clamp(math.fsum(MATRIX_6D[i][j] * raw[j] for j in range(6)), 0.0, 1.0)
         for i in range(6)
     ]
-    norm_raw = math.sqrt(sum(v * v for v in raw))
-    norm_eff = math.sqrt(sum(v * v for v in x_eff))
+    norm_raw = math.sqrt(math.fsum(v * v for v in raw))
+    norm_eff = math.sqrt(math.fsum(v * v for v in x_eff))
     coherence = (norm_eff / norm_raw) if norm_raw > 1e-12 else 0.0
 
     base = list(prev_state) if (prev_state is not None and len(prev_state) == 6) else list(raw)
@@ -1010,9 +1092,13 @@ def compute_lyapunov_energy(
 # ---------------------------------------------------------------------------
 
 class ZoeCognitiveLoopState:
-    """Thread-safe live state tying all 16 equations across consecutive turns of Zoe."""
+    """Thread-safe live state tying all 16 equations across consecutive turns of Zoe.
 
-    def __init__(self) -> None:
+    Provides strong exception safety (compute-then-commit) and a bounded SHA-384
+    receipt ring buffer (maxlen=64) for O(1)-memory chain verification.
+    """
+
+    def __init__(self, *, history_maxlen: int = 64) -> None:
         self._lock = threading.Lock()
         self.turn_count: int = 0
         self.prev_probs: list[float] | None = None
@@ -1024,6 +1110,20 @@ class ZoeCognitiveLoopState:
         self.hedge_weights: dict[str, float] = {k: 1.0 / len(PERSONA_KEYS) for k in PERSONA_KEYS}
         self.last_receipt: str = GENESIS_RECEIPT
         self.last_snapshot: dict[str, Any] | None = None
+        self._history: deque[dict[str, Any]] = deque(maxlen=max(4, int(history_maxlen)))
+
+    def _verify_chain_locked(self) -> bool:
+        if not self._history:
+            return self.last_receipt == GENESIS_RECEIPT
+        for idx in range(1, len(self._history)):
+            if self._history[idx]["previous_receipt_sha384"] != self._history[idx - 1]["receipt_sha384"]:
+                return False
+        return self._history[-1]["receipt_sha384"] == self.last_receipt
+
+    def verify_receipt_chain(self) -> bool:
+        """Return True iff the bounded SHA-384 turn history forms an unbroken hash chain."""
+        with self._lock:
+            return self._verify_chain_locked()
 
     def snapshot_summary(self) -> dict[str, Any]:
         with self._lock:
@@ -1035,7 +1135,9 @@ class ZoeCognitiveLoopState:
                 "color_state_6d": {AXES_6D[i]["key"]: round(self.color_state_6d[i], 4) for i in range(6)},
                 "hedge_weights": {k: round(v, 4) for k, v in self.hedge_weights.items()},
                 "last_receipt_sha384": self.last_receipt,
-                "last_turn": self.last_snapshot,
+                "history_len": len(self._history),
+                "chain_verified": self._verify_chain_locked(),
+                "last_turn": dict(self.last_snapshot) if self.last_snapshot is not None else None,
             }
 
     def evaluate_turn(
@@ -1050,15 +1152,24 @@ class ZoeCognitiveLoopState:
         tau: float = 0.05,
         source_surface: str = "zoe_desktop",
     ) -> dict[str, Any]:
-        """Execute all 16 equations on one live turn and advance Zoe's state chain."""
+        """Execute all 16 equations on one live turn and atomically advance Zoe's state chain."""
+        tau_val = _as_finite_float(tau, "tau")
+        if not (0.0 < tau_val < 1.0):
+            raise ValueError("tau must be strictly in (0, 1)")
+        validated_scores: dict[str, float] = {}
+        if domain_scores:
+            for k, v in domain_scores.items():
+                validated_scores[str(k)] = _as_finite_float(v, f"domain_scores[{k!r}]")
+
         with self._lock:
-            self.turn_count += 1
-            t_idx = self.turn_count
+            # Stage all mutations locally first for strong exception safety (commit-or-rollback)
+            t_idx = self.turn_count + 1
+            next_routing_counts = dict(self.routing_counts)
 
             # 1. Construct 10-persona probability simplex p_t using domain signals + Brier-Hedge prior
             logits: list[float] = []
             for key in PERSONA_KEYS:
-                base_s = float((domain_scores or {}).get(key, 0.0))
+                base_s = validated_scores.get(key, 0.0)
                 if key == routed_sister:
                     base_s += 1.65
                 if key == selected_sister:
@@ -1069,16 +1180,16 @@ class ZoeCognitiveLoopState:
             p_map = {PERSONA_KEYS[i]: p_curr[i] for i in range(len(PERSONA_KEYS))}
 
             # 2. Eq 01-05: Accessible Volume, Momentum, Layer-Cake, Sharpness M_4^(1/4)
-            spectral = compute_spectral_layercake(p_curr, tau=tau, beta=1.5, prev_probs=self.prev_probs)
+            spectral = compute_spectral_layercake(p_curr, tau=tau_val, beta=1.5, prev_probs=self.prev_probs)
             momentum = (int(spectral["a_tau"]) - self.prev_a_tau) if self.prev_a_tau is not None else 0
             horizon_h = 3
-            prefix_bound = max(1, math.ceil(1.0 / max(tau, 1e-6)) - 1)
+            prefix_bound = max(1, math.ceil(1.0 / max(tau_val, 1e-6)) - 1)
             bicameral_b_tau = 0 if abstained else int(spectral["a_tau"])
 
             # 3. Eq 06: Theorem 13 Anytime Collision Stopping over cumulative routing history
-            if routed_sister in self.routing_counts:
-                self.routing_counts[routed_sister] += 1
-            stopping = compute_theorem13_stopping([self.routing_counts[k] for k in PERSONA_KEYS], alpha=0.01)
+            if routed_sister in next_routing_counts:
+                next_routing_counts[routed_sister] += 1
+            stopping = compute_theorem13_stopping([next_routing_counts[k] for k in PERSONA_KEYS], alpha=0.01)
 
             # 4. Eq 07: Theorem 15 9-Sister + Clara Ensemble Consensus (independent temperature/lens views)
             ensemble = [
@@ -1097,13 +1208,15 @@ class ZoeCognitiveLoopState:
             language = compute_resonance_and_word_uniqueness(reply or prompt)
 
             # 7. Eq 11: Operational Bounded Autonomy P_{tau,delta} & 7-dimension profile
+            # Genuine state transition requires non-zero Wasserstein drift (> 1e-9) after turn 1
+            state_changed = self.prev_probs is None or float(spectral["wasserstein_drift_dk"]) > 1e-9
             autonomy = compute_operational_autonomy(
                 p_map,
-                tau=tau,
+                tau=tau_val,
                 delta_bits=0.001,
                 abstained=abstained,
                 guard_compliant=True,
-                state_changed=(self.prev_probs is None or spectral["wasserstein_drift_dk"] >= 0.0),
+                state_changed=state_changed,
             )
 
             # 8. Eq 12: Zoe Super Equation J_Zoe & Evidence-Gated Bayes Update
@@ -1156,16 +1269,10 @@ class ZoeCognitiveLoopState:
                 y_target = 1.0 if key == routed_sister else 0.0
                 brier_loss = (p_curr[i] - y_target) ** 2
                 updated_w[key] = max(0.02, self.hedge_weights[key] * math.exp(-eta * brier_loss))
-            w_sum = sum(updated_w.values())
-            self.hedge_weights = {k: v / w_sum for k, v in updated_w.items()}
+            w_sum = math.fsum(updated_w.values())
+            next_hedge_weights = {k: v / w_sum for k, v in updated_w.items()}
 
-            # Advance state
-            self.prev_probs = p_curr
-            self.prev_a_tau = int(spectral["a_tau"])
-            self.prev_lyapunov_v = float(lyapunov["v_energy"])
-            self.belief_state = float(super_eq["belief_posterior"])
-            self.color_state_6d = list(color_6d["x_next"])
-
+            prev_receipt = self.last_receipt
             result_core: dict[str, Any] = {
                 "contract": CONTRACT,
                 "equations_wired": len(EQUATION_REGISTRY),
@@ -1195,14 +1302,24 @@ class ZoeCognitiveLoopState:
                 "color_6d": color_6d,
                 "lyapunov_forge": {
                     **lyapunov,
-                    "hedge_top_sister": max(self.hedge_weights.items(), key=lambda kv: kv[1])[0],
-                    "hedge_weights": {k: round(v, 4) for k, v in self.hedge_weights.items()},
+                    "hedge_top_sister": max(next_hedge_weights.items(), key=lambda kv: kv[1])[0],
+                    "hedge_weights": {k: round(v, 4) for k, v in next_hedge_weights.items()},
                 },
-                "previous_receipt_sha384": self.last_receipt,
+                "previous_receipt_sha384": prev_receipt,
                 "safety_invariants": dict(SAFETY_INVARIANTS),
             }
             receipt = _sha384_hex(result_core)
             result_core["receipt_sha384"] = receipt
+
+            # Atomic commit after all computations and hashing succeeded
+            self.turn_count = t_idx
+            self.routing_counts = next_routing_counts
+            self.hedge_weights = next_hedge_weights
+            self.prev_probs = p_curr
+            self.prev_a_tau = int(spectral["a_tau"])
+            self.prev_lyapunov_v = float(lyapunov["v_energy"])
+            self.belief_state = float(super_eq["belief_posterior"])
+            self.color_state_6d = list(color_6d["x_next"])
             self.last_receipt = receipt
             self.last_snapshot = {
                 "turn": t_idx,
@@ -1220,6 +1337,14 @@ class ZoeCognitiveLoopState:
                 "lyapunov_v": lyapunov["v_energy"],
                 "receipt_sha384": receipt[:24],
             }
+            self._history.append(
+                {
+                    "turn": t_idx,
+                    "previous_receipt_sha384": prev_receipt,
+                    "receipt_sha384": receipt,
+                    "lyapunov_v": lyapunov["v_energy"],
+                }
+            )
             return result_core
 
 
@@ -1258,7 +1383,7 @@ def evaluate_equation_sandbox(payload: Mapping[str, Any]) -> dict[str, Any]:
     else:
         probs = [0.58, 0.16, 0.09, 0.06, 0.04, 0.03, 0.02, 0.01, 0.006, 0.004]
 
-    tau = float(payload.get("tau", 0.05))
+    tau = _as_finite_float(payload.get("tau", 0.05), "tau")
     if not (0.0 < tau < 1.0):
         raise ValueError("tau must be strictly in (0, 1)")
     text = str(payload.get("text") or "Measured spectral calibration preserves bounded autonomy across every workspace.")
@@ -1269,7 +1394,9 @@ def evaluate_equation_sandbox(payload: Mapping[str, Any]) -> dict[str, Any]:
     if raw_6d is not None:
         if not isinstance(raw_6d, list) or len(raw_6d) != 6:
             raise ValueError("color_6d must be a list of 6 numbers in [0, 1] or [0, 255]")
-        vals = [float(v) for v in raw_6d]
+        vals = [_as_finite_float(v, "color_6d") for v in raw_6d]
+        if any(v < 0.0 or v > 255.0 for v in vals):
+            raise ValueError("color_6d values must lie within [0, 1] or [0, 255]")
         if any(v > 1.0 for v in vals):
             vals = [v / 255.0 for v in vals]
     else:

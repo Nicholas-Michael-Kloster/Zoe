@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 import re
 import shutil
@@ -10,6 +11,7 @@ import socket
 import subprocess
 import sys
 import tarfile
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -24,6 +26,7 @@ for _p in (DESKTOP_DIR, GUIAI_DIR):
         sys.path.insert(0, str(_p))
 
 import zoe_desktop  # noqa: E402
+import zoe_equation_core as zec  # noqa: E402
 import zoe_stack_supervisor as sup  # noqa: E402
 
 
@@ -380,3 +383,145 @@ def test_16_equations_api_live_chat_wiring_and_guards(unified_server: str) -> No
     assert r2["super_equation"]["goal_tag"] == "constitutional_abstain"
     assert r2["autonomy"]["dimensions"]["internally_authorized_execution_ratio"] == 0.0
     assert r2["equation_receipt_sha384"] != r1["equation_receipt_sha384"]
+
+
+def test_fisher_rao_kahan_precision_and_fsum_layercake() -> None:
+    """Verify Kahan atan2 Fisher-Rao distance eliminates acos(1-eps) catastrophic cancellation."""
+    n = 10
+    u = 1.0 / n
+    assert zec.fisher_rao_uniform_distance([u] * n) == 0.0
+
+    # Exact half-simplex check: p=(1,0), u=(0.5,0.5) => d_FR = pi/2
+    assert abs(zec.fisher_rao_uniform_distance([1.0, 0.0]) - (math.pi / 2.0)) < 1e-15
+
+    # Exact IEEE-754 dyadic perturbations around u=0.25 (zero input representation error)
+    for exp_bits in (28, 40):
+        eps_bin = math.ldexp(1.0, -exp_bits)
+        p_bin = [0.25 + eps_bin, 0.25 - eps_bin, 0.25, 0.25]
+        # Exact first-order d_FR = sqrt(2 * 4) * eps_bin (higher-order term O(eps_bin^3) < 1e-24)
+        d_true_bin = math.sqrt(8.0) * eps_bin
+        d_kahan_bin = zec.fisher_rao_uniform_distance(p_bin)
+        assert abs(d_kahan_bin - d_true_bin) / d_true_bin < 1e-12
+
+    # Decimal near-uniform eps=1e-8 (n=10): abs error stays at machine-epsilon (~2.5e-17)
+    eps = 1e-8
+    p_near = [u + eps, u - eps] + [u] * (n - 2)
+    d_exact_asymp = math.sqrt(2.0 * n) * eps
+    d_kahan = zec.fisher_rao_uniform_distance(p_near)
+    assert abs(d_kahan - d_exact_asymp) < 1e-15
+
+    # Layer-cake conservation stays exact to machine precision via math.fsum
+    probs = [0.7, 0.15, 0.08, 0.04, 0.02, 0.005, 0.003, 0.001, 0.0007, 0.0003]
+    assert abs(zec.kloster_layer_cake(probs, lambda x: x) - 1.0) < 1e-15
+
+
+def test_capped_tsallis_overflow_proof_and_strict_validation() -> None:
+    """Verify pivot-shifted analytical saturation KKT solver never overflows on huge logit spreads."""
+    extreme = zec.solve_capped_tsallis([0.0, 1e18, 5e17, 1e17], alpha=1.05, lam=0.35, tau_max=0.35)
+    assert extreme["kkt_residual"] < 1e-12
+    assert abs(sum(extreme["probs"]) - 1.0) < 1e-5
+    assert max(extreme["probs"]) <= 0.35 + 1e-6
+
+    # Reject bool and non-finite inputs cleanly
+    with pytest.raises(ValueError):
+        zec.solve_capped_tsallis([True, 0.5, 0.2])
+    with pytest.raises(ValueError):
+        zec.solve_capped_tsallis([float("nan"), 1.0, 0.5])
+    with pytest.raises(ValueError):
+        zec.evaluate_equation_sandbox({"probabilities": [True, False]})
+    with pytest.raises(ValueError):
+        zec.evaluate_equation_sandbox({"color_6d": [float("nan"), 0.5, 0.5, 0.5, 0.5, 0.5]})
+
+
+def test_n400_leap_linear_equivalence_and_performance() -> None:
+    """Verify O(T) suffix count-of-counts N400 leap matches exact quadratic definition and runs fast."""
+    sample = "stone wind stone glass wind stone cedar harbor glass harbor cedar stone"
+    tokens = sample.split()
+    seen_ref: dict[str, int] = {}
+    ref_leaps: list[int] = []
+    for idx, tok in enumerate(tokens):
+        vocab_n = max(2, len(seen_ref) + 1)
+        denom = idx + vocab_n
+        p_tok = (seen_ref.get(tok, 0) + 1.0) / denom
+        ref_leaps.append(sum(1 for c_prev in seen_ref.values() if ((c_prev + 1.0) / denom) > p_tok))
+        seen_ref[tok] = seen_ref.get(tok, 0) + 1
+    expected_mean_leap = round(sum(ref_leaps) / len(ref_leaps), 2)
+    res = zec.compute_resonance_and_word_uniqueness(sample)
+    assert res["n400_leap"] == expected_mean_leap
+
+    # Linear-time scaling on 2,000 unique tokens (was ~122 ms quadratic, now < 30 ms)
+    long_text = " ".join(f"word{i}" for i in range(2000))
+    t0 = time.perf_counter()
+    res_long = zec.compute_resonance_and_word_uniqueness(long_text)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    assert res_long["n400_leap"] == 999.5
+    assert elapsed_ms < 50.0, f"Expected O(T) N400 leap < 50ms, got {elapsed_ms:.2f}ms"
+
+
+def test_cognitive_loop_strong_exception_safety_drift_and_bounded_chain() -> None:
+    """Verify commit-or-rollback atomicity, genuine state_changed drift detection, and bounded SHA-384 chain."""
+    loop = zec.ZoeCognitiveLoopState(history_maxlen=8)
+    first = loop.evaluate_turn(prompt="hello", reply="calm grounded reply", selected_sister="zoe", routed_sister="zoe")
+    assert loop.turn_count == 1
+    assert loop.verify_receipt_chain() is True
+
+    snap_before = (
+        loop.turn_count,
+        dict(loop.routing_counts),
+        loop.last_receipt,
+        loop.belief_state,
+        list(loop.color_state_6d),
+    )
+    for bad_kwargs in (
+        {"prompt": "bad", "reply": "bad", "domain_scores": {"zoe": float("nan")}},
+        {"prompt": "bad", "reply": "bad", "domain_scores": {"zoe": True}},
+        {"prompt": "bad", "reply": "bad", "tau": 0.0},
+        {"prompt": "bad", "reply": "bad", "tau": float("inf")},
+    ):
+        with pytest.raises(ValueError):
+            loop.evaluate_turn(**bad_kwargs)
+        assert (
+            loop.turn_count,
+            dict(loop.routing_counts),
+            loop.last_receipt,
+            loop.belief_state,
+            list(loop.color_state_6d),
+        ) == snap_before
+
+    # Advance > history_maxlen turns and confirm bounded ring buffer & unbroken receipt chain
+    for i in range(12):
+        sister = "sage" if i % 2 == 0 else "mono"
+        loop.evaluate_turn(prompt=f"turn {i}", reply=f"verified reply {i}", selected_sister=sister, routed_sister=sister)
+    summary = loop.snapshot_summary()
+    assert summary["turn_count"] == 13
+    assert summary["history_len"] == 8
+    assert summary["chain_verified"] is True
+    assert first["receipt_sha384"] != summary["last_receipt_sha384"]
+
+
+def test_supervisor_auth401_start_service_and_symlink_hardening(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Verify _start_single_service honors accept_auth_401 (no duplicate browser_pilot spawn) and blocks symlinks."""
+    def _fake_urlopen(url: str, timeout: float = 0.35):
+        raise urllib.error.HTTPError(url, 401, "Unauthorized", hdrs=None, fp=None)
+
+    monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+    res = sup._start_single_service("browser_pilot", home=tmp_path, repo_root=tmp_path, no_spawn=False)
+    assert res["ok"] is True
+    assert res["already_running"] is True
+    assert res["started"] is False
+
+    # Symlinked wake state file must be ignored rather than followed
+    real_secret = tmp_path / "target.json"
+    real_secret.write_text('{"mode": "listening", "last_heard": "secret"}', encoding="utf-8")
+    link_state = tmp_path / "wake_link.json"
+    link_state.symlink_to(real_secret)
+    monkeypatch.setattr(sup, "WAKE_STATE_FILE", link_state)
+    monkeypatch.setattr(sup, "_systemd_user_unit_exists", lambda _u: False)
+    monkeypatch.setattr(sup, "_proc_running", lambda _p: True)
+    wake = sup.get_wake_word_status(home=tmp_path)
+    assert wake["active"] is True
+    assert wake["mode"] == "standby"
+    assert wake["last_heard"] == ""

@@ -26,6 +26,7 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
+import threading
 import time
 from typing import Any
 import urllib.error
@@ -36,6 +37,8 @@ CONTRACT = "zoe-unified-app/v1"
 WAKE_STATE_FILE = Path("/tmp/zoe_wake_state.json")
 WAKE_PHRASE = "Hi Zoe, it's Nick"
 SLEEP_PHRASE = "bye zoe / sleep zoe"
+_MAX_STATE_BYTES = 65536
+_ACTION_LOCK = threading.Lock()
 
 SAFETY_INVARIANTS: dict[str, Any] = {
     "advisory_only": True,
@@ -446,7 +449,7 @@ def get_wake_word_status(home: Path | None = None) -> dict[str, Any]:
     script = resolved_home / "zoe-acoustic-bridge" / "zoe_wake_word.py"
     unit_installed = _systemd_user_unit_exists("zoe-wake-word.service")
     unit_active = _systemd_user_is_active("zoe-wake-word.service") if unit_installed else None
-    proc_active = _proc_running("zoe_wake_word.py")
+    proc_active = _proc_running("[z]oe_wake_word.py")
     active = bool(unit_active) or proc_active
 
     state_mode = "stopped"
@@ -454,15 +457,18 @@ def get_wake_word_status(home: Path | None = None) -> dict[str, Any]:
     updated_at: Any = None
     if active:
         state_mode = "standby"
-        if WAKE_STATE_FILE.is_file():
+        if WAKE_STATE_FILE.is_file() and not WAKE_STATE_FILE.is_symlink():
             try:
-                raw = json.loads(WAKE_STATE_FILE.read_text(encoding="utf-8", errors="replace"))
-                if isinstance(raw, dict):
-                    mode_val = str(raw.get("mode") or raw.get("state") or "").strip().lower()
-                    if mode_val:
-                        state_mode = mode_val
-                    last_heard = str(raw.get("last_heard") or raw.get("transcript") or "")[:120]
-                    updated_at = raw.get("updated_at") or raw.get("ts")
+                with WAKE_STATE_FILE.open("rb") as fh:
+                    raw_bytes = fh.read(_MAX_STATE_BYTES + 1)
+                if len(raw_bytes) <= _MAX_STATE_BYTES:
+                    raw = json.loads(raw_bytes.decode("utf-8", errors="replace"))
+                    if isinstance(raw, dict):
+                        mode_val = str(raw.get("mode") or raw.get("state") or "").strip().lower()
+                        if mode_val:
+                            state_mode = mode_val
+                        last_heard = str(raw.get("last_heard") or raw.get("transcript") or "")[:120]
+                        updated_at = raw.get("updated_at") or raw.get("ts")
             except Exception:
                 pass
 
@@ -634,7 +640,11 @@ def _start_single_service(
     spec = SERVICE_SPEC_BY_KEY[key]
     base_url = resolve_service_base_url(spec)
     probe_url = base_url + str(spec["probe_path"])
-    if _probe_http_url(probe_url, timeout=0.35)["reachable"]:
+    if _probe_http_url(
+        probe_url,
+        timeout=0.35,
+        accept_auth_401=bool(spec.get("accept_auth_401", False)),
+    )["reachable"]:
         return {"ok": True, "key": key, "started": False, "already_running": True, "message": f"{spec['label']} already online."}
 
     cmd = _service_command(key, home, repo_root=repo_root)
@@ -713,9 +723,96 @@ def _control_wake_word(mode: str, *, home: Path, no_spawn: bool) -> dict[str, An
     if unit_exists and _run_systemctl_user("stop", "zoe-wake-word.service"):
         return {"ok": True, "action": mode, "active": False, "message": "Wake-word paused."}
     if platform.system() == "Linux" and shutil.which("pkill"):
-        subprocess.run(["pkill", "-f", "zoe_wake_word.py"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return {"ok": True, "action": mode, "active": False, "message": "Wake-word stopped."}
+        try:
+            subprocess.run(
+                ["pkill", "-f", "[z]oe_wake_word.py"],
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=2.0,
+            )
+            return {"ok": True, "action": mode, "active": False, "message": "Wake-word stopped."}
+        except subprocess.TimeoutExpired:
+            return {"ok": False, "action": mode, "active": current["active"], "message": "Timed out stopping wake-word daemon."}
     return {"ok": False, "action": mode, "active": current["active"], "message": "Could not stop wake-word daemon."}
+
+
+def _dispatch_mutating_action(
+    clean_action: str,
+    clean_target: str | None,
+    *,
+    resolved_home: Path,
+    repo_root: Path | None,
+    no_spawn: bool,
+) -> dict[str, Any]:
+    """Execute a validated mutating supervisor action under _ACTION_LOCK."""
+    if clean_action == "start_service":
+        if not clean_target or clean_target not in SERVICE_SPEC_BY_KEY:
+            raise ValueError(f"Unknown service target: {clean_target!r}. Allowed: {sorted(SERVICE_SPEC_BY_KEY)}")
+        res = _start_single_service(clean_target, home=resolved_home, repo_root=repo_root, no_spawn=no_spawn)
+        res["action"] = "start_service"
+        return res
+    if clean_action == "start_all":
+        started_keys: list[str] = []
+        if not no_spawn:
+            _run_systemctl_user("start", "zoe-247-stack.service", "zoe-frontier-os.service")
+        per_service: dict[str, Any] = {}
+        for spec in SERVICE_SPECS:
+            if not spec["core"]:
+                continue
+            res = _start_single_service(spec["key"], home=resolved_home, repo_root=repo_root, no_spawn=no_spawn)
+            per_service[spec["key"]] = res
+            if res.get("started"):
+                started_keys.append(spec["key"])
+        return {
+            "ok": True,
+            "action": "start_all",
+            "dry_run": no_spawn,
+            "started": started_keys,
+            "details": per_service,
+            "message": (
+                "Dry-run: evaluated all core Zoe loopback services."
+                if no_spawn
+                else (
+                    f"Started {len(started_keys)} service(s): {', '.join(started_keys)}."
+                    if started_keys
+                    else "All core Zoe local services are already online."
+                )
+            ),
+        }
+    if clean_action in ("wake_start", "wake_stop", "wake_toggle"):
+        return _control_wake_word(clean_action, home=resolved_home, no_spawn=no_spawn)
+    if clean_action == "launch_companion":
+        if not clean_target or clean_target not in COMPANION_BY_KEY:
+            raise ValueError(f"Unknown companion target: {clean_target!r}. Allowed: {sorted(COMPANION_BY_KEY)}")
+        spec = COMPANION_BY_KEY[clean_target]
+        cmd = _companion_command(clean_target, resolved_home)
+        if no_spawn:
+            return {
+                "ok": True,
+                "action": "launch_companion",
+                "target": clean_target,
+                "available": cmd is not None,
+                "dry_run": True,
+                "message": f"Dry-run: would launch {spec['label']}.",
+            }
+        if cmd is None:
+            return {
+                "ok": False,
+                "action": "launch_companion",
+                "target": clean_target,
+                "available": False,
+                "message": f"{spec['label']} is not installed locally.",
+            }
+        launched = _spawn_detached(cmd)
+        return {
+            "ok": launched,
+            "action": "launch_companion",
+            "target": clean_target,
+            "launched": launched,
+            "message": f"Launched {spec['label']}." if launched else f"Failed to launch {spec['label']}.",
+        }
+    raise ValueError(f"Unsupported stack action: {clean_action!r}")
 
 
 def perform_stack_action(
@@ -735,77 +832,17 @@ def perform_stack_action(
     no_spawn = bool(dry_run or os.environ.get("ZOE_STACK_NO_SPAWN", "").strip().lower() in ("1", "true", "yes"))
     clean_target = (str(target).strip().lower() if target is not None else "") or None
 
-    action_result: dict[str, Any]
     if clean_action == "status":
-        action_result = {"ok": True, "action": "status", "message": "Stack status refreshed."}
-    elif clean_action == "start_service":
-        if not clean_target or clean_target not in SERVICE_SPEC_BY_KEY:
-            raise ValueError(f"Unknown service target: {target!r}. Allowed: {sorted(SERVICE_SPEC_BY_KEY)}")
-        action_result = _start_single_service(clean_target, home=resolved_home, repo_root=repo_root, no_spawn=no_spawn)
-        action_result["action"] = "start_service"
-    elif clean_action == "start_all":
-        started_keys: list[str] = []
-        if not no_spawn:
-            _run_systemctl_user("start", "zoe-247-stack.service", "zoe-frontier-os.service")
-        per_service: dict[str, Any] = {}
-        for spec in SERVICE_SPECS:
-            if not spec["core"]:
-                continue
-            res = _start_single_service(spec["key"], home=resolved_home, repo_root=repo_root, no_spawn=no_spawn)
-            per_service[spec["key"]] = res
-            if res.get("started"):
-                started_keys.append(spec["key"])
-        action_result = {
-            "ok": True,
-            "action": "start_all",
-            "dry_run": no_spawn,
-            "started": started_keys,
-            "details": per_service,
-            "message": (
-                "Dry-run: evaluated all core Zoe loopback services."
-                if no_spawn
-                else (
-                    f"Started {len(started_keys)} service(s): {', '.join(started_keys)}."
-                    if started_keys
-                    else "All core Zoe local services are already online."
-                )
-            ),
-        }
-    elif clean_action in ("wake_start", "wake_stop", "wake_toggle"):
-        action_result = _control_wake_word(clean_action, home=resolved_home, no_spawn=no_spawn)
-    elif clean_action == "launch_companion":
-        if not clean_target or clean_target not in COMPANION_BY_KEY:
-            raise ValueError(f"Unknown companion target: {target!r}. Allowed: {sorted(COMPANION_BY_KEY)}")
-        spec = COMPANION_BY_KEY[clean_target]
-        cmd = _companion_command(clean_target, resolved_home)
-        if no_spawn:
-            action_result = {
-                "ok": True,
-                "action": "launch_companion",
-                "target": clean_target,
-                "available": cmd is not None,
-                "dry_run": True,
-                "message": f"Dry-run: would launch {spec['label']}.",
-            }
-        elif cmd is None:
-            action_result = {
-                "ok": False,
-                "action": "launch_companion",
-                "target": clean_target,
-                "available": False,
-                "message": f"{spec['label']} is not installed locally.",
-            }
-        else:
-            launched = _spawn_detached(cmd)
-            action_result = {
-                "ok": launched,
-                "action": "launch_companion",
-                "target": clean_target,
-                "launched": launched,
-                "message": f"Launched {spec['label']}." if launched else f"Failed to launch {spec['label']}.",
-            }
+        action_result: dict[str, Any] = {"ok": True, "action": "status", "message": "Stack status refreshed."}
     else:
-        raise ValueError(f"Unsupported stack action: {action!r}")
+        with _ACTION_LOCK:
+            action_result = _dispatch_mutating_action(
+                clean_action,
+                clean_target,
+                resolved_home=resolved_home,
+                repo_root=repo_root,
+                no_spawn=no_spawn,
+            )
 
     snapshot = probe_all_services(timeout=0.35, home=resolved_home, repo_root=repo_root)
     return {

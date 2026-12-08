@@ -10,7 +10,12 @@
   - **Workspaces:** `ELIZA Atelier` (`:8765` with Orbit/Proof/Artline/Forge/Botanical/Optics quick routes), `Dual-Peer Clara` (`:8768`), `Dorothy 3D Brain` (`240,376` stereotaxic triangles + inline WebGL2 viewer + `Ask Zoe: Brain`), `GEM / Rome OS` (`:8774`), `Frontier OS` (`:8780`)
   - **Labs & Docs:** `Equations (16 Live)` (`GET /api/equations`, `POST /api/equations/evaluate`, live 6D Behavioral Color bars, 7-dimension bounded autonomy profile, and all 16 Google Drive + GitHub equations running on every turn), `Research Labs` (MedGemma 2 x Amazon Ergo, 9-Sister Constellation & Flora Orchid/ESM-2, Mindful FaceTime dry check, Workspace Bridge), `Docs Encyclopedia` (`/docs-encyclopedia`)
   - **System:** `Stack & Launchers` (built-in supervisor for all 10 local loopback services, 1-click **Start All Core Services**, Wake-Word toggle, and native launchers for **Zoe Ears + Mouth + Sign Language** and **Zoe-GEM OS v2.0 UEFI KVM**).
-- **Loopback Media & Security Hardening:** Native GTK 3 + WebKit2GTK enables loopback-only microphone/webcam permissions (`127.0.0.1`/`localhost`) for Voice Talk and Video Call while denying external origins and enforcing strict Host/Origin guards on `GET /api/stack/status` and `POST /api/stack/action`.
+- **Loopback Media & Security Hardening:** Native GTK 3 + WebKit2GTK enables loopback-only microphone/webcam permissions (`127.0.0.1`/`localhost`) for Voice Talk and Video Call while denying external origins and enforcing strict Host/Origin guards on `GET /api/stack/status`, `POST /api/stack/action`, `GET /api/equations`, and `POST /api/equations/evaluate`.
+- **Numerical, Algorithmic & Concurrency Rigor (`zoe_equation_core.py` & `zoe_stack_supervisor.py`):**
+  - Exact Shewchuk compensated summation (`math.fsum`) across layer-cake integrals, Brier disagreement, KL divergence, and 6D matrix products.
+  - Cancellation-free Kahan `atan2` Fisher-Rao distance (`fisher_rao_uniform_distance`), branch-safe symmetric logistic (`_sigmoid`), and order-statistic pivot-shifted overflow-proof Capped-Tsallis KKT solver (`solve_capped_tsallis`).
+  - Linear `O(T)` N400 leap scoring via exact suffix count-of-counts (`compute_resonance_and_word_uniqueness`).
+  - Strong exception safety (commit-or-rollback) and bounded SHA-384 receipt chain verification (`verify_receipt_chain`, `deque(maxlen=64)`) in `ZoeCognitiveLoopState`, plus serialized `_ACTION_LOCK` mutation guards, HTTP 401 probe support on `browser_pilot`, and symlink/size-capped wake-state reads in `zoe_stack_supervisor.py`.
 
 ## 1. Linux Desktop (`zoe-desktop-v1.0.0-linux.tar.gz`)
 
