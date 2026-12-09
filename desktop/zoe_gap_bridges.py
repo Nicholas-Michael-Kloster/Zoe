@@ -658,14 +658,102 @@ def _deterministic_matryoshka_embed(text: str, dim: int) -> list[float]:
     return [round(x / norm, 6) for x in vec]
 
 
+def _probe_neural_embedding_vectors(
+    hf_model_id: str,
+    texts: Sequence[str],
+    dim: int,
+    weights_cached: bool,
+) -> tuple[list[list[float]] | None, bool, str, str | None, str]:
+    """Attempt local transformers embedding when use_neural=True; return honest fallback details."""
+    try:
+        from transformers import AutoConfig, AutoModel, AutoTokenizer  # type: ignore
+        import torch  # type: ignore
+
+        AutoConfig.from_pretrained(hf_model_id, local_files_only=True)
+        tok = AutoTokenizer.from_pretrained(hf_model_id, local_files_only=True)
+        model = AutoModel.from_pretrained(hf_model_id, local_files_only=True)
+        model.eval()
+        with torch.no_grad():
+            enc = tok(list(texts), padding=True, truncation=True, max_length=512, return_tensors="pt")
+            out = model(**enc)
+            hidden = out.last_hidden_state
+            mask = enc["attention_mask"].unsqueeze(-1).to(hidden.dtype)
+            pooled = (hidden * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-9)
+            sliced = pooled[:, :dim]
+            norms = torch.linalg.norm(sliced, dim=-1, keepdim=True).clamp(min=1e-12)
+            normed = (sliced / norms).cpu().tolist()
+        vectors = [[round(float(x), 6) for x in row] for row in normed]
+        return (
+            vectors,
+            True,
+            "neural_transformers",
+            None,
+            f"Neural embeddings computed locally from {hf_model_id} (truncated/L2-normalized to {dim}d).",
+        )
+    except ValueError as exc:
+        msg = str(exc)
+        if "embedding_gemma2" in msg or "not recognized" in msg:
+            return (
+                None,
+                False,
+                "deterministic_matryoshka_fallback",
+                "transformers_unsupported_embedding_gemma2",
+                f"Installed transformers runtime does not recognize `embedding_gemma2` for {hf_model_id}; served honest deterministic Matryoshka fallback.",
+            )
+        return (
+            None,
+            False,
+            "deterministic_matryoshka_fallback",
+            f"neural_value_error:{type(exc).__name__}",
+            f"Neural embedding fallback triggered for {hf_model_id}; served deterministic Matryoshka projection.",
+        )
+    except Exception as exc:
+        reason = "weights_not_cached" if not weights_cached else f"neural_unavailable:{type(exc).__name__}"
+        return (
+            None,
+            False,
+            "deterministic_matryoshka_fallback",
+            reason,
+            f"Neural embedding runtime unavailable ({reason}); served deterministic Matryoshka fallback.",
+        )
+
+
+def _update_soroban_ring(
+    texts: Sequence[str],
+    vectors: Sequence[Sequence[float]],
+    dim: int,
+    *,
+    store_soroban: bool,
+    query_text: str,
+    top_k: int,
+    soroban_cls: Any | None,
+) -> tuple[int, list[dict[str, Any]]]:
+    global _SOROBAN_STORE
+    soroban_stored = 0
+    soroban_matches: list[dict[str, Any]] = []
+    if not (store_soroban or query_text) or soroban_cls is None:
+        return soroban_stored, soroban_matches
+    with _SOROBAN_LOCK:
+        if _SOROBAN_STORE is None or getattr(_SOROBAN_STORE, "dim", None) != dim:
+            _SOROBAN_STORE = soroban_cls(capacity=512, dim=dim)
+        if store_soroban:
+            for txt, vec in zip(texts, vectors):
+                _SOROBAN_STORE.add(txt[:96], vec)
+                soroban_stored += 1
+        if query_text:
+            q_vec = _deterministic_matryoshka_embed(query_text, dim)
+            for key, score in _SOROBAN_STORE.query(q_vec, top_k=top_k):
+                soroban_matches.append({"key": key, "cosine_sim": score})
+    return soroban_stored, soroban_matches
+
+
 def run_embedding_request(
     payload: Mapping[str, Any],
     *,
     router: Any | None = None,
     soroban_cls: Any | None = None,
 ) -> dict[str, Any]:
-    """Compute Matryoshka embeddings via embeddinggemma-2 (when cached) or honest deterministic fallback."""
-    global _SOROBAN_STORE
+    """Compute Matryoshka embeddings via embeddinggemma-2 (when supported) or honest deterministic fallback."""
     raw_texts = payload.get("texts")
     if raw_texts is None and isinstance(payload.get("text"), str):
         raw_texts = [payload["text"]]
@@ -680,6 +768,10 @@ def run_embedding_request(
         raise ValueError("dim must be an integer in [8, 768]")
     dim = int(raw_dim)
 
+    use_neural = payload.get("use_neural", False)
+    if not isinstance(use_neural, bool):
+        raise ValueError("use_neural must be a JSON boolean")
+
     model_id = str(payload.get("model_id") or "embeddinggemma-2").strip() or "embeddinggemma-2"
     weights_cached = False
     hf_model_id = "google/embeddinggemma-2"
@@ -689,31 +781,37 @@ def run_embedding_request(
             weights_cached = bool(getattr(spec, "hf_cached", False))
             hf_model_id = str(getattr(spec, "hf_model_id", None) or hf_model_id)
 
-    vectors = [_deterministic_matryoshka_embed(t, dim) for t in texts]
+    neural_used = False
     backend_mode = "deterministic_matryoshka_fallback"
+    fallback_reason: str | None = None
+    vectors: list[list[float]] | None = None
     note = (
         "EmbeddingGemma 2 weights cached locally; deterministic projection served for $0.00 low-latency Soroban compatibility."
         if weights_cached
         else f"Weights for {hf_model_id} not yet cached locally; served deterministic char-ngram Matryoshka projection (`hf download {hf_model_id}` to provision)."
     )
+    if use_neural:
+        vectors, neural_used, backend_mode, fallback_reason, note = _probe_neural_embedding_vectors(
+            hf_model_id,
+            texts,
+            dim,
+            weights_cached,
+        )
+    if vectors is None:
+        vectors = [_deterministic_matryoshka_embed(t, dim) for t in texts]
 
     store_soroban = bool(payload.get("store_soroban", False))
     query_text = str(payload.get("query_text") or "").strip()
     top_k = max(1, min(16, int(payload.get("top_k", 4))))
-    soroban_stored = 0
-    soroban_matches: list[dict[str, Any]] = []
-    if (store_soroban or query_text) and soroban_cls is not None:
-        with _SOROBAN_LOCK:
-            if _SOROBAN_STORE is None or getattr(_SOROBAN_STORE, "dim", None) != dim:
-                _SOROBAN_STORE = soroban_cls(capacity=512, dim=dim)
-            if store_soroban:
-                for txt, vec in zip(texts, vectors):
-                    _SOROBAN_STORE.add(txt[:96], vec)
-                    soroban_stored += 1
-            if query_text:
-                q_vec = _deterministic_matryoshka_embed(query_text, dim)
-                for key, score in _SOROBAN_STORE.query(q_vec, top_k=top_k):
-                    soroban_matches.append({"key": key, "cosine_sim": score})
+    soroban_stored, soroban_matches = _update_soroban_ring(
+        texts,
+        vectors,
+        dim,
+        store_soroban=store_soroban,
+        query_text=query_text,
+        top_k=top_k,
+        soroban_cls=soroban_cls,
+    )
 
     return {
         "contract": "zoe-models-embed/v1",
@@ -721,7 +819,10 @@ def run_embedding_request(
         "hf_model_id": hf_model_id,
         "capability": "embedding",
         "weights_cached": weights_cached,
+        "use_neural_requested": use_neural,
+        "neural_used": neural_used,
         "backend_mode": backend_mode,
+        "fallback_reason": fallback_reason,
         "dim": dim,
         "count": len(vectors),
         "embeddings": vectors,

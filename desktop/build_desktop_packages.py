@@ -71,9 +71,14 @@ def _copy_shared_desktop_modules(root: Path, dest_dir: Path, *, include_linux_li
         "zoe_model_router.py",
         "zoe_unified_brain.py",
         "zoe_gap_bridges.py",
+        "zoe_ecosystem_bridges.py",
         "desktop_home.html",
     ):
         shutil.copy2(root / "desktop" / mod, dest_dir / mod)
+
+    nuclide_src = root / "assets" / "branding" / "nuclide"
+    if nuclide_src.is_dir():
+        shutil.copytree(nuclide_src, dest_dir / "branding" / "nuclide", dirs_exist_ok=True)
 
     cal_src = root / "components" / "Zoe-Autonomy" / "src" / "zoe_autonomy" / "shims" / "metacog_calibration.v1.json"
     if cal_src.is_file():
@@ -102,13 +107,20 @@ def _copy_shared_desktop_modules(root: Path, dest_dir: Path, *, include_linux_li
                     break
 
 
+def _copy_desktop_icon(root: Path, dest_icon: Path) -> None:
+    """Copy the Nuclide squircle icon with fallback to zoe-gem.png."""
+    nuclide_icon = root / "assets" / "branding" / "nuclide" / "tile-dark-caustic-mineral-squircle.png"
+    src_icon = nuclide_icon if nuclide_icon.is_file() else (root / "assets" / "branding" / "zoe-gem.png")
+    shutil.copy2(src_icon, dest_icon)
+
+
 def build_linux_package(root: Path, staging: Path, out_dir: Path) -> Path:
     pkg = staging / "ZoeDesktop-Linux"
     pkg.mkdir(parents=True)
     copy_public_observatory(root, pkg / "dorothy_brain_observatory")
     _copy_shared_desktop_modules(root, pkg, include_linux_libs=True)
     shutil.copy2(root / "desktop" / "README.md", pkg / "README.md")
-    shutil.copy2(root / "assets" / "branding" / "zoe-gem.png", pkg / "icon.png")
+    _copy_desktop_icon(root, pkg / "icon.png")
     shutil.copy2(root / "desktop" / "linux" / "zoe-desktop", pkg / "zoe-desktop")
     shutil.copy2(root / "desktop" / "linux" / "install-desktop-shortcut.sh", pkg / "install-desktop-shortcut.sh")
     for script in (pkg / "zoe-desktop", pkg / "install-desktop-shortcut.sh", pkg / "zoe_desktop.py"):
@@ -126,7 +138,7 @@ def build_windows_package(root: Path, staging: Path, out_dir: Path) -> Path:
     copy_public_observatory(root, pkg / "dorothy_brain_observatory")
     _copy_shared_desktop_modules(root, pkg, include_linux_libs=False)
     shutil.copy2(root / "desktop" / "README.md", pkg / "README.md")
-    shutil.copy2(root / "assets" / "branding" / "zoe-gem.png", pkg / "icon.png")
+    _copy_desktop_icon(root, pkg / "icon.png")
     shutil.copy2(root / "desktop" / "windows" / "Launch Zoe.bat", pkg / "Launch Zoe.bat")
     shutil.copy2(root / "desktop" / "windows" / "ZoeDesktop.ps1", pkg / "ZoeDesktop.ps1")
 
@@ -155,7 +167,7 @@ def build_macos_package(root: Path, staging: Path, out_dir: Path) -> Path:
     launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
     _copy_shared_desktop_modules(root, res_desk, include_linux_libs=False)
-    shutil.copy2(root / "assets" / "branding" / "zoe-gem.png", res_desk / "icon.png")
+    _copy_desktop_icon(root, res_desk / "icon.png")
     shutil.copy2(root / "desktop" / "macos" / "ZoeMacApp.swift", pkg / "ZoeMacApp.swift")
     shutil.copy2(root / "desktop" / "README.md", pkg / "README.md")
     copy_public_observatory(root, res_obs)

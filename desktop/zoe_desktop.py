@@ -49,6 +49,7 @@ MIME_OVERRIDES = {
     ".json": "application/json; charset=utf-8",
     ".webmanifest": "application/manifest+json; charset=utf-8",
     ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
@@ -690,6 +691,41 @@ def handle_unified_transcribe(payload: dict[str, Any]) -> tuple[int, dict[str, A
     }
 
 
+def _load_stack_supervisor() -> Any | None:
+    """Load sibling zoe_stack_supervisor module from desktop_dir cleanly."""
+    here = Path(__file__).resolve().parent
+    if str(here) not in sys.path:
+        sys.path.insert(0, str(here))
+    try:
+        return importlib.import_module("zoe_stack_supervisor")
+    except Exception:
+        return None
+
+
+def _load_ecosystem_bridges() -> Any | None:
+    """Load sibling zoe_ecosystem_bridges module from desktop_dir cleanly."""
+    here = Path(__file__).resolve().parent
+    if str(here) not in sys.path:
+        sys.path.insert(0, str(here))
+    try:
+        return importlib.import_module("zoe_ecosystem_bridges")
+    except Exception:
+        return None
+
+
+def _resolve_trinity_bridge_url() -> str:
+    """Resolve Trinity bridge URL dynamically via zoe_stack_supervisor (:18767, never :8767)."""
+    sup = _load_stack_supervisor()
+    if sup is not None:
+        ext_map = getattr(sup, "EXTENDED_BRIDGE_BY_KEY", None)
+        if isinstance(ext_map, Mapping) and "zoe_trinity" in ext_map:
+            spec = ext_map["zoe_trinity"]
+            if hasattr(sup, "resolve_service_base_url"):
+                return str(sup.resolve_service_base_url(spec))
+            return str(spec.get("default_base") or "http://127.0.0.1:18767").rstrip("/")
+    return "http://127.0.0.1:18767"
+
+
 _PIXEL_SERIAL_DEFAULT = "2A111FDH200CZY"
 _ECOSYSTEM_ALLOWED_ACTIONS = frozenset(
     {
@@ -708,8 +744,15 @@ _ECOSYSTEM_BRIDGES: dict[str, str] = {
     "nextos_health": "http://127.0.0.1:8779/api/health",
     "nextos_ws": "ws://127.0.0.1:8779/ws/ablate",
     "fieldglass": "http://127.0.0.1:8765/fieldglass",
-    "trinity": "http://127.0.0.1:8767",
+    "trinity": _resolve_trinity_bridge_url(),
 }
+
+
+def _get_ecosystem_bridges() -> dict[str, str]:
+    """Return loopback ecosystem bridge URLs with dynamic Trinity :18767 resolution."""
+    bridges = dict(_ECOSYSTEM_BRIDGES)
+    bridges["trinity"] = _resolve_trinity_bridge_url()
+    return bridges
 
 
 def _extract_device_gate_kwargs(payload: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -924,6 +967,12 @@ def handle_ecosystem_status(
             "honest_boundary": "Simulated Q0.15 Java Card protocol witness (no physical PC/SC reader provisioned).",
         }
     pixel_info = _probe_pixel_adb(probe=probe)
+    sup = _load_stack_supervisor()
+    eco_ports: dict[str, Any] = {}
+    if sup is not None and hasattr(sup, "ecosystem_ports"):
+        eco_ports = dict(sup.ecosystem_ports(probe=probe, repo_root=root))
+    eb = _load_ecosystem_bridges()
+    devices_matrix = dict(eb.build_devices_matrix(repo_root=root)) if (eb is not None and hasattr(eb, "build_devices_matrix")) else {}
     return 200, {
         "contract": "zoe-ecosystem-trinity/v1",
         "loopback_only": True,
@@ -953,14 +1002,27 @@ def handle_ecosystem_status(
             },
         },
         "pixel_7": pixel_info,
-        "pixel_bridges": dict(_ECOSYSTEM_BRIDGES),
+        "pixel_bridges": _get_ecosystem_bridges(),
+        "extended_bridges": list(eco_ports.get("extended_bridges") or []),
+        "port_advisories": list(eco_ports.get("port_advisories") or []),
+        "devices_matrix": devices_matrix,
         "tiny_zoe_default_witness": default_witness,
         "safety_invariants": dict(SAFETY_INVARIANTS),
     }
 
 
+def _parse_optional_unit_float(payload: Mapping[str, Any], key: str, default: float) -> float:
+    raw = payload.get(key, default)
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        raise ValueError(f"{key} must be a finite number")
+    val = float(raw)
+    if not math.isfinite(val) or not (0.0 <= val <= 1.0):
+        raise ValueError(f"{key} must lie in [0, 1]")
+    return val
+
+
 def handle_tiny_zoe_witness(payload: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
-    """Handle POST /api/zoe/tiny-zoe/witness for Three-Plane Trinity Q0.15 APDU verification."""
+    """Handle POST /api/zoe/tiny-zoe/witness for Three-Plane Trinity Q0.15 APDU verification (INS 0x02 + INS 0x03)."""
     raw_probs = payload.get("probabilities", [0.70, 0.20, 0.08, 0.02])
     if not isinstance(raw_probs, list) or not (1 <= len(raw_probs) <= 64):
         raise ValueError("probabilities must be a non-empty list of 1 to 64 numbers")
@@ -982,10 +1044,12 @@ def handle_tiny_zoe_witness(payload: dict[str, Any], repo_root: Path | None = No
     if not math.isfinite(tau_val) or not (0.0 <= tau_val < 1.0):
         raise ValueError("tau must lie in [0, 1)")
 
+    tau_max_val = _parse_optional_unit_float(payload, "tau_max", 0.25)
     source = _opt_str_field(payload, "source", "laptop").strip().lower() or "laptop"
     if source not in ("laptop", "android", "apple"):
         raise ValueError("source must be 'laptop', 'android', or 'apple'")
     hardware_apdu = _opt_bool_field(payload, "hardware_apdu", False)
+    kloster_hardware_apdu = _opt_bool_field(payload, "kloster_hardware_apdu", False)
     raw_reader_idx = payload.get("reader_index", 0)
     if isinstance(raw_reader_idx, bool) or not isinstance(raw_reader_idx, int) or raw_reader_idx < 0:
         raise ValueError("reader_index must be a non-negative integer")
@@ -995,18 +1059,22 @@ def handle_tiny_zoe_witness(payload: dict[str, Any], repo_root: Path | None = No
         witness = ub.run_tiny_zoe_witness(
             probs,
             tau=tau_val,
+            tau_max=tau_max_val,
             source=source,
             repo_root=repo_root,
             hardware_apdu=hardware_apdu,
+            kloster_hardware_apdu=kloster_hardware_apdu,
             reader_index=raw_reader_idx,
         )
     else:
         acc = sum(1 for v in probs if v > tau_val)
+        eff_max = max(tau_val, tau_max_val)
         boundary_msg = "Simulated Q0.15 Java Card protocol witness (no physical PC/SC reader provisioned)."
         witness = {
             "aid": "F24E75636C6964655A6F6501",
             "source": source,
             "tau": tau_val,
+            "tau_max": eff_max,
             "n": len(probs),
             "accessible": acc,
             "complement": len(probs) - acc,
@@ -1018,6 +1086,20 @@ def handle_tiny_zoe_witness(payload: dict[str, Any], repo_root: Path | None = No
             "apdu_request_hex": "8002000000",
             "apdu_response_hex": "9000",
             "status_word": "9000",
+            "kloster_witness": {
+                "tau_min": tau_val,
+                "tauMin": tau_val,
+                "tau_max": eff_max,
+                "tauMax": eff_max,
+                "a_min": acc,
+                "aMin": acc,
+                "a_max": sum(1 for v in probs if v > eff_max),
+                "aMax": sum(1 for v in probs if v > eff_max),
+                "k_band": math.fsum(max(0.0, min(p, eff_max) - tau_val) for p in probs),
+                "witness_request_hex": "8003000000",
+                "witness_response_hex": "9000",
+                "status_word": "9000",
+            },
             "boundary_notice": boundary_msg,
             "honest_boundary": boundary_msg,
             "safety_invariants": dict(SAFETY_INVARIANTS),
@@ -1053,10 +1135,11 @@ def handle_devices_action(payload: dict[str, Any], repo_root: Path | None = None
             "safety_invariants": dict(SAFETY_INVARIANTS),
         }
 
+    bridges = _get_ecosystem_bridges()
     bridge_map = {
-        "open_phone_bridge": _ECOSYSTEM_BRIDGES["phone"],
-        "open_fieldglass_pixel": _ECOSYSTEM_BRIDGES["fieldglass"],
-        "open_trinity_plane": _ECOSYSTEM_BRIDGES["trinity"],
+        "open_phone_bridge": bridges["phone"],
+        "open_fieldglass_pixel": bridges["fieldglass"],
+        "open_trinity_plane": bridges["trinity"],
     }
     bridge_url = bridge_map.get(action)
     probe_flag = action in ("probe_pixel_adb", "setup_pixel_forward") and not effective_dry_run
@@ -2792,15 +2875,124 @@ def _probe_one_endpoint(url: str, timeout: float = 0.35) -> dict[str, Any]:
         }
 
 
-def _load_stack_supervisor() -> Any | None:
-    """Load sibling zoe_stack_supervisor module from desktop_dir cleanly."""
-    here = Path(__file__).resolve().parent
-    if str(here) not in sys.path:
-        sys.path.insert(0, str(here))
-    try:
-        return importlib.import_module("zoe_stack_supervisor")
-    except Exception:
-        return None
+def _resolve_eb_root(eb: Any, repo_root: Path | None) -> Path:
+    return repo_root if repo_root is not None else Path(getattr(eb, "REPO_ROOT", Path(__file__).resolve().parents[1]))
+
+
+def handle_xray_status(
+    query_params: dict[str, list[str]] | None = None,
+    repo_root: Path | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/xray/status for Live Brain X-Ray and 14 MCP v3 tools."""
+    qs = query_params or {}
+    probe = _parse_strict_query_bool(qs["probe"][0], "probe") if ("probe" in qs and qs["probe"]) else True
+    eb = _load_ecosystem_bridges()
+    if eb is None or not hasattr(eb, "get_xray_status"):
+        return 503, {"error": "zoe_ecosystem_bridges unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    return 200, dict(eb.get_xray_status(probe=probe, repo_root=_resolve_eb_root(eb, repo_root)))
+
+
+def handle_metacognition_v3_run(
+    payload: dict[str, Any],
+    repo_root: Path | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/metacognition/v3/run for allowlisted MCP v3 tools."""
+    tool = _opt_str_field(payload, "tool", None).strip()
+    if not tool:
+        raise ValueError("tool must be a non-empty string")
+    raw_args = payload.get("arguments", {})
+    if not isinstance(raw_args, dict):
+        raise ValueError("arguments must be a JSON object")
+    dry_run = _opt_bool_field(payload, "dry_run", False)
+    eb = _load_ecosystem_bridges()
+    if eb is None or not hasattr(eb, "run_metacognition_v3_tool"):
+        return 503, {"error": "zoe_ecosystem_bridges unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    return 200, dict(
+        eb.run_metacognition_v3_tool(tool, raw_args, dry_run=dry_run, repo_root=_resolve_eb_root(eb, repo_root))
+    )
+
+
+def handle_doctor_status(
+    query_params: dict[str, list[str]] | None = None,
+    repo_root: Path | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/doctor/status across all 4 doctors and Edge FFI."""
+    qs = query_params or {}
+    probe = _parse_strict_query_bool(qs["probe"][0], "probe") if ("probe" in qs and qs["probe"]) else False
+    prefer_backend = str(qs["prefer_backend"][0]).strip() if ("prefer_backend" in qs and qs["prefer_backend"]) else "auto"
+    eb = _load_ecosystem_bridges()
+    if eb is None or not hasattr(eb, "get_doctor_status"):
+        return 503, {"error": "zoe_ecosystem_bridges unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    return 200, dict(
+        eb.get_doctor_status(probe=probe, prefer_backend=prefer_backend, repo_root=_resolve_eb_root(eb, repo_root))
+    )
+
+
+def handle_doctor_run(
+    payload: dict[str, Any],
+    repo_root: Path | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/doctor/run for allowlisted doctor domains and Edge FFI backend switching."""
+    domain = _opt_str_field(payload, "domain", "all").strip() or "all"
+    prefer_backend = _opt_str_field(payload, "prefer_backend", "auto").strip() or "auto"
+    probe_adb = _opt_bool_field(payload, "probe_adb", False)
+    eb = _load_ecosystem_bridges()
+    if eb is None or not hasattr(eb, "run_doctor_domain"):
+        return 503, {"error": "zoe_ecosystem_bridges unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    return 200, dict(
+        eb.run_doctor_domain(
+            domain=domain,
+            prefer_backend=prefer_backend,
+            probe_adb=probe_adb,
+            repo_root=_resolve_eb_root(eb, repo_root),
+        )
+    )
+
+
+def handle_siblings_status(
+    query_params: dict[str, list[str]] | None = None,
+    repo_root: Path | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/siblings/status for Frontier OS, Nina, Zoe Voice, Swift ZoeCore, & Pixel AVF."""
+    qs = query_params or {}
+    probe = _parse_strict_query_bool(qs["probe"][0], "probe") if ("probe" in qs and qs["probe"]) else True
+    eb = _load_ecosystem_bridges()
+    if eb is None or not hasattr(eb, "get_siblings_status"):
+        return 503, {"error": "zoe_ecosystem_bridges unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    return 200, dict(eb.get_siblings_status(probe=probe, repo_root=_resolve_eb_root(eb, repo_root)))
+
+
+def handle_frontier_action(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/frontier/action for Frontier OS :8780 bridge with offline fallback."""
+    action = _opt_str_field(payload, "action", None).strip()
+    if not action:
+        raise ValueError("action must be a non-empty string")
+    eb = _load_ecosystem_bridges()
+    if eb is None or not hasattr(eb, "run_frontier_action"):
+        return 503, {"error": "zoe_ecosystem_bridges unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    return 200, dict(eb.run_frontier_action(action, payload))
+
+
+def handle_ablation_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/ablation/status for ABLATION v2.95.0 hub and read-only seals."""
+    eb = _load_ecosystem_bridges()
+    if eb is None or not hasattr(eb, "get_ablation_status"):
+        return 503, {"error": "zoe_ecosystem_bridges unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    return 200, dict(eb.get_ablation_status(repo_root=_resolve_eb_root(eb, repo_root)))
+
+
+def handle_ablation_action(
+    payload: dict[str, Any],
+    repo_root: Path | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/ablation/action for status, afl_defuse, verify_seals, launch_workbench."""
+    action = _opt_str_field(payload, "action", None).strip()
+    if not action:
+        raise ValueError("action must be a non-empty string")
+    eb = _load_ecosystem_bridges()
+    if eb is None or not hasattr(eb, "run_ablation_action"):
+        return 503, {"error": "zoe_ecosystem_bridges unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    return 200, dict(eb.run_ablation_action(action, payload, repo_root=_resolve_eb_root(eb, repo_root)))
 
 
 def probe_live_endpoints(timeout: float = 0.35) -> dict[str, Any]:
@@ -2951,6 +3143,51 @@ def _is_loopback_origin_value(origin_val: str) -> bool:
     return _is_loopback_host_value(parsed.netloc)
 
 
+_GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
+    "/api/sisters": (False, lambda _h, _q: (200, get_sisters_payload())),
+    "/api/live-endpoints": (False, lambda _h, _q: (200, probe_live_endpoints())),
+    "/api/stack/status": (True, lambda h, _q: handle_stack_status(repo_root=h.repo_root)),
+    "/api/equations": (True, lambda _h, _q: handle_equations_catalog()),
+    "/api/models/catalog": (True, lambda _h, q: handle_models_catalog(q)),
+    "/api/models/wizard": (True, lambda _h, q: handle_models_wizard(q)),
+    "/api/zoe/core/status": (True, lambda h, _q: handle_unified_core_status(repo_root=h.repo_root)),
+    "/api/zoe/ecosystem/status": (True, lambda h, q: handle_ecosystem_status(q, repo_root=h.repo_root)),
+    "/api/zoe/xray/status": (True, lambda h, q: handle_xray_status(q, repo_root=h.repo_root)),
+    "/api/zoe/doctor/status": (True, lambda h, q: handle_doctor_status(q, repo_root=h.repo_root)),
+    "/api/zoe/siblings/status": (True, lambda h, q: handle_siblings_status(q, repo_root=h.repo_root)),
+    "/api/zoe/ablation/status": (True, lambda h, _q: handle_ablation_status(repo_root=h.repo_root)),
+    "/api/medgemma-ergo/status": (False, lambda _h, q: handle_medgemma_ergo_status(q)),
+    "/api/constellation/status": (False, lambda _h, q: handle_constellation_status(q)),
+    "/api/sima-facetime/status": (False, lambda h, _q: handle_sima_facetime_status(repo_root=h.repo_root)),
+    "/api/workspace/status": (False, lambda h, q: handle_workspace_status(q, repo_root=h.repo_root)),
+    "/api/docs-encyclopedia/status": (True, lambda h, q: handle_docs_encyclopedia_status(q, repo_root=h.repo_root)),
+}
+
+_POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
+    "/api/sister/chat": (262_144, False, lambda h, b: (200, handle_sister_chat(b, repo_root=h.repo_root))),
+    "/api/sister/speak": (262_144, False, lambda _h, b: (200, handle_sister_speak(b))),
+    "/api/models/health": (65_536, True, lambda _h, b: handle_models_health(b)),
+    "/api/models/embed": (262_144, False, lambda _h, b: handle_models_embed(b)),
+    "/api/models/tdc-predict": (65_536, False, lambda _h, b: handle_models_tdc_predict(b)),
+    "/api/zoe/vision/step": (262_144, True, lambda _h, b: handle_vision_step(b)),
+    "/api/zoe/mic/start": (65_536, True, lambda _h, _b: handle_unified_mic_start()),
+    "/api/zoe/mic/stop": (65_536, True, lambda _h, _b: handle_unified_mic_stop()),
+    "/api/zoe/transcribe": (10_485_760, False, lambda _h, b: handle_unified_transcribe(b)),
+    "/api/zoe/tiny-zoe/witness": (65_536, True, lambda h, b: handle_tiny_zoe_witness(b, repo_root=h.repo_root)),
+    "/api/zoe/devices/action": (65_536, False, lambda h, b: handle_devices_action(b, repo_root=h.repo_root)),
+    "/api/zoe/metacognition/v3/run": (65_536, False, lambda h, b: handle_metacognition_v3_run(b, repo_root=h.repo_root)),
+    "/api/zoe/doctor/run": (65_536, True, lambda h, b: handle_doctor_run(b, repo_root=h.repo_root)),
+    "/api/zoe/frontier/action": (65_536, False, lambda _h, b: handle_frontier_action(b)),
+    "/api/zoe/ablation/action": (65_536, False, lambda h, b: handle_ablation_action(b, repo_root=h.repo_root)),
+    "/api/medgemma-ergo/run": (4_194_304, False, lambda h, b: handle_medgemma_ergo_run(b, repo_root=h.repo_root)),
+    "/api/constellation/run": (4_194_304, False, lambda h, b: handle_constellation_run(b, repo_root=h.repo_root)),
+    "/api/sima-facetime/check": (262_144, True, lambda h, b: handle_sima_facetime_check(b, repo_root=h.repo_root)),
+    "/api/workspace/validate": (_WORKSPACE_MAX_BYTES, False, lambda h, b: handle_workspace_validate(b, repo_root=h.repo_root)),
+    "/api/stack/action": (65_536, False, lambda h, b: handle_stack_action(b, repo_root=h.repo_root)),
+    "/api/equations/evaluate": (65_536, False, lambda _h, b: handle_equations_evaluate(b)),
+}
+
+
 class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
     """Strict loopback static + 9-Sister API handler with HTTP 206 byte-range streaming."""
 
@@ -2990,8 +3227,42 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             raise ValueError("JSON body must be an object")
         return data
 
+    def _resolve_branding_asset(self, rel_name: str) -> Path | None:
+        raw = urllib.parse.unquote(rel_name)
+        if not raw or raw.startswith("/") or "\x00" in raw or "\\" in raw:
+            return None
+        parts = raw.split("/")
+        if any(p in ("", ".", "..") for p in parts):
+            return None
+        for base_dir in (
+            self.desktop_dir.parent / "assets" / "branding" / "nuclide",
+            self.desktop_dir / "branding" / "nuclide",
+        ):
+            if not base_dir.is_dir():
+                continue
+            base_resolved = base_dir.resolve()
+            cand = base_dir
+            symlink_blocked = False
+            for part in parts:
+                cand = cand / part
+                if cand.is_symlink():
+                    symlink_blocked = True
+                    break
+            if symlink_blocked:
+                return None
+            resolved = cand.resolve(strict=False)
+            if not resolved.is_relative_to(base_resolved):
+                return None
+            if resolved.is_file():
+                return resolved
+        return None
+
     def _resolve_target(self, raw_path: str) -> Path | None:
         parsed = urllib.parse.urlsplit(raw_path).path
+        if parsed in ("/favicon.ico", "/favicon.svg"):
+            return self._resolve_branding_asset(parsed.lstrip("/"))
+        if parsed.startswith("/branding/"):
+            return self._resolve_branding_asset(parsed[len("/branding/"):])
         rel = urllib.parse.unquote(parsed).lstrip("/")
         if "\x00" in rel or "\\" in rel:
             return None
@@ -3054,28 +3325,51 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             return False
         return True
 
+    def _serve_docs_encyclopedia(self, *, head_only: bool) -> None:
+        if not self._check_loopback_headers():
+            return
+        try:
+            raw_html = handle_docs_encyclopedia_html(repo_root=self.repo_root)
+        except ValueError as exc:
+            self._send_json(
+                400,
+                {
+                    "error": str(exc),
+                    **_fallback_constitutional_fields(),
+                    "safety_invariants": dict(SAFETY_INVARIANTS),
+                },
+            )
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw_html)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(raw_html)
+
+    def _dispatch_get_json(self, path: str, query: str) -> bool:
+        route = _GET_JSON_ROUTES.get(path)
+        if route is None:
+            return False
+        require_loopback, handler = route
+        if require_loopback and not self._check_loopback_headers():
+            return True
+        try:
+            qs = urllib.parse.parse_qs(query, keep_blank_values=True)
+            status, payload = handler(self, qs)
+            self._send_json(status, payload)
+        except ValueError as exc:
+            err = {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)}
+            if path == "/api/docs-encyclopedia/status":
+                err.update(_fallback_constitutional_fields())
+            self._send_json(400, err)
+        return True
+
     def do_HEAD(self) -> None:  # noqa: N802
         parsed = urllib.parse.urlsplit(self.path)
         if parsed.path in ("/docs-encyclopedia", "/docs-encyclopedia/"):
-            if not self._check_loopback_headers():
-                return
-            try:
-                raw_html = handle_docs_encyclopedia_html(repo_root=self.repo_root)
-            except ValueError as exc:
-                self._send_json(
-                    400,
-                    {
-                        "error": str(exc),
-                        **_fallback_constitutional_fields(),
-                        "safety_invariants": dict(SAFETY_INVARIANTS),
-                    },
-                )
-                return
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw_html)))
-            self.send_header("Cache-Control", "no-cache")
-            self.end_headers()
+            self._serve_docs_encyclopedia(head_only=True)
             return
         target = self._resolve_target(self.path)
         if target is None:
@@ -3085,136 +3379,10 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         parsed = urllib.parse.urlsplit(self.path)
-        path = parsed.path
-        if path == "/favicon.ico":
-            self.send_response(204)
-            self.send_header("Content-Length", "0")
-            self.end_headers()
+        if self._dispatch_get_json(parsed.path, parsed.query):
             return
-        if path == "/api/sisters":
-            self._send_json(200, get_sisters_payload())
-            return
-        if path == "/api/live-endpoints":
-            self._send_json(200, probe_live_endpoints())
-            return
-        if path == "/api/stack/status":
-            if not self._check_loopback_headers():
-                return
-            status, payload = handle_stack_status(repo_root=self.repo_root)
-            self._send_json(status, payload)
-            return
-        if path == "/api/equations":
-            if not self._check_loopback_headers():
-                return
-            status, payload = handle_equations_catalog()
-            self._send_json(status, payload)
-            return
-        if path == "/api/models/catalog":
-            if not self._check_loopback_headers():
-                return
-            try:
-                status, payload = handle_models_catalog(urllib.parse.parse_qs(parsed.query, keep_blank_values=True))
-                self._send_json(status, payload)
-            except ValueError as exc:
-                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
-            return
-        if path == "/api/models/wizard":
-            if not self._check_loopback_headers():
-                return
-            try:
-                status, payload = handle_models_wizard(urllib.parse.parse_qs(parsed.query, keep_blank_values=True))
-                self._send_json(status, payload)
-            except ValueError as exc:
-                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
-            return
-        if path == "/api/zoe/core/status":
-            if not self._check_loopback_headers():
-                return
-            status, payload = handle_unified_core_status(repo_root=self.repo_root)
-            self._send_json(status, payload)
-            return
-        if path == "/api/zoe/ecosystem/status":
-            if not self._check_loopback_headers():
-                return
-            try:
-                status, payload = handle_ecosystem_status(
-                    urllib.parse.parse_qs(parsed.query, keep_blank_values=True),
-                    repo_root=self.repo_root,
-                )
-                self._send_json(status, payload)
-            except ValueError as exc:
-                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
-            return
-        if path == "/api/medgemma-ergo/status":
-            try:
-                status, payload = handle_medgemma_ergo_status(urllib.parse.parse_qs(parsed.query))
-                self._send_json(status, payload)
-            except ValueError as exc:
-                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
-            return
-        if path == "/api/constellation/status":
-            try:
-                status, payload = handle_constellation_status(
-                    urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
-                )
-                self._send_json(status, payload)
-            except ValueError as exc:
-                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
-            return
-        if path == "/api/sima-facetime/status":
-            status, payload = handle_sima_facetime_status(repo_root=self.repo_root)
-            self._send_json(status, payload)
-            return
-        if path == "/api/workspace/status":
-            try:
-                status, payload = handle_workspace_status(
-                    urllib.parse.parse_qs(parsed.query, keep_blank_values=True),
-                    repo_root=self.repo_root,
-                )
-                self._send_json(status, payload)
-            except ValueError as exc:
-                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
-            return
-        if path == "/api/docs-encyclopedia/status":
-            if not self._check_loopback_headers():
-                return
-            try:
-                status, payload = handle_docs_encyclopedia_status(
-                    urllib.parse.parse_qs(parsed.query, keep_blank_values=True),
-                    repo_root=self.repo_root,
-                )
-                self._send_json(status, payload)
-            except ValueError as exc:
-                self._send_json(
-                    400,
-                    {
-                        "error": str(exc),
-                        **_fallback_constitutional_fields(),
-                        "safety_invariants": dict(SAFETY_INVARIANTS),
-                    },
-                )
-            return
-        if path in ("/docs-encyclopedia", "/docs-encyclopedia/"):
-            if not self._check_loopback_headers():
-                return
-            try:
-                raw_html = handle_docs_encyclopedia_html(repo_root=self.repo_root)
-            except ValueError as exc:
-                self._send_json(
-                    400,
-                    {
-                        "error": str(exc),
-                        **_fallback_constitutional_fields(),
-                        "safety_invariants": dict(SAFETY_INVARIANTS),
-                    },
-                )
-                return
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw_html)))
-            self.send_header("Cache-Control", "no-cache")
-            self.end_headers()
-            self.wfile.write(raw_html)
+        if parsed.path in ("/docs-encyclopedia", "/docs-encyclopedia/"):
+            self._serve_docs_encyclopedia(head_only=False)
             return
         target = self._resolve_target(self.path)
         if target is None:
@@ -3222,113 +3390,49 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             return
         self._send_file(target, head_only=False)
 
-    def do_POST(self) -> None:  # noqa: N802
-        host_hdr = self.headers.get("Host")
-        if host_hdr is not None and not _is_loopback_host_value(host_hdr):
-            self._send_json(403, {"error": "Forbidden: loopback Host required", "safety_invariants": dict(SAFETY_INVARIANTS)})
+    def _send_post_error(self, exc: Exception) -> None:
+        if isinstance(exc, PermissionError):
+            self._send_json(403, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
-        origin_hdr = self.headers.get("Origin")
-        if origin_hdr is not None and not _is_loopback_origin_value(origin_hdr):
-            self._send_json(403, {"error": "Forbidden: loopback Origin required", "safety_invariants": dict(SAFETY_INVARIANTS)})
+        if isinstance(exc, FileNotFoundError):
+            self._send_json(404, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+            return
+        if isinstance(exc, PayloadTooLargeError):
+            self._send_json(413, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+            return
+        if isinstance(exc, RuntimeError):
+            self._send_json(503, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+            return
+        explicit_code = getattr(exc, "status_code", None)
+        code = explicit_code if isinstance(explicit_code, int) and explicit_code in (400, 403, 404, 413) else 400
+        self._send_json(code, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+
+    def do_POST(self) -> None:  # noqa: N802
+        if not self._check_loopback_headers():
             return
         path = urllib.parse.urlsplit(self.path).path
-        allowed_post = (
-            "/api/sister/chat",
-            "/api/sister/speak",
-            "/api/models/health",
-            "/api/models/embed",
-            "/api/models/tdc-predict",
-            "/api/zoe/vision/step",
-            "/api/zoe/mic/start",
-            "/api/zoe/mic/stop",
-            "/api/zoe/transcribe",
-            "/api/zoe/tiny-zoe/witness",
-            "/api/zoe/devices/action",
-            "/api/medgemma-ergo/run",
-            "/api/constellation/run",
-            "/api/sima-facetime/check",
-            "/api/workspace/validate",
-            "/api/stack/action",
-            "/api/equations/evaluate",
-        )
-        if path not in allowed_post:
+        spec = _POST_JSON_ROUTES.get(path)
+        if spec is None:
             self._send_json(404, {"error": "Not Found", "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
-        if path == "/api/zoe/transcribe":
-            max_bytes = 10_485_760
-        elif path in ("/api/medgemma-ergo/run", "/api/constellation/run"):
-            max_bytes = 4_194_304
-        elif path == "/api/workspace/validate":
-            max_bytes = _WORKSPACE_MAX_BYTES
-        elif path in ("/api/models/health", "/api/models/tdc-predict", "/api/stack/action", "/api/equations/evaluate", "/api/zoe/mic/start", "/api/zoe/mic/stop", "/api/zoe/tiny-zoe/witness", "/api/zoe/devices/action"):
-            max_bytes = 65_536
-        else:
-            max_bytes = 262_144
+        max_bytes, allow_empty, handler = spec
         try:
             content_len = int(self.headers.get("Content-Length") or "0")
-            if path in ("/api/models/health", "/api/sima-facetime/check", "/api/zoe/mic/start", "/api/zoe/mic/stop", "/api/zoe/tiny-zoe/witness", "/api/zoe/vision/step") and content_len == 0:
-                body = {}
-            else:
-                body = self._read_json_body(max_bytes=max_bytes)
-            if path == "/api/models/health":
-                status, result = handle_models_health(body)
-                self._send_json(status, result)
-            elif path == "/api/models/embed":
-                status, result = handle_models_embed(body)
-                self._send_json(status, result)
-            elif path == "/api/models/tdc-predict":
-                status, result = handle_models_tdc_predict(body)
-                self._send_json(status, result)
-            elif path == "/api/zoe/vision/step":
-                status, result = handle_vision_step(body)
-                self._send_json(status, result)
-            elif path == "/api/zoe/tiny-zoe/witness":
-                status, result = handle_tiny_zoe_witness(body, repo_root=self.repo_root)
-                self._send_json(status, result)
-            elif path == "/api/zoe/devices/action":
-                status, result = handle_devices_action(body, repo_root=self.repo_root)
-                self._send_json(status, result)
-            elif path == "/api/zoe/mic/start":
-                status, result = handle_unified_mic_start()
-                self._send_json(status, result)
-            elif path == "/api/zoe/mic/stop":
-                status, result = handle_unified_mic_stop()
-                self._send_json(status, result)
-            elif path == "/api/zoe/transcribe":
-                status, result = handle_unified_transcribe(body)
-                self._send_json(status, result)
-            elif path == "/api/medgemma-ergo/run":
-                status, result = handle_medgemma_ergo_run(body, repo_root=self.repo_root)
-                self._send_json(status, result)
-            elif path == "/api/constellation/run":
-                status, result = handle_constellation_run(body, repo_root=self.repo_root)
-                self._send_json(status, result)
-            elif path == "/api/sima-facetime/check":
-                status, result = handle_sima_facetime_check(body, repo_root=self.repo_root)
-                self._send_json(status, result)
-            elif path == "/api/workspace/validate":
-                status, result = handle_workspace_validate(body, repo_root=self.repo_root)
-                self._send_json(status, result)
-            elif path == "/api/stack/action":
-                status, result = handle_stack_action(body, repo_root=self.repo_root)
-                self._send_json(status, result)
-            elif path == "/api/equations/evaluate":
-                status, result = handle_equations_evaluate(body)
-                self._send_json(status, result)
-            elif path == "/api/sister/chat":
-                self._send_json(200, handle_sister_chat(body, repo_root=self.repo_root))
-            else:
-                self._send_json(200, handle_sister_speak(body))
-        except PermissionError as exc:
-            self._send_json(403, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
-        except PayloadTooLargeError as exc:
-            self._send_json(413, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
-        except (UnicodeDecodeError, ValueError, TypeError, json.JSONDecodeError) as exc:
-            explicit_code = getattr(exc, "status_code", None)
-            if isinstance(explicit_code, int) and explicit_code in (400, 403, 413):
-                self._send_json(explicit_code, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
-            else:
-                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+            body = {} if (allow_empty and content_len == 0) else self._read_json_body(max_bytes=max_bytes)
+            status, result = handler(self, body)
+            self._send_json(status, result)
+        except (
+            PermissionError,
+            FileNotFoundError,
+            PayloadTooLargeError,
+            RuntimeError,
+            UnicodeDecodeError,
+            ValueError,
+            TypeError,
+            KeyError,
+            json.JSONDecodeError,
+        ) as exc:
+            self._send_post_error(exc)
 
 
 class ThreadedLoopbackServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
@@ -3560,6 +3664,12 @@ def main(argv: list[str] | None = None) -> int:
             "equations",
             "docs",
             "stack",
+            "research",
+            "ablation",
+            "gemos",
+            "xray",
+            "doctor",
+            "wizard",
         ),
         help="Initial workspace pane to open (default: home / Talk to Zoe)",
     )
@@ -3632,7 +3742,8 @@ def main(argv: list[str] | None = None) -> int:
 
     icon = desktop_dir / "icon.png"
     if not icon.is_file():
-        icon = desktop_dir.parent / "assets" / "branding" / "zoe-gem.png"
+        nuclide_icon = desktop_dir.parent / "assets" / "branding" / "nuclide" / "tile-dark-caustic-mineral-squircle.png"
+        icon = nuclide_icon if nuclide_icon.is_file() else (desktop_dir.parent / "assets" / "branding" / "zoe-gem.png")
 
     opened_blocking = bool(platform.system() == "Linux" and not args.browser and os.environ.get("DISPLAY") and launch_linux_gtk_window(url, icon))
     if not opened_blocking:

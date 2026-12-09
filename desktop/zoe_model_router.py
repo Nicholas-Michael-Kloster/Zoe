@@ -756,7 +756,7 @@ MODEL_CATALOG: tuple[ModelSpec, ...] = (
         hf_model_id="google/gemma-4-E4B-it",
         variant="E4B",
         api_model_id="google/gemma-4-E4B-it",
-        notes="Open Apache-2.0 Gemma 4 E4B multimodal backbone (HF / Ollama / loopback).",
+        notes="Open Apache-2.0 Gemma 4 E4B multimodal backbone (Gemma4ForConditionalGeneration, bfloat16, 42 text layers, hf download google/gemma-4-E4B-it or ollama pull gemma4:e4b).",
     ),
     ModelSpec(
         id="gemma-4-26b",
@@ -774,7 +774,7 @@ MODEL_CATALOG: tuple[ModelSpec, ...] = (
         hf_model_id="google/gemma-4-26B-A4B-it",
         variant="26B",
         api_model_id="google/gemma-4-26B-A4B-it",
-        notes="Open Apache-2.0 Gemma 4 26B Sparse MoE backbone.",
+        notes="Open Apache-2.0 Gemma 4 26B Sparse MoE backbone (hf download google/gemma-4-26B-A4B-it or ollama pull gemma4:26b).",
     ),
     ModelSpec(
         id="txgemma-2b",
@@ -791,7 +791,7 @@ MODEL_CATALOG: tuple[ModelSpec, ...] = (
         env_vars_required=(),
         hf_model_id="google/txgemma-2b-predict",
         api_model_id="google/txgemma-2b-predict",
-        notes="Non-chat TDC preclinical therapeutic screening model (gated from chat dispatch).",
+        notes="Non-chat TDC preclinical therapeutic screening model (gated from chat dispatch; hf download google/txgemma-2b-predict).",
     ),
     ModelSpec(
         id="embeddinggemma-2",
@@ -808,7 +808,7 @@ MODEL_CATALOG: tuple[ModelSpec, ...] = (
         env_vars_required=(),
         hf_model_id="google/embeddinggemma-2",
         api_model_id="google/embeddinggemma-2",
-        notes="Non-chat 300M Matryoshka retrieval embedding model (gated from chat dispatch).",
+        notes="Non-chat 300M Matryoshka retrieval embedding model (gated from chat dispatch; hf download google/embeddinggemma-2, deterministic fallback if transformers lacks embedding_gemma2).",
     ),
     ModelSpec(
         id="gemini-2.5-pro",
@@ -1370,6 +1370,31 @@ def _matches_local_inprocess_tag(spec: ModelSpec, advertised_name: str) -> bool:
     return spec.id.lower() == low
 
 
+_OLLAMA_PULL_HINTS: dict[str, str] = {
+    "medgemma-2-e4b": "ollama pull hf.co/google/medgemma-2-E4B-it",
+    "medgemma-1.5-4b": "ollama pull hf.co/google/medgemma-1.5-4b-it",
+    "gemma-4-e4b": "ollama pull gemma4:e4b",
+    "gemma-4-26b": "ollama pull gemma4:26b",
+    "qwen2.5-0.5b": "ollama pull qwen2.5:0.5b",
+}
+
+
+def _build_provision_hints(spec: ModelSpec, *, available: bool) -> list[str]:
+    """Return actionable hf download / ollama pull / env setup hints for unprovisioned entries."""
+    if available:
+        return []
+    hints: list[str] = []
+    if spec.hf_model_id:
+        hints.append(f"hf download {spec.hf_model_id}")
+    if spec.id in _OLLAMA_PULL_HINTS:
+        hints.append(_OLLAMA_PULL_HINTS[spec.id])
+    elif spec.backend_type == "ollama" and spec.id == "ollama-local":
+        hints.append("ollama serve && ollama pull gemma4:e4b")
+    for ev in spec.env_vars_required:
+        hints.append(f'export {ev}="<set-{ev.lower()}>"')
+    return hints
+
+
 def _evaluate_spec_health(
     spec: ModelSpec,
     *,
@@ -1438,9 +1463,15 @@ def _evaluate_spec_health(
             status_detail = f"Served via local Ollama :11434 ({spec.id})."
         else:
             status = "weights_missing"
-            status_detail = f"Missing local HF weights {spec.hf_model_id} and no loopback endpoint."
+            hint_cmd = f"hf download {spec.hf_model_id}" if spec.hf_model_id else ""
+            ollama_cmd = _OLLAMA_PULL_HINTS.get(spec.id, "")
+            extra_hint = f" ({hint_cmd}" + (f" or {ollama_cmd}" if ollama_cmd else "") + ")" if hint_cmd else ""
+            status_detail = f"Missing local HF weights {spec.hf_model_id} and no loopback endpoint{extra_hint}."
             if spec.hf_model_id:
                 missing_requirements.append(f"HF weights: {spec.hf_model_id}")
+                missing_requirements.append(hint_cmd)
+            if ollama_cmd:
+                missing_requirements.append(ollama_cmd)
 
     elif spec.backend_type == "ollama":
         if spec.id.startswith("ollama:"):
@@ -1557,11 +1588,22 @@ def _evaluate_spec_health(
             available = True
             configured = True
             status = "ready_inprocess"
-            status_detail = f"Local HF weights cached for {spec.hf_model_id} (non-chat capability: {spec.capability})."
+            if spec.backend_type == "embedding_gemma":
+                status_detail = (
+                    f"Local HF weights cached for {spec.hf_model_id} "
+                    "(non-chat capability: embedding; Matryoshka/Soroban ready with deterministic fallback if transformers lacks embedding_gemma2)."
+                )
+            else:
+                status_detail = f"Local HF weights cached for {spec.hf_model_id} (non-chat capability: {spec.capability})."
         else:
             status = "weights_missing"
-            status_detail = f"Missing local HF weights {spec.hf_model_id} (non-chat capability: {spec.capability})."
+            status_detail = (
+                f"Missing local HF weights {spec.hf_model_id} "
+                f"(non-chat capability: {spec.capability}; run hf download {spec.hf_model_id})."
+            )
             missing_requirements.append(f"HF weights: {spec.hf_model_id}")
+            if spec.hf_model_id:
+                missing_requirements.append(f"hf download {spec.hf_model_id}")
 
     elif spec.backend_type == "ergo_self_hosted":
         ergo_url = (env_map.get("ERGO_BASE_URL") or "").strip()
@@ -1718,6 +1760,7 @@ def _evaluate_spec_health(
     entry["cost_tier"] = cost_tier
     entry["hf_cached"] = bool(hf_info and hf_info["cached"])
     entry["env_configured"] = has_env
+    entry["provision_hints"] = _build_provision_hints(base_spec, available=available)
     return entry
 
 

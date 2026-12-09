@@ -76,7 +76,7 @@ def parser() -> argparse.ArgumentParser:
     show = commands.add_parser("show", help="inspect a component without launching a process")
     show.add_argument("component", help="component identifier from `zoe list`")
     app_command = commands.add_parser("app", help="open the unified All-in-One Zoe desktop app and local stack manager")
-    app_command.add_argument("arguments", nargs=argparse.REMAINDER, help="[talk|voice|video|eliza|clara|brain|rome|frontier|labs|docs|stack|status|start|wake|package|self-test]")
+    app_command.add_argument("arguments", nargs=argparse.REMAINDER, help="[talk|research|ablation|gemos|xray|doctor|wizard|voice|video|eliza|clara|brain|rome|frontier|labs|docs|stack|status|start|wake|package|self-test]")
     os_command = commands.add_parser("os", help="open one ZOE and one GEM desktop")
     os_command.add_argument("arguments", nargs=argparse.REMAINDER)
     gem_command = commands.add_parser("gem", help="use the shared GEM operating environment")
@@ -113,6 +113,7 @@ def _dispatch_unified_app(raw_args: list[str]) -> int:
         "home", "talk", "voice", "studio", "video", "eliza", "clara",
         "brain", "brain3d", "askzoe", "media", "rome", "frontier",
         "labs", "equations", "docs", "stack",
+        "research", "ablation", "gemos", "xray", "doctor", "wizard",
     }
     if not args:
         return int(desk_mod.main([]))

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="64" height="64" fill="none">
+  <style>
+    .mark { stroke: #0E1012; }
+    @media (prefers-color-scheme: dark) { .mark { stroke: #E9E3D3; } }
+  </style>
+  <g class="mark" stroke-width="32">
+    <ellipse cx="500" cy="500" rx="456.00" ry="176.00"/>
+    <ellipse cx="500" cy="500" rx="386.00" ry="246.00"/>
+    <ellipse cx="500" cy="500" rx="316.00" ry="316.00"/>
+    <ellipse cx="500" cy="500" rx="246.00" ry="386.00"/>
+    <ellipse cx="500" cy="500" rx="176.00" ry="456.00"/>
+  </g>
+</svg>

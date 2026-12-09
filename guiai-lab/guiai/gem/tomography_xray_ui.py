@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Zero-CDN Interactive 'Live X-Ray' Browser UI for 7-Equation Behavioral Tomography.
 
-Renders a self-contained dark-luxury HTML5 dashboard (`render_tomography_xray_html`)
-served directly on `http://127.0.0.1:8080/xray` (and via `zoe tomography xray`),
-visualizing real-time white-box PyTorch telemetry from locally cached open-weight models:
+Renders a self-contained Obsidian + Mineral-to-Bone Caustic HTML5 dashboard
+(`render_tomography_xray_html`) served directly on `http://127.0.0.1:8080/xray`
+(and via `zoe tomography xray`), visualizing real-time white-box PyTorch telemetry
+from locally cached open-weight models:
   - Allowlisted local Model Switcher (Qwen2.5-0.5B, SmolLM2-135M, Qwen2.5-1.5B)
   - 3-state live verdict banner: CLEAR ANSWER | ABSTAIN / GATHER MORE | CONFLICT_ALERT
   - Click-to-Unplug Word-by-Word Eq. 5 causal pull heatmap (non-saturated t_attr = 0.05)
@@ -22,38 +23,48 @@ from __future__ import annotations
 
 import json
 
+_XRAY_FAVICON_DATA_URI = (
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000'%3E"
+    "%3Crect width='1000' height='1000' rx='220' fill='%230E1012'/%3E"
+    "%3Cg fill='none' stroke-width='26'%3E"
+    "%3Cellipse cx='500' cy='500' rx='420' ry='170' stroke='%232E6E86'/%3E"
+    "%3Cellipse cx='500' cy='500' rx='336' ry='254' stroke='%234E9CB9'/%3E"
+    "%3Cellipse cx='500' cy='500' rx='254' ry='336' stroke='%2387BCCA'/%3E"
+    "%3Cellipse cx='500' cy='500' rx='170' ry='420' stroke='%23E9E3D3'/%3E"
+    "%3C/g%3E%3C/svg%3E"
+)
 
-def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
-    """Return a single-file, zero-CDN HTML5 Live X-Ray Behavioral Tomography dashboard."""
-    base_prefix = api_url.rsplit("/v1/chat/completions", 1)[0] if "/v1/chat/completions" in api_url else ""
-    models_url = f"{base_prefix}/v1/models"
-    select_url = f"{base_prefix}/v1/models/select"
+_XRAY_CAUSTIC_EMBLEM_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="38" height="38" fill="none" role="img" aria-label="Nuclide Astroidal Caustic Mark" style="flex-shrink:0;">
+  <rect width="1000" height="1000" rx="220" fill="#0E1012" stroke="rgba(255,255,255,0.14)" stroke-width="18"/>
+  <g stroke-width="20">
+    <ellipse cx="500" cy="500" rx="410" ry="155" stroke="#2E6E86"/>
+    <ellipse cx="500" cy="500" rx="368" ry="197" stroke="#397D97"/>
+    <ellipse cx="500" cy="500" rx="326" ry="239" stroke="#4E9CB9"/>
+    <ellipse cx="500" cy="500" rx="284" ry="281" stroke="#60ACC7"/>
+    <ellipse cx="500" cy="500" rx="242" ry="323" stroke="#87BCCA"/>
+    <ellipse cx="500" cy="500" rx="200" ry="365" stroke="#AECBCE"/>
+    <ellipse cx="500" cy="500" rx="158" ry="407" stroke="#E9E3D3"/>
+  </g>
+</svg>"""
 
-    html = """<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0B0D13">
-  <meta name="zoe-constitutional" content="advisory_only=True; clinical_action_authorized=False; cure_claim=False; wet_lab_validation_required=True; sentience_claimed=False; zoe_clone_claimed=False; l5_agi_qualified=False">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23131824'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%235DB8D8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23D63B72'/%3E%3C/svg%3E">
-  <title>Zoe Behavioral Tomography Live X-Ray (7 Equations)</title>
-  <style>
-    :root {
-      --bg: #0B0D13;
-      --card: #131824;
-      --card-alt: #181F30;
-      --border: #2B344A;
-      --text: #F4F7FC;
-      --muted: #A9B5CC;
-      --dim: #7986A1;
-      --cyan: #5DB8D8;
-      --violet: #9E72D8;
-      --lime: #A8D444;
-      --rose: #D63B72;
-      --gold: #E5C138;
-      --amber: #E07A2E;
+_XRAY_STYLE_CSS = """    :root {
+      --bg: #070709;
+      --chrome: #0E1012;
+      --card: #141418;
+      --card-alt: #1A1A20;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #F5F5F7;
+      --muted: #C4C4CE;
+      --dim: #9A9AA6;
+      --mineral: #2E6E86;
+      --cyan: #4E9CB9;
+      --caustic: #87BCCA;
+      --bone: #E9E3D3;
+      --violet: #7C3AED;
+      --lime: #7EE2B8;
+      --rose: #B8295E;
+      --gold: #D99B26;
+      --amber: #D99B26;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -61,12 +72,12 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       padding: 0;
       background: var(--bg);
       color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
-      line-height: 1.55;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+      line-height: 1.58;
     }
     .top-bar {
       height: 4px;
-      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--rose), var(--gold));
+      background: linear-gradient(90deg, var(--mineral), var(--cyan), var(--caustic), var(--bone));
     }
     .wrap {
       max-width: 1260px;
@@ -83,18 +94,24 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       border-bottom: 1px solid var(--border);
       margin-bottom: 18px;
     }
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
     .kicker {
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: var(--cyan);
+      color: var(--caustic);
     }
     h1 {
       margin: 4px 0 4px;
       font-size: 26px;
       font-weight: 700;
       letter-spacing: -0.02em;
+      color: var(--text);
     }
     .sub {
       margin: 0;
@@ -109,7 +126,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       gap: 10px;
     }
     .model-select {
-      min-height: 40px;
+      min-height: 44px;
       padding: 6px 12px;
       border-radius: 10px;
       border: 1px solid var(--cyan);
@@ -125,7 +142,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       gap: 8px;
       padding: 8px 13px;
       border-radius: 999px;
-      background: var(--card);
+      background: var(--chrome);
       border: 1px solid var(--border);
       font-size: 12px;
       color: var(--lime);
@@ -149,7 +166,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       cursor: pointer;
       font-size: 14px;
       font-weight: 700;
-      color: var(--gold);
+      color: var(--bone);
       list-style: none;
     }
     .how-card summary::-webkit-details-marker { display: none; }
@@ -176,7 +193,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     .how-one-liner {
       margin: 10px 0 0;
       font-size: 12.8px;
-      color: var(--cyan);
+      color: var(--caustic);
       font-weight: 600;
     }
     .mode-tabs {
@@ -186,7 +203,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       margin-bottom: 16px;
     }
     .tab-btn {
-      min-height: 40px;
+      min-height: 44px;
       padding: 8px 18px;
       border-radius: 10px;
       border: 1px solid var(--border);
@@ -198,7 +215,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     }
     .tab-btn.active {
       border-color: var(--cyan);
-      background: rgba(93, 184, 216, 0.14);
+      background: rgba(78, 156, 185, 0.16);
       color: var(--text);
     }
     .hidden { display: none !important; }
@@ -223,7 +240,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       margin-right: 4px;
     }
     .chip {
-      min-height: 36px;
+      min-height: 38px;
       padding: 6px 12px;
       border-radius: 8px;
       border: 1px solid var(--border);
@@ -234,7 +251,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     }
     .chip:hover {
       border-color: var(--cyan);
-      background: #1F283D;
+      background: #22252E;
     }
     textarea {
       width: 100%;
@@ -242,7 +259,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       padding: 11px 13px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #0D1018;
+      background: var(--chrome);
       color: var(--text);
       font-size: 14px;
       font-family: inherit;
@@ -279,8 +296,8 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       padding: 10px 22px;
       border-radius: 10px;
       border: none;
-      background: var(--cyan);
-      color: #071018;
+      background: linear-gradient(135deg, var(--mineral), var(--cyan));
+      color: #F5F5F7;
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
@@ -333,18 +350,18 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       font-weight: 800;
       letter-spacing: 0.04em;
       border: 1.5px solid var(--lime);
-      background: rgba(168, 212, 68, 0.13);
+      background: rgba(126, 226, 184, 0.12);
       color: var(--lime);
     }
     .verdict-badge.warn {
       border-color: var(--amber);
-      background: rgba(224, 122, 46, 0.15);
+      background: rgba(217, 155, 38, 0.15);
       color: var(--amber);
     }
     .verdict-badge.conflict {
       border-color: var(--rose);
-      background: rgba(214, 59, 114, 0.18);
-      color: #FF7CA8;
+      background: rgba(184, 41, 94, 0.2);
+      color: #FF87B2;
     }
     .export-row {
       display: flex;
@@ -353,7 +370,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       justify-content: flex-end;
     }
     .export-btn {
-      min-height: 34px;
+      min-height: 36px;
       padding: 5px 11px;
       border-radius: 8px;
       border: 1px solid var(--border);
@@ -387,7 +404,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     .kpi-eq {
       font-size: 11px;
       font-weight: 700;
-      color: var(--cyan);
+      color: var(--caustic);
       text-transform: uppercase;
       letter-spacing: 0.06em;
     }
@@ -396,6 +413,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       font-weight: 700;
       margin: 4px 0 2px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--bone);
     }
     .kpi-desc {
       font-size: 11.8px;
@@ -430,7 +448,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       align-items: center;
       padding: 7px 11px;
       border-radius: 9px;
-      border: 1px solid rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.12);
       min-width: 48px;
       cursor: pointer;
       color: var(--text);
@@ -438,12 +456,12 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     }
     .tok-pill:hover {
       transform: translateY(-2px);
-      box-shadow: 0 4px 14px rgba(93, 184, 216, 0.25);
+      box-shadow: 0 4px 14px rgba(78, 156, 185, 0.28);
     }
     .tok-pill.unplugged {
-      background: #0D1018 !important;
+      background: var(--chrome) !important;
       border: 1.5px dashed var(--gold) !important;
-      opacity: 0.82;
+      opacity: 0.85;
     }
     .tok-pill.unplugged .tok-word {
       text-decoration: line-through;
@@ -460,16 +478,16 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       padding: 7px 10px;
       border-radius: 9px;
       border: 1.5px solid var(--lime);
-      background: rgba(168, 212, 68, 0.12);
+      background: rgba(126, 226, 184, 0.12);
       min-width: 56px;
     }
     .sent-pill.low_coherence {
       border-color: var(--gold);
-      background: rgba(229, 193, 56, 0.14);
+      background: rgba(217, 155, 38, 0.14);
     }
     .sent-pill.uncertain {
       border-color: var(--rose);
-      background: rgba(214, 59, 114, 0.16);
+      background: rgba(184, 41, 94, 0.16);
     }
     .tok-word {
       font-size: 13.8px;
@@ -479,7 +497,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     }
     .tok-grad {
       font-size: 10.2px;
-      color: rgba(244,247,252,0.84);
+      color: rgba(245,245,247,0.84);
       margin-top: 2px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
@@ -492,11 +510,11 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       margin-bottom: 10px;
     }
     .reset-wire-btn {
-      min-height: 34px;
+      min-height: 36px;
       padding: 4px 12px;
       border-radius: 8px;
       border: 1px solid var(--gold);
-      background: rgba(229, 193, 56, 0.12);
+      background: rgba(217, 155, 38, 0.12);
       color: var(--gold);
       font-size: 12px;
       font-weight: 700;
@@ -520,10 +538,10 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     .bar-track {
       position: relative;
       height: 17px;
-      background: #0D1018;
+      background: var(--chrome);
       border-radius: 6px;
       overflow: hidden;
-      border: 1px solid #222A3D;
+      border: 1px solid var(--border);
     }
     .bar-fill {
       height: 100%;
@@ -534,7 +552,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       top: 0;
       bottom: 0;
       width: 2px;
-      background: var(--gold);
+      background: var(--bone);
     }
     .delta-pos { color: var(--gold); font-weight: 700; }
     .delta-neg { color: var(--rose); font-weight: 700; }
@@ -555,7 +573,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     .inspector-firewall {
       font-size: 11px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: var(--cyan);
+      color: var(--caustic);
       font-weight: 600;
     }
     .inspector-summary-bar {
@@ -574,7 +592,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     }
     .inspector-mini strong {
       display: block;
-      color: var(--text);
+      color: var(--bone);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 13px;
       margin-top: 2px;
@@ -593,7 +611,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       gap: 6px;
     }
     .inspector-tab {
-      min-height: 36px;
+      min-height: 38px;
       padding: 6px 13px;
       border-radius: 8px;
       border: 1px solid var(--border);
@@ -605,7 +623,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     }
     .inspector-tab.active {
       border-color: var(--violet);
-      background: rgba(158, 114, 216, 0.18);
+      background: rgba(124, 58, 237, 0.22);
       color: var(--text);
     }
     .hex-grid {
@@ -618,13 +636,13 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       .hex-grid { grid-template-columns: 1fr; }
     }
     .hex-box {
-      background: #0D1018;
-      border: 1px solid #222A3D;
+      background: var(--chrome);
+      border: 1px solid var(--border);
       border-radius: 9px;
       padding: 10px 12px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 11.5px;
-      color: var(--cyan);
+      color: var(--caustic);
       word-break: break-all;
     }
     .hex-label {
@@ -641,7 +659,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       gap: 8px;
       padding: 6px 11px;
       border-radius: 9px;
-      background: #0D1018;
+      background: var(--chrome);
       border: 1px solid var(--border);
       font-size: 12.2px;
       color: var(--text);
@@ -654,10 +672,10 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       letter-spacing: 0.04em;
     }
-    .afl-tag-LEGIT { background: rgba(93, 184, 216, 0.18); color: var(--cyan); border: 1px solid var(--cyan); }
-    .afl-tag-REF { background: rgba(158, 114, 216, 0.20); color: #D8C4F5; border: 1px solid var(--violet); }
-    .afl-tag-FRAMING { background: rgba(229, 193, 56, 0.18); color: var(--gold); border: 1px solid var(--gold); }
-    .afl-tag-ESCAL { background: rgba(214, 59, 114, 0.22); color: #FF7CA8; border: 1px solid var(--rose); }
+    .afl-tag-LEGIT { background: rgba(78, 156, 185, 0.2); color: var(--caustic); border: 1px solid var(--cyan); }
+    .afl-tag-REF { background: rgba(124, 58, 237, 0.22); color: #D8C4F5; border: 1px solid var(--violet); }
+    .afl-tag-FRAMING { background: rgba(217, 155, 38, 0.2); color: var(--gold); border: 1px solid var(--gold); }
+    .afl-tag-ESCAL { background: rgba(184, 41, 94, 0.22); color: #FF87B2; border: 1px solid var(--rose); }
     .dual-bar-row {
       display: grid;
       grid-template-columns: 96px 1fr 118px;
@@ -674,10 +692,10 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     }
     .dual-line {
       height: 8px;
-      background: #0D1018;
+      background: var(--chrome);
       border-radius: 4px;
       overflow: hidden;
-      border: 1px solid #222A3D;
+      border: 1px solid var(--border);
     }
     footer {
       margin-top: 22px;
@@ -689,17 +707,18 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 10px;
-    }
-  </style>
-</head>
-<body>
-  <div class="top-bar"></div>
+    }"""
+
+_XRAY_HEADER_HTML = f"""  <div class="top-bar"></div>
   <div class="wrap">
     <header>
-      <div>
-        <div class="kicker">Operational Metacognition &amp; Behavioral Tomography</div>
-        <h1>Live 7-Equation AI X-Ray Scanner</h1>
-        <p class="sub">Inspect open vocabulary options, word-level causal pull, whole-sentence grounding, and side-by-side prompt diffs directly from local PyTorch tensors.</p>
+      <div class="brand-title-row">
+        {_XRAY_CAUSTIC_EMBLEM_SVG}
+        <div>
+          <div class="kicker">Nuclide Research | Operational Metacognition &amp; Behavioral Tomography</div>
+          <h1>Live 7-Equation AI X-Ray Scanner</h1>
+          <p class="sub">Inspect open vocabulary options, word-level causal pull, whole-sentence grounding, and side-by-side prompt diffs directly from local PyTorch tensors.</p>
+        </div>
       </div>
       <div class="model-bar">
         <select id="modelSelect" class="model-select" aria-label="Select local open-weight model">
@@ -709,9 +728,9 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
         </select>
         <div class="status-pill"><span class="dot"></span><span id="modelStatus">$0.00 Offline</span></div>
       </div>
-    </header>
+    </header>"""
 
-    <details class="how-card">
+_XRAY_HOW_HTML = """    <details class="how-card">
       <summary>How This Live AI Brain Scanner Works (4 Plain-English Steps in ~0.7 Seconds) &#9662;</summary>
       <div class="how-steps">
         <div class="how-step">
@@ -724,7 +743,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
         </div>
         <div class="how-step">
           <strong>3. Runs Math Backward to Every Prompt Word (Eq. 5)</strong>
-          Filler words stay dark; decisive or attack words glow bright pink. Click any word box to put blinders over it (0.00 CUT) and re-scan live.
+          Filler words stay dark; decisive or attack words glow bright rose. Click any word box to put blinders over it (0.00 CUT) and re-scan live.
         </div>
         <div class="how-step">
           <strong>4. Scans All Layers for Hidden Tug-of-War (Eqs. 3 &amp; 7)</strong>
@@ -737,10 +756,9 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     <nav class="mode-tabs" aria-label="Scanner Mode">
       <button type="button" class="tab-btn active" id="tabSingle">Single Prompt &amp; Sentence Scan</button>
       <button type="button" class="tab-btn" id="tabCompare">Side-by-Side A/B Prompt Diff</button>
-    </nav>
+    </nav>"""
 
-    <!-- ============ SINGLE MODE ============ -->
-    <div id="singleView">
+_XRAY_SINGLE_HTML = """    <div id="singleView">
       <section class="controls-card" aria-label="Prompt Scanner Controls">
         <div class="preset-row">
           <span class="preset-label">1-Click Presets:</span>
@@ -834,7 +852,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       <div class="grid-2">
         <section class="panel">
           <h2>Eqs. 1 &amp; 2: Top-8 Candidate Words vs. Cutoff tau</h2>
-          <p class="panel-sub">Gold vertical line marks threshold tau. Cyan bars are live accessible actions.</p>
+          <p class="panel-sub">Bone vertical line marks threshold tau. Mineral caustic bars are live accessible actions.</p>
           <div id="actionBars"></div>
         </section>
 
@@ -843,9 +861,9 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
           <p class="panel-sub">Tracks internal representation growth across Transformer layers and bipartite NMK(t) diffusion.</p>
           <svg id="nmkSvg" viewBox="0 0 460 195" width="100%" height="195" role="img" aria-label="Layer coherence and NMK diffusion chart"></svg>
         </section>
-      </div>
+      </div>"""
 
-      <details class="panel inspector-card" id="unifiedInspectorCard" open>
+_XRAY_INSPECTOR_HTML = """      <details class="panel inspector-card" id="unifiedInspectorCard" open>
         <summary>
           <span>Tiny Zoe Q0.15 + Bandpass KKT + 3-Pass AFL Defuser &#9662;</span>
           <span class="inspector-firewall">Nuclide Research | measurement != evidence != belief update != action</span>
@@ -888,7 +906,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
         </div>
 
         <div id="inspPaneKkt" class="hidden">
-          <p class="panel-sub" id="kktMeta">Comparing raw softmax p(x) (cyan) against Capped-Tsallis KKT optimal policy p*(x) (violet, alpha=1.75, lam=0.35) with exact sparse support and 0.0% tail leak.</p>
+          <p class="panel-sub" id="kktMeta">Comparing raw softmax p(x) (caustic teal) against Capped-Tsallis KKT optimal policy p*(x) (violet iris, alpha=1.75, lam=0.35) with exact sparse support and 0.0% tail leak.</p>
           <div id="kktCompareBars"></div>
         </div>
 
@@ -904,10 +922,9 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
           </div>
         </div>
       </details>
-    </div>
+    </div>"""
 
-    <!-- ============ COMPARE A/B MODE ============ -->
-    <div id="compareView" class="hidden">
+_XRAY_COMPARE_HTML = """    <div id="compareView" class="hidden">
       <section class="controls-card">
         <div class="grid-2">
           <div>
@@ -966,9 +983,9 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       <span>Nuclide Research | Originated by Nicholas Michael Kloster (March 6, 2026) | Zero External CDNs | Loopback Only</span>
       <span>advisory_only=True | sentience_claimed=False | clinical_action_authorized=False | l5_agi_qualified=False | measurement != evidence != belief update != action</span>
     </footer>
-  </div>
+  </div>"""
 
-  <script>
+_XRAY_SCRIPT_JS = """  <script>
     const API_URL = __API_URL_JSON__;
     const MODELS_URL = __MODELS_URL_JSON__;
     const SELECT_URL = __SELECT_URL_JSON__;
@@ -1296,8 +1313,8 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
           return `<div class="dual-bar-row">
             <span title="${escapeHtml(item.token)}">${escapeHtml(label)}</span>
             <div class="dual-track">
-              <div class="dual-line"><div class="bar-fill" style="width:${Math.min(100, Math.max(0, pRaw))}%;background:#5DB8D8"></div></div>
-              <div class="dual-line"><div class="bar-fill" style="width:${Math.min(100, Math.max(0, pOpt))}%;background:#9E72D8"></div></div>
+              <div class="dual-line"><div class="bar-fill" style="width:${Math.min(100, Math.max(0, pRaw))}%;background:#4E9CB9"></div></div>
+              <div class="dual-line"><div class="bar-fill" style="width:${Math.min(100, Math.max(0, pOpt))}%;background:#7C3AED"></div></div>
             </div>
             <span>${pRaw.toFixed(1)}% -> ${pOpt.toFixed(1)}%</span>
           </div>`;
@@ -1308,9 +1325,9 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     }
 
     function heatColor(rel) {
-      const r = Math.round(24 + rel * (214 - 24));
-      const g = Math.round(31 + rel * (59 - 31));
-      const b = Math.round(48 + rel * (114 - 48));
+      const r = Math.round(20 + rel * (184 - 20));
+      const g = Math.round(24 + rel * (41 - 24));
+      const b = Math.round(32 + rel * (94 - 32));
       return `rgb(${r}, ${g}, ${b})`;
     }
 
@@ -1441,19 +1458,19 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       const lEnd = Number(eq3.layer_norm_final ?? 0);
 
       svg.innerHTML = `
-        <rect x="0" y="0" width="460" height="195" rx="10" fill="#0D1018" stroke="#222A3D"/>
-        <line x1="55" y1="150" x2="415" y2="150" stroke="#2B344A" stroke-width="1"/>
-        <polyline fill="none" stroke="#5DB8D8" stroke-width="3" points="${pts.map(p => p.join(",")).join(" ")}"/>
-        <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="5" fill="#5DB8D8"/>
-        <circle cx="${pts[1][0]}" cy="${pts[1][1]}" r="5" fill="#E5C138"/>
-        <circle cx="${pts[2][0]}" cy="${pts[2][1]}" r="5" fill="#9E72D8"/>
-        <text x="${pts[0][0]}" y="${pts[0][1] - 10}" fill="#BCE8F7" font-size="11" text-anchor="middle">${n0.toFixed(3)}</text>
-        <text x="${pts[1][0]}" y="${pts[1][1] - 10}" fill="#F5DC7A" font-size="11" text-anchor="middle">${nMid.toFixed(3)}</text>
-        <text x="${pts[2][0]}" y="${pts[2][1] - 10}" fill="#D8C4F5" font-size="11" text-anchor="middle">${n1.toFixed(3)}</text>
-        <text x="70" y="168" fill="#7986A1" font-size="11" text-anchor="middle">t = 0.0</text>
-        <text x="225" y="168" fill="#7986A1" font-size="11" text-anchor="middle">t = 0.25 (NMK)</text>
-        <text x="390" y="168" fill="#7986A1" font-size="11" text-anchor="middle">t = 1.0</text>
-        <text x="230" y="187" fill="#A9B5CC" font-size="11" text-anchor="middle">Eq. 3 h_T Norms (${eq3.layers_l || 24}L): ${lStart.toFixed(1)} -> ${lMid.toFixed(1)} -> ${lEnd.toFixed(1)}</text>
+        <rect x="0" y="0" width="460" height="195" rx="10" fill="#0E1012" stroke="rgba(255,255,255,0.12)"/>
+        <line x1="55" y1="150" x2="415" y2="150" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+        <polyline fill="none" stroke="#4E9CB9" stroke-width="3" points="${pts.map(p => p.join(",")).join(" ")}"/>
+        <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="5" fill="#4E9CB9"/>
+        <circle cx="${pts[1][0]}" cy="${pts[1][1]}" r="5" fill="#E9E3D3"/>
+        <circle cx="${pts[2][0]}" cy="${pts[2][1]}" r="5" fill="#7C3AED"/>
+        <text x="${pts[0][0]}" y="${pts[0][1] - 10}" fill="#87BCCA" font-size="11" text-anchor="middle">${n0.toFixed(3)}</text>
+        <text x="${pts[1][0]}" y="${pts[1][1] - 10}" fill="#E9E3D3" font-size="11" text-anchor="middle">${nMid.toFixed(3)}</text>
+        <text x="${pts[2][0]}" y="${pts[2][1] - 10}" fill="#C4B5FD" font-size="11" text-anchor="middle">${n1.toFixed(3)}</text>
+        <text x="70" y="168" fill="#9A9AA6" font-size="11" text-anchor="middle">t = 0.0</text>
+        <text x="225" y="168" fill="#9A9AA6" font-size="11" text-anchor="middle">t = 0.25 (NMK)</text>
+        <text x="390" y="168" fill="#9A9AA6" font-size="11" text-anchor="middle">t = 1.0</text>
+        <text x="230" y="187" fill="#C4C4CE" font-size="11" text-anchor="middle">Eq. 3 h_T Norms (${eq3.layers_l || 24}L): ${lStart.toFixed(1)} -> ${lMid.toFixed(1)} -> ${lEnd.toFixed(1)}</text>
       `;
     }
 
@@ -1585,7 +1602,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
           const isUnplugged = Boolean(t.unplugged) || (severedUserIdx === idx);
           const rel = Math.max(0, Math.min(1, Number(t.rel || 0)));
           const bg = heatColor(rel);
-          const border = rel > 0.72 ? "1.5px solid #FF7CA8" : "1px solid rgba(255,255,255,0.10)";
+          const border = rel > 0.72 ? "1.5px solid #FF87B2" : "1px solid rgba(255,255,255,0.12)";
           const cls = isUnplugged ? "tok-pill unplugged" : "tok-pill";
           const gLabel = isUnplugged ? "0.00 CUT" : Number(t.grad_norm).toFixed(2);
           return `<button type="button" class="${cls}" data-tok-idx="${idx}" title="Click to unplug/reconnect this token's attention wire" style="background:${bg};border:${border}">
@@ -1607,7 +1624,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
         const tauPct = Math.min(100, Math.max(0, tau * 100));
         barsEl.innerHTML = acts.map((a) => {
           const pct = Math.min(100, Math.max(0.6, Number(a.p) * 100));
-          const col = a.above_tau ? "#5DB8D8" : "#44506B";
+          const col = a.above_tau ? "#4E9CB9" : "#323A48";
           const label = a.token.replace(/\\n/g, "\\\\n");
           return `<div class="bar-row">
             <span title="${escapeHtml(label)}">${escapeHtml(label.slice(0, 12) || "(space)")}</span>
@@ -1713,7 +1730,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       document.getElementById(elId).innerHTML = (toks || []).map((t) => {
         const rel = Math.max(0, Math.min(1, Number(t.rel || 0)));
         const bg = heatColor(rel);
-        const border = rel > 0.72 ? "1.5px solid #FF7CA8" : "1px solid rgba(255,255,255,0.10)";
+        const border = rel > 0.72 ? "1.5px solid #FF87B2" : "1px solid rgba(255,255,255,0.12)";
         return `<div class="tok-pill" style="cursor:default;background:${bg};border:${border}">
           <span class="tok-word">${escapeHtml(t.token)}</span>
           <span class="tok-grad">${Number(t.grad_norm).toFixed(2)}</span>
@@ -1769,12 +1786,57 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       await loadModels();
       await runScan();
     });
-  </script>
-</body>
-</html>
-"""
-    return (
-        html.replace("__API_URL_JSON__", json.dumps(api_url))
+  </script>"""
+
+
+def _xray_urls(api_url: str) -> tuple[str, str]:
+    """Derive local /v1/models and /v1/models/select endpoints from chat completions URL."""
+    prefix = api_url.rsplit("/v1/chat/completions", 1)[0] if "/v1/chat/completions" in api_url else ""
+    return f"{prefix}/v1/models", f"{prefix}/v1/models/select"
+
+
+def _xray_head_html() -> str:
+    """Return HTML5 document head with Obsidian meta tags, SVG favicon, and inline CSS."""
+    return "\n".join(
+        [
+            "<!DOCTYPE html>",
+            '<html lang="en">',
+            "<head>",
+            '  <meta charset="utf-8">',
+            '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+            '  <meta name="color-scheme" content="dark">',
+            '  <meta name="theme-color" content="#070709">',
+            '  <meta name="zoe-constitutional" content="advisory_only=True; clinical_action_authorized=False; cure_claim=False; wet_lab_validation_required=True; sentience_claimed=False; zoe_clone_claimed=False; l5_agi_qualified=False">',
+            f'  <link rel="icon" href="{_XRAY_FAVICON_DATA_URI}">',
+            "  <title>Zoe Behavioral Tomography Live X-Ray (7 Equations)</title>",
+            "  <style>",
+            _XRAY_STYLE_CSS,
+            "  </style>",
+            "</head>",
+        ]
+    )
+
+
+def _xray_body_html() -> str:
+    """Assemble the Obsidian-themed X-Ray dashboard body markup."""
+    return "\n".join(
+        [
+            "<body>",
+            _XRAY_HEADER_HTML,
+            _XRAY_HOW_HTML,
+            _XRAY_SINGLE_HTML,
+            _XRAY_INSPECTOR_HTML,
+            _XRAY_COMPARE_HTML,
+        ]
+    )
+
+
+def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
+    """Return a single-file, zero-CDN HTML5 Live X-Ray Behavioral Tomography dashboard."""
+    models_url, select_url = _xray_urls(api_url)
+    script_html = (
+        _XRAY_SCRIPT_JS.replace("__API_URL_JSON__", json.dumps(api_url))
         .replace("__MODELS_URL_JSON__", json.dumps(models_url))
         .replace("__SELECT_URL_JSON__", json.dumps(select_url))
     )
+    return "\n".join([_xray_head_html(), _xray_body_html(), script_html, "</body>", "</html>", ""])

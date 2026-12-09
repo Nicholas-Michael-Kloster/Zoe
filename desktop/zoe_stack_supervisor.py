@@ -284,6 +284,14 @@ ALLOWED_ACTIONS: frozenset[str] = frozenset(
 )
 
 
+def _is_no_spawn() -> bool:
+    return os.environ.get("ZOE_STACK_NO_SPAWN", "").strip().lower() in ("1", "true", "yes")
+
+
+def _bounded_probe_timeout(timeout: float) -> float:
+    return max(0.05, min(0.35, float(timeout)))
+
+
 def validate_loopback_base_url(raw_url: str, fallback: str) -> str:
     """Return a normalized loopback-only HTTP(S) base URL, falling back on invalid or remote URLs."""
     candidate = (raw_url or "").strip().rstrip("/")
@@ -298,8 +306,15 @@ def validate_loopback_base_url(raw_url: str, fallback: str) -> str:
 
 def resolve_service_base_url(spec: dict[str, Any]) -> str:
     """Resolve a service base URL from its env override while enforcing strict loopback confinement."""
+    fallback = str(spec["default_base"]).rstrip("/")
     env_val = os.environ.get(str(spec["env_var"]), "")
-    return validate_loopback_base_url(env_val, str(spec["default_base"]))
+    resolved = validate_loopback_base_url(env_val, fallback)
+    blocked_port = spec.get("collides_with_default_port")
+    if blocked_port is not None:
+        parsed = urllib.parse.urlsplit(resolved)
+        if parsed.port == int(blocked_port):
+            return fallback
+    return resolved
 
 
 def _probe_http_url(url: str, timeout: float = 0.35, *, accept_auth_401: bool = False) -> dict[str, Any]:
@@ -569,21 +584,146 @@ def probe_extended_bridges(timeout: float = 0.35) -> list[dict[str, Any]]:
         return list(pool.map(_probe_bridge, EXTENDED_BRIDGE_SPECS))
 
 
+def get_xray_status(timeout: float = 0.35, *, probe: bool = True) -> dict[str, Any]:
+    """Read-only loopback status helper for :8080/xray respecting ZOE_STACK_NO_SPAWN=1 and 0.35s timeout."""
+    base_url = resolve_service_base_url(SERVICE_SPEC_BY_KEY["llm"])
+    xray_url = f"{base_url}/xray"
+    models_url = f"{base_url}/v1/models"
+    no_spawn = _is_no_spawn()
+    if not probe:
+        return {
+            "contract": CONTRACT,
+            "key": "xray",
+            "base_url": base_url,
+            "xray_url": xray_url,
+            "models_url": models_url,
+            "probed": False,
+            "llm_reachable": False,
+            "xray_reachable": False,
+            "status_code": None,
+            "latency_ms": 0.0,
+            "no_spawn": no_spawn,
+            "error": None,
+            **CONSTITUTIONAL_FIELDS,
+            "safety_invariants": dict(SAFETY_INVARIANTS),
+        }
+    probe_timeout = _bounded_probe_timeout(timeout)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        m_fut = pool.submit(_probe_http_url, models_url, probe_timeout)
+        x_fut = pool.submit(_probe_http_url, xray_url, probe_timeout)
+        models_probe = m_fut.result()
+        xray_probe = x_fut.result()
+    return {
+        "contract": CONTRACT,
+        "key": "xray",
+        "base_url": base_url,
+        "xray_url": xray_url,
+        "models_url": models_url,
+        "probed": True,
+        "llm_reachable": bool(models_probe["reachable"]),
+        "xray_reachable": bool(xray_probe["reachable"]),
+        "status_code": xray_probe["status_code"],
+        "latency_ms": xray_probe["latency_ms"],
+        "no_spawn": no_spawn,
+        "error": xray_probe["error"],
+        **CONSTITUTIONAL_FIELDS,
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+def get_frontier_status(
+    timeout: float = 0.35,
+    *,
+    probe: bool = True,
+    home: Path | None = None,
+) -> dict[str, Any]:
+    """Read-only loopback status helper for :8780 zoe-frontier-os respecting ZOE_STACK_NO_SPAWN=1 and 0.35s timeout."""
+    resolved_home = home or Path.home()
+    spec = SERVICE_SPEC_BY_KEY["frontier"]
+    base_url = resolve_service_base_url(spec)
+    health_url = f"{base_url}/api/health"
+    no_spawn = _is_no_spawn()
+    available_locally = _service_command("frontier", resolved_home) is not None
+    if not probe:
+        return {
+            "contract": CONTRACT,
+            "key": "frontier",
+            "port": int(spec["port"]),
+            "base_url": base_url,
+            "health_url": health_url,
+            "probed": False,
+            "reachable": False,
+            "status_code": None,
+            "latency_ms": 0.0,
+            "available_locally": available_locally,
+            "no_spawn": no_spawn,
+            "error": None,
+            **CONSTITUTIONAL_FIELDS,
+            "safety_invariants": dict(SAFETY_INVARIANTS),
+        }
+    probe_timeout = _bounded_probe_timeout(timeout)
+    health_probe = _probe_http_url(health_url, timeout=probe_timeout)
+    return {
+        "contract": CONTRACT,
+        "key": "frontier",
+        "port": int(spec["port"]),
+        "base_url": base_url,
+        "health_url": health_url,
+        "probed": True,
+        "reachable": bool(health_probe["reachable"]),
+        "status_code": health_probe["status_code"],
+        "latency_ms": health_probe["latency_ms"],
+        "available_locally": available_locally,
+        "no_spawn": no_spawn,
+        "error": health_probe["error"],
+        **CONSTITUTIONAL_FIELDS,
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
 def ecosystem_ports(
     timeout: float = 0.35,
     *,
     home: Path | None = None,
     repo_root: Path | None = None,
+    probe: bool = True,
 ) -> dict[str, Any]:
     """Return a combined read-only loopback snapshot of the 10 core services plus extended bridges."""
-    core_doc = probe_all_services(
-        timeout=timeout,
-        home=home,
-        repo_root=repo_root,
-        include_system_checks=False,
-        include_extended_bridges=True,
-    )
-    whisper_up = bool(core_doc["endpoints"].get("whisper", {}).get("reachable"))
+    probe_timeout = _bounded_probe_timeout(timeout)
+    if probe:
+        core_doc = probe_all_services(
+            timeout=probe_timeout,
+            home=home,
+            repo_root=repo_root,
+            include_system_checks=False,
+            include_extended_bridges=True,
+        )
+        whisper_up = bool(core_doc["endpoints"].get("whisper", {}).get("reachable"))
+        core_services = core_doc["services"]
+        extended_bridges = core_doc["extended_bridges"]
+    else:
+        whisper_up = False
+        core_services = []
+        extended_bridges = [
+            {
+                "key": spec["key"],
+                "label": spec["label"],
+                "short_label": spec["short_label"],
+                "role": spec["role"],
+                "category": spec["category"],
+                "port": int(spec["port"]),
+                "base_url": resolve_service_base_url(spec),
+                "probe_url": resolve_service_base_url(spec) + str(spec["probe_path"]),
+                "embed_url": (resolve_service_base_url(spec) + str(spec["embed_path"])) if spec.get("embed_path") else None,
+                "read_only": True,
+                "reachable": False,
+                "status_code": None,
+                "latency_ms": 0.0,
+                "error": None,
+            }
+            for spec in EXTENDED_BRIDGE_SPECS
+        ]
+
     port_advisories: list[dict[str, Any]] = []
     if whisper_up:
         port_advisories.append(
@@ -597,9 +737,12 @@ def ecosystem_ports(
         )
     return {
         "contract": CONTRACT,
-        "core_services": core_doc["services"],
-        "extended_bridges": core_doc["extended_bridges"],
+        "core_services": core_services,
+        "extended_bridges": extended_bridges,
         "port_advisories": port_advisories,
+        "xray": get_xray_status(timeout=probe_timeout, probe=probe),
+        "frontier_status": get_frontier_status(timeout=probe_timeout, probe=probe, home=home),
+        "no_spawn": _is_no_spawn(),
         **CONSTITUTIONAL_FIELDS,
         "safety_invariants": dict(SAFETY_INVARIANTS),
     }

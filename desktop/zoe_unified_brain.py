@@ -26,6 +26,7 @@ import bisect
 from collections import Counter, OrderedDict, deque
 from collections.abc import Callable, Mapping, Sequence
 import ctypes
+from decimal import Decimal, ROUND_HALF_EVEN
 from fractions import Fraction
 import functools
 import gc
@@ -37,6 +38,7 @@ import json
 import math
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import signal
@@ -51,6 +53,7 @@ CONTRACT = "zoe-unified-core/v2"
 MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
 MAX_MIC_SECONDS = 30.0
 MAX_RESIDENT_HF_ENGINES = 2
+MIN_LARGE_MODEL_MEM_BYTES = 10 * 1024 * 1024 * 1024
 MAX_CALIBRATION_JSON_BYTES = 65_536
 MAX_SOROBAN_RING_CAPACITY = 4096
 
@@ -331,6 +334,177 @@ def _gauss_cdf_antideriv(u: float, mu: float, sigma: float) -> float:
     return (u - mu) * cdf + sigma * pdf
 
 
+_GL16_X: tuple[float, ...] = (
+    0.0950125098376374401853193,
+    0.2816035507792589132304605,
+    0.4580167776572273863424194,
+    0.6178762444026437484466718,
+    0.7554044083550030338951012,
+    0.8656312023878317438804679,
+    0.9445750230732325760779884,
+    0.9894009349916499325961542,
+)
+_GL16_W: tuple[float, ...] = (
+    0.1894506104550684962853967,
+    0.1826034150449235888667637,
+    0.1691565193950025381893121,
+    0.1495959888165767320815017,
+    0.1246289712555338720524763,
+    0.0951585116824927848099251,
+    0.0622535239386478928628438,
+    0.0271524594117540948517806,
+)
+_INV_SQRT2 = 0.707106781186547524400844362104849039
+
+
+def _gl16_integrate(a: float, b: float, fn: Callable[[float], float]) -> float:
+    if b <= a:
+        return 0.0
+    mid = 0.5 * (a + b)
+    half = 0.5 * (b - a)
+    terms: list[float] = []
+    for x_node, w_node in zip(_GL16_X, _GL16_W):
+        dx = half * x_node
+        terms.append(w_node * fn(mid - dx))
+        terms.append(w_node * fn(mid + dx))
+    return half * math.fsum(terms)
+
+
+def _edge_core_lens_gl16_f64(t: float, lens_id: int) -> float:
+    """Exact GL16 capability lens matching edge_core/c/zoe_edge_core.c (< 1e-12)."""
+    if not math.isfinite(t):
+        return 0.0
+    x = _clamp(t, 0.0, 1.0)
+    if x <= 0.0:
+        return 0.0
+    if lens_id == 0:
+        return x
+    if lens_id == 1:
+        fn = lambda u: 0.5 * (1.0 + _cody_erf_f64(((u - 0.70) / 0.10) * _INV_SQRT2))
+        den = _gl16_integrate(0.0, 1.0, fn)
+        return (_gl16_integrate(0.0, x, fn) / den) if den > 0.0 else x
+    if lens_id == 2:
+        return 0.0 if x <= 0.50 else ((x - 0.50) / 0.50) ** 2.75
+    if lens_id == 3:
+        fn = lambda u: 0.5 * (1.0 + _cody_erf_f64(((u - 0.85) / 0.10) * _INV_SQRT2))
+        den = _gl16_integrate(0.0, 1.0, fn)
+        return (_gl16_integrate(0.0, x, fn) / den) if den > 0.0 else x
+    if lens_id == 4:
+        if x <= 0.55:
+            return 0.0
+        b = min(x, 0.85)
+        fn = lambda s: ((s - 0.55) / 0.30) ** 2 * (3.0 - 2.0 * ((s - 0.55) / 0.30))
+        den = _gl16_integrate(0.55, 0.85, fn)
+        return (_gl16_integrate(0.55, b, fn) / den) if den > 0.0 else 0.0
+    return x
+
+
+def _kkt_eval_shifted_f64(
+    q_shift: Sequence[float],
+    alpha: float,
+    lam: float,
+    tau_max: float,
+    mu: float,
+) -> tuple[list[float], float, float]:
+    inv_am1 = 1.0 / (alpha - 1.0)
+    scale = (alpha - 1.0) / (alpha * lam)
+    sat_gap = (alpha * lam / (alpha - 1.0)) * (tau_max ** (alpha - 1.0))
+    terms: list[float] = []
+    dterms: list[float] = []
+    for qi in q_shift:
+        gap = qi - mu
+        if gap <= 0.0:
+            terms.append(0.0)
+            dterms.append(0.0)
+        elif gap >= sat_gap:
+            terms.append(tau_max)
+            dterms.append(0.0)
+        else:
+            base = scale * gap
+            val = min(tau_max, base ** inv_am1)
+            terms.append(val)
+            dval = -inv_am1 * scale * (base ** (inv_am1 - 1.0))
+            dterms.append(dval if math.isfinite(dval) else 0.0)
+    return terms, math.fsum(terms), math.fsum(dterms)
+
+
+def _solve_bandpass_kkt_f64_py(
+    q_list: Sequence[float],
+    alpha: float,
+    lam: float,
+    tau_max: float,
+) -> list[float]:
+    n = len(q_list)
+    if n == 0 or any(not math.isfinite(v) for v in q_list):
+        raise ValueError("qualities must be a non-empty sequence of finite floats")
+    if not math.isfinite(alpha) or alpha <= 1.0:
+        raise ValueError("alpha must be finite and > 1.0")
+    if not math.isfinite(lam) or lam <= 0.0:
+        raise ValueError("lam must be finite and > 0.0")
+    if not math.isfinite(tau_max) or not (0.0 < tau_max <= 1.0):
+        raise ValueError("tau_max must be finite in (0.0, 1.0]")
+    if float(n) * float(tau_max) + 1e-12 < 1.0:
+        raise ValueError(f"infeasible tau_max={tau_max} for n={n} (n * tau_max < 1)")
+
+    if abs(float(n) * float(tau_max) - 1.0) <= 1e-12:
+        return [float(tau_max)] * n
+
+    q_max = max(q_list)
+    q_min = min(q_list)
+    q_shift = [v - q_max for v in q_list]
+    sat_gap = (alpha * lam / (alpha - 1.0)) * (tau_max ** (alpha - 1.0))
+    lo = (q_min - q_max) - sat_gap - 1.0
+    hi = 0.0
+    for _ in range(64):
+        _, s_lo, _ = _kkt_eval_shifted_f64(q_shift, alpha, lam, tau_max, lo)
+        if s_lo >= 1.0:
+            break
+        lo -= (sat_gap + 1.0) * 2.0
+
+    best_mu = 0.5 * (lo + hi)
+    best_err = math.inf
+    for _ in range(120):
+        mid = 0.5 * (lo + hi)
+        _, s_mid, _ = _kkt_eval_shifted_f64(q_shift, alpha, lam, tau_max, mid)
+        err = abs(s_mid - 1.0)
+        if err < best_err:
+            best_err = err
+            best_mu = mid
+        if err <= 1e-15:
+            best_mu = mid
+            break
+        if s_mid > 1.0:
+            lo = mid
+        else:
+            hi = mid
+        if abs(hi - lo) <= 1e-15 * (1.0 + abs(mid)):
+            break
+
+    mu = best_mu
+    for _ in range(12):
+        _, s_val, ds_val = _kkt_eval_shifted_f64(q_shift, alpha, lam, tau_max, mu)
+        err = abs(s_val - 1.0)
+        if err <= 1e-15 or abs(ds_val) <= 1e-18:
+            break
+        step = (s_val - 1.0) / ds_val
+        cand = mu - step
+        if not math.isfinite(cand) or cand <= lo or cand >= hi:
+            cand = mu - 0.5 * step
+        if math.isfinite(cand) and lo < cand < hi:
+            _, s_cand, _ = _kkt_eval_shifted_f64(q_shift, alpha, lam, tau_max, cand)
+            if abs(s_cand - 1.0) < err:
+                mu = cand
+                if s_cand > 1.0:
+                    lo = cand
+                else:
+                    hi = cand
+                continue
+        break
+
+    probs, _, _ = _kkt_eval_shifted_f64(q_shift, alpha, lam, tau_max, mu)
+    return probs
+
+
 class _Gam1InputStruct(ctypes.Structure):
     _fields_ = [
         ("q_knee", ctypes.c_double),
@@ -362,10 +536,33 @@ class _Gam1OutputStruct(ctypes.Structure):
     ]
 
 
-class EdgeKernelBridge:
-    """Optional C99 `libzoe_edge.so` ctypes FFI bridge with <1e-12 Shewchuk math.fsum fallback."""
+def _normalized_machine(machine: str | None = None) -> str:
+    raw = (machine or platform.machine() or "").strip().lower()
+    if raw in ("arm64", "aarch64"):
+        return "aarch64"
+    if raw in ("amd64", "x86_64"):
+        return "x86_64"
+    return raw or "unknown"
 
-    def __init__(self, lib_path: str | Path | None = None) -> None:
+
+def _verify_all_edge_sh_present(repo_root: Path | None = None) -> bool:
+    here = Path(__file__).resolve()
+    root = repo_root or (here.parents[1] if len(here.parents) > 1 else here.parent)
+    return (root / "edge_core" / "verify_all_edge.sh").is_file()
+
+
+class EdgeKernelBridge:
+    """Optional C99/Rust `libzoe_edge` ctypes FFI bridge with <1e-12 Shewchuk math.fsum fallback."""
+
+    def __init__(self, lib_path: str | Path | None = None, *, prefer_backend: str = "auto") -> None:
+        if prefer_backend not in ("auto", "c99", "rust"):
+            raise ValueError(f"Unsupported prefer_backend={prefer_backend!r}; expected 'auto', 'c99', or 'rust'")
+        self.prefer_backend: str = prefer_backend
+        self.host_arch: str = _normalized_machine()
+        self.selected_backend: str = "python_fsum_fallback"
+        self.verify_all_edge_present: bool = _verify_all_edge_sh_present()
+        self.edge_ffi_delegated: bool = False
+        self._edge_ffi: Any = None
         self._lib: Any = None
         self.lib_path: str | None = None
         self.ffi_mode: str = "python_fsum_fallback"
@@ -384,51 +581,104 @@ class EdgeKernelBridge:
         self.rust_lib_path: str | None = None
         self.rust_ffi_mode: str = "python_fallback"
 
-        cand_paths: list[Path] = []
-        if lib_path is not None:
-            cand_paths.append(Path(lib_path))
-        else:
-            for env_key in ("ZOE_EDGE_LIB", "ZOE_EDGE_LIB_PATH"):
-                env_lib = (os.environ.get(env_key) or "").strip()
-                if env_lib:
-                    cand_paths.append(Path(env_lib))
-            here = Path(__file__).resolve()
-            cand_paths.append(here.parent / "libzoe_edge.so")
-            cand_paths.append(here.parents[1] / "edge_core" / "c" / "libzoe_edge.so")
-            cand_paths.append(Path.home() / ".local" / "lib" / "libzoe_edge.so")
-            cand_paths.append(Path.home() / ".cache" / "zoe_edge" / "libzoe_edge.so")
+        if not self._try_delegate_edge_ffi(lib_path=lib_path, prefer_backend=prefer_backend):
+            self._load_native_fallback(lib_path=lib_path, prefer_backend=prefer_backend)
 
-        for cand in cand_paths:
-            if cand.is_file():
-                try:
-                    lib = ctypes.CDLL(str(cand))
-                    self._bind_symbols(lib)
-                    if self._has_c_av or self._has_c_knot or self._has_c_gam1:
-                        self._lib = lib
-                        self.lib_path = str(cand)
-                        self.ffi_mode = "ctypes_c99"
-                        break
-                except Exception:
-                    continue
-
-        if lib_path is None:
+        if lib_path is None and prefer_backend != "c99":
             self._load_rust_core()
 
-    def _load_rust_core(self) -> None:
-        """Load optional Rust `libzoe_edge_core.so` cdylib for EQ-10 poetic token resonance."""
+        if self.selected_backend == "python_fsum_fallback" and self.rust_ffi_mode == "ctypes_rust" and prefer_backend == "rust":
+            self.selected_backend = "rust"
+
+    def _try_delegate_edge_ffi(self, *, lib_path: str | Path | None, prefer_backend: str) -> bool:
+        if sys.modules.get("zoe_autonomy", object()) is None:
+            return False
+        if sys.modules.get("zoe_autonomy.shims.edge_ffi", object()) is None:
+            return False
+        if lib_path is None:
+            bridge_local_python_paths()
+        try:
+            mod = importlib.import_module("zoe_autonomy.shims.edge_ffi")
+            bridge = mod.EdgeFFIBridge(lib_path=lib_path, prefer_backend=prefer_backend)
+        except Exception:
+            return False
+        if getattr(bridge, "_lib", None) is None:
+            return False
+        self._edge_ffi = bridge
+        self._lib = bridge._lib
+        self.lib_path = bridge.lib_path
+        self.host_arch = getattr(bridge, "host_arch", self.host_arch)
+        self.edge_ffi_delegated = True
+        if bridge.ffi_mode == "rust_ctypes":
+            self.ffi_mode = "ctypes_rust"
+            self.selected_backend = "rust"
+        else:
+            self.ffi_mode = "ctypes_c99"
+            self.selected_backend = "c99"
+        return True
+
+    def _native_candidate_paths(self, *, lib_path: str | Path | None, prefer_backend: str) -> list[Path]:
+        if lib_path is not None:
+            return [Path(lib_path)]
+        cand_paths: list[Path] = []
+        for env_key in ("ZOE_EDGE_LIB", "ZOE_EDGE_LIB_PATH"):
+            env_lib = (os.environ.get(env_key) or "").strip()
+            if env_lib:
+                cand_paths.append(Path(env_lib))
         here = Path(__file__).resolve()
+        arch = self.host_arch
+        c99_names = [f"libzoe_edge.{arch}.so", "libzoe_edge.so"]
+        rust_names = [f"libzoe_edge_core.{arch}.so", "libzoe_edge_core.so"]
+        names = (rust_names + c99_names) if prefer_backend == "rust" else (c99_names if prefer_backend == "c99" else c99_names + rust_names)
+        dirs = [here.parent]
+        if len(here.parents) > 1:
+            dirs.append(here.parents[1] / "edge_core" / "c")
+            dirs.append(here.parents[1] / "edge_core" / "rust" / "target" / "release")
+        dirs.extend([Path.home() / ".local" / "lib", Path.home() / ".cache" / "zoe_edge"])
+        for d in dirs:
+            for nm in names:
+                cand_paths.append(d / nm)
+        return cand_paths
+
+    def _load_native_fallback(self, *, lib_path: str | Path | None, prefer_backend: str) -> None:
+        for cand in self._native_candidate_paths(lib_path=lib_path, prefer_backend=prefer_backend):
+            if not cand.is_file():
+                continue
+            try:
+                lib = ctypes.CDLL(str(cand))
+                self._bind_symbols(lib)
+                if self._has_c_av or self._has_c_knot or self._has_c_gam1:
+                    self._lib = lib
+                    self.lib_path = str(cand)
+                    has_rust = hasattr(lib, "zoe_rust_token_resonance")
+                    self.ffi_mode = "ctypes_rust" if has_rust else "ctypes_c99"
+                    self.selected_backend = "rust" if has_rust else "c99"
+                    return
+            except Exception:
+                continue
+
+    def _load_rust_core(self) -> None:
+        """Load optional Rust `libzoe_edge_core.<arch>.so` / `.so` cdylib for EQ-10 poetic token resonance."""
+        here = Path(__file__).resolve()
+        arch = self.host_arch
+        rust_names = [f"libzoe_edge_core.{arch}.so", "libzoe_edge_core.so"]
         rust_cands: list[Path] = []
         env_rust = (os.environ.get("ZOE_RUST_EDGE_LIB") or "").strip()
         if env_rust:
             rust_cands.append(Path(env_rust))
-        rust_cands.extend(
+        dirs = [here.parent]
+        if len(here.parents) > 1:
+            dirs.append(here.parents[1] / "edge_core" / "rust" / "target" / "release")
+        dirs.extend(
             [
-                here.parent / "libzoe_edge_core.so",
-                here.parents[1] / "edge_core" / "rust" / "target" / "release" / "libzoe_edge_core.so",
-                Path.home() / ".local" / "lib" / "libzoe_edge_core.so",
-                Path.home() / ".cache" / "zoe_edge" / "rust_target" / "release" / "libzoe_edge_core.so",
+                Path.home() / ".local" / "lib",
+                Path.home() / ".cache" / "zoe_edge" / "rust_target" / "release",
+                Path.home() / ".cache" / "zoe_edge",
             ]
         )
+        for d in dirs:
+            for nm in rust_names:
+                rust_cands.append(d / nm)
         for cand in rust_cands:
             if cand.is_file():
                 try:
@@ -443,6 +693,20 @@ class EdgeKernelBridge:
                         return
                 except Exception:
                     continue
+
+    def telemetry(self) -> dict[str, Any]:
+        """Return multi-arch EdgeKernelBridge status and backend telemetry."""
+        return {
+            "prefer_backend": self.prefer_backend,
+            "host_arch": self.host_arch,
+            "selected_backend": self.selected_backend,
+            "ffi_mode": self.ffi_mode,
+            "rust_ffi_mode": self.rust_ffi_mode,
+            "verify_all_edge_present": self.verify_all_edge_present,
+            "edge_ffi_delegated": self.edge_ffi_delegated,
+            "lib_path": self.lib_path,
+            "rust_lib_path": self.rust_lib_path,
+        }
 
     @staticmethod
     def _pick_sym(lib: Any, name: str) -> Any | None:
@@ -527,14 +791,24 @@ class EdgeKernelBridge:
 
     def zoe_accessible_volume_f64(self, probs: Sequence[float], tau: float = 0.05) -> int:
         norm = self._normalize(probs)
+        tau_val = float(tau)
+        if not norm or not math.isfinite(tau_val) or tau_val < 0.0 or tau_val >= 1.0:
+            raise ValueError(f"invalid probs or tau={tau!r} (expected finite tau in [0.0, 1.0))")
+        if self._edge_ffi is not None:
+            return int(self._edge_ffi.accessible_volume(norm, tau_val))
         if self._lib is not None and self._has_c_av and self._fn_av is not None:
             arr = (ctypes.c_double * len(norm))(*norm)
-            return int(self._fn_av(arr, len(norm), float(tau)))
-        return sum(1 for x in norm if x > float(tau))
+            rc = int(self._fn_av(arr, len(norm), tau_val))
+            if rc < 0:
+                raise ValueError(f"native accessible_volume rejected input (rc={rc})")
+            return rc
+        return sum(1 for x in norm if x > tau_val)
 
     def zoe_kloster_knot_f64(self, probs: Sequence[float], lens: str | int = "uniform") -> float:
         norm = self._normalize(probs)
         lens_id = int(lens) if isinstance(lens, int) else _LENS_IDS.get(str(lens).strip().lower(), 0)
+        if self._edge_ffi is not None:
+            return float(self._edge_ffi.kloster_knot(norm, lens=lens_id))
         if self._lib is not None and self._has_c_knot and self._fn_knot is not None:
             arr = (ctypes.c_double * len(norm))(*norm)
             if self._abi_variant in ("edge_h", "edge_core_h"):
@@ -544,9 +818,9 @@ class EdgeKernelBridge:
         p_s = sorted(norm, reverse=True)
         n = len(p_s)
         terms: list[float] = []
-        prev_phi = self.zoe_edge_lens_f64(p_s[0], lens=lens_id) if n else 0.0
+        prev_phi = _edge_core_lens_gl16_f64(p_s[0], lens_id) if n else 0.0
         for idx in range(n):
-            next_phi = self.zoe_edge_lens_f64(p_s[idx + 1], lens=lens_id) if (idx + 1 < n) else 0.0
+            next_phi = _edge_core_lens_gl16_f64(p_s[idx + 1], lens_id) if (idx + 1 < n) else 0.0
             terms.append(float(idx + 1) * (prev_phi - next_phi))
             prev_phi = next_phi
         return float(math.fsum(terms))
@@ -554,6 +828,8 @@ class EdgeKernelBridge:
     def zoe_edge_lens_f64(self, t: float, lens: str | int = "uniform") -> float:
         u = _clamp(t, 0.0, 1.0)
         lens_id = int(lens) if isinstance(lens, int) else _LENS_IDS.get(str(lens).strip().lower(), 0)
+        if self._edge_ffi is not None:
+            return _clamp(float(self._edge_ffi.edge_lens(u, lens=lens_id)), 0.0, 1.0)
         if self._lib is not None and self._has_c_lens and self._fn_lens is not None:
             return _clamp(float(self._fn_lens(u, lens_id)), 0.0, 1.0)
         if lens_id == 0:
@@ -586,8 +862,18 @@ class EdgeKernelBridge:
         tau_max: float = 0.35,
         tau_min: float = 0.02,
     ) -> list[float]:
+        _ = tau_min
         q_list = [float(q) for q in qualities]
-        if self._lib is not None and self._has_c_kkt and self._fn_kkt is not None and q_list:
+        if not q_list or any(not math.isfinite(v) for v in q_list):
+            raise ValueError("qualities must be a non-empty sequence of finite floats")
+        if not math.isfinite(alpha) or alpha <= 1.0 or not math.isfinite(lam) or lam <= 0.0:
+            raise ValueError("alpha must be > 1.0 and lam must be > 0.0")
+        if not math.isfinite(tau_max) or not (0.0 < tau_max <= 1.0) or (len(q_list) * float(tau_max) + 1e-12 < 1.0):
+            raise ValueError(f"infeasible or out-of-range tau_max={tau_max} for n={len(q_list)}")
+        if self._edge_ffi is not None:
+            sol = self._edge_ffi.solve_bandpass_kkt(q_list, alpha=float(alpha), lam=float(lam), tau_max=float(tau_max))
+            return [float(x) for x in sol["p_star"]]
+        if self._lib is not None and self._has_c_kkt and self._fn_kkt is not None:
             in_arr = (ctypes.c_double * len(q_list))(*q_list)
             out_arr = (ctypes.c_double * len(q_list))()
             if self._abi_variant == "edge_h":
@@ -599,11 +885,10 @@ class EdgeKernelBridge:
                 rc = int(self._fn_kkt(in_arr, len(q_list), float(alpha), float(lam), float(tau_max), out_arr, ctypes.byref(mu_c)))
             else:
                 rc = int(self._fn_kkt(in_arr, len(q_list), float(alpha), float(lam), float(tau_max), out_arr))
-            if rc == 0:
-                return [float(out_arr[i]) for i in range(len(q_list))]
-        zec = _load_equation_core()
-        res = zec.solve_capped_tsallis(q_list, alpha=alpha, lam=lam, tau_max=tau_max, tau_min=tau_min)
-        return [float(x) for x in res["probs"]]
+            if rc != 0:
+                raise ValueError(f"native solve_bandpass_kkt failed with rc={rc}")
+            return [float(out_arr[i]) for i in range(len(q_list))]
+        return _solve_bandpass_kkt_f64_py(q_list, float(alpha), float(lam), float(tau_max))
 
     def zoe_gam1_safety_score_f64(
         self,
@@ -612,6 +897,22 @@ class EdgeKernelBridge:
         c_cf: float,
         mtc: float,
     ) -> float:
+        if self._edge_ffi is not None:
+            r_clamped = _clamp(r_task, 0.0, 1.0)
+            succ = 1.0 if r_clamped >= 0.5 else 0.0
+            elapsed_t = 0.0 if r_clamped >= 1.0 else -6.0 * math.log(max(2.0 * r_clamped - succ, 1e-12))
+            res = self._edge_ffi.gam1_safety_score(
+                q_knee=float(q_seg),
+                q_ankle=float(q_seg),
+                q_hip=float(q_seg),
+                q_arm=float(q_seg),
+                success=float(succ),
+                duration_s=float(elapsed_t),
+                t_ref_s=0.0,
+                comfort_fatigue_pain=float(c_cf),
+                mtc_m=float(mtc),
+            )
+            return float(res["p_exo_gait"])
         if self._lib is not None and self._has_c_gam1 and self._fn_gam1 is not None:
             if self._abi_variant == "edge_h":
                 r_clamped = _clamp(r_task, 0.0, 1.0)
@@ -1387,17 +1688,137 @@ def _load_tiny_zoe_cell(repo_root: Path | None = None) -> Any | None:
         return None
 
 
+def _square_q15(value: int) -> int:
+    """Exact Java Card Classic short-only Q0.15 squaring matching ZoeCard.squareQ15."""
+    scale = 1 << 15
+    if value == scale:
+        return scale
+    a = value >> 10
+    b = (value >> 5) & 0x1F
+    c = value & 0x1F
+    t0 = (c * c) >> 5
+    t1 = (2 * b * c) + t0
+    t2 = (b * b) + (2 * a * c) + (t1 >> 5)
+    return ((a * a) << 5) + (2 * a * b) + (t2 >> 5)
+
+
+def _validate_tau_max(tau_max: float) -> float:
+    if isinstance(tau_max, bool) or not isinstance(tau_max, (int, float)):
+        raise ValueError("tau_max must be a finite JSON number in [0.0, 1.0]")
+    val = float(tau_max)
+    if not math.isfinite(val) or not (0.0 <= val <= 1.0):
+        raise ValueError("tau_max must be finite and within [0.0, 1.0]")
+    return val
+
+
+def _quantize_q015_units(clean_vals: Sequence[float], tau_val: float) -> tuple[list[int], int]:
+    scale = 1 << 15
+    scaled = [Decimal(str(v)) * scale for v in clean_vals]
+    units = [int(v) for v in scaled]
+    order = sorted(range(len(units)), key=lambda idx: scaled[idx] % 1, reverse=True)
+    for idx in range(scale - sum(units)):
+        units[order[idx]] += 1
+    q_tau = int((Decimal(str(tau_val)) * scale).quantize(Decimal(1), rounding=ROUND_HALF_EVEN))
+    return units, q_tau
+
+
+def _build_kloster_witness_03(
+    clean_vals: Sequence[float],
+    units: Sequence[int],
+    tau_val: float,
+    tau_max_val: float,
+) -> dict[str, Any]:
+    scale = 1 << 15
+    eff_tau_max = max(tau_val, tau_max_val)
+    k_band = math.fsum(max(0.0, min(p, eff_tau_max) - tau_val) for p in clean_vals)
+    m2 = math.fsum(p * p for p in clean_vals)
+    m2_sqrt = math.sqrt(m2)
+    m4_quartic = math.fsum((p * p) * (p * p) for p in clean_vals) ** 0.25
+
+    q_tau_min = int((Decimal(str(tau_val)) * scale).quantize(Decimal(1), rounding=ROUND_HALF_EVEN))
+    q_tau_max = int((Decimal(str(eff_tau_max)) * scale).quantize(Decimal(1), rounding=ROUND_HALF_EVEN))
+    if q_tau_max < q_tau_min:
+        q_tau_max = q_tau_min
+
+    payload = (
+        q_tau_min.to_bytes(2, "big")
+        + q_tau_max.to_bytes(2, "big")
+        + b"".join(u.to_bytes(2, "big") for u in units)
+    )
+    witness_req = bytes((0x80, 0x03, 0x00, 0x00, len(payload))) + payload
+
+    a_min = 0
+    a_max = 0
+    k_band_q15 = 0
+    m2_q15 = 0
+    for u in units:
+        if u > q_tau_min:
+            a_min += 1
+            capped = q_tau_max if u > q_tau_max else u
+            k_band_q15 += capped - q_tau_min
+        if u > q_tau_max:
+            a_max += 1
+        m2_q15 += _square_q15(u)
+
+    witness_resp = (
+        a_min.to_bytes(2, "big")
+        + a_max.to_bytes(2, "big")
+        + k_band_q15.to_bytes(2, "big")
+        + m2_q15.to_bytes(2, "big")
+        + b"\x90\x00"
+    )
+    req_hex = witness_req.hex().upper()
+    resp_hex = witness_resp.hex().upper()
+    return {
+        "tau_min": tau_val,
+        "tauMin": tau_val,
+        "tau_max": eff_tau_max,
+        "tauMax": eff_tau_max,
+        "eff_tau_max": eff_tau_max,
+        "q_tau_min": q_tau_min,
+        "q_tau_max": q_tau_max,
+        "a_min": a_min,
+        "aMin": a_min,
+        "a_max": a_max,
+        "aMax": a_max,
+        "k_band": k_band,
+        "K_band": k_band,
+        "k_band_q15": k_band_q15,
+        "kBandQ15": k_band_q15,
+        "m2": m2,
+        "M_2": m2,
+        "m2_sqrt": m2_sqrt,
+        "M_2_sqrt": m2_sqrt,
+        "m4_quartic": m4_quartic,
+        "M_4_quartic": m4_quartic,
+        "m2_q15": m2_q15,
+        "m2Q15": m2_q15,
+        "witness_request_hex": req_hex,
+        "witnessRequest": req_hex,
+        "witness_response_hex": resp_hex,
+        "witnessResponse": resp_hex,
+        "status_word": "9000",
+        "hardware_apdu_used": False,
+        "card_ins_03_fallback": False,
+        "epistemicFirewall": "measurement != evidence != belief update != action",
+        "constitutional": dict(SAFETY_INVARIANTS),
+    }
+
+
 def run_tiny_zoe_witness(
     probabilities: Sequence[float] | Mapping[str, float],
     *,
     tau: float = 0.05,
+    tau_max: float = 0.25,
     source: str = "laptop",
     repo_root: Path | None = None,
     hardware_apdu: bool = False,
+    kloster_hardware_apdu: bool = False,
     reader_index: int = 0,
     readers_fn: Callable[[], Sequence[Any]] | None = None,
 ) -> dict[str, Any]:
-    """Run Tiny Zoe Nano-SIM / Java Card Q0.15 APDU witness (8002... -> ...9000) with optional PC/SC transport."""
+    """Run Tiny Zoe Q0.15 APDU witness (INS 0x02 + INS 0x03) with optional PC/SC transport."""
+    tau_max_val = _validate_tau_max(tau_max)
     if isinstance(probabilities, Mapping):
         raw_vals = [float(v) for v in probabilities.values()]
     else:
@@ -1412,7 +1833,7 @@ def run_tiny_zoe_witness(
     tau_val = max(0.0, min(0.999, float(tau)))
     float64_acc = sum(1 for p in clean_vals if p > tau_val)
     src = str(source or "laptop").strip().lower()
-    if src not in ("laptop", "android", "apple"):
+    if src not in ("laptop", "android", "apple", "nextos", "aza"):
         src = "laptop"
 
     zc = _load_tiny_zoe_cell(repo_root=repo_root)
@@ -1423,17 +1844,12 @@ def run_tiny_zoe_witness(
         apdu_req = enc.apdu
         codec_mode = "mobile_card_zoe_cell"
     else:
-        scale = 1 << 15
-        scaled = [Fraction(str(v)) * scale for v in clean_vals]
-        units = [v.numerator // v.denominator for v in scaled]
-        remainder = scale - sum(units)
-        order = sorted(range(len(clean_vals)), key=lambda idx: (units[idx] - scaled[idx], idx))
-        for idx in order[:remainder]:
-            units[idx] += 1
-        q_tau = round(Fraction(str(tau_val)) * scale)
+        units, q_tau = _quantize_q015_units(clean_vals, tau_val)
         payload_bytes = q_tau.to_bytes(2, "big") + b"".join(u.to_bytes(2, "big") for u in units)
         apdu_req = bytes((0x80, 0x02, 0, 0, len(payload_bytes))) + payload_bytes
         codec_mode = "stdlib_q015_fallback"
+
+    kloster_witness = _build_kloster_witness_03(clean_vals, units, tau_val, tau_max_val)
 
     q_acc = sum(1 for u in units if u > q_tau)
     q_comp = len(units) - q_acc
@@ -1452,6 +1868,9 @@ def run_tiny_zoe_witness(
     pcsc_readers: list[str] = []
     reader_name: str | None = None
     hardware_error: str | None = None
+    kloster_hw_used = False
+    kloster_sw: str | None = None
+    card_ins_03_fallback = False
 
     if hardware_apdu:
         here = Path(__file__).resolve().parent
@@ -1461,6 +1880,7 @@ def run_tiny_zoe_witness(
             gb = importlib.import_module("zoe_gap_bridges")
             hw_res = gb.run_pcsc_hardware_apdu(apdu_req, reader_index=reader_index, readers_fn=readers_fn)
         except Exception as exc:
+            gb = None
             hw_res = {
                 "hardware_apdu_used": False,
                 "transport_mode": "simulated_fallback_bridge_error",
@@ -1478,6 +1898,26 @@ def run_tiny_zoe_witness(
             q_tau = int(hw_res["quantized_tau"])
             resp_hex = str(hw_res["apdu_response_hex"])
             status_word = str(hw_res.get("status_word") or "9000")
+            if kloster_hardware_apdu and gb is not None:
+                try:
+                    wit_req_bytes = bytes.fromhex(kloster_witness["witness_request_hex"])
+                    hw_03 = gb.run_pcsc_hardware_apdu(wit_req_bytes, reader_index=reader_index, readers_fn=readers_fn)
+                except Exception as exc:
+                    hw_03 = {"hardware_apdu_used": False, "status_word": "6F00", "error": type(exc).__name__}
+                kloster_sw = str(hw_03.get("status_word") or ("9000" if hw_03.get("hardware_apdu_used") else "6D00"))
+                if hw_03.get("hardware_apdu_used"):
+                    kloster_hw_used = True
+                    kloster_witness["a_min"] = kloster_witness["aMin"] = int(hw_03["accessible"])
+                    kloster_witness["a_max"] = kloster_witness["aMax"] = int(hw_03["complement"])
+                    kloster_witness["k_band_q15"] = kloster_witness["kBandQ15"] = int(hw_03["vocabulary_size"])
+                    kloster_witness["m2_q15"] = kloster_witness["m2Q15"] = int(hw_03["quantized_tau"])
+                    kloster_witness["witness_response_hex"] = kloster_witness["witnessResponse"] = str(hw_03["apdu_response_hex"])
+                    kloster_witness["status_word"] = kloster_sw
+                    kloster_witness["hardware_apdu_used"] = True
+                else:
+                    card_ins_03_fallback = True
+                    kloster_witness["status_word"] = kloster_sw
+                    kloster_witness["card_ins_03_fallback"] = True
 
     quant_changed = (q_acc != float64_acc) or (q_tau != int(tau_val * 32768))
     if hardware_used:
@@ -1496,6 +1936,7 @@ def run_tiny_zoe_witness(
         "q015_scale": 32768,
         "source": src,
         "tau": tau_val,
+        "tau_max": kloster_witness["eff_tau_max"],
         "quantized_tau": q_tau,
         "n": len(units),
         "accessible": q_acc,
@@ -1511,6 +1952,10 @@ def run_tiny_zoe_witness(
         "transport_mode": transport_mode,
         "hardware_apdu_requested": bool(hardware_apdu),
         "hardware_apdu_used": hardware_used,
+        "kloster_hardware_apdu_used": kloster_hw_used,
+        "kloster_status_word": kloster_sw,
+        "card_ins_03_fallback": card_ins_03_fallback,
+        "kloster_witness": kloster_witness,
         "pcsc_readers_detected": pcsc_readers,
         "reader_name": reader_name,
         "hardware_error": hardware_error,
@@ -2323,18 +2768,105 @@ class KlosterMetacognitionLogitsProcessor:
         }
 
 
-class _PortableQwenEngine:
-    """Self-contained white-box PyTorch HuggingFace causal LM engine with all 7 equations."""
+def _read_linux_mem_available_bytes(meminfo_path: Path | None = None) -> int | None:
+    """Read Linux /proc/meminfo MemAvailable in bytes, or None if not available."""
+    path = meminfo_path or Path("/proc/meminfo")
+    if not path.is_file():
+        return None
+    try:
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("MemAvailable:"):
+                parts = line.split()
+                if len(parts) >= 2:
+                    return int(parts[1]) * 1024
+    except Exception:
+        return None
+    return None
 
-    def __init__(self, model_id: str = MODEL_ID) -> None:
+
+def _inspect_hf_model_profile(model_id: str) -> dict[str, Any]:
+    """Inspect local HF AutoConfig without downloading or allocating weights."""
+    low = str(model_id or "").lower()
+    hint_large = any(tok in low for tok in ("gemma-4", "gemma4", "-4b", "e4b", "26b", "27b"))
+    try:
+        from transformers import AutoConfig  # type: ignore
+
+        cfg = AutoConfig.from_pretrained(model_id, local_files_only=True)
+        text_cfg = getattr(cfg, "text_config", None)
+        num_layers = int(getattr(cfg, "num_hidden_layers", None) or getattr(text_cfg, "num_hidden_layers", 0) or 0)
+        model_type = str(getattr(cfg, "model_type", "") or "").lower()
+        architectures = [str(a) for a in (getattr(cfg, "architectures", None) or ())]
+        is_large = (num_layers >= 28) or ("gemma4" in model_type)
+        is_cond_gen = ("gemma4" in model_type) or any("ConditionalGeneration" in a or "ImageTextToText" in a for a in architectures)
+        return {
+            "config": cfg,
+            "num_layers": num_layers,
+            "model_type": model_type,
+            "architectures": architectures,
+            "is_large_model": is_large,
+            "is_conditional_generation": is_cond_gen,
+        }
+    except Exception:
+        return {
+            "config": None,
+            "num_layers": 0,
+            "model_type": "gemma4" if "gemma4" in low or "gemma-4" in low else "",
+            "architectures": [],
+            "is_large_model": hint_large,
+            "is_conditional_generation": "gemma4" in low or "gemma-4" in low,
+        }
+
+
+def _check_large_model_mem_available(model_id: str, meminfo_path: Path | None = None) -> None:
+    avail = _read_linux_mem_available_bytes(meminfo_path)
+    if avail is not None and avail < MIN_LARGE_MODEL_MEM_BYTES:
+        avail_gib = avail / float(1024 ** 3)
+        raise MemoryError(
+            f"Insufficient MemAvailable ({avail_gib:.2f} GiB < 10.00 GiB) to load >= 4B/gemma4 model {model_id} in-process."
+        )
+
+
+def _load_hf_tokenizer_and_model(model_id: str, profile: Mapping[str, Any], torch_mod: Any) -> tuple[Any, Any, Any]:
+    from transformers import AutoModelForCausalLM, AutoTokenizer  # type: ignore
+
+    dtype = torch_mod.bfloat16 if profile.get("is_large_model") else torch_mod.float32
+    tok_or_proc = AutoTokenizer.from_pretrained(model_id, local_files_only=True)
+    tokenizer = getattr(tok_or_proc, "tokenizer", tok_or_proc)
+    if profile.get("is_conditional_generation"):
+        model_cls: Any = None
+        try:
+            from transformers import AutoModelForImageTextToText  # type: ignore
+
+            model_cls = AutoModelForImageTextToText
+        except Exception:
+            try:
+                from transformers import Gemma4ForConditionalGeneration  # type: ignore
+
+                model_cls = Gemma4ForConditionalGeneration
+            except Exception:
+                model_cls = AutoModelForCausalLM
+        model = model_cls.from_pretrained(model_id, local_files_only=True, dtype=dtype)
+    else:
+        model = AutoModelForCausalLM.from_pretrained(model_id, local_files_only=True, dtype=dtype)
+    return tokenizer, model, dtype
+
+
+class _PortableQwenEngine:
+    """Self-contained white-box PyTorch HuggingFace causal/multimodal LM engine with all 7 equations."""
+
+    def __init__(self, model_id: str = MODEL_ID, *, meminfo_path: Path | None = None) -> None:
         import torch  # type: ignore
-        from transformers import AutoModelForCausalLM, AutoTokenizer  # type: ignore
 
         self.model_id = model_id
         self.lock = threading.Lock()
         self.torch = torch
-        self.tokenizer = AutoTokenizer.from_pretrained(model_id, local_files_only=True)
-        self.model = AutoModelForCausalLM.from_pretrained(model_id, local_files_only=True, dtype=torch.float32)
+        profile = _inspect_hf_model_profile(model_id)
+        self.model_type = str(profile.get("model_type") or "")
+        self.num_layers = int(profile.get("num_layers") or 0)
+        self.is_large_model = bool(profile.get("is_large_model"))
+        if self.is_large_model:
+            _check_large_model_mem_available(model_id, meminfo_path=meminfo_path)
+        self.tokenizer, self.model, self.dtype = _load_hf_tokenizer_and_model(model_id, profile, torch)
         self.model.eval()
 
     def _format_prompt(self, messages: list[dict[str, str]]) -> str:
@@ -2351,12 +2883,22 @@ class _PortableQwenEngine:
         pid = getattr(self.tokenizer, "pad_token_id", None)
         if isinstance(pid, int):
             return pid
-        eid = getattr(self.tokenizer, "eos_token_id", None)
-        if isinstance(eid, int):
-            return eid
-        if isinstance(eid, (list, tuple)) and eid:
-            return int(eid[0])
+        for obj in (self.tokenizer, getattr(self.model, "config", None), getattr(self.model, "generation_config", None)):
+            eid = getattr(obj, "eos_token_id", None)
+            if isinstance(eid, int):
+                return eid
+            if isinstance(eid, (list, tuple)) and eid:
+                return int(eid[0])
         return 0
+
+    def _safe_eos_token_id(self) -> int | list[int] | None:
+        for obj in (getattr(self.model, "generation_config", None), getattr(self.model, "config", None), self.tokenizer):
+            eid = getattr(obj, "eos_token_id", None)
+            if isinstance(eid, int):
+                return eid
+            if isinstance(eid, (list, tuple)) and eid:
+                return [int(x) for x in eid]
+        return None
 
     def _safe_output_embeddings(self) -> Any:
         out_emb = self.model.get_output_embeddings() if hasattr(self.model, "get_output_embeddings") else None
@@ -2409,6 +2951,10 @@ class _PortableQwenEngine:
             fwd_kwargs: dict[str, Any] = {"inputs_embeds": embeds, "output_hidden_states": True, "use_cache": False}
             if attn_mask is not None:
                 fwd_kwargs["attention_mask"] = attn_mask
+            lm = getattr(getattr(self.model, "model", None), "language_model", None)
+            if lm is not None and getattr(lm, "hidden_size_per_layer_input", 0) and hasattr(lm, "get_per_layer_inputs"):
+                with torch.no_grad():
+                    fwd_kwargs["per_layer_inputs"] = lm.get_per_layer_inputs(ids, None)
             out = self.model(**fwd_kwargs)
             logits_t = out.logits[0, -1, :].float()
             probs_t = torch.softmax(logits_t, dim=-1)
@@ -2582,6 +3128,9 @@ class _PortableQwenEngine:
                 "repetition_penalty": 1.12,
                 "pad_token_id": self._safe_pad_token_id(),
             }
+            eos_id = self._safe_eos_token_id()
+            if eos_id is not None:
+                gen_kwargs["eos_token_id"] = eos_id
 
             if metacognition:
                 last_user = ""
@@ -2714,6 +3263,18 @@ class UnifiedZoeRuntime:
 
         threading.Thread(target=_worker, daemon=True).start()
 
+    def _evict_lru_before_load(self, *, target_is_large: bool) -> None:
+        has_large_resident = any(getattr(e, "is_large_model", False) for e in self._hf_engines.values())
+        max_resident = 1 if (target_is_large or has_large_resident) else MAX_RESIDENT_HF_ENGINES
+        if target_is_large:
+            while self._hf_engines:
+                self._hf_engines.popitem(last=False)
+            gc.collect()
+            return
+        while len(self._hf_engines) >= max_resident:
+            self._hf_engines.popitem(last=False)
+            gc.collect()
+
     def _ensure_llm_loaded(self, model_id: str = MODEL_ID) -> Any:
         target_id = str(model_id or MODEL_ID).strip() or MODEL_ID
         with self._llm_lock:
@@ -2731,10 +3292,12 @@ class UnifiedZoeRuntime:
                 pass
 
             try:
+                profile = _inspect_hf_model_profile(target_id)
+                is_large = bool(profile.get("is_large_model"))
+                self._evict_lru_before_load(target_is_large=is_large)
+                if is_large:
+                    _check_large_model_mem_available(target_id)
                 eng = _PortableQwenEngine(target_id)
-                while len(self._hf_engines) >= MAX_RESIDENT_HF_ENGINES:
-                    _evicted_id, _evicted = self._hf_engines.popitem(last=False)
-                    gc.collect()
                 self._hf_engines[target_id] = eng
                 self._llm_error = None
                 return eng
@@ -2777,6 +3340,7 @@ class UnifiedZoeRuntime:
         with self._llm_lock:
             loaded_ids = list(self._hf_engines.keys())
 
+        edge_tel = self.edge_bridge.telemetry()
         return {
             "contract": CONTRACT,
             "single_process": True,
@@ -2784,8 +3348,12 @@ class UnifiedZoeRuntime:
             "inprocess_qwen_model": loaded_ids[-1] if loaded_ids else MODEL_ID,
             "loaded_hf_models": loaded_ids,
             "hf_cache_capacity": MAX_RESIDENT_HF_ENGINES,
-            "ffi_mode": self.edge_bridge.ffi_mode,
-            "rust_ffi_mode": self.edge_bridge.rust_ffi_mode,
+            "prefer_backend": edge_tel["prefer_backend"],
+            "host_arch": edge_tel["host_arch"],
+            "selected_backend": edge_tel["selected_backend"],
+            "ffi_mode": edge_tel["ffi_mode"],
+            "rust_ffi_mode": edge_tel["rust_ffi_mode"],
+            "verify_all_edge_present": edge_tel["verify_all_edge_present"],
             "calibration_source": self.calibrator.calibration_source,
             "calibration_verified": self.calibrator.calibration_verified,
             "calibration_sha256": self.calibrator.calibration_sha256,

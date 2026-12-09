@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" fill="none" role="img" aria-label="icon-sm-5curve (currentColor)">
+  <title>icon-sm-5curve (currentColor)</title>
+  <g stroke="currentColor" stroke-width="32">
+    <ellipse cx="500" cy="500" rx="456.00" ry="176.00"/>
+    <ellipse cx="500" cy="500" rx="386.00" ry="246.00"/>
+    <ellipse cx="500" cy="500" rx="316.00" ry="316.00"/>
+    <ellipse cx="500" cy="500" rx="246.00" ry="386.00"/>
+    <ellipse cx="500" cy="500" rx="176.00" ry="456.00"/>
+  </g>
+</svg>

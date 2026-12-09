@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" fill="none" role="img" aria-label="icon-md-8curve (currentColor)">
+  <title>icon-md-8curve (currentColor)</title>
+  <g stroke="currentColor" stroke-width="18.5">
+    <ellipse cx="500" cy="500" rx="460.00" ry="172.00"/>
+    <ellipse cx="500" cy="500" rx="418.86" ry="213.14"/>
+    <ellipse cx="500" cy="500" rx="377.71" ry="254.29"/>
+    <ellipse cx="500" cy="500" rx="336.57" ry="295.43"/>
+    <ellipse cx="500" cy="500" rx="295.43" ry="336.57"/>
+    <ellipse cx="500" cy="500" rx="254.29" ry="377.71"/>
+    <ellipse cx="500" cy="500" rx="213.14" ry="418.86"/>
+    <ellipse cx="500" cy="500" rx="172.00" ry="460.00"/>
+  </g>
+</svg>

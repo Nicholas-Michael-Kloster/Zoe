@@ -77,11 +77,11 @@ def _default_lib_candidates(
     rust_names = [f"libzoe_edge_core.{arch}.so", "libzoe_edge_core.so"]
 
     if prefer_backend == "rust":
-        ordered_names = rust_names + c99_names
+        name_groups = [rust_names, c99_names]
     elif prefer_backend == "c99":
-        ordered_names = c99_names
+        name_groups = [c99_names]
     else:
-        ordered_names = c99_names + rust_names
+        name_groups = [c99_names, rust_names]
 
     candidates: list[Path] = []
     env_path = (os.environ.get("ZOE_EDGE_LIB_PATH") or "").strip()
@@ -94,16 +94,18 @@ def _default_lib_candidates(
         search_dirs.append(parent / "edge_core" / "c")
         search_dirs.append(parent / "edge_core" / "rust" / "target" / "release")
         search_dirs.append(parent / "lib")
+    search_dirs.append(Path.home() / ".cache" / "zoe_edge" / "rust_target" / "release")
     search_dirs.append(Path.home() / ".cache" / "zoe_edge")
     search_dirs.append(Path.home() / ".local" / "lib")
 
     seen: set[Path] = set()
-    for directory in search_dirs:
-        for name in ordered_names:
-            cand = directory / name
-            if cand not in seen:
-                seen.add(cand)
-                candidates.append(cand)
+    for names in name_groups:
+        for directory in search_dirs:
+            for name in names:
+                cand = directory / name
+                if cand not in seen:
+                    seen.add(cand)
+                    candidates.append(cand)
     return candidates
 
 
