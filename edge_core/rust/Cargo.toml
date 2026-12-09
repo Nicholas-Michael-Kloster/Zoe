@@ -1,0 +1,9 @@
+[package]
+name = "zoe_edge_core"
+version = "0.1.0"
+edition = "2021"
+description = "Nuclide Research zero-dependency Rust 2021 edge core (Cody erf_f64, GAM-1 lenses, Bandpass KKT, Poetic Resonance)"
+
+[lib]
+name = "zoe_edge_core"
+crate-type = ["rlib", "cdylib"]

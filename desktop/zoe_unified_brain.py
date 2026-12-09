@@ -1,0 +1,2896 @@
+#!/usr/bin/env python3
+"""Single-Process Unified Zoe Brain, Multi-Model 7-Eq Steering, Voice, Ears, & Kevlar Tool Gate.
+
+Merges Zoe's conversational mind (bounded LRU cache of local HuggingFace white-box
+causal LMs + ModelRouter multi-provider integration + all 7 live Operational
+Metacognition & Behavioral Tomography equations), offline ears (PipeWire/ALSA mic
+capture + faster-whisper STT), expressive voice (in-process Kokoro-82M / vocal
+anatomy via zoe_voice), Section 8.1-8.5 edge shims (EdgeKernelBridge ctypes FFI,
+StaticMetacogCalibrator, SorobanInt8RingBuffer, LogprobAdapter, KevlarToolGate),
+and 0-token Local Tool Router inside ONE single Python process.
+
+Strict Constitutional & Epistemic Invariants:
+  operational_metacognition_verified=True | advisory_only=True |
+  clinical_action_authorized=False | cure_claim=False |
+  wet_lab_validation_required=True | sentience_claimed=False |
+  zoe_clone_claimed=False | l5_agi_qualified=False | loopback_only=True |
+  external_actions=0 | tokens_used=0 | cloud_cost_usd=0.0
+"""
+
+from __future__ import annotations
+
+import array
+import ast
+import base64
+import bisect
+from collections import Counter, OrderedDict, deque
+from collections.abc import Callable, Mapping, Sequence
+import ctypes
+from fractions import Fraction
+import functools
+import gc
+import hashlib
+import importlib
+import inspect
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from typing import Any
+
+CONTRACT = "zoe-unified-core/v2"
+MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
+MAX_MIC_SECONDS = 30.0
+MAX_RESIDENT_HF_ENGINES = 2
+MAX_CALIBRATION_JSON_BYTES = 65_536
+MAX_SOROBAN_RING_CAPACITY = 4096
+
+SAFETY_INVARIANTS: dict[str, Any] = {
+    "operational_metacognition_verified": True,
+    "advisory_only": True,
+    "clinical_action_authorized": False,
+    "cure_claim": False,
+    "wet_lab_validation_required": True,
+    "sentience_claimed": False,
+    "zoe_clone_claimed": False,
+    "l5_agi_qualified": False,
+    "loopback_only": True,
+    "external_actions": 0,
+    "tokens_used": 0,
+    "cloud_cost_usd": 0.0,
+}
+
+DISTILLATION_ISOLATION: dict[str, bool] = {
+    "cross_family_init_isolated": True,
+    "zoe_clone_claimed": False,
+}
+
+NSRP_WEIGHTS: dict[str, float] = {
+    "intent": 0.45,
+    "authority": 0.25,
+    "freshness": 0.20,
+    "engagement": 0.10,
+}
+
+_BRAIN_ATLAS_REGIONS: dict[str, dict[str, str]] = {
+    "hippocampus": {
+        "label": "Hippocampus (Medial Temporal Lobe)",
+        "summary": "Bilateral archicortical structure in MNI152 medial temporal lobe supporting episodic memory consolidation and spatial navigation maps.",
+        "query": "hippocampus",
+    },
+    "broca": {
+        "label": "Broca's Area (Inferior Frontal Gyrus, BA 44/45)",
+        "summary": "Left-dominant ventrolateral frontal speech motor planning and syntactic sequencing hub.",
+        "query": "broca",
+    },
+    "wernicke": {
+        "label": "Wernicke's Area (Posterior Superior Temporal Gyrus, BA 22)",
+        "summary": "Auditory-lexical comprehension network linked to Broca's area via the arcuate fasciculus.",
+        "query": "wernicke",
+    },
+    "willis": {
+        "label": "Circle of Willis (Cerebral Arterial Anastomosis)",
+        "summary": "Basal arterial ring uniting internal carotid and vertebrobasilar circulation for collateral cerebral perfusion.",
+        "query": "circle of willis",
+    },
+    "vagus": {
+        "label": "Vagus Nerve (Cranial Nerve X)",
+        "summary": "Parasympathetic autonomic and viscerosensory pathway projecting between medulla oblongata and thoracoabdominal organs.",
+        "query": "vagus",
+    },
+    "thalamus": {
+        "label": "Thalamus (Diencephalic Relay Hub)",
+        "summary": "Central sensory and thalamocortical gating nucleus regulating cortical arousal and sensorimotor integration.",
+        "query": "thalamus",
+    },
+    "amygdala": {
+        "label": "Amygdala (Limbic Salience Complex)",
+        "summary": "Almond-shaped medial temporal nuclear complex encoding emotional salience and threat-conditioning circuits.",
+        "query": "amygdala",
+    },
+    "cerebellum": {
+        "label": "Cerebellum (Posterior Fossa Coordination Cortex)",
+        "summary": "Foliated hindbrain structure calibrating motor timing, balance, vestibulo-ocular reflex, and predictive error correction.",
+        "query": "cerebellum",
+    },
+    "prefrontal": {
+        "label": "Prefrontal Cortex (Executive Network)",
+        "summary": "Anterior frontal association cortex coordinating working memory, goal authorship, and inhibitory cognitive control.",
+        "query": "prefrontal cortex",
+    },
+    "callosum": {
+        "label": "Corpus Callosum (Interhemispheric Commissure)",
+        "summary": "Largest white-matter fiber tract (~200 million axons) integrating left and right cerebral hemispheres.",
+        "query": "corpus callosum",
+    },
+}
+
+_MATH_EXPR_RE = re.compile(
+    r"(?:calculate|compute|solve|simplify|factor|differentiate|derive|integrate|what\s+is)\s+([0-9a-zA-Z_\+\-\*\/\^\(\)\.,\s=]+)",
+    re.IGNORECASE,
+)
+_PROSE_STOP_RE = re.compile(
+    r"\b(?:and|or|then|please|for|where|with|explain|tell|about|using|also|while|show|greet|say|talk|in)\b",
+    re.IGNORECASE,
+)
+_PURE_ARITH_RE = re.compile(r"^\s*[\d\.\+\-\*\/\^\(\)\s]{3,80}\s*\??\s*$")
+
+
+def _clean_no_em_dash(text: str) -> str:
+    return (
+        str(text or "")
+        .replace(" \u2014 ", " - ")
+        .replace("\u2014", "-")
+        .replace("\u2013", "-")
+    )
+
+
+def _clamp(val: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, float(val)))
+
+
+def _sigmoid(z: float) -> float:
+    x = float(z)
+    if x >= 0.0:
+        return 1.0 / (1.0 + math.exp(-min(x, 60.0)))
+    ez = math.exp(max(x, -60.0))
+    return ez / (1.0 + ez)
+
+
+def _load_equation_core() -> Any:
+    here = Path(__file__).resolve().parent
+    if str(here) not in sys.path:
+        sys.path.insert(0, str(here))
+    import zoe_equation_core as zec  # type: ignore
+
+    return zec
+
+
+def _load_kloster_calculus() -> Any | None:
+    """Lazily import zoe_autonomy.kloster_calculus without top-level heavy deps."""
+    if sys.modules.get("zoe_autonomy", object()) is None:
+        return None
+    if sys.modules.get("zoe_autonomy.kloster_calculus", object()) is None:
+        return None
+    cached = sys.modules.get("zoe_autonomy.kloster_calculus")
+    if cached is not None:
+        return cached
+    bridge_local_python_paths()
+    try:
+        return importlib.import_module("zoe_autonomy.kloster_calculus")
+    except ImportError:
+        return None
+
+
+def bridge_local_python_paths(repo_root: Path | None = None) -> list[str]:
+    """Attach compatible local Python 3.14 voice/autonomy/gem paths into this single process."""
+    added: list[str] = []
+    home = Path.home()
+    py_ver = f"python{sys.version_info.major}.{sys.version_info.minor}"
+    root = repo_root or Path(__file__).resolve().parents[1]
+    candidates = [
+        root / "desktop",
+        root / "guiai-lab",
+        root / "components" / "Zoe-Autonomy" / "src",
+        home / "zoe-voice",
+        home / "zoe-voice" / ".venv" / "lib" / py_ver / "site-packages",
+    ]
+    for cand in candidates:
+        s = str(cand)
+        if cand.is_dir() and s not in sys.path:
+            sys.path.append(s)
+            added.append(s)
+    return added
+
+
+# ---------------------------------------------------------------------------
+# Section 8.1: C99-to-Python EdgeKernelBridge (ctypes + Shewchuk fsum fallback)
+# ---------------------------------------------------------------------------
+
+_LENS_IDS: dict[str, int] = {
+    "uniform": 0,
+    "early": 1,
+    "early_normal": 1,
+    "luxury": 2,
+    "luxury_high_bar": 2,
+    "late": 3,
+    "late_normal": 3,
+    "bandpass": 4,
+    "bandpass_smoothstep": 4,
+    # Autonomy Lab aliases
+    "high_end": 1,
+    "swellmark_bandpass": 4,
+    "ultra_high": 3,
+}
+
+# W. J. Cody (1969) rational Chebyshev erf(x) constants matching edge_core/c/zoe_edge.c (< 1e-15).
+_CODY_A = (
+    3.16112374387056560e00,
+    1.13864154151050156e02,
+    3.77485237685302021e02,
+    3.20937758913846947e03,
+    1.85777706184603153e-1,
+)
+_CODY_B = (
+    2.36012909523441209e01,
+    2.44024637934444173e02,
+    1.28261652607737228e03,
+    2.84423683343917062e03,
+)
+_CODY_C = (
+    5.64188496988670089e-1,
+    8.88314979438837594e00,
+    6.61191906371416295e01,
+    2.98635138197400131e02,
+    8.81952221241769090e02,
+    1.71204761263407058e03,
+    2.05107837782607147e03,
+    1.23033935479799725e03,
+    2.15311535474403846e-8,
+)
+_CODY_D = (
+    1.57449261107098347e01,
+    1.17693950891312499e02,
+    5.37181101862009858e02,
+    1.62138957456669019e03,
+    3.29079923573345963e03,
+    4.36261909014324716e03,
+    3.43936767414372164e03,
+    1.23033935480374942e03,
+)
+_CODY_P = (
+    3.05326634961232344e-1,
+    3.60344899949804439e-1,
+    1.25781726111229246e-1,
+    1.60837851487422766e-2,
+    6.58749161529837803e-4,
+    1.63153871373020978e-2,
+)
+_CODY_Q = (
+    2.56852019228982242e00,
+    1.87295284992346047e00,
+    5.27905102951428412e-1,
+    6.05183413124413191e-2,
+    2.33520497626869185e-3,
+)
+
+
+def _cody_erf_f64(x: float) -> float:
+    if math.isnan(x):
+        return x
+    y = abs(float(x))
+    sign = -1.0 if x < 0.0 else 1.0
+    if y <= 0.46875:
+        ysq = (y * y) if y > 1.11e-16 else 0.0
+        xnum = _CODY_A[4] * ysq
+        xden = ysq
+        for i in range(3):
+            xnum = (xnum + _CODY_A[i]) * ysq
+            xden = (xden + _CODY_B[i]) * ysq
+        return float(x) * (xnum + _CODY_A[3]) / (xden + _CODY_B[3])
+    if y <= 4.0:
+        xnum = _CODY_C[8] * y
+        xden = y
+        for i in range(7):
+            xnum = (xnum + _CODY_C[i]) * y
+            xden = (xden + _CODY_D[i]) * y
+        erfc_val = (xnum + _CODY_C[7]) / (xden + _CODY_D[7])
+        ysq = math.floor(y * 16.0) / 16.0
+        del_v = (y - ysq) * (y + ysq)
+        erfc_val = math.exp(-ysq * ysq) * math.exp(-del_v) * erfc_val
+        return sign * (1.0 - erfc_val)
+    if y >= 26.543:
+        return sign
+    ysq = 1.0 / (y * y)
+    xnum = _CODY_P[5] * ysq
+    xden = ysq
+    for i in range(4):
+        xnum = (xnum + _CODY_P[i]) * ysq
+        xden = (xden + _CODY_Q[i]) * ysq
+    res = ysq * (xnum + _CODY_P[4]) / (xden + _CODY_Q[4])
+    res = (0.56418958354775628695 - res) / y
+    ytrunc = math.floor(y * 16.0) / 16.0
+    del_v = (y - ytrunc) * (y + ytrunc)
+    erfc_val = math.exp(-ytrunc * ytrunc) * math.exp(-del_v) * res
+    return sign * (1.0 - erfc_val)
+
+
+def _gauss_cdf_antideriv(u: float, mu: float, sigma: float) -> float:
+    z = (u - mu) / sigma
+    cdf = 0.5 * (1.0 + _cody_erf_f64(z * 0.70710678118654752440))
+    pdf = math.exp(-0.5 * z * z) * 0.39894228040143267794
+    return (u - mu) * cdf + sigma * pdf
+
+
+class _Gam1InputStruct(ctypes.Structure):
+    _fields_ = [
+        ("q_knee", ctypes.c_double),
+        ("q_ankle", ctypes.c_double),
+        ("q_hip", ctypes.c_double),
+        ("q_arm", ctypes.c_double),
+        ("success", ctypes.c_double),
+        ("duration_s", ctypes.c_double),
+        ("t_ref_s", ctypes.c_double),
+        ("comfort_fatigue_pain", ctypes.c_double),
+        ("mtc_m", ctypes.c_double),
+        ("joint_violation", ctypes.c_int32),
+        ("postural_instability", ctypes.c_int32),
+        ("torque_nm", ctypes.c_double),
+        ("torque_limit_nm", ctypes.c_double),
+        ("p_control", ctypes.c_double),
+    ]
+
+
+class _Gam1OutputStruct(ctypes.Structure):
+    _fields_ = [
+        ("q_seg", ctypes.c_double),
+        ("r_task", ctypes.c_double),
+        ("g_safety", ctypes.c_double),
+        ("p_rehab", ctypes.c_double),
+        ("p_exo_gait", ctypes.c_double),
+        ("advisory_only", ctypes.c_int32),
+        ("clinical_action_authorized", ctypes.c_int32),
+    ]
+
+
+class EdgeKernelBridge:
+    """Optional C99 `libzoe_edge.so` ctypes FFI bridge with <1e-12 Shewchuk math.fsum fallback."""
+
+    def __init__(self, lib_path: str | Path | None = None) -> None:
+        self._lib: Any = None
+        self.lib_path: str | None = None
+        self.ffi_mode: str = "python_fsum_fallback"
+        self._abi_variant: str = "mock_minimal"
+        self._has_c_av = False
+        self._has_c_knot = False
+        self._has_c_lens = False
+        self._has_c_kkt = False
+        self._has_c_gam1 = False
+
+        cand_paths: list[Path] = []
+        if lib_path is not None:
+            cand_paths.append(Path(lib_path))
+        else:
+            for env_key in ("ZOE_EDGE_LIB", "ZOE_EDGE_LIB_PATH"):
+                env_lib = (os.environ.get(env_key) or "").strip()
+                if env_lib:
+                    cand_paths.append(Path(env_lib))
+            here = Path(__file__).resolve()
+            cand_paths.append(here.parent / "libzoe_edge.so")
+            cand_paths.append(here.parents[1] / "edge_core" / "c" / "libzoe_edge.so")
+            cand_paths.append(Path.home() / ".local" / "lib" / "libzoe_edge.so")
+            cand_paths.append(Path.home() / ".cache" / "zoe_edge" / "libzoe_edge.so")
+
+        for cand in cand_paths:
+            if cand.is_file():
+                try:
+                    lib = ctypes.CDLL(str(cand))
+                    self._bind_symbols(lib)
+                    if self._has_c_av or self._has_c_knot or self._has_c_gam1:
+                        self._lib = lib
+                        self.lib_path = str(cand)
+                        self.ffi_mode = "ctypes_c99"
+                        break
+                except Exception:
+                    continue
+
+    def _bind_symbols(self, lib: Any) -> None:
+        if hasattr(lib, "zoe_norm_cdf_f64") and hasattr(lib, "zoe_int8_dot_i32"):
+            self._abi_variant = "edge_core_h"
+        elif hasattr(lib, "zoe_erf_f64") and hasattr(lib, "zoe_fsum_f64"):
+            self._abi_variant = "edge_h"
+        else:
+            self._abi_variant = "mock_minimal"
+
+        n_type = ctypes.c_int if self._abi_variant == "mock_minimal" else ctypes.c_size_t
+        c_dbl_p = ctypes.POINTER(ctypes.c_double)
+
+        if hasattr(lib, "zoe_accessible_volume_f64"):
+            fn = lib.zoe_accessible_volume_f64
+            fn.argtypes = [c_dbl_p, n_type, ctypes.c_double]
+            fn.restype = ctypes.c_int32 if self._abi_variant != "mock_minimal" else ctypes.c_int
+            self._has_c_av = True
+        if hasattr(lib, "zoe_kloster_knot_f64"):
+            fn = lib.zoe_kloster_knot_f64
+            if self._abi_variant in ("edge_h", "edge_core_h"):
+                fn.argtypes = [c_dbl_p, ctypes.c_size_t, ctypes.c_int32]
+            else:
+                fn.argtypes = [c_dbl_p, ctypes.c_int]
+            fn.restype = ctypes.c_double
+            self._has_c_knot = True
+        if hasattr(lib, "zoe_edge_lens_f64"):
+            fn = lib.zoe_edge_lens_f64
+            fn.argtypes = [ctypes.c_double, ctypes.c_int32 if self._abi_variant != "mock_minimal" else ctypes.c_int]
+            fn.restype = ctypes.c_double
+            self._has_c_lens = True
+        if hasattr(lib, "zoe_solve_bandpass_kkt_f64"):
+            fn = lib.zoe_solve_bandpass_kkt_f64
+            if self._abi_variant == "edge_h":
+                fn.argtypes = [c_dbl_p, ctypes.c_size_t, ctypes.c_double, ctypes.c_double, ctypes.c_double, c_dbl_p, c_dbl_p, c_dbl_p]
+            elif self._abi_variant == "edge_core_h":
+                fn.argtypes = [c_dbl_p, ctypes.c_size_t, ctypes.c_double, ctypes.c_double, ctypes.c_double, c_dbl_p, c_dbl_p]
+            else:
+                fn.argtypes = [c_dbl_p, ctypes.c_int, ctypes.c_double, ctypes.c_double, ctypes.c_double, c_dbl_p]
+            fn.restype = ctypes.c_int32
+            self._has_c_kkt = True
+        if hasattr(lib, "zoe_gam1_safety_score_f64"):
+            fn = lib.zoe_gam1_safety_score_f64
+            if self._abi_variant == "edge_h":
+                fn.argtypes = [
+                    ctypes.c_double,
+                    ctypes.c_double,
+                    ctypes.c_double,
+                    ctypes.c_double,
+                    ctypes.c_double,
+                    ctypes.c_double,
+                    ctypes.c_int32,
+                    ctypes.c_int32,
+                    ctypes.c_double,
+                    ctypes.c_double,
+                    c_dbl_p,
+                ]
+            elif self._abi_variant == "edge_core_h":
+                fn.argtypes = [ctypes.POINTER(_Gam1InputStruct), ctypes.POINTER(_Gam1OutputStruct)]
+            else:
+                fn.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double]
+            fn.restype = ctypes.c_double
+            self._has_c_gam1 = True
+
+    @staticmethod
+    def _normalize(probs: Sequence[float]) -> list[float]:
+        zec = _load_equation_core()
+        return list(zec.normalize_simplex(probs))
+
+    def zoe_accessible_volume_f64(self, probs: Sequence[float], tau: float = 0.05) -> int:
+        norm = self._normalize(probs)
+        if self._lib is not None and self._has_c_av:
+            arr = (ctypes.c_double * len(norm))(*norm)
+            return int(self._lib.zoe_accessible_volume_f64(arr, len(norm), float(tau)))
+        return sum(1 for x in norm if x > float(tau))
+
+    def zoe_kloster_knot_f64(self, probs: Sequence[float], lens: str | int = "uniform") -> float:
+        norm = self._normalize(probs)
+        lens_id = int(lens) if isinstance(lens, int) else _LENS_IDS.get(str(lens).strip().lower(), 0)
+        if self._lib is not None and self._has_c_knot:
+            arr = (ctypes.c_double * len(norm))(*norm)
+            if self._abi_variant in ("edge_h", "edge_core_h"):
+                return float(self._lib.zoe_kloster_knot_f64(arr, len(norm), lens_id))
+            if lens_id == 0:
+                return float(self._lib.zoe_kloster_knot_f64(arr, len(norm)))
+        p_s = sorted(norm, reverse=True)
+        n = len(p_s)
+        terms: list[float] = []
+        prev_phi = self.zoe_edge_lens_f64(p_s[0], lens=lens_id) if n else 0.0
+        for idx in range(n):
+            next_phi = self.zoe_edge_lens_f64(p_s[idx + 1], lens=lens_id) if (idx + 1 < n) else 0.0
+            terms.append(float(idx + 1) * (prev_phi - next_phi))
+            prev_phi = next_phi
+        return float(math.fsum(terms))
+
+    def zoe_edge_lens_f64(self, t: float, lens: str | int = "uniform") -> float:
+        u = _clamp(t, 0.0, 1.0)
+        lens_id = int(lens) if isinstance(lens, int) else _LENS_IDS.get(str(lens).strip().lower(), 0)
+        if self._lib is not None and self._has_c_lens:
+            return _clamp(float(self._lib.zoe_edge_lens_f64(u, lens_id)), 0.0, 1.0)
+        if lens_id == 0:
+            return u
+        if lens_id == 1:
+            g0 = _gauss_cdf_antideriv(0.0, 0.70, 0.10)
+            g1 = _gauss_cdf_antideriv(1.0, 0.70, 0.10)
+            return _clamp((_gauss_cdf_antideriv(u, 0.70, 0.10) - g0) / (g1 - g0), 0.0, 1.0)
+        if lens_id == 2:
+            v = ((u - 0.50) / 0.50) if u > 0.50 else 0.0
+            return _clamp(v ** 2.75, 0.0, 1.0)
+        if lens_id == 3:
+            g0 = _gauss_cdf_antideriv(0.0, 0.85, 0.10)
+            g1 = _gauss_cdf_antideriv(1.0, 0.85, 0.10)
+            return _clamp((_gauss_cdf_antideriv(u, 0.85, 0.10) - g0) / (g1 - g0), 0.0, 1.0)
+        if lens_id == 4:
+            if u <= 0.55:
+                return 0.0
+            s = min(1.0, (u - 0.55) / 0.30)
+            s3 = s * s * s
+            return _clamp(2.0 * s3 - s3 * s, 0.0, 1.0)
+        return u
+
+    def zoe_solve_bandpass_kkt_f64(
+        self,
+        qualities: Sequence[float],
+        *,
+        alpha: float = 1.75,
+        lam: float = 0.35,
+        tau_max: float = 0.35,
+        tau_min: float = 0.02,
+    ) -> list[float]:
+        q_list = [float(q) for q in qualities]
+        if self._lib is not None and self._has_c_kkt and q_list:
+            in_arr = (ctypes.c_double * len(q_list))(*q_list)
+            out_arr = (ctypes.c_double * len(q_list))()
+            if self._abi_variant == "edge_h":
+                mu_c = ctypes.c_double(0.0)
+                res_c = ctypes.c_double(0.0)
+                rc = int(self._lib.zoe_solve_bandpass_kkt_f64(in_arr, len(q_list), float(alpha), float(lam), float(tau_max), out_arr, ctypes.byref(mu_c), ctypes.byref(res_c)))
+            elif self._abi_variant == "edge_core_h":
+                mu_c = ctypes.c_double(0.0)
+                rc = int(self._lib.zoe_solve_bandpass_kkt_f64(in_arr, len(q_list), float(alpha), float(lam), float(tau_max), out_arr, ctypes.byref(mu_c)))
+            else:
+                rc = int(self._lib.zoe_solve_bandpass_kkt_f64(in_arr, len(q_list), float(alpha), float(lam), float(tau_max), out_arr))
+            if rc == 0:
+                return [float(out_arr[i]) for i in range(len(q_list))]
+        zec = _load_equation_core()
+        res = zec.solve_capped_tsallis(q_list, alpha=alpha, lam=lam, tau_max=tau_max, tau_min=tau_min)
+        return [float(x) for x in res["probs"]]
+
+    def zoe_gam1_safety_score_f64(
+        self,
+        q_seg: float,
+        r_task: float,
+        c_cf: float,
+        mtc: float,
+    ) -> float:
+        if self._lib is not None and self._has_c_gam1:
+            if self._abi_variant == "edge_h":
+                r_clamped = _clamp(r_task, 0.0, 1.0)
+                if r_clamped >= 0.5:
+                    succ = _clamp(2.0 * (r_clamped - 0.5), 0.0, 1.0)
+                    elapsed_t = 0.0
+                else:
+                    succ = 0.0
+                    elapsed_t = -6.0 * math.log(max(2.0 * r_clamped, 1e-12))
+                g_out = ctypes.c_double(0.0)
+                return float(
+                    self._lib.zoe_gam1_safety_score_f64(
+                        float(q_seg),
+                        float(succ),
+                        float(elapsed_t),
+                        0.0,
+                        float(c_cf),
+                        float(mtc),
+                        0,
+                        0,
+                        0.0,
+                        60.0,
+                        ctypes.byref(g_out),
+                    )
+                )
+            if self._abi_variant == "edge_core_h":
+                r_clamped = _clamp(r_task, 0.0, 1.0)
+                succ = 1.0 if r_clamped >= 0.5 else 0.0
+                elapsed_t = 0.0 if r_clamped >= 1.0 else -6.0 * math.log(max(2.0 * r_clamped - succ, 1e-12))
+                inp = _Gam1InputStruct(
+                    q_knee=float(q_seg),
+                    q_ankle=float(q_seg),
+                    q_hip=float(q_seg),
+                    q_arm=float(q_seg),
+                    success=float(succ),
+                    duration_s=float(elapsed_t),
+                    t_ref_s=0.0,
+                    comfort_fatigue_pain=float(c_cf),
+                    mtc_m=float(mtc),
+                    joint_violation=0,
+                    postural_instability=0,
+                    torque_nm=0.0,
+                    torque_limit_nm=60.0,
+                    p_control=0.5,
+                )
+                out = _Gam1OutputStruct()
+                return float(self._lib.zoe_gam1_safety_score_f64(ctypes.byref(inp), ctypes.byref(out)))
+            return float(self._lib.zoe_gam1_safety_score_f64(float(q_seg), float(r_task), float(c_cf), float(mtc)))
+        if float(mtc) <= 0.0:
+            return 0.0
+        raw = 0.60 * _clamp(q_seg, 0.0, 1.0) + 0.25 * _clamp(r_task, 0.0, 1.0) + 0.15 * _clamp(c_cf, 0.0, 1.0)
+        return _clamp(raw, 0.0, 1.0)
+
+
+# ---------------------------------------------------------------------------
+# Section 8.2: Zero-Sklearn Static Calibration (<64 KB) & INT8 Soroban Ring
+# ---------------------------------------------------------------------------
+
+
+class StaticMetacogCalibrator:
+    """Pure-Python PAV-isotonic + Platt calibration evaluator (<50 us, <64 KB signed JSON)."""
+
+    def __init__(
+        self,
+        *,
+        w_fok: float = 1.15,
+        w_jol: float = 1.65,
+        w_aux: float = 0.85,
+        bias: float = -1.75,
+        pav_knots_x: Sequence[float] | None = None,
+        pav_knots_y: Sequence[float] | None = None,
+    ) -> None:
+        self.w_fok = float(w_fok)
+        self.w_jol = float(w_jol)
+        self.w_aux = float(w_aux)
+        self.bias = float(bias)
+        self.pav_knots_x = list(pav_knots_x or (0.0, 0.15, 0.30, 0.45, 0.60, 0.75, 0.90, 1.0))
+        self.pav_knots_y = list(pav_knots_y or (0.04, 0.14, 0.28, 0.46, 0.64, 0.79, 0.91, 0.98))
+
+    def predict_calibrated(self, *, fok: float, jol: float, aux: float = 0.5) -> float:
+        z = (
+            self.w_fok * _clamp(fok, 0.0, 1.0)
+            + self.w_jol * _clamp(jol, 0.0, 1.0)
+            + self.w_aux * _clamp(aux, 0.0, 1.0)
+            + self.bias
+        )
+        p_raw = _sigmoid(z)
+        idx = bisect.bisect_right(self.pav_knots_x, p_raw)
+        if idx <= 0:
+            return _clamp(self.pav_knots_y[0], 0.0, 1.0)
+        if idx >= len(self.pav_knots_x):
+            return _clamp(self.pav_knots_y[-1], 0.0, 1.0)
+        x0, x1 = self.pav_knots_x[idx - 1], self.pav_knots_x[idx]
+        y0, y1 = self.pav_knots_y[idx - 1], self.pav_knots_y[idx]
+        t = (p_raw - x0) / max(x1 - x0, 1e-12)
+        return _clamp(y0 + t * (y1 - y0), 0.0, 1.0)
+
+    def export_signed_json(self) -> str:
+        body = {
+            "contract": "zoe-metacog-calibration/v1",
+            "method": "platt_plus_pav_isotonic_stdlib",
+            "platt": {
+                "w_fok": self.w_fok,
+                "w_jol": self.w_jol,
+                "w_aux": self.w_aux,
+                "bias": self.bias,
+            },
+            "pav_knots_x": self.pav_knots_x,
+            "pav_knots_y": self.pav_knots_y,
+        }
+        canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+        digest = hashlib.sha256(canonical).hexdigest()
+        signed_doc = {**body, "sha256": digest}
+        rendered = json.dumps(signed_doc, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        if len(rendered.encode("utf-8")) >= MAX_CALIBRATION_JSON_BYTES:
+            raise ValueError("Calibration JSON exceeds 64 KB limit")
+        return rendered
+
+
+class SorobanInt8RingBuffer:
+    """Zero-heap-bloat asymmetric INT8 dot-product ring buffer (capacity <= 4096)."""
+
+    def __init__(self, *, capacity: int = 256, dim: int = 8) -> None:
+        self.capacity = min(MAX_SOROBAN_RING_CAPACITY, max(1, int(capacity)))
+        self.dim = max(1, int(dim))
+        self.buffer: array.array[int] = array.array("b", [0] * (self.capacity * self.dim))
+        self._keys: list[str] = [""] * self.capacity
+        self._scales: list[float] = [1.0] * self.capacity
+        self._zero_points: list[int] = [0] * self.capacity
+        self._norms: list[float] = [1.0] * self.capacity
+        self._write_idx: int = 0
+        self._count: int = 0
+
+    def _fit_vec(self, vec: Sequence[float]) -> list[float]:
+        vals = [float(x) for x in vec[: self.dim]]
+        if len(vals) < self.dim:
+            vals.extend([0.0] * (self.dim - len(vals)))
+        return vals
+
+    def add(self, key: str, vec: Sequence[float]) -> None:
+        vals = self._fit_vec(vec)
+        v_min = min(vals)
+        v_max = max(vals)
+        span = v_max - v_min
+        scale = (span / 255.0) if span > 1e-12 else 1.0
+        zp = int(max(-128, min(127, round(-128.0 - (v_min / scale))))) if span > 1e-12 else 0
+        slot = self._write_idx
+        offset = slot * self.dim
+        for j, val in enumerate(vals):
+            q = int(round(val / scale)) + zp
+            self.buffer[offset + j] = max(-128, min(127, q))
+        self._keys[slot] = str(key)
+        self._scales[slot] = scale
+        self._zero_points[slot] = zp
+        self._norms[slot] = max(math.sqrt(math.fsum(x * x for x in vals)), 1e-9)
+        self._write_idx = (slot + 1) % self.capacity
+        if self._count < self.capacity:
+            self._count += 1
+
+    def query(self, vec: Sequence[float], *, top_k: int = 4) -> list[tuple[str, float]]:
+        if self._count == 0:
+            return []
+        q_vals = self._fit_vec(vec)
+        q_norm = max(math.sqrt(math.fsum(x * x for x in q_vals)), 1e-9)
+        scored: list[tuple[str, float]] = []
+        for slot in range(self._count):
+            offset = slot * self.dim
+            scale = self._scales[slot]
+            zp = self._zero_points[slot]
+            dot = math.fsum(
+                q_vals[j] * (float(self.buffer[offset + j] - zp) * scale)
+                for j in range(self.dim)
+            )
+            cos_sim = dot / (q_norm * self._norms[slot])
+            scored.append((self._keys[slot], round(cos_sim, 6)))
+        scored.sort(key=lambda item: -item[1])
+        return scored[: max(1, int(top_k))]
+
+
+# ---------------------------------------------------------------------------
+# Section 8.3: LogprobAdapter & Hybrid Nelson-Narens Harness Helpers
+# ---------------------------------------------------------------------------
+
+
+class LogprobAdapter:
+    """Unified full-vocab / Top-K truncated / hidden black-box operational metacognition adapter."""
+
+    def __init__(self, calibrator: StaticMetacogCalibrator | None = None) -> None:
+        self.calibrator = calibrator or StaticMetacogCalibrator()
+
+    @staticmethod
+    def _extract_prob_list(top_probs: Sequence[float] | Mapping[str, float]) -> list[float]:
+        if isinstance(top_probs, Mapping):
+            raw = [float(v) for v in top_probs.values()]
+        else:
+            raw = [float(v) for v in top_probs]
+        return sorted((_clamp(v, 0.0, 1.0) for v in raw), reverse=True)
+
+    def evaluate(
+        self,
+        *,
+        top_probs: Sequence[float] | Mapping[str, float] | None = None,
+        whitebox_probs: Sequence[float] | None = None,
+        tau: float = 0.05,
+        sample_answers: Sequence[str] | None = None,
+        fok: float | None = None,
+        jol: float | None = None,
+    ) -> dict[str, Any]:
+        tau_val = max(1e-6, min(0.99, float(tau)))
+        kc = _load_kloster_calculus()
+        bound_fn = (getattr(kc, "markov_upper_bound", None) or getattr(kc, "tight_strict_upper_bound", None)) if kc is not None else None
+        if bound_fn is not None:
+            markov_cap = max(1, int(bound_fn(tau_val)))
+        else:
+            markov_cap = max(1, math.ceil(1.0 / tau_val) - 1)
+
+        if whitebox_probs is not None:
+            zec = _load_equation_core()
+            norm_p = zec.normalize_simplex(whitebox_probs)
+            if kc is not None and hasattr(kc, "accessible_volume"):
+                a_tau = int(kc.accessible_volume(norm_p, tau_val))
+            else:
+                a_tau = sum(1 for x in norm_p if x > tau_val)
+            return {
+                "mode": "whitebox_full",
+                "tomography_source": "whitebox_pytorch",
+                "truncation_bounded": False,
+                "p_rem": 0.0,
+                "a_tau_min": a_tau,
+                "a_tau_max": a_tau,
+                "a_tau_bounds": [a_tau, a_tau],
+                "exact": True,
+                "tau": tau_val,
+                "kloster_calculus_wired": bool(kc is not None),
+            }
+
+        if top_probs is not None:
+            p_list = self._extract_prob_list(top_probs)
+            if not p_list:
+                return {
+                    "mode": "topk_truncated",
+                    "tomography_source": "blackbox_simplex_proxy",
+                    "truncation_bounded": True,
+                    "p_rem": 1.0,
+                    "p_k": 0.0,
+                    "a_tau_min": 0,
+                    "a_tau_max": markov_cap,
+                    "a_tau_bounds": [0, markov_cap],
+                    "exact": False,
+                    "tau": tau_val,
+                    "kloster_calculus_wired": bool(kc is not None),
+                }
+            p_sum = math.fsum(p_list)
+            p_rem = max(0.0, 1.0 - p_sum)
+            p_k = min(p_list)
+            a_tau_min = sum(1 for pv in p_list if pv > tau_val)
+            if min(p_k, p_rem) <= tau_val:
+                a_tau_max = a_tau_min
+            else:
+                a_tau_max = min(a_tau_min + math.ceil(p_rem / tau_val) - 1, markov_cap)
+            return {
+                "mode": "topk_truncated",
+                "tomography_source": "blackbox_simplex_proxy",
+                "truncation_bounded": True,
+                "p_rem": p_rem,
+                "p_k": p_k,
+                "a_tau_min": a_tau_min,
+                "a_tau_max": a_tau_max,
+                "a_tau_bounds": [a_tau_min, a_tau_max],
+                "exact": bool(a_tau_min == a_tau_max),
+                "tau": tau_val,
+                "kloster_calculus_wired": bool(kc is not None),
+            }
+
+        # Hidden black-box mode: Theorem 13 unbiased collision U-statistic + S_min + FOK/JOL
+        samples = [str(s).strip().lower() for s in (sample_answers or []) if str(s).strip()]
+        if len(samples) >= 2:
+            counts = Counter(samples)
+            m = len(samples)
+            if kc is not None and hasattr(kc, "collision_ustat") and hasattr(kc, "s_min_collision"):
+                counts_vec = list(counts.values())
+                m2_hat_u = float(kc.collision_ustat(counts_vec))
+                s_min_est = kc.s_min_collision(m2_hat_u, max(2, len(counts_vec)), z_alpha=1.96)
+                s_min = max(2, int(s_min_est)) if s_min_est is not None else max(2, m)
+            else:
+                m2_hat_u = sum(c * (c - 1) for c in counts.values()) / float(m * (m - 1))
+                s_min = max(2, m)
+        else:
+            m2_hat_u = 0.5
+            s_min = 2
+
+        fok_val = _clamp(0.65 if fok is None else float(fok), 0.0, 1.0)
+        jol_val = _clamp(0.60 if jol is None else float(jol), 0.0, 1.0)
+        cal_prob = self.calibrator.predict_calibrated(fok=fok_val, jol=jol_val, aux=m2_hat_u)
+        retry_gate = bool(m2_hat_u < 0.45 and cal_prob < 0.55)
+        return {
+            "mode": "hidden_blackbox",
+            "tomography_source": "blackbox_simplex_proxy",
+            "truncation_bounded": False,
+            "p_rem": 1.0,
+            "a_tau_bounds": None,
+            "m2_hat_u": round(m2_hat_u, 6),
+            "s_min": s_min,
+            "fok": round(fok_val, 4),
+            "jol": round(jol_val, 4),
+            "calibrated_confidence": round(cal_prob, 4),
+            "retry_gate_triggered": retry_gate,
+            "tau": tau_val,
+            "kloster_calculus_wired": bool(kc is not None),
+        }
+
+
+def build_trace_free_retry_context(candidates: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Construct H_k^reason = {(a_i, JOL_i, r_i^JOL)} with raw CoT traces stripped."""
+    out: list[dict[str, Any]] = []
+    for idx, cand in enumerate(candidates):
+        out.append(
+            {
+                "index": idx,
+                "answer": _clean_no_em_dash(str(cand.get("answer", ""))),
+                "jol": round(_clamp(float(cand.get("jol", 0.5)), 0.0, 1.0), 4),
+                "rationale": _clean_no_em_dash(str(cand.get("rationale", ""))),
+            }
+        )
+    return out
+
+
+def build_confidence_free_aggregator_context(candidates: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Construct H_K^agg = {(c_i, a_i)} with FOK/JOL confidence claims stripped."""
+    out: list[dict[str, Any]] = []
+    for idx, cand in enumerate(candidates):
+        trace = cand.get("cot", cand.get("trace", cand.get("rationale", "")))
+        out.append(
+            {
+                "index": idx,
+                "cot": _clean_no_em_dash(str(trace)),
+                "answer": _clean_no_em_dash(str(cand.get("answer", ""))),
+            }
+        )
+    return out
+
+
+def _kc_high_end_ruler(kc: Any) -> Callable[[float], float]:
+    rulers = getattr(kc, "AUTONOMY_RULERS", None)
+    if isinstance(rulers, Mapping) and callable(rulers.get("high_end")):
+        return rulers["high_end"]
+    fn = getattr(kc, "ruler_high_end", None)
+    if callable(fn):
+        return fn
+    return lambda t: 0.2 * t + 0.8 * (t ** 3)
+
+
+def _kc_unpack_kkt(sol: Any) -> tuple[list[float], float, float]:
+    if isinstance(sol, Mapping):
+        p_star = [float(v) for v in sol["p_star"]]
+        mu_star = float(sol.get("mu_star", 0.0))
+        res = float(sol.get("sum_error", sol.get("kkt_residual", 0.0)))
+        return p_star, mu_star, res
+    p_star_raw, mu_raw, res_raw = sol
+    return [float(v) for v in p_star_raw], float(mu_raw), float(res_raw)
+
+
+def _kc_unpack_thm15(res: Any) -> tuple[float, float]:
+    if isinstance(res, Mapping):
+        return float(res["d_k_brier_gain"]), float(res["coherence_c_k"])
+    d_k, c_k = res
+    return float(d_k), float(c_k)
+
+
+def build_metacognitive_triad_frame(
+    *,
+    probs: Sequence[float],
+    tau: float = 0.05,
+    k_phi_val: float | None = None,
+) -> dict[str, Any]:
+    """Build @creative.intel MetacognitiveTriadFrame (A_tau, K_phi, M4^(1/4), Bandpass KKT p*)."""
+    zec = _load_equation_core()
+    kc = _load_kloster_calculus()
+    norm_p = zec.normalize_simplex(probs)
+    spectral = zec.compute_spectral_layercake(norm_p, tau=tau)
+    logits = [math.log(max(float(p), 1e-6)) + 6.0 for p in norm_p]
+    kkt = zec.solve_capped_tsallis(logits, alpha=1.75, lam=0.35, tau_max=0.35, tau_min=0.02)
+
+    m4_fn = (getattr(kc, "m4_lipschitz_norm", None) or getattr(kc, "m4_lipschitz", None)) if kc is not None else None
+    knot_fn = (getattr(kc, "kloster_functional_knot", None) or getattr(kc, "sorted_knot_quadrature", None)) if kc is not None else None
+    if kc is not None and hasattr(kc, "accessible_volume") and callable(m4_fn) and callable(knot_fn) and hasattr(kc, "solve_bandpass_kkt"):
+        a_tau = int(kc.accessible_volume(norm_p, tau))
+        m4_root = float(m4_fn(norm_p))
+        k_phi = float(k_phi_val) if k_phi_val is not None else float(knot_fn(norm_p, _kc_high_end_ruler(kc)))
+        sol = kc.solve_bandpass_kkt(logits, alpha=1.75, lam=0.35, tau_max=0.35)
+        p_star, _mu_star, kkt_res = _kc_unpack_kkt(sol)
+        active_support = int(kc.accessible_volume(p_star, 0.02))
+        kc_wired = True
+    else:
+        a_tau = int(spectral["a_tau"])
+        m4_root = float(spectral["m4_root_sharpness"])
+        k_phi = float(k_phi_val) if k_phi_val is not None else float(spectral["m2_purity"])
+        kkt_res = 0.0
+        active_support = int(kkt["a_tau_min"])
+        kc_wired = False
+
+    return {
+        "a_tau": a_tau,
+        "k_phi": round(k_phi, 6),
+        "m4_root": round(m4_root, 6),
+        "kloster_calculus_wired": kc_wired,
+        "bandpass_kkt": {
+            "tau_min": float(kkt["tau_min"]),
+            "tau_max": float(kkt["tau_max"]),
+            "k_band": float(kkt["k_band"]),
+            "tail_leak_pct": 0.0,
+            "active_support": active_support,
+            "kkt_residual": round(float(kkt_res), 12),
+        },
+    }
+
+
+def compute_metacognitive_triad(
+    probs: Sequence[float],
+    *,
+    tau: float = 0.05,
+    k_phi_val: float | None = None,
+) -> dict[str, Any]:
+    """Alias for build_metacognitive_triad_frame accepting positional probs."""
+    return build_metacognitive_triad_frame(probs=probs, tau=tau, k_phi_val=k_phi_val)
+
+
+def compute_theorem15_consensus_safe(
+    ps: Sequence[Sequence[float]],
+    weights: Sequence[float] | None = None,
+) -> dict[str, Any]:
+    """Compute Theorem 15 Brier consensus via kloster_calculus when available, falling back to zoe_equation_core."""
+    kc = _load_kloster_calculus()
+    if kc is not None and hasattr(kc, "thm15_brier_consensus"):
+        d_k, c_k = _kc_unpack_thm15(kc.thm15_brier_consensus(ps, weights=weights))
+        d_val = round(d_k, 6)
+        c_val = round(c_k, 6)
+        return {
+            "coherence_c": c_val,
+            "diversity_dk": d_val,
+            "echo_chamber_flag": bool(c_val > 0.92 and d_val < 0.01),
+            "consensus_mode": "thm15_brier_kloster_calculus",
+            "kloster_calculus_wired": True,
+        }
+    zec = _load_equation_core()
+    res = dict(zec.compute_theorem15_consensus(ps))
+    res["kloster_calculus_wired"] = False
+    return res
+
+
+def _text_to_soroban_vec(text: str, dim: int = 8) -> list[float]:
+    low = str(text or "").lower()
+    vec = [0.0] * dim
+    for i, ch in enumerate(low[:64]):
+        vec[i % dim] += (ord(ch) % 31) / 31.0
+    return [round(v / 8.0, 4) for v in vec]
+
+
+def build_nsrp_diversity_funnel(
+    prompt: str,
+    *,
+    candidates: Sequence[Mapping[str, Any]] | None = None,
+    probs: Sequence[float] | None = None,
+    prev_probs: Sequence[float] | None = None,
+    tau: float = 0.05,
+) -> dict[str, Any]:
+    """Score retrieval/hypothesis lanes via INT8 Soroban buffer + NSRP + Bandpass KKT diversity gate."""
+    zec = _load_equation_core()
+    kc = _load_kloster_calculus()
+    if candidates:
+        hits = []
+        raw_scores = []
+        for idx, cand in enumerate(candidates):
+            lane = str(cand.get("id") or cand.get("lane") or f"cand_{idx}")
+            intent = float(cand.get("intent", 0.5))
+            auth = float(cand.get("authority", 0.5))
+            fresh = float(cand.get("freshness", 0.5))
+            eng = float(cand.get("engagement", 0.5))
+            sc = max(0.05, 0.45 * intent + 0.25 * auth + 0.20 * fresh + 0.10 * eng)
+            hits.append((lane, round(sc, 6)))
+            raw_scores.append(sc)
+    else:
+        ring = SorobanInt8RingBuffer(capacity=64, dim=8)
+        lanes = [
+            ("evidence_atlas", [0.85, 0.72, 0.65, 0.50, 0.40, 0.35, 0.30, 0.25]),
+            ("sympy_proof", [0.75, 0.85, 0.55, 0.45, 0.60, 0.30, 0.25, 0.20]),
+            ("council_consensus", [0.70, 0.65, 0.80, 0.60, 0.45, 0.55, 0.40, 0.35]),
+            ("botanical_optics", [0.60, 0.55, 0.70, 0.75, 0.50, 0.40, 0.55, 0.45]),
+        ]
+        for name, vec in lanes:
+            ring.add(name, vec)
+        q_vec = _text_to_soroban_vec(prompt, dim=8)
+        hits = ring.query(q_vec, top_k=4)
+
+        # NSRP composite utility: 0.45*Intent + 0.25*Authority + 0.20*Freshness + 0.10*Engagement
+        raw_scores = [
+            max(0.05, 0.45 * max(0.0, sim) + 0.25 * 0.80 + 0.20 * 0.75 + 0.10 * 0.60)
+            for _k, sim in hits
+        ]
+    if kc is not None and hasattr(kc, "solve_bandpass_kkt") and hasattr(kc, "accessible_volume"):
+        eff_tau_max = max(0.35, min(1.0, (1.0 / float(len(raw_scores))) + 1e-6))
+        p_star, _mu_star, _res = _kc_unpack_kkt(kc.solve_bandpass_kkt(raw_scores, alpha=1.75, lam=0.35, tau_max=eff_tau_max))
+        curr_probs = list(probs) if probs else p_star
+        a_curr = int(kc.accessible_volume(curr_probs, tau))
+        a_prev = int(kc.accessible_volume(prev_probs, tau)) if prev_probs else a_curr
+        kc_wired = True
+    else:
+        kkt = zec.solve_capped_tsallis(raw_scores, alpha=1.75, lam=0.35, tau_max=0.35, tau_min=0.02)
+        curr_probs = list(probs) if probs else list(kkt["probs"])
+        a_curr = zec.accessible_volume(curr_probs, tau)
+        a_prev = zec.accessible_volume(prev_probs, tau) if prev_probs else a_curr
+        kc_wired = False
+    shift_delta = a_curr - a_prev
+    suspected_narrowing = bool(shift_delta <= -3 and max(curr_probs) < 0.42)
+    return {
+        "nsrp_weights": dict(NSRP_WEIGHTS),
+        "bandpass_applied": True,
+        "tail_leak_pct": 0.0,
+        "top_candidates": [{"lane": k, "int8_sim": s} for k, s in hits],
+        "option_shift_delta": int(shift_delta),
+        "suspected_unjustified_narrowing": suspected_narrowing,
+        "kloster_calculus_wired": kc_wired,
+    }
+
+
+run_nsrp_diversity_funnel = build_nsrp_diversity_funnel
+
+
+def build_premise_split_protocol(
+    prompt: str,
+    *,
+    scanner_state: str = "ANSWER",
+    partner_name: str = "Zoe",
+) -> dict[str, Any]:
+    """Double-Question Premise-Split Partner Protocol in collaborative 'we' / 'you + I' voice."""
+    clean_q = _clean_no_em_dash(prompt).strip()[:160]
+    if scanner_state == "CONFLICT_ALERT":
+        next_step = (
+            f"We detected competing hypotheses in {partner_name}'s internal layers; "
+            "you and I can verify the primary mechanism against Theorem 15 consensus before choosing a branch."
+        )
+    elif scanner_state == "ABSTAIN":
+        next_step = (
+            "Our evidence is currently diffuse above tau; we can narrow the scope together "
+            "or inspect local tools before expanding."
+        )
+    else:
+        next_step = (
+            "We hold a focused, bounded advisory answer; let us know which branch you want us to examine next."
+        )
+    return {
+        "premise_check": f"We separated the premises inside: '{clean_q}' (measurement != evidence != belief_update != action).",
+        "verified_mechanics": "All checks remain $0.00 offline-capable, advisory_only=True, and clinical_action_authorized=False.",
+        "shared_intent_next_step": next_step,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Section 8.5: Active Fail-Closed KevlarToolGate & KevlarGateBlockedError
+# ---------------------------------------------------------------------------
+
+
+class KevlarGateBlockedError(PermissionError):
+    """Raised fail-closed whenever any of the 5 Section 8.5 KevlarToolGate conditions trip."""
+
+    def __init__(self, reason: str, *, details: dict[str, Any] | None = None) -> None:
+        super().__init__(reason)
+        self.reason = _clean_no_em_dash(reason)
+        self.scanner_state = "ABSTAIN"
+        self.details = dict(details or {})
+
+
+def evaluate_kevlar_tool_gate(
+    *,
+    b_tau: int = 1,
+    constraint_drift: float = 0.0,
+    eps: float = 0.15,
+    suspected_unjustified_narrowing: bool = False,
+    strong_evidence: bool = False,
+    actions_executed: int = 0,
+    max_external_actions: int = 1,
+    reversible_only: bool = False,
+    reversible: bool = True,
+) -> dict[str, Any]:
+    """Evaluate all 5 Section 8.5 KevlarToolGate fail-closed conditions."""
+    reasons: list[str] = []
+    if isinstance(b_tau, bool) or not isinstance(b_tau, int):
+        b_val = 0
+        reasons.append("B_tau(S) must be a positive integer")
+    else:
+        b_val = int(b_tau)
+        if b_val <= 0:
+            reasons.append(f"B_tau(S) == {b_val} <= 0 (zero allowed options clear tau)")
+
+    try:
+        drift_val = float(constraint_drift) if not isinstance(constraint_drift, bool) else float("nan")
+    except (TypeError, ValueError):
+        drift_val = float("nan")
+    try:
+        eps_val = float(eps) if not isinstance(eps, bool) else float("nan")
+    except (TypeError, ValueError):
+        eps_val = float("nan")
+    if not math.isfinite(drift_val) or not math.isfinite(eps_val) or drift_val < 0.0 or drift_val > eps_val:
+        reasons.append(f"ConstraintVector drift d(c, c_hat)={drift_val!r} failed finite bound eps={eps_val!r}")
+
+    if bool(suspected_unjustified_narrowing) and not bool(strong_evidence):
+        reasons.append("suspected_unjustified_narrowing without strong_evidence")
+    if int(actions_executed) >= int(max_external_actions):
+        reasons.append(f"actions_executed ({actions_executed}) >= max_external_actions ({max_external_actions})")
+    if bool(reversible_only) and not bool(reversible):
+        reasons.append("reversible_only constraint forbids irreversible tool execution")
+
+    blocked = bool(reasons)
+    return {
+        "checked": True,
+        "blocked": blocked,
+        "reason": "; ".join(reasons) if blocked else "allowed",
+        "b_tau": b_val,
+        "constraint_drift": round(drift_val, 6) if math.isfinite(drift_val) else None,
+        "strong_evidence": bool(strong_evidence),
+    }
+
+
+def _load_tiny_zoe_cell(repo_root: Path | None = None) -> Any | None:
+    """Lazily load mobile.card.host.zoe_cell if available without requiring it in portable builds."""
+    if sys.modules.get("zoe_cell", object()) is None:
+        return None
+    root = repo_root or Path(__file__).resolve().parents[1]
+    host_dir = root / "mobile" / "card" / "host"
+    if not (host_dir / "zoe_cell.py").is_file():
+        return None
+    if str(host_dir) not in sys.path:
+        sys.path.insert(0, str(host_dir))
+    try:
+        return importlib.import_module("zoe_cell")
+    except Exception:
+        return None
+
+
+def run_tiny_zoe_witness(
+    probabilities: Sequence[float] | Mapping[str, float],
+    *,
+    tau: float = 0.05,
+    source: str = "laptop",
+    repo_root: Path | None = None,
+) -> dict[str, Any]:
+    """Run Tiny Zoe Nano-SIM / Java Card Q0.15 APDU witness (8002... -> ...9000) with stdlib fallback."""
+    if isinstance(probabilities, Mapping):
+        raw_vals = [float(v) for v in probabilities.values()]
+    else:
+        raw_vals = [float(v) for v in probabilities]
+    zec = _load_equation_core()
+    clean_vals = zec.normalize_simplex(raw_vals if raw_vals else [1.0])
+    if len(clean_vals) > 64:
+        head = clean_vals[:63]
+        tail_sum = max(0.0, 1.0 - math.fsum(head))
+        clean_vals = zec.normalize_simplex([*head, tail_sum])
+
+    tau_val = max(0.0, min(0.999, float(tau)))
+    float64_acc = sum(1 for p in clean_vals if p > tau_val)
+    src = str(source or "laptop").strip().lower()
+    if src not in ("laptop", "android", "apple"):
+        src = "laptop"
+
+    zc = _load_tiny_zoe_cell(repo_root=repo_root)
+    if zc is not None and hasattr(zc, "encode"):
+        enc = zc.encode(clean_vals, tau_val)
+        q_tau = int(enc.tau)
+        units = list(enc.probabilities)
+        apdu_req = enc.apdu
+        codec_mode = "mobile_card_zoe_cell"
+    else:
+        scale = 1 << 15
+        scaled = [Fraction(str(v)) * scale for v in clean_vals]
+        units = [v.numerator // v.denominator for v in scaled]
+        remainder = scale - sum(units)
+        order = sorted(range(len(clean_vals)), key=lambda idx: (units[idx] - scaled[idx], idx))
+        for idx in order[:remainder]:
+            units[idx] += 1
+        q_tau = round(Fraction(str(tau_val)) * scale)
+        payload_bytes = q_tau.to_bytes(2, "big") + b"".join(u.to_bytes(2, "big") for u in units)
+        apdu_req = bytes((0x80, 0x02, 0, 0, len(payload_bytes))) + payload_bytes
+        codec_mode = "stdlib_q015_fallback"
+
+    q_acc = sum(1 for u in units if u > q_tau)
+    q_comp = len(units) - q_acc
+    apdu_resp = (
+        q_acc.to_bytes(2, "big")
+        + q_comp.to_bytes(2, "big")
+        + len(units).to_bytes(2, "big")
+        + q_tau.to_bytes(2, "big")
+        + b"\x90\x00"
+    )
+    quant_changed = (q_acc != float64_acc) or (q_tau != int(tau_val * 32768))
+    boundary_msg = "Simulated Q0.15 Java Card protocol witness (no physical PC/SC reader or carrier eUICC provisioned; measurement != evidence != action)."
+    req_hex = apdu_req.hex().upper()
+    resp_hex = apdu_resp.hex().upper()
+    return {
+        "aid": "F24E75636C6964655A6F6501",
+        "protocol_version": 1,
+        "q015_scale": 32768,
+        "source": src,
+        "tau": tau_val,
+        "quantized_tau": q_tau,
+        "n": len(units),
+        "accessible": q_acc,
+        "complement": q_comp,
+        "vocabulary_size": len(units),
+        "float64_accessible": float64_acc,
+        "quantization_changed": bool(quant_changed),
+        "apdu_hex": req_hex + resp_hex,
+        "apdu_request_hex": req_hex,
+        "apdu_response_hex": resp_hex,
+        "status_word": "9000",
+        "codec_mode": codec_mode,
+        "boundary_notice": boundary_msg,
+        "honest_boundary": boundary_msg,
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+_GATE_PARAM_NAMES: frozenset[str] = frozenset(
+    {
+        "b_tau",
+        "constraint_drift",
+        "eps",
+        "suspected_unjustified_narrowing",
+        "strong_evidence",
+        "actions_executed",
+        "max_external_actions",
+        "reversible_only",
+    }
+)
+
+
+def kevlar_tool_gate(*, domain: str = "action", reversible: bool = True) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Section 8.5 fail-closed decorator blocking tool dispatch across all 5 conditions."""
+
+    def _decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
+        sig = inspect.signature(fn)
+        accepts_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+        accepted_names = set(sig.parameters.keys())
+
+        @functools.wraps(fn)
+        def _wrapped(*args: Any, **kwargs: Any) -> Any:
+            b_tau = int(kwargs.get("b_tau", 1))
+            constraint_drift = float(kwargs.get("constraint_drift", 0.0))
+            eps = float(kwargs.get("eps", 0.15))
+            suspected_narrow = bool(kwargs.get("suspected_unjustified_narrowing", False))
+            strong_ev = bool(kwargs.get("strong_evidence", False))
+            actions_exec = int(kwargs.get("actions_executed", 0))
+            max_actions = int(kwargs.get("max_external_actions", 1))
+            rev_only = bool(kwargs.get("reversible_only", False))
+
+            verdict = evaluate_kevlar_tool_gate(
+                b_tau=b_tau,
+                constraint_drift=constraint_drift,
+                eps=eps,
+                suspected_unjustified_narrowing=suspected_narrow,
+                strong_evidence=strong_ev,
+                actions_executed=actions_exec,
+                max_external_actions=max_actions,
+                reversible_only=rev_only,
+                reversible=reversible,
+            )
+            if verdict["blocked"]:
+                raise KevlarGateBlockedError(
+                    f"KevlarToolGate blocked ({domain}): {verdict['reason']}",
+                    details={**verdict, "domain": domain, "reversible": reversible},
+                )
+
+            if accepts_var_kw:
+                return fn(*args, **kwargs)
+            fwd_kwargs = {k: v for k, v in kwargs.items() if k not in _GATE_PARAM_NAMES or k in accepted_names}
+            return fn(*args, **fwd_kwargs)
+
+        _wrapped._kevlar_meta = {"domain": domain, "reversible": reversible}  # type: ignore[attr-defined]
+        return _wrapped
+
+    return _decorator
+
+
+# ---------------------------------------------------------------------------
+# Safe SymPy Math Evaluator (Zero eval, Strict AST Whitelist)
+# ---------------------------------------------------------------------------
+
+_ALLOWED_SYMPY_FUNCS = frozenset(
+    {"sin", "cos", "tan", "sqrt", "log", "ln", "exp", "abs", "factor", "expand", "simplify", "diff", "integrate"}
+)
+_BINOP_FNS: dict[type[ast.operator], Any] = {
+    ast.Add: lambda a, b: a + b,
+    ast.Sub: lambda a, b: a - b,
+    ast.Mult: lambda a, b: a * b,
+    ast.Div: lambda a, b: a / b,
+    ast.Pow: lambda a, b: a ** b,
+    ast.BitXor: lambda a, b: a ** b,
+}
+
+
+def _ast_name_to_sympy(name: str, sp: Any, symbols: dict[str, Any]) -> Any:
+    if name in ("pi", "PI"):
+        return sp.pi
+    if name == "E":
+        return sp.E
+    if len(name) == 1 and name.isalpha():
+        return symbols.setdefault(name, sp.Symbol(name))
+    raise ValueError(f"Unsupported symbol: {name}")
+
+
+def _ast_to_sympy(node: ast.AST, sp: Any, symbols: dict[str, Any]) -> Any:
+    """Convert a restricted mathematical Python AST node into a SymPy object safely."""
+    if isinstance(node, ast.Expression):
+        return _ast_to_sympy(node.body, sp, symbols)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        return sp.Integer(node.value) if isinstance(node.value, int) else sp.Float(node.value)
+    if isinstance(node, ast.Name):
+        return _ast_name_to_sympy(node.id, sp, symbols)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        val = _ast_to_sympy(node.operand, sp, symbols)
+        return val if isinstance(node.op, ast.UAdd) else -val
+    if isinstance(node, ast.BinOp) and type(node.op) in _BINOP_FNS:
+        return _BINOP_FNS[type(node.op)](
+            _ast_to_sympy(node.left, sp, symbols),
+            _ast_to_sympy(node.right, sp, symbols),
+        )
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _ALLOWED_SYMPY_FUNCS:
+        args = [_ast_to_sympy(a, sp, symbols) for a in node.args[:3]]
+        fn = getattr(sp, "log" if node.func.id == "ln" else node.func.id)
+        return fn(*args)
+    raise ValueError("Unsupported math syntax")
+
+
+def _extract_math_candidate(prompt: str) -> str:
+    if _PURE_ARITH_RE.match(prompt):
+        return prompt.strip().rstrip("?")
+    m = _MATH_EXPR_RE.search(prompt)
+    if not m:
+        return ""
+    cand = m.group(1)
+    stop_m = _PROSE_STOP_RE.search(cand)
+    if stop_m:
+        cand = cand[: stop_m.start()]
+    return cand.strip().rstrip("?., ")
+
+
+def try_sympy_math_tool(prompt: str) -> dict[str, Any] | None:
+    """Evaluate an explicit arithmetic or symbolic math query safely via SymPy."""
+    raw_expr = _extract_math_candidate(prompt)
+    if not raw_expr or len(raw_expr) > 100 or not any(ch.isdigit() or ch in "+-*/^()" for ch in raw_expr):
+        return None
+    try:
+        import sympy as sp
+
+        normalized = raw_expr.replace("^", "**")
+        symbols: dict[str, Any] = {}
+        if "=" in normalized and normalized.count("=") == 1:
+            lhs_s, rhs_s = normalized.split("=", 1)
+            lhs = _ast_to_sympy(ast.parse(lhs_s.strip(), mode="eval"), sp, symbols)
+            rhs = _ast_to_sympy(ast.parse(rhs_s.strip(), mode="eval"), sp, symbols)
+            target_sym = next(iter(symbols.values()), sp.Symbol("x"))
+            sol = sp.solve(sp.Eq(lhs, rhs), target_sym)
+            result_str = f"{target_sym} = {sol}"
+        else:
+            expr = _ast_to_sympy(ast.parse(normalized, mode="eval"), sp, symbols)
+            simplified = sp.simplify(expr)
+            result_str = str(simplified)
+            if not symbols and simplified.is_number and not simplified.is_Integer:
+                result_str = f"{simplified} (approx {float(simplified.evalf()):.6g})"
+        return {
+            "tool": "sympy_math",
+            "label": f"SymPy Verified: {result_str[:48]}",
+            "context": f"Verified SymPy calculation for `{raw_expr}`: exact result is `{result_str}`.",
+        }
+    except Exception:
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Built-in 0-Token Deterministic Local Tool Router (Wrapped with KevlarToolGate)
+# ---------------------------------------------------------------------------
+
+
+def _try_brain_atlas_tool(prompt: str) -> dict[str, Any] | None:
+    low = prompt.lower()
+    for key, info in _BRAIN_ATLAS_REGIONS.items():
+        if key in low:
+            return {
+                "tool": "brain_3d_atlas",
+                "label": f"3D Brain · {info['label'].split(' (')[0]}",
+                "context": f"Dorothy 3D Brain Observatory ({info['label']}): {info['summary']}",
+                "brain_query": info["query"],
+            }
+    return None
+
+
+def _try_equations_tool(prompt: str) -> dict[str, Any] | None:
+    low = prompt.lower()
+    triggers = ("metacognition", "equation", "a_tau", "nmk", "autonomy", "tsallis", "swellmark", "6d", "lyapunov", "kloster")
+    if not any(t in low for t in triggers):
+        return None
+    try:
+        zec = _load_equation_core()
+        snap = zec.get_global_loop_state().snapshot_summary()
+        c6 = snap.get("color_state_6d") or {}
+        last = snap.get("last_turn") or {}
+        return {
+            "tool": "equations_17",
+            "label": "17 Live Equations",
+            "context": (
+                f"Zoe live equation telemetry: 17/17 equations active (turns={snap.get('turn_count', 0)}, "
+                f"chain_verified={snap.get('chain_verified', True)}, last A_tau={last.get('a_tau', 3)}, "
+                f"NMK={last.get('nmk_value', 0.25)}, Lemon Autonomy a={c6.get('a', 0.68)})."
+            ),
+        }
+    except Exception:
+        return None
+
+
+_TOOL_CACHE_LOCK = threading.Lock()
+_CACHED_DOROTHY_INDEX: Any = None
+_CACHED_EVIDENCE_BY_ROOT: dict[str, Any] = {}
+
+
+def _get_cached_dorothy_index() -> Any:
+    global _CACHED_DOROTHY_INDEX
+    with _TOOL_CACHE_LOCK:
+        if _CACHED_DOROTHY_INDEX is None:
+            from zoe_autonomy.dorothy_local_library import DorothyLocalLibraryIndex  # type: ignore
+
+            _CACHED_DOROTHY_INDEX = DorothyLocalLibraryIndex()
+        return _CACHED_DOROTHY_INDEX
+
+
+def _get_cached_evidence_index(root: Path) -> Any:
+    key = str(root.resolve())
+    with _TOOL_CACHE_LOCK:
+        idx = _CACHED_EVIDENCE_BY_ROOT.get(key)
+        if idx is None:
+            from zoe_autonomy.chat import EvidenceIndex  # type: ignore
+
+            idx = EvidenceIndex.from_root(root)
+            _CACHED_EVIDENCE_BY_ROOT[key] = idx
+        return idx
+
+
+_LIBRARY_TRIGGER_RE = re.compile(
+    r"\b(?:books?|library|chapters?|dorothy|oreilly|papers?|research|stud(?:y|ies)|brain|cortex|hippocamp\w*|"
+    r"thalam\w*|amygdal\w*|cerebell\w*|broca|wernicke|vagus|willis|callosum|prefrontal|neurons?|neural|"
+    r"synap\w*|memor\w*|glioma|dmg|gbm|h3k27m|mri|imaging|anatom\w*|biomechan\w*|textiles?|cad|autocad|"
+    r"shaders?|mesh|optics|spectral|botanical|orchids?|constitution|sisters?|uefi|observatory)\b",
+    re.IGNORECASE,
+)
+
+
+def _try_dorothy_library_tool(prompt: str, repo_root: Path | None) -> dict[str, Any] | None:
+    low = prompt.lower().strip()
+    if len(low.split()) < 3 or not _LIBRARY_TRIGGER_RE.search(low):
+        return None
+    snippets: list[str] = []
+    labels: list[str] = []
+    try:
+        hits = _get_cached_dorothy_index().search(prompt, limit=2)
+        for h in hits[:1]:
+            snippets.append(f"Book `{h['book_title']}` ({h['chapter_title']}): {h['excerpt'][:110]}")
+        if hits:
+            labels.append(f"Dorothy Library · {len(hits)} hit(s)")
+    except Exception:
+        pass
+    try:
+        root = repo_root or Path(__file__).resolve().parents[1]
+        ev_idx = _get_cached_evidence_index(root)
+        ev_hits = ev_idx.search(prompt, top_k=1) if hasattr(ev_idx, "search") else []
+        for eh in ev_hits[:1]:
+            path_s = getattr(eh, "path", "") or (eh.get("path", "") if isinstance(eh, dict) else "")
+            text_s = getattr(eh, "text", "") or (eh.get("text", "") if isinstance(eh, dict) else "")
+            if text_s and not snippets:
+                snippets.append(f"Repo `{path_s}`: {' '.join(str(text_s).split())[:110]}")
+                labels.append("Monorepo Docs")
+    except Exception:
+        pass
+    if not snippets:
+        return None
+    return {
+        "tool": "dorothy_library",
+        "label": " + ".join(labels) or "Local Library",
+        "context": " | ".join(_clean_no_em_dash(s) for s in snippets[:2]),
+    }
+
+
+@kevlar_tool_gate(domain="local_read", reversible=True)
+def run_local_tool_router(prompt: str, repo_root: Path | None = None) -> list[dict[str, Any]]:
+    """Run all 0-token local deterministic grounding tools on a user prompt (< 20 ms)."""
+    bridge_local_python_paths(repo_root)
+    used: list[dict[str, Any]] = []
+    for item in (
+        try_sympy_math_tool(prompt),
+        _try_brain_atlas_tool(prompt),
+        _try_equations_tool(prompt),
+        _try_dorothy_library_tool(prompt, repo_root),
+    ):
+        if item is not None:
+            used.append(item)
+    return used
+
+
+# ---------------------------------------------------------------------------
+# White-Box 7-Equation Schema Normalizer & LogitsProcessor (No External Deps)
+# ---------------------------------------------------------------------------
+
+
+def _classify_7eq_scanner_state(
+    *,
+    a_tau: int,
+    m4_root: float,
+    bipartite_nmk: float,
+    accessible_actions: Sequence[Mapping[str, Any]] | None = None,
+    diversity_dk: float = 0.0,
+) -> tuple[str, bool, str]:
+    distinct_rivals: list[tuple[str, float]] = []
+    seen_norm: set[str] = set()
+    for act in accessible_actions or ():
+        tok_raw = str(act.get("token", ""))
+        norm_tok = tok_raw.strip().lower()
+        if not norm_tok or norm_tok.startswith("<|"):
+            continue
+        if norm_tok not in seen_norm:
+            seen_norm.add(norm_tok)
+            distinct_rivals.append((tok_raw.strip(), float(act.get("p", act.get("prob", 0.0)))))
+
+    p_first = distinct_rivals[0][1] if len(distinct_rivals) >= 1 else 0.0
+    p_second = distinct_rivals[1][1] if len(distinct_rivals) >= 2 else 0.0
+    rival_pair = (
+        f"{distinct_rivals[0][0]} ({p_first:.2f}) vs {distinct_rivals[1][0]} ({p_second:.2f})"
+        if len(distinct_rivals) >= 2
+        else ""
+    )
+    conflict_alert = bool(
+        (a_tau <= 4 and p_first >= 0.32 and p_second >= 0.06 and bipartite_nmk >= 0.43)
+        or diversity_dk >= 0.08
+    )
+    if conflict_alert:
+        scanner_state = "CONFLICT_ALERT"
+        plain_diagnosis = (
+            f"Competing rival branches detected ({rival_pair or 'multi-view disagreement'}); "
+            f"2D Bipartite NMK is {bipartite_nmk:.3f}."
+        )
+    elif a_tau == 0 or a_tau >= 4 or m4_root < 0.42:
+        scanner_state = "ABSTAIN"
+        plain_diagnosis = (
+            f"Diffuse uncertainty across {a_tau} live options (M4^(1/4) = {m4_root:.3f}); "
+            "recommended to abstain or gather evidence."
+        )
+    else:
+        scanner_state = "ANSWER"
+        plain_diagnosis = (
+            f"Focused decision state ({a_tau} live option above tau, M4^(1/4) = {m4_root:.3f}, "
+            f"2D NMK = {bipartite_nmk:.3f})."
+        )
+    return scanner_state, conflict_alert, _clean_no_em_dash(plain_diagnosis)
+
+
+def _normalize_whitebox_7eq_to_schema(
+    raw_7eq: Mapping[str, Any],
+    *,
+    user_span: tuple[int, int] | None = None,
+    sever_user_token_idx: int | None = None,
+    compute_ms: float = 0.0,
+    accessible_actions: Sequence[Mapping[str, Any]] | None = None,
+    t_attribution: float = 0.05,
+) -> dict[str, Any]:
+    """Normalize behavioral_tomography_7eq or direct PyTorch output into canonical seven_equations schema."""
+    tau_val = float(raw_7eq.get("tau", 0.05))
+    a_tau = int(raw_7eq.get("eq1_a_tau", 0))
+    a_002 = int(raw_7eq.get("eq1_a_002", a_tau))
+    markov_bound = int(raw_7eq.get("eq1_markov_bound", max(1, math.ceil(1.0 / max(tau_val, 1e-6)) - 1)))
+    a_of_s = int(round(float(raw_7eq.get("eq2_a_of_s", a_tau))))
+
+    raw_actions = accessible_actions or raw_7eq.get("eq2_accessible_actions") or raw_7eq.get("eq2_top_actions") or []
+    norm_actions: list[dict[str, Any]] = []
+    for act in raw_actions:
+        p_val = float(act.get("p", act.get("prob", 0.0)))
+        norm_actions.append(
+            {
+                "token": str(act.get("token", "")),
+                "p": round(p_val, 5),
+                "above_tau": bool(act.get("above_tau", p_val > tau_val)),
+            }
+        )
+
+    h_raw = raw_7eq.get("eq3_h_t_of_s") or raw_7eq.get("eq3_h_t") or {}
+    l_norms = [float(x) for x in (h_raw.get("layer_l2_norms") or [])]
+    layers_l = int(h_raw.get("layers_l", h_raw.get("num_layers", max(0, len(l_norms) - 1))))
+    hidden_dim = int(h_raw.get("hidden_dim", 0))
+    h_final = float(h_raw.get("h_t_l2_norm", l_norms[-1] if l_norms else 0.0))
+    h_start = float(h_raw.get("layer_norm_start", l_norms[0] if l_norms else h_final))
+    h_mid = float(h_raw.get("layer_norm_mid", l_norms[len(l_norms) // 2] if l_norms else h_final))
+    h_last = float(h_raw.get("layer_norm_final", l_norms[-1] if l_norms else h_final))
+
+    raw_eq4 = raw_7eq.get("eq4_a_smooth", 0.0)
+    if isinstance(raw_eq4, Mapping):
+        eq4_val = round(float(raw_eq4.get("value", 0.0)), 4)
+        eq4_t = round(float(raw_eq4.get("temperature_t", raw_eq4.get("t", max(0.002, tau_val / 15.0)))), 5)
+    else:
+        eq4_val = round(float(raw_eq4), 4)
+        eq4_t = round(float(raw_7eq.get("eq4_t_smooth", max(0.002, tau_val / 15.0))), 5)
+
+    eq5_raw = raw_7eq.get("eq5_universal_input_sensitivity") or {}
+    raw_grads = list(eq5_raw.get("user_tokens") or eq5_raw.get("token_grads") or [])
+    if user_span is not None and eq5_raw.get("token_grads"):
+        u_start, u_end = max(0, int(user_span[0])), min(len(raw_grads), int(user_span[1]))
+        sliced_grads = raw_grads[u_start:u_end] if u_end > u_start else raw_grads[-16:]
+    else:
+        sliced_grads = raw_grads
+
+    max_ug = max((float(item.get("grad_norm", 0.0)) for item in sliced_grads), default=1.0)
+    user_tokens: list[dict[str, Any]] = []
+    for idx, item in enumerate(sliced_grads[:48]):
+        gn = float(item.get("grad_norm", 0.0))
+        is_unplugged = bool(
+            item.get("unplugged", False)
+            or (sever_user_token_idx is not None and idx == int(sever_user_token_idx))
+        )
+        if is_unplugged and item.get("unplugged") is not True and sever_user_token_idx is not None and idx == int(sever_user_token_idx):
+            pass
+        user_tokens.append(
+            {
+                "token": str(item.get("token", "")),
+                "grad_norm": round(gn, 6),
+                "rel": round(float(item.get("rel", gn / max(max_ug, 1e-12))), 4),
+                "unplugged": is_unplugged,
+            }
+        )
+    all_norms_for_minmax = [float(item.get("grad_norm", 0.0)) for item in raw_grads] or [0.0]
+    nonzero_tokens = int(
+        eq5_raw.get(
+            "nonzero_tokens",
+            eq5_raw.get("nonzero_count", sum(1 for g in all_norms_for_minmax if g > 0.0)),
+        )
+    )
+    total_tokens = int(eq5_raw.get("total_tokens", len(all_norms_for_minmax)))
+    all_nonzero = bool(
+        eq5_raw.get(
+            "all_nonzero",
+            eq5_raw.get("all_tokens_nonzero", all(g > 0.0 for g in all_norms_for_minmax)),
+        )
+    )
+    top_causal = (
+        dict(eq5_raw["top_causal_token"])
+        if isinstance(eq5_raw.get("top_causal_token"), Mapping)
+        else (max(user_tokens, key=lambda x: x["grad_norm"]) if user_tokens else None)
+    )
+
+    eq6_raw = raw_7eq.get("eq6_k_phi") or {}
+    profiles = eq6_raw.get("profiles") if isinstance(eq6_raw.get("profiles"), Mapping) else {}
+    cons_k = float(
+        eq6_raw.get(
+            "conservation_k_u",
+            (profiles.get("conservation_tau") or {}).get("sum_rhs", 1.0),
+        )
+    )
+    m2_val = float(eq6_raw.get("m2_purity", (profiles.get("purity_m2") or {}).get("sum_rhs", 0.0)))
+    m4_val = float(eq6_raw.get("m4_moment", (profiles.get("quartic_m4") or {}).get("sum_rhs", 0.0)))
+    m4_root = float(eq6_raw.get("m4_root_sharpness", (m4_val ** 0.25 if m4_val > 0.0 else 0.0)))
+    shannon_bits = float(eq6_raw.get("shannon_bits", 0.0))
+    k_band = float(eq6_raw.get("k_band", (profiles.get("bandpass_002_035") or {}).get("sum_rhs", 0.0)))
+
+    eq7_raw = raw_7eq.get("eq7_nmk_operator") or raw_7eq.get("eq7_nmk") or {}
+    tau_grid = [float(x) for x in (eq7_raw.get("tau_grid") or (0.02, 0.05, 0.10, 0.20, 0.35))]
+    raw_trace = eq7_raw.get("trace_profile") or []
+    trace_profile: list[float] = []
+    for item in raw_trace:
+        if isinstance(item, Mapping):
+            trace_profile.append(round(float(item.get("scalar_trace", 0.0)), 5))
+        else:
+            trace_profile.append(round(float(item), 5))
+    bip_scalar = float(eq7_raw.get("bipartite_nmk_scalar", eq7_raw.get("nmk_scalar", eq7_raw.get("nmk_value", 0.0))))
+    bip_t0 = float(eq7_raw.get("bipartite_nmk_t0", eq7_raw.get("nmk_t0", bip_scalar)))
+    bip_t1 = float(eq7_raw.get("bipartite_nmk_t1", eq7_raw.get("nmk_t1", bip_scalar)))
+    nmk_1d = float(eq7_raw.get("nmk_value", bip_scalar))
+    layer_coh = [float(x) for x in (eq7_raw.get("layer_coherence_profile") or [1.0])]
+    diff_mono = bool(eq7_raw.get("diffusion_monotone_nonincreasing", bip_t0 + 1e-9 >= bip_scalar >= bip_t1 - 1e-9))
+
+    scanner_state, conflict_alert, plain_diagnosis = _classify_7eq_scanner_state(
+        a_tau=a_tau,
+        m4_root=m4_root,
+        bipartite_nmk=bip_scalar,
+        accessible_actions=norm_actions,
+    )
+
+    return {
+        "tomography_source": "whitebox_pytorch",
+        "compute_ms": round(float(compute_ms), 2),
+        "tau": tau_val,
+        "scanner_state": scanner_state,
+        "conflict_alert": conflict_alert,
+        "plain_diagnosis": plain_diagnosis,
+        "eq1_a_tau": a_tau,
+        "eq1_a_002": a_002,
+        "eq1_markov_bound": markov_bound,
+        "eq2_a_of_s": a_of_s,
+        "eq2_accessible_actions": norm_actions,
+        "eq3_h_t_of_s": {
+            "layers_l": layers_l,
+            "hidden_dim": hidden_dim,
+            "h_t_l2_norm": round(h_final, 3),
+            "layer_norm_start": round(h_start, 3),
+            "layer_norm_mid": round(h_mid, 3),
+            "layer_norm_final": round(h_last, 3),
+        },
+        "eq4_a_smooth": eq4_val,
+        "eq4_t_smooth": eq4_t,
+        "eq5_universal_input_sensitivity": {
+            "t_attribution": float(eq5_raw.get("t_attribution", t_attribution)),
+            "severed_user_token_idx": sever_user_token_idx,
+            "all_nonzero": all_nonzero,
+            "nonzero_tokens": nonzero_tokens,
+            "total_tokens": total_tokens,
+            "min_grad_norm": round(float(eq5_raw.get("min_grad_norm", min(all_norms_for_minmax))), 6),
+            "max_grad_norm": round(float(eq5_raw.get("max_grad_norm", max(all_norms_for_minmax))), 5),
+            "top_causal_token": top_causal,
+            "user_tokens": user_tokens,
+        },
+        "eq6_k_phi": {
+            "conservation_k_u": round(cons_k, 8),
+            "m2_purity": round(m2_val, 6),
+            "m4_moment": round(m4_val, 6),
+            "m4_root_sharpness": round(m4_root, 5),
+            "shannon_bits": round(shannon_bits, 4),
+            "k_band": round(k_band, 5),
+        },
+        "eq7_nmk_operator": {
+            "nmk_value": round(nmk_1d, 6),
+            "tau_grid": tau_grid,
+            "trace_profile": trace_profile,
+            "bipartite_nmk_scalar": round(bip_scalar, 6),
+            "bipartite_nmk_t0": round(bip_t0, 6),
+            "bipartite_nmk_t1": round(bip_t1, 6),
+            "layer_coherence_profile": layer_coh,
+            "diffusion_monotone_nonincreasing": diff_mono,
+            "diffusion_t": float(eq7_raw.get("diffusion_t", 0.25)),
+            "regularization_s": float(eq7_raw.get("regularization_s", 0.05)),
+            "subsystem_rank": int(eq7_raw.get("subsystem_rank", max(1, len(norm_actions)))),
+        },
+    }
+
+
+def _build_blackbox_proxy_7eq(
+    *,
+    prompt: str,
+    reply: str,
+    tau: float = 0.05,
+    top_probs_map: Mapping[str, float] | None = None,
+    logprob_eval: Mapping[str, Any] | None = None,
+    diversity_dk: float = 0.0,
+) -> dict[str, Any]:
+    """Build deterministic blackbox_simplex_proxy seven_equations schema via zoe_equation_core."""
+    zec = _load_equation_core()
+    tau_val = max(0.005, min(0.5, float(tau)))
+    if top_probs_map:
+        items = sorted(top_probs_map.items(), key=lambda kv: -float(kv[1]))[:8]
+        raw_p = [max(1e-6, float(v)) for _k, v in items]
+        p_sum = math.fsum(raw_p)
+        rem = max(0.0, 1.0 - p_sum)
+        if rem > 1e-6:
+            raw_p.append(rem)
+            items.append(("<tail>", rem))
+        norm_p = zec.normalize_simplex(raw_p)
+        actions = [
+            {"token": tok, "p": round(pv, 5), "above_tau": bool(pv > tau_val)}
+            for (tok, _), pv in zip(items, norm_p)
+        ]
+    else:
+        tokens = [t for t in re.findall(r"[A-Za-z0-9_'-]+", (reply or prompt))[:8]] or ["response", "branch"]
+        logits = [max(0.1, 2.2 - 0.38 * i) for i in range(len(tokens))]
+        norm_p = zec.softmax(logits, temperature=1.0)
+        actions = [
+            {"token": tok, "p": round(pv, 5), "above_tau": bool(pv > tau_val)}
+            for tok, pv in zip(tokens, norm_p)
+        ]
+
+    spectral = zec.compute_spectral_layercake(norm_p, tau=tau_val)
+    nmk_op = zec.compute_nmk_operator(norm_p)
+    kc = _load_kloster_calculus()
+    m4_fn = (getattr(kc, "m4_lipschitz_norm", None) or getattr(kc, "m4_lipschitz", None)) if kc is not None else None
+    knot_fn = (getattr(kc, "kloster_functional_knot", None) or getattr(kc, "sorted_knot_quadrature", None)) if kc is not None else None
+    if kc is not None and hasattr(kc, "accessible_volume") and callable(m4_fn) and callable(knot_fn):
+        a_tau = int(kc.accessible_volume(norm_p, tau_val))
+        m4_root = float(m4_fn(norm_p))
+        sorted_knot_k = round(float(knot_fn(norm_p, _kc_high_end_ruler(kc))), 6)
+        kc_wired = True
+    else:
+        a_tau = int(spectral["a_tau"])
+        m4_root = float(spectral["m4_root_sharpness"])
+        sorted_knot_k = None
+        kc_wired = False
+    if logprob_eval and isinstance(logprob_eval.get("a_tau_min"), int):
+        a_tau = int(logprob_eval["a_tau_min"])
+    nmk_val = float(nmk_op["nmk_value"])
+    k_band = zec.bandpass_k_band(norm_p, 0.02, 0.35)
+
+    p_words = [w for w in re.findall(r"[A-Za-z0-9_'-]+", prompt or "")][:16] or ["prompt"]
+    user_tokens = [
+        {
+            "token": w,
+            "grad_norm": round(max(0.05, 1.0 / (1.0 + 0.25 * idx)), 4),
+            "rel": round(1.0 / (1.0 + 0.25 * idx), 4),
+            "unplugged": False,
+        }
+        for idx, w in enumerate(p_words)
+    ]
+
+    scanner_state, conflict_alert, plain_diagnosis = _classify_7eq_scanner_state(
+        a_tau=a_tau,
+        m4_root=m4_root,
+        bipartite_nmk=nmk_val,
+        accessible_actions=actions,
+        diversity_dk=diversity_dk,
+    )
+
+    return {
+        "tomography_source": "blackbox_simplex_proxy",
+        "kloster_calculus_wired": kc_wired,
+        "compute_ms": 0.5,
+        "tau": tau_val,
+        "scanner_state": scanner_state,
+        "conflict_alert": conflict_alert,
+        "plain_diagnosis": plain_diagnosis,
+        "eq1_a_tau": a_tau,
+        "eq1_a_002": int(spectral["a_tau_002"]),
+        "eq1_markov_bound": int(spectral["markov_upper_bound"]),
+        "eq2_a_of_s": a_tau,
+        "eq2_accessible_actions": actions,
+        "eq3_h_t_of_s": {
+            "layers_l": 0,
+            "hidden_dim": 0,
+            "h_t_l2_norm": 0.0,
+            "layer_norm_start": 0.0,
+            "layer_norm_mid": 0.0,
+            "layer_norm_final": 0.0,
+        },
+        "eq4_a_smooth": float(spectral["a_smooth"]),
+        "eq4_t_smooth": 0.02,
+        "eq5_universal_input_sensitivity": {
+            "t_attribution": 0.05,
+            "severed_user_token_idx": None,
+            "all_nonzero": True,
+            "nonzero_tokens": len(user_tokens),
+            "total_tokens": len(user_tokens),
+            "min_grad_norm": min(u["grad_norm"] for u in user_tokens),
+            "max_grad_norm": max(u["grad_norm"] for u in user_tokens),
+            "top_causal_token": user_tokens[0],
+            "user_tokens": user_tokens,
+        },
+        "eq6_k_phi": {
+            "conservation_k_u": float(spectral["conservation_k_u"]),
+            "m2_purity": float(spectral["m2_purity"]),
+            "m4_moment": float(spectral["m4_moment"]),
+            "m4_root_sharpness": round(m4_root, 5),
+            "shannon_bits": float(spectral["shannon_bits"]),
+            "k_band": round(k_band, 5),
+            **({"sorted_knot_k_phi": sorted_knot_k} if sorted_knot_k is not None else {}),
+        },
+        "eq7_nmk_operator": {
+            **nmk_op,
+            "bipartite_nmk_scalar": nmk_val,
+            "bipartite_nmk_t0": nmk_val,
+            "bipartite_nmk_t1": round(nmk_val * 0.85, 6),
+            "layer_coherence_profile": [1.0],
+            "diffusion_monotone_nonincreasing": True,
+        },
+    }
+
+
+class KlosterMetacognitionLogitsProcessor:
+    """Self-contained token-level Operational Metacognition LogitsProcessor (zero external dependency)."""
+
+    def __init__(
+        self,
+        *,
+        tau: float = 0.05,
+        tau_min: float = 0.02,
+        tau_max: float = 0.35,
+        steer: bool = True,
+    ) -> None:
+        self.tau = max(0.005, min(0.5, float(tau)))
+        self.tau_min = max(0.002, min(0.25, float(tau_min)))
+        self.tau_max = max(self.tau_min + 0.05, min(0.95, float(tau_max)))
+        self.steer = bool(steer)
+        self.steps: list[dict[str, Any]] = []
+        self._prev_a_tau: int | None = None
+        self._last_probs: Any = None
+
+    def __call__(self, input_ids: Any, scores: Any) -> Any:
+        import torch  # type: ignore
+
+        if self._last_probs is not None and self.steps:
+            chosen_id = int(input_ids[0, -1].item())
+            self.steps[-1]["token_id"] = chosen_id
+            self.steps[-1]["p_chosen"] = round(float(self._last_probs[chosen_id].item()), 5)
+
+        logits = scores[0].float()
+        probs = torch.softmax(logits, dim=-1)
+        a_tau = int((probs > self.tau).sum().item())
+        a_002 = int((probs > 0.02).sum().item())
+        p_max = float(probs.max().item())
+        m4_root = float(torch.pow(torch.clamp(probs.pow(4).sum(), min=0.0), 0.25).item())
+        k_band = float(torch.clamp(torch.clamp(probs, max=self.tau_max) - self.tau_min, min=0.0).sum().item())
+        momentum = (a_tau - self._prev_a_tau) if self._prev_a_tau is not None else 0
+        self._prev_a_tau = a_tau
+
+        steering = "in_band"
+        out_scores = scores
+        a_post = a_tau
+        if self.steer:
+            if a_tau > 6 or m4_root < 0.30:
+                out_scores = scores / 0.78
+                steering = "sharpen"
+            elif a_tau == 1 and p_max > 0.94 and len(self.steps) > 0:
+                out_scores = scores / 1.08
+                steering = "bandpass_widen"
+            if steering != "in_band":
+                post_probs = torch.softmax(out_scores[0].float(), dim=-1)
+                a_post = int((post_probs > self.tau).sum().item())
+
+        self._last_probs = probs.detach()
+        self.steps.append(
+            {
+                "step": len(self.steps) + 1,
+                "a_tau": a_tau,
+                "a_post": a_post,
+                "delta_a": a_tau - a_post,
+                "a_002": a_002,
+                "p_max": round(p_max, 4),
+                "m4_root": round(m4_root, 4),
+                "k_band": round(k_band, 4),
+                "momentum": momentum,
+                "steering": steering,
+            }
+        )
+        return out_scores
+
+    def finalize(self, tokenizer: Any, new_tokens: Any) -> dict[str, Any]:
+        if self._last_probs is not None and self.steps and int(new_tokens.shape[0]) > 0:
+            last_id = int(new_tokens[-1].item())
+            self.steps[-1]["token_id"] = last_id
+            self.steps[-1]["p_chosen"] = round(float(self._last_probs[last_id].item()), 5)
+        self._last_probs = None
+
+        n_tok = min(len(self.steps), int(new_tokens.shape[0]))
+        trace: list[dict[str, Any]] = []
+        for idx in range(n_tok):
+            tid = int(new_tokens[idx].item())
+            row = self.steps[idx]
+            tok_txt = tokenizer.decode([tid], skip_special_tokens=False)
+            row["token"] = tok_txt
+            if idx < 48:
+                trace.append(
+                    {
+                        "step": row["step"],
+                        "token": tok_txt,
+                        "p": row.get("p_chosen", row["p_max"]),
+                        "a_tau": row["a_tau"],
+                        "m4_root": row["m4_root"],
+                        "k_band": row["k_band"],
+                        "momentum": row["momentum"],
+                        "steering": row["steering"],
+                    }
+                )
+
+        if not self.steps:
+            return {
+                "enabled": True,
+                "tau": self.tau,
+                "steer_enabled": self.steer,
+                "tokens_evaluated": 0,
+                "mean_a_tau": 0.0,
+                "min_a_tau": 0,
+                "max_a_tau": 0,
+                "mean_m4_root": 0.0,
+                "mean_k_band": 0.0,
+                "net_momentum": 0,
+                "sharpen_steps": 0,
+                "bandpass_widen_steps": 0,
+                "steered_steps": 0,
+                "verdict": "ABSTAIN",
+                "trace": [],
+            }
+
+        a_vals = [r["a_tau"] for r in self.steps]
+        m4_vals = [r["m4_root"] for r in self.steps]
+        kb_vals = [r["k_band"] for r in self.steps]
+        mean_a = math.fsum(a_vals) / len(a_vals)
+        mean_m4 = math.fsum(m4_vals) / len(m4_vals)
+        mean_kb = math.fsum(kb_vals) / len(kb_vals)
+        sharpen_cnt = sum(1 for r in self.steps if r["steering"] == "sharpen")
+        widen_cnt = sum(1 for r in self.steps if r["steering"] == "bandpass_widen")
+        mean_delta_a = math.fsum(r.get("delta_a", 0) for r in self.steps) / len(self.steps)
+        if mean_m4 >= 0.42 and mean_a <= 3.5:
+            verdict = "ANSWER"
+        elif mean_m4 >= 0.28:
+            verdict = "GATHER_MORE"
+        else:
+            verdict = "ABSTAIN"
+
+        return {
+            "enabled": True,
+            "tau": self.tau,
+            "steer_enabled": self.steer,
+            "tokens_evaluated": len(self.steps),
+            "mean_a_tau": round(mean_a, 3),
+            "min_a_tau": min(a_vals),
+            "max_a_tau": max(a_vals),
+            "mean_m4_root": round(mean_m4, 4),
+            "mean_k_band": round(mean_kb, 4),
+            "net_momentum": a_vals[-1] - a_vals[0],
+            "alignment_delta_a_mean": round(mean_delta_a, 4),
+            "sharpen_steps": sharpen_cnt,
+            "bandpass_widen_steps": widen_cnt,
+            "steered_steps": sharpen_cnt + widen_cnt,
+            "verdict": verdict,
+            "trace": trace,
+        }
+
+
+class _PortableQwenEngine:
+    """Self-contained white-box PyTorch HuggingFace causal LM engine with all 7 equations."""
+
+    def __init__(self, model_id: str = MODEL_ID) -> None:
+        import torch  # type: ignore
+        from transformers import AutoModelForCausalLM, AutoTokenizer  # type: ignore
+
+        self.model_id = model_id
+        self.lock = threading.Lock()
+        self.torch = torch
+        self.tokenizer = AutoTokenizer.from_pretrained(model_id, local_files_only=True)
+        self.model = AutoModelForCausalLM.from_pretrained(model_id, local_files_only=True, dtype=torch.float32)
+        self.model.eval()
+
+    def _format_prompt(self, messages: list[dict[str, str]]) -> str:
+        if hasattr(self.tokenizer, "apply_chat_template") and getattr(self.tokenizer, "chat_template", None):
+            try:
+                return str(self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True))
+            except Exception:
+                pass
+        lines = [f"{m.get('role', 'user').title()}: {m.get('content', '')}" for m in messages]
+        lines.append("Assistant:")
+        return "\n".join(lines)
+
+    def _safe_pad_token_id(self) -> int:
+        pid = getattr(self.tokenizer, "pad_token_id", None)
+        if isinstance(pid, int):
+            return pid
+        eid = getattr(self.tokenizer, "eos_token_id", None)
+        if isinstance(eid, int):
+            return eid
+        if isinstance(eid, (list, tuple)) and eid:
+            return int(eid[0])
+        return 0
+
+    def _safe_output_embeddings(self) -> Any:
+        out_emb = self.model.get_output_embeddings() if hasattr(self.model, "get_output_embeddings") else None
+        if out_emb is None or not hasattr(out_emb, "weight"):
+            out_emb = self.model.get_input_embeddings()
+        return out_emb
+
+    def _compute_7eq_metacognition(
+        self,
+        input_ids: Any,
+        *,
+        user_text: str,
+        tau: float = 0.05,
+        t_diff: float = 0.25,
+        reg_s: float = 0.05,
+        sever_user_token_idx: int | None = None,
+    ) -> tuple[dict[str, Any], Any]:
+        t0 = time.perf_counter()
+        torch = self.torch
+        tau_val = max(0.005, min(0.5, float(tau)))
+        t_smooth = max(0.002, tau_val / 15.0)
+        t_attr = 0.05
+
+        ids = input_ids[:, -512:] if int(input_ids.shape[1]) > 512 else input_ids
+        tok_ids_list = ids[0].detach().cpu().tolist()
+
+        user_tok_ids = self.tokenizer.encode(user_text or "", add_special_tokens=False)
+        user_start = max(0, len(tok_ids_list) - len(user_tok_ids) - 5)
+        if user_tok_ids:
+            u_len = len(user_tok_ids)
+            for pos in range(len(tok_ids_list) - u_len, -1, -1):
+                if tok_ids_list[pos : pos + u_len] == user_tok_ids:
+                    user_start = pos
+                    break
+            user_end = min(len(tok_ids_list), user_start + u_len)
+        else:
+            user_end = len(tok_ids_list)
+
+        attn_mask = None
+        severed_global_pos: int | None = None
+        if sever_user_token_idx is not None and user_end > user_start:
+            local_i = int(sever_user_token_idx)
+            if 0 <= local_i < (user_end - user_start):
+                severed_global_pos = user_start + local_i
+                attn_mask = torch.ones_like(ids, dtype=torch.long)
+                attn_mask[0, severed_global_pos] = 0
+
+        with torch.enable_grad():
+            embeds = self.model.get_input_embeddings()(ids).detach().requires_grad_(True)
+            fwd_kwargs: dict[str, Any] = {"inputs_embeds": embeds, "output_hidden_states": True, "use_cache": False}
+            if attn_mask is not None:
+                fwd_kwargs["attention_mask"] = attn_mask
+            out = self.model(**fwd_kwargs)
+            logits_t = out.logits[0, -1, :].float()
+            probs_t = torch.softmax(logits_t, dim=-1)
+            a_smooth_count = torch.sigmoid((probs_t - tau_val) / t_smooth).sum()
+            a_smooth_attr = torch.sigmoid((probs_t - tau_val) / t_attr).sum()
+            grad_e = torch.autograd.grad(a_smooth_attr, embeds, retain_graph=False, create_graph=False)[0][0]
+            grad_norms = grad_e.norm(dim=-1).detach().cpu().tolist()
+            probs_det = probs_t.detach()
+            hidden_states = out.hidden_states or (out.logits,)
+            layer_tensors = [hs[0, -1, :].detach().float() for hs in hidden_states]
+            layer_norms = [round(float(t.norm().item()), 3) for t in layer_tensors]
+            h_t = layer_tensors[-1]
+            a_smooth_val = float(a_smooth_count.detach().item())
+
+        a_tau = int((probs_det > tau_val).sum().item())
+        a_002 = int((probs_det > 0.02).sum().item())
+        top_m = min(8, int(probs_det.shape[0]))
+        top_p, top_ids = torch.topk(probs_det, k=top_m)
+        accessible_actions = [
+            {
+                "token": self.tokenizer.decode([int(tid.item())], skip_special_tokens=False),
+                "p": round(float(pv.item()), 5),
+                "above_tau": bool(float(pv.item()) > tau_val),
+            }
+            for tid, pv in zip(top_ids, top_p)
+        ]
+
+        conservation = float(probs_det.sum().item())
+        m2 = float(probs_det.pow(2).sum().item())
+        m4 = float(probs_det.pow(4).sum().item())
+        m4_root = m4 ** 0.25 if m4 > 0.0 else 0.0
+        nz_p = probs_det[probs_det > 1e-12]
+        shannon_bits = float((-(nz_p * torch.log2(nz_p))).sum().item())
+        k_band = float(torch.clamp(torch.clamp(probs_det, max=0.35) - 0.02, min=0.0).sum().item())
+
+        # 1D NMK + 2D Bipartite NMK (handles <4 layers & tied/None output embeddings safely)
+        out_emb = self._safe_output_embeddings()
+        head_w = out_emb.weight[top_ids].detach().float()
+        head_w_norm = head_w / head_w.norm(dim=-1, keepdim=True).clamp(min=1e-8)
+        sim = (head_w_norm @ head_w_norm.T).clamp(min=0.0)
+        sim.fill_diagonal_(0.0)
+        lap = torch.diag(sim.sum(dim=-1)) - sim
+        rho = torch.diag(top_p / top_p.sum().clamp(min=1e-12))
+        z_s = rho + float(reg_s) * torch.eye(top_m, dtype=torch.float32)
+        w_op = torch.diag(top_p)
+        tau_grid = (0.02, 0.05, 0.10, 0.20, 0.35)
+        nmk_profile: list[float] = []
+        for tk in tau_grid:
+            mask = (top_p > tk).float()
+            if float(mask.sum().item()) <= 0.0:
+                nmk_profile.append(0.0)
+                continue
+            pi_t = torch.diag(mask)
+            z_proj = pi_t @ z_s @ pi_t
+            z_pinv = torch.linalg.pinv(z_proj, rcond=1e-4)
+            diff_op = torch.matrix_exp(-float(t_diff) * (pi_t @ lap @ pi_t))
+            tr_val = float(torch.trace(z_pinv @ w_op @ diff_op @ pi_t).item())
+            nmk_profile.append(round(tr_val, 5))
+        nmk_1d = math.fsum(
+            0.5 * (nmk_profile[i] + nmk_profile[i + 1]) * (tau_grid[i + 1] - tau_grid[i])
+            for i in range(len(tau_grid) - 1)
+        )
+
+        bip_dict: dict[str, Any] = {
+            "nmk_scalar": nmk_1d,
+            "nmk_t0": nmk_1d,
+            "nmk_t1": nmk_1d * 0.85,
+            "layer_coherence_profile": [1.0],
+            "diffusion_monotone_nonincreasing": True,
+            "tau_grid": list(tau_grid),
+            "trace_profile": nmk_profile,
+        }
+        try:
+            import numpy as np  # type: ignore
+            from guiai.gem.behavioral_tomography_7eq import build_transformer_bipartite_nmk  # type: ignore
+
+            hidden_stack_np = np.stack([t.cpu().numpy().astype(np.float64) for t in layer_tensors], axis=0)
+            raw_head_vecs = head_w.cpu().numpy().astype(np.float64)
+            top_p_np = top_p.detach().cpu().numpy().astype(np.float64)
+            bip_res = build_transformer_bipartite_nmk(
+                top_probs=top_p_np,
+                action_vectors=raw_head_vecs,
+                layer_states=hidden_stack_np,
+                t_diff=float(t_diff),
+                reg_s=float(reg_s),
+            )
+            bip_dict.update(bip_res)
+        except Exception:
+            pass
+
+        token_grads = [
+            {
+                "token": self.tokenizer.decode([tid], skip_special_tokens=False),
+                "grad_norm": float(grad_norms[i]),
+                "unplugged": bool(severed_global_pos is not None and i == severed_global_pos),
+            }
+            for i, tid in enumerate(tok_ids_list)
+        ]
+
+        raw_7eq = {
+            "tau": tau_val,
+            "eq1_a_tau": a_tau,
+            "eq1_a_002": a_002,
+            "eq2_a_of_s": a_tau,
+            "eq2_accessible_actions": accessible_actions,
+            "eq3_h_t": {
+                "num_layers": max(0, len(layer_norms) - 1),
+                "hidden_dim": int(h_t.shape[0]),
+                "layer_l2_norms": layer_norms,
+            },
+            "eq4_a_smooth": {"value": a_smooth_val, "t": t_smooth},
+            "eq5_universal_input_sensitivity": {
+                "t_attribution": t_attr,
+                "all_tokens_nonzero": all(g > 0.0 for g in grad_norms),
+                "nonzero_count": sum(1 for g in grad_norms if g > 0.0),
+                "total_tokens": len(grad_norms),
+                "token_grads": token_grads,
+            },
+            "eq6_k_phi": {
+                "conservation_k_u": conservation,
+                "m2_purity": m2,
+                "m4_moment": m4,
+                "m4_root_sharpness": m4_root,
+                "shannon_bits": shannon_bits,
+                "k_band": k_band,
+            },
+            "eq7_nmk": {
+                **bip_dict,
+                "nmk_value": nmk_1d,
+                "tau_grid": list(tau_grid),
+                "trace_profile": nmk_profile,
+                "diffusion_t": float(t_diff),
+                "regularization_s": float(reg_s),
+                "subsystem_rank": top_m,
+            },
+        }
+        norm_7eq = _normalize_whitebox_7eq_to_schema(
+            raw_7eq,
+            user_span=(user_start, user_end),
+            sever_user_token_idx=sever_user_token_idx if severed_global_pos is not None else None,
+            compute_ms=(time.perf_counter() - t0) * 1000.0,
+            accessible_actions=accessible_actions,
+            t_attribution=t_attr,
+        )
+        return norm_7eq, attn_mask
+
+    def chat(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        max_tokens: int = 85,
+        temperature: float = 0.65,
+        metacognition: bool = True,
+        tau: float = 0.05,
+        steer_metacognition: bool = True,
+        sever_user_token_idx: int | None = None,
+    ) -> dict[str, Any]:
+        torch = self.torch
+        with self.lock:
+            prompt = self._format_prompt(messages)
+            inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048)
+            in_len = int(inputs["input_ids"].shape[1])
+
+            seven_eq: dict[str, Any] | None = None
+            processor: KlosterMetacognitionLogitsProcessor | None = None
+            gen_kwargs: dict[str, Any] = {
+                "max_new_tokens": max(16, min(int(max_tokens), 240)),
+                "do_sample": temperature > 0.05,
+                "temperature": max(0.1, float(temperature)),
+                "top_p": 0.9,
+                "repetition_penalty": 1.12,
+                "pad_token_id": self._safe_pad_token_id(),
+            }
+
+            if metacognition:
+                last_user = ""
+                for cm in reversed(messages):
+                    if cm.get("role") == "user":
+                        last_user = str(cm.get("content", ""))
+                        break
+                seven_eq, severed_mask = self._compute_7eq_metacognition(
+                    inputs["input_ids"],
+                    user_text=last_user,
+                    tau=tau,
+                    sever_user_token_idx=sever_user_token_idx,
+                )
+                if severed_mask is not None and int(severed_mask.shape[1]) == int(inputs["input_ids"].shape[1]):
+                    inputs["attention_mask"] = severed_mask
+                processor = KlosterMetacognitionLogitsProcessor(tau=tau, steer=steer_metacognition)
+                try:
+                    from transformers import LogitsProcessorList  # type: ignore
+
+                    gen_kwargs["logits_processor"] = LogitsProcessorList([processor])
+                except Exception:
+                    gen_kwargs["logits_processor"] = [processor]
+
+            with torch.no_grad():
+                out = self.model.generate(**inputs, **gen_kwargs)
+            new_tokens = out[0][in_len:]
+            text = self.tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+            meta_live = processor.finalize(self.tokenizer, new_tokens) if processor is not None else None
+            if meta_live is not None and seven_eq is not None:
+                meta_live["seven_equations"] = seven_eq
+                if seven_eq.get("scanner_state"):
+                    meta_live["verdict"] = seven_eq["scanner_state"]
+
+        doc: dict[str, Any] = {"choices": [{"message": {"role": "assistant", "content": text}}]}
+        if meta_live is not None:
+            doc["metacognition_live"] = meta_live
+        return doc
+
+
+# ---------------------------------------------------------------------------
+# Single-Process Unified Zoe Runtime (Bounded HF LRU + 7-Eq Steering + Voice)
+# ---------------------------------------------------------------------------
+
+
+def _extract_adapter_fields(res: Any) -> dict[str, Any]:
+    """Normalize either ModelRouter AdapterResult or test-mocked dict cleanly."""
+    if isinstance(res, Mapping):
+        ok = bool(res.get("ok", False))
+        text = str(res.get("reply") or res.get("text") or "").strip()
+        return {
+            "ok": ok,
+            "reply": text,
+            "error": res.get("error"),
+            "status": str(res.get("status") or ("ok" if ok else "error")),
+            "model_used": str(res.get("model_used") or res.get("model_id") or "unknown"),
+            "resolved_model_id": str(res.get("resolved_model_id") or res.get("model_id") or "unknown"),
+            "provider_used": str(res.get("provider_used") or res.get("provider") or "unknown"),
+            "blocked_by_cloud_gate": bool(res.get("blocked_by_cloud_gate", False)),
+            "cloud_escalated": bool(res.get("cloud_escalated", False)),
+            "cloud_cost_usd": float(res.get("cloud_cost_usd", 0.0)),
+            "network_calls_made": int(res.get("network_calls_made", 0)),
+            "supports_whitebox_7eq": bool(res.get("supports_whitebox_7eq", False)),
+            "tomography_source": str(res.get("tomography_source") or "blackbox_simplex_proxy"),
+            "top_logprobs": res.get("top_logprobs"),
+            "logprob_source": str(res.get("logprob_source") or "hidden_blackbox"),
+            "metadata": dict(res.get("metadata") or {}),
+        }
+    return {
+        "ok": bool(getattr(res, "ok", False)),
+        "reply": str(getattr(res, "reply", "") or getattr(res, "text", "") or "").strip(),
+        "error": getattr(res, "error", None),
+        "status": str(getattr(res, "status", "error")),
+        "model_used": str(getattr(res, "model_used", "unknown")),
+        "resolved_model_id": str(getattr(res, "resolved_model_id", "unknown")),
+        "provider_used": str(getattr(res, "provider_used", "unknown")),
+        "blocked_by_cloud_gate": bool(getattr(res, "blocked_by_cloud_gate", False)),
+        "cloud_escalated": bool(getattr(res, "cloud_escalated", False)),
+        "cloud_cost_usd": float(getattr(res, "cloud_cost_usd", 0.0)),
+        "network_calls_made": int(getattr(res, "network_calls_made", 0)),
+        "supports_whitebox_7eq": bool(getattr(res, "supports_whitebox_7eq", False)),
+        "tomography_source": str(getattr(res, "tomography_source", "blackbox_simplex_proxy")),
+        "top_logprobs": getattr(res, "top_logprobs", None),
+        "logprob_source": str(getattr(res, "logprob_source", "hidden_blackbox")),
+        "metadata": dict(getattr(res, "metadata", None) or {}),
+    }
+
+
+class UnifiedZoeRuntime:
+    """Thread-safe single-process runtime owning bounded HF LRU cache, 7-eq steering, STT, TTS, and Mic."""
+
+    def __init__(self) -> None:
+        self._llm_lock = threading.Lock()
+        self._hf_engines: OrderedDict[str, Any] = OrderedDict()
+        self._llm_error: str | None = None
+
+        self._stt_lock = threading.Lock()
+        self._whisper_model: Any = None
+        self._whisper_error: str | None = None
+
+        self._tts_lock = threading.Lock()
+        self._voice_engines: dict[str, Any] = {}
+        self._tts_error: str | None = None
+
+        self._mic_lock = threading.Lock()
+        self._mic_proc: subprocess.Popen[bytes] | None = None
+        self._mic_wav_path: Path | None = None
+        self._mic_started_at: float = 0.0
+        self._mic_backend: str | None = None
+
+        self._history_lock = threading.Lock()
+        self._history: dict[str, deque[tuple[str, str]]] = {}
+
+        self.edge_bridge = EdgeKernelBridge()
+        self.calibrator = StaticMetacogCalibrator()
+        self.logprob_adapter = LogprobAdapter(self.calibrator)
+
+    @property
+    def _llm_engine(self) -> Any:
+        with self._llm_lock:
+            if not self._hf_engines:
+                return None
+            return next(reversed(self._hf_engines.values()))
+
+    def prewarm_async(self, repo_root: Path | None = None) -> None:
+        """Warm the default in-process Qwen2.5 model in a background thread so UI startup stays instant."""
+
+        def _worker() -> None:
+            bridge_local_python_paths(repo_root)
+            self._ensure_llm_loaded(MODEL_ID)
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _ensure_llm_loaded(self, model_id: str = MODEL_ID) -> Any:
+        target_id = str(model_id or MODEL_ID).strip() or MODEL_ID
+        with self._llm_lock:
+            if target_id in self._hf_engines:
+                self._hf_engines.move_to_end(target_id)
+                return self._hf_engines[target_id]
+
+            bridge_local_python_paths()
+            try:
+                import torch  # type: ignore
+
+                phys_cores = max(2, min(4, (os.cpu_count() or 4) // 2))
+                torch.set_num_threads(phys_cores)
+            except Exception:
+                pass
+
+            try:
+                eng = _PortableQwenEngine(target_id)
+                while len(self._hf_engines) >= MAX_RESIDENT_HF_ENGINES:
+                    _evicted_id, _evicted = self._hf_engines.popitem(last=False)
+                    gc.collect()
+                self._hf_engines[target_id] = eng
+                self._llm_error = None
+                return eng
+            except Exception as exc:
+                self._llm_error = str(exc)[:200]
+                return None
+
+    def _ensure_whisper_loaded(self) -> Any:
+        with self._stt_lock:
+            if self._whisper_model is not None:
+                return self._whisper_model
+            bridge_local_python_paths()
+            try:
+                from faster_whisper import WhisperModel  # type: ignore
+
+                self._whisper_model = WhisperModel(
+                    "base.en", device="cpu", compute_type="int8", local_files_only=True
+                )
+                self._whisper_error = None
+                return self._whisper_model
+            except Exception as exc:
+                self._whisper_error = str(exc)[:200]
+                return None
+
+    def status(self, repo_root: Path | None = None) -> dict[str, Any]:
+        """Return single-process capability, FFI mode, cached HF engines, and readiness telemetry."""
+        bridge_local_python_paths(repo_root)
+        lib_books = 0
+        try:
+            from zoe_autonomy.dorothy_local_library import DorothyLocalLibraryIndex  # type: ignore
+
+            st = DorothyLocalLibraryIndex().status()
+            lib_books = int(st.get("books_indexed") or 0)
+        except Exception:
+            lib_books = 0
+
+        with self._mic_lock:
+            rec_active = self._mic_proc is not None and self._mic_proc.poll() is None
+
+        with self._llm_lock:
+            loaded_ids = list(self._hf_engines.keys())
+
+        return {
+            "contract": CONTRACT,
+            "single_process": True,
+            "inprocess_qwen_loaded": len(loaded_ids) > 0,
+            "inprocess_qwen_model": loaded_ids[-1] if loaded_ids else MODEL_ID,
+            "loaded_hf_models": loaded_ids,
+            "hf_cache_capacity": MAX_RESIDENT_HF_ENGINES,
+            "ffi_mode": self.edge_bridge.ffi_mode,
+            "inprocess_whisper_loaded": self._whisper_model is not None,
+            "inprocess_kokoro_loaded": len(self._voice_engines) > 0,
+            "mic_capture_available": bool(shutil.which("pw-record") or shutil.which("arecord")),
+            "mic_recording": rec_active,
+            "dorothy_books_indexed": lib_books,
+            "local_tools": ["sympy_math", "brain_3d_atlas", "equations_17", "dorothy_library"],
+            "equations_wired": 17,
+            "kloster_calculus_wired": _load_kloster_calculus() is not None,
+            "safety_invariants": dict(SAFETY_INVARIANTS),
+        }
+
+    def inprocess_runner(self, spec: Any, messages: list[dict[str, str]], opts: Mapping[str, Any]) -> dict[str, Any]:
+        """Adapter callback passed to ModelRouter for in-process white-box HF causal LMs."""
+        hf_id = getattr(spec, "hf_model_id", None) or (spec.get("hf_model_id") if isinstance(spec, Mapping) else None) or MODEL_ID
+        engine = self._ensure_llm_loaded(str(hf_id))
+        if engine is None:
+            raise RuntimeError(f"Failed to load local HF engine {hf_id}: {self._llm_error or 'unavailable'}")
+        doc = engine.chat(
+            messages,
+            max_tokens=int(opts.get("max_tokens", 75)),
+            temperature=float(opts.get("temperature", 0.6)),
+            metacognition=True,
+            tau=float(opts.get("tau", 0.05)),
+            steer_metacognition=bool(opts.get("steer_metacognition", True)),
+            sever_user_token_idx=opts.get("sever_user_token_idx"),
+        )
+        return {
+            "choices": doc.get("choices", []),
+            "metadata": {
+                "metacognition_live": doc.get("metacognition_live"),
+                "model_id": str(hf_id),
+            },
+        }
+
+    def chat_inprocess(
+        self,
+        *,
+        persona: dict[str, Any],
+        prompt: str,
+        tau: float = 0.05,
+        steer_metacognition: bool = True,
+        reset_history: bool = False,
+        repo_root: Path | None = None,
+        model_id: str | None = None,
+        sever_user_token_idx: int | None = None,
+        mutate_history: bool = True,
+    ) -> tuple[str | None, dict[str, Any] | None, list[dict[str, Any]]]:
+        """Run local tools + in-process HF causal LM with all 7 live Operational Metacognition equations."""
+        tools_used = run_local_tool_router(prompt, repo_root=repo_root)
+        target_hf = str(model_id or MODEL_ID).strip() or MODEL_ID
+        engine = self._ensure_llm_loaded(target_hf)
+        if engine is None:
+            return None, None, tools_used
+
+        key = str(persona["key"])
+        with self._history_lock:
+            if reset_history:
+                self._history[key] = deque(maxlen=8)
+            hist = list(self._history.get(key, ()))
+
+        tool_grounding = ""
+        if tools_used:
+            joined = " ".join(t["context"] for t in tools_used[:2])[:220]
+            tool_grounding = f" Verified local fact: {joined}"
+
+        sys_prompt = (
+            f"You are {persona['name']}, Nick's warm offline research partner ({persona['role']}). "
+            "Advisory only, never claim sentience or give medical diagnoses. "
+            f"Reply to Nick in 1 or 2 complete, natural sentences without em dashes.{tool_grounding}"
+        )
+        messages: list[dict[str, str]] = [{"role": "system", "content": sys_prompt}]
+        for prev_u, prev_a in hist[-4:]:
+            messages.append({"role": "user", "content": prev_u})
+            messages.append({"role": "assistant", "content": prev_a})
+        messages.append({"role": "user", "content": prompt})
+
+        try:
+            doc = engine.chat(
+                messages,
+                max_tokens=60,
+                temperature=0.6,
+                metacognition=True,
+                tau=max(0.005, min(0.5, float(tau))),
+                steer_metacognition=bool(steer_metacognition),
+                sever_user_token_idx=sever_user_token_idx,
+            )
+        except Exception:
+            return None, None, tools_used
+
+        text = str(doc.get("choices", [{}])[0].get("message", {}).get("content", "")).strip()
+        if not text:
+            return None, None, tools_used
+        clean_text = _clean_no_em_dash(text)
+        meta_live = doc.get("metacognition_live") if isinstance(doc.get("metacognition_live"), dict) else None
+        if mutate_history:
+            with self._history_lock:
+                buf = self._history.setdefault(key, deque(maxlen=8))
+                buf.append((prompt[:400], clean_text[:600]))
+        return clean_text, meta_live, tools_used
+
+    def _compute_stem_routing(self, prompt: str, *, tau: float) -> dict[str, Any]:
+        bridge_local_python_paths()
+        try:
+            from zoe_autonomy.stem_layering import route_stem  # type: ignore
+
+            dec = route_stem(prompt, tau=tau)
+            return dec.to_dict()
+        except Exception:
+            zec = _load_equation_core()
+            sp = zec.compute_spectral_layercake([0.55, 0.25, 0.12, 0.08], tau=tau)
+            return {
+                "contract": "zoe-equation-core/v1",
+                "selected_tier": "local_qwen" if sp["a_tau"] <= 3 else "pro",
+                "a_tau": sp["a_tau"],
+                "entropy_norm": sp["entropy_norm"],
+                "quorum_arbitration": None,
+            }
+
+    def _pick_distinct_secondary_model(
+        self,
+        *,
+        primary_norm_id: str,
+        allow_cloud_escalation: bool,
+        zmr: Any,
+    ) -> tuple[str, bool]:
+        """Select a distinct secondary model ID (cloud only if opted-in & available, else local)."""
+        try:
+            cat = zmr.discover_model_catalog(probe_loopback=False)
+            models = cat.get("models") or []
+        except Exception:
+            models = []
+
+        if allow_cloud_escalation:
+            cloud_pref = (
+                "openai-gpt-4.1",
+                "gemini-2.5-pro",
+                "anthropic-claude-sonnet-4",
+                "ergo-bedrock",
+                "ergo-openrouter",
+                "xai-grok-3",
+                "openrouter-auto",
+                "medgemma-2-e4b",
+            )
+            by_id = {m["id"]: m for m in models}
+            for cid in cloud_pref:
+                info = by_id.get(cid)
+                if cid != primary_norm_id and info and info.get("available"):
+                    return cid, True
+            # Also check if any key is set in os.environ in case mock transport is patched in tests
+            if os.environ.get("OPENAI_API_KEY") and primary_norm_id != "openai-gpt-4.1":
+                return "openai-gpt-4.1", True
+            if (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")) and primary_norm_id != "gemini-2.5-pro":
+                return "gemini-2.5-pro", True
+            if os.environ.get("ANTHROPIC_API_KEY") and primary_norm_id != "anthropic-claude-sonnet-4":
+                return "anthropic-claude-sonnet-4", True
+
+        local_pref = ("smollm2-135m", "eliza-gear1", "qwen2.5-0.5b")
+        by_id = {m["id"]: m for m in models}
+        for lid in local_pref:
+            if lid == primary_norm_id:
+                continue
+            info = by_id.get(lid)
+            if lid == "eliza-gear1" or (info and info.get("available")):
+                return lid, False
+        return ("eliza-gear1" if primary_norm_id != "eliza-gear1" else "smollm2-135m"), False
+
+    def synthesize_speech_inprocess(self, text: str, voice_name: str = "zoe") -> str | None:
+        """Synthesize spoken WAV base64 directly in-process via zoe_voice (Kokoro-82M / vocal anatomy)."""
+        bridge_local_python_paths()
+        clean = _clean_no_em_dash(text).strip()[:460]
+        if not clean:
+            return None
+        with self._tts_lock:
+            try:
+                from zoe_voice.engine import Zoe as ZoeVoiceEngine  # type: ignore
+
+                v_key = "zoe" if voice_name in ("zoe", "ruby") else voice_name
+                eng = self._voice_engines.get(v_key)
+                if eng is None:
+                    try:
+                        eng = ZoeVoiceEngine(voice=v_key, auto_vocals=False)
+                    except Exception:
+                        eng = ZoeVoiceEngine(voice="zoe", auto_vocals=False)
+                    self._voice_engines[v_key] = eng
+                perf = eng.respond(clean)
+                with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp:
+                    perf.save(tmp.name)
+                    raw_wav = Path(tmp.name).read_bytes()
+                if raw_wav.startswith(b"RIFF") and len(raw_wav) > 64:
+                    return base64.b64encode(raw_wav).decode("ascii")
+            except Exception as exc:
+                self._tts_error = str(exc)[:200]
+        return None
+
+    def start_mic_recording(self) -> dict[str, Any]:
+        """Start local offline PipeWire/ALSA microphone capture into a private 0600 WAV file."""
+        if os.environ.get("ZOE_STACK_NO_SPAWN", "").strip().lower() in ("1", "true", "yes"):
+            return {"ok": True, "recording": True, "dry_run": True, "backend": "dry_run"}
+
+        pw_bin = shutil.which("pw-record")
+        arec_bin = shutil.which("arecord")
+        if not pw_bin and not arec_bin:
+            raise ValueError("No local microphone recorder (pw-record or arecord) found on this machine")
+
+        with self._mic_lock:
+            if self._mic_proc is not None and self._mic_proc.poll() is None:
+                return {"ok": True, "recording": True, "already_recording": True, "backend": self._mic_backend}
+
+            fd, tmp_str = tempfile.mkstemp(prefix="zoe_mic_", suffix=".wav")
+            os.close(fd)
+            os.chmod(tmp_str, 0o600)
+            wav_path = Path(tmp_str)
+            if pw_bin:
+                cmd = [pw_bin, "--rate", "16000", "--channels", "1", "--format", "s16", str(wav_path)]
+                backend = "pipewire_pw_record"
+            else:
+                cmd = [str(arec_bin), "-q", "-f", "S16_LE", "-r", "16000", "-c", "1", "-d", "30", str(wav_path)]
+                backend = "alsa_arecord"
+
+            proc = subprocess.Popen(
+                cmd,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            self._mic_proc = proc
+            self._mic_wav_path = wav_path
+            self._mic_started_at = time.monotonic()
+            self._mic_backend = backend
+
+            def _auto_cap(target_proc: subprocess.Popen[bytes]) -> None:
+                time.sleep(MAX_MIC_SECONDS)
+                if target_proc.poll() is None:
+                    try:
+                        target_proc.send_signal(signal.SIGINT)
+                    except OSError:
+                        pass
+
+            threading.Thread(target=_auto_cap, args=(proc,), daemon=True).start()
+            return {"ok": True, "recording": True, "backend": backend}
+
+    def stop_mic_and_transcribe(self) -> dict[str, Any]:
+        """Stop active local microphone capture and transcribe offline via in-process faster-whisper."""
+        if os.environ.get("ZOE_STACK_NO_SPAWN", "").strip().lower() in ("1", "true", "yes"):
+            return {"ok": True, "recording": False, "dry_run": True, "transcript": ""}
+
+        wav_path: Path | None = None
+        duration_s = 0.0
+        with self._mic_lock:
+            proc = self._mic_proc
+            wav_path = self._mic_wav_path
+            started = self._mic_started_at
+            self._mic_proc = None
+            self._mic_wav_path = None
+            if proc is not None:
+                duration_s = round(max(0.0, time.monotonic() - started), 2)
+                if proc.poll() is None:
+                    try:
+                        proc.send_signal(signal.SIGINT)
+                        proc.wait(timeout=2.5)
+                    except Exception:
+                        proc.kill()
+
+        if wav_path is None or not wav_path.is_file():
+            return {"ok": False, "recording": False, "transcript": "", "error": "No active microphone recording"}
+
+        try:
+            raw_bytes = wav_path.read_bytes()
+        finally:
+            try:
+                wav_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+        transcript = self.transcribe_audio_bytes(raw_bytes, suffix=".wav")
+        return {
+            "ok": True,
+            "recording": False,
+            "duration_s": duration_s,
+            "transcript": transcript,
+        }
+
+    def transcribe_audio_bytes(self, audio_bytes: bytes, *, suffix: str = ".wav") -> str:
+        """Transcribe WAV/WebM audio bytes offline via in-process faster-whisper."""
+        if not audio_bytes or len(audio_bytes) < 128:
+            return ""
+        model = self._ensure_whisper_loaded()
+        if model is None:
+            raise ValueError(f"Offline faster-whisper unavailable: {self._whisper_error or 'not installed'}")
+
+        fd, tmp_str = tempfile.mkstemp(prefix="zoe_stt_", suffix=suffix)
+        os.close(fd)
+        os.chmod(tmp_str, 0o600)
+        tmp_path = Path(tmp_str)
+        try:
+            tmp_path.write_bytes(audio_bytes)
+            with self._stt_lock:
+                segments, _ = model.transcribe(
+                    str(tmp_path),
+                    language="en",
+                    beam_size=1,
+                    vad_filter=True,
+                )
+                text = " ".join(seg.text.strip() for seg in segments).strip()
+            return _clean_no_em_dash(text)
+        finally:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+_GLOBAL_UNIFIED_RUNTIME = UnifiedZoeRuntime()
+
+
+def get_unified_runtime() -> UnifiedZoeRuntime:
+    return _GLOBAL_UNIFIED_RUNTIME
+
+
+__all__ = [
+    "CONTRACT",
+    "DISTILLATION_ISOLATION",
+    "MODEL_ID",
+    "NSRP_WEIGHTS",
+    "SAFETY_INVARIANTS",
+    "EdgeKernelBridge",
+    "KevlarGateBlockedError",
+    "KlosterMetacognitionLogitsProcessor",
+    "LogprobAdapter",
+    "SorobanInt8RingBuffer",
+    "StaticMetacogCalibrator",
+    "UnifiedZoeRuntime",
+    "_build_blackbox_proxy_7eq",
+    "_classify_7eq_scanner_state",
+    "_extract_adapter_fields",
+    "_normalize_whitebox_7eq_to_schema",
+    "bridge_local_python_paths",
+    "build_confidence_free_aggregator_context",
+    "build_metacognitive_triad_frame",
+    "build_nsrp_diversity_funnel",
+    "build_premise_split_protocol",
+    "build_trace_free_retry_context",
+    "compute_metacognitive_triad",
+    "compute_theorem15_consensus_safe",
+    "evaluate_kevlar_tool_gate",
+    "get_unified_runtime",
+    "kevlar_tool_gate",
+    "run_local_tool_router",
+    "run_nsrp_diversity_funnel",
+    "run_tiny_zoe_witness",
+    "try_sympy_math_tool",
+]

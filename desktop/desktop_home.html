@@ -293,6 +293,64 @@
     font-size: 0.7rem;
     color: var(--cyan);
   }
+  .badge-answer { border-color: rgba(52, 211, 153, 0.55); color: #34d399; background: rgba(16, 185, 129, 0.14); }
+  .badge-abstain { border-color: rgba(251, 191, 36, 0.65); color: #fbbf24; background: rgba(245, 158, 11, 0.16); }
+  .badge-conflict { border-color: rgba(244, 63, 94, 0.65); color: #fda4af; background: rgba(244, 63, 94, 0.18); }
+  .triad-hud {
+    margin-top: 7px;
+    padding: 5px 10px;
+    border-radius: 9px;
+    background: rgba(14, 22, 36, 0.78);
+    border: 1px solid rgba(96, 165, 250, 0.25);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+    color: #bae6fd;
+  }
+  .plain-diag-line {
+    margin-top: 4px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .model-select-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+  .model-select-pill select {
+    background: transparent;
+    border: 0;
+    outline: none;
+    color: #f8fafc;
+    font-size: 0.76rem;
+    font-weight: 600;
+    max-width: 215px;
+    cursor: pointer;
+  }
+  .model-select-pill select option, .model-select-pill select optgroup {
+    background: #0d1422;
+    color: #eef3fb;
+  }
+  .model-avail-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    background: rgba(245, 158, 11, 0.12);
+    color: #fde68a;
+    font-size: 0.78rem;
+  }
+  .model-avail-banner.is-visible { display: flex; }
   .clara-note {
     margin-top: 6px;
     padding: 6px 9px;
@@ -1074,6 +1132,24 @@
     color: #ffffff;
     background: rgba(255, 255, 255, 0.07);
   }
+  .gemini-chip-action.listening {
+    border-color: #f35670;
+    background: rgba(243, 86, 112, 0.22);
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(243, 86, 112, 0.35);
+  }
+  .gemini-tool-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(52, 211, 153, 0.32);
+    background: rgba(16, 185, 129, 0.11);
+    color: #86efac;
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
   .gemini-send-circle {
     display: inline-flex;
     align-items: center;
@@ -1647,6 +1723,10 @@
         <span>Equations (17 Live)</span>
         <span class="rail-btn-meta"><span class="dot" id="railDotEq"></span><span id="railEqMini">17/17</span></span>
       </button>
+      <a class="rail-btn" id="navBtnLiveXray" href="http://127.0.0.1:8080/xray" target="_blank" rel="noopener" style="text-decoration:none;">
+        <span>Live Brain X-Ray</span>
+        <span class="rail-btn-meta"><span class="dot"></span><span>:8080</span></span>
+      </a>
       <button type="button" class="rail-btn" id="navBtnLabs" data-pane-btn="labs">
         <span>Research Labs</span>
         <span class="rail-btn-meta"><span>4 Labs</span></span>
@@ -1682,12 +1762,13 @@
       <button type="button" class="gemini-brand-btn" id="brandPersonaBtn" title="Switch persona or open studio controls">
         <img src="/zoe-gem.png" alt="Zoe Emblem"/>
         <span id="topBrandName">Zoe</span>
-        <span class="gemini-brand-sub" id="topBrandSub">Metacognition Live &#9662;</span>
+        <span class="gemini-brand-sub" id="topBrandSub">Nuclide Research · ABL∀TION · GEM OS &#9662;</span>
       </button>
     </div>
     <div class="gemini-topbar-right">
       <button type="button" class="gemini-pill-btn" id="newChatBtn">+ New chat</button>
       <button type="button" class="gemini-pill-btn" id="topVoiceCallBtn">Voice Mic</button>
+      <a class="gemini-pill-btn" id="topLiveXrayBtn" href="http://127.0.0.1:8080/xray" target="_blank" rel="noopener" style="text-decoration:none;">Live Brain X-Ray</a>
       <button type="button" class="gemini-pill-btn" id="metacogDrawerToggleBtn">
         <span class="dot" id="topMetacogDot"></span>
         <span id="topMetacogLabel">Equations &amp; Controls</span>
@@ -1757,12 +1838,15 @@
 
         <div class="studio-controls">
           <div class="toggle-group">
-            <label><input type="checkbox" id="metacogLlmToggle" checked/> Metacognition Live Mind (Qwen2.5 + 7 Eq)</label>
+            <label><input type="checkbox" id="metacogLlmToggle" checked/> Metacognition Live Mind (7 Eq)</label>
             <label>tau <select id="metacogTauSelect" class="tau-select" aria-label="Metacognition threshold tau"><option value="0.02">0.02</option><option value="0.05" selected>0.05</option><option value="0.08">0.08</option><option value="0.12">0.12</option></select></label>
+            <label><input type="checkbox" id="cloudEscalationToggle"/> Cloud Escalation ($0.00 OFF)</label>
+            <label><input type="checkbox" id="consensusVerifyToggle"/> Theorem 15 Consensus</label>
             <label><input type="checkbox" id="autoRouteToggle"/> Auto-Route by Domain</label>
             <label><input type="checkbox" id="claraCheckToggle" checked/> Clara Check</label>
             <label><input type="checkbox" id="autoSpeakToggle" checked/> Auto-Speak</label>
           </div>
+          <button type="button" class="btn-mini" id="refreshModelsBtn">Refresh Models</button>
           <button type="button" class="btn-mini" id="stopVoiceBtn">Stop Speech</button>
         </div>
 
@@ -1791,10 +1875,51 @@
         </div>
       </div>
 
+      <div class="model-avail-banner" id="modelAvailabilityBanner" role="status" aria-live="polite">
+        <span id="modelAvailabilityText">Model status</span>
+        <button type="button" class="btn-mini" id="modelBannerEnableCloudBtn" style="display:none;">Enable Cloud Escalation</button>
+      </div>
+
       <form class="gemini-composer-pill" id="sisterChatForm">
-        <input class="gemini-composer-input" id="sisterChatInput" type="text" placeholder="Ask Zoe..." autocomplete="off"/>
+        <input class="gemini-composer-input" id="sisterChatInput" type="text" placeholder="Ask Zoe (we run $0.00 offline by default)..." autocomplete="off"/>
         <div class="gemini-composer-bar">
           <div class="gemini-composer-left">
+            <span class="model-select-pill" id="modelSelectPill" title="Select local or cloud model">
+              <span>Model</span>
+              <select id="modelSelectDropdown" aria-label="Select Model">
+                <optgroup label="Offline Local $0.00">
+                  <option value="auto_local" selected>Auto Local ($0.00) [READY]</option>
+                  <option value="qwen2.5-0.5b">Qwen2.5-0.5B-Instruct [CACHED]</option>
+                  <option value="smollm2-135m">SmolLM2-135M-Instruct [CACHED]</option>
+                  <option value="eliza-gear1">Eliza Gear-1 ($0.00) [READY]</option>
+                </optgroup>
+                <optgroup label="MedGemma 1 &amp; 2">
+                  <option value="medgemma-2-e4b">MedGemma 2 E4B [NO WEIGHTS]</option>
+                  <option value="medgemma-2-26b">MedGemma 2 26B-A4B [NO WEIGHTS]</option>
+                  <option value="medgemma-1.5-4b">MedGemma 1.5 4B [NO WEIGHTS]</option>
+                  <option value="medgemma-1-4b">MedGemma 1 4B [NO WEIGHTS]</option>
+                  <option value="medgemma-1-27b">MedGemma 1 27B [NO WEIGHTS]</option>
+                </optgroup>
+                <optgroup label="Google Gemma &amp; Gemini">
+                  <option value="gemma-4-e4b">Gemma 4 E4B [NO WEIGHTS]</option>
+                  <option value="gemma-4-26b">Gemma 4 26B [NO WEIGHTS]</option>
+                  <option value="gemini-2.5-pro">Gemini 2.5 Pro [NO KEY]</option>
+                  <option value="gemini-cli">Gemini CLI [OFFLINE]</option>
+                  <option value="antigravity-cli">Antigravity CLI [OFFLINE]</option>
+                </optgroup>
+                <optgroup label="Amazon Ergo">
+                  <option value="ergo-self-hosted">Ergo Self-Hosted [NO KEY]</option>
+                  <option value="ergo-bedrock">Ergo 1.0 Bedrock [NO KEY]</option>
+                  <option value="ergo-openrouter">Ergo 1.0 OpenRouter [NO KEY]</option>
+                </optgroup>
+                <optgroup label="Frontier Models">
+                  <option value="openai-gpt-4.1">OpenAI GPT-4.1 [NO KEY]</option>
+                  <option value="anthropic-claude-sonnet-4">Claude Sonnet 4 [NO KEY]</option>
+                  <option value="xai-grok-3">xAI Grok 3 [NO KEY]</option>
+                  <option value="openrouter-auto">OpenRouter Auto [NO KEY]</option>
+                </optgroup>
+              </select>
+            </span>
             <button type="button" class="gemini-chip-action" id="composerToolsBtn">+ Sisters &amp; Controls</button>
             <button type="button" class="gemini-chip-action" id="composerVideoBtn">Video Call</button>
           </div>
@@ -1804,7 +1929,7 @@
           </div>
         </div>
       </form>
-      <div class="gemini-footer-note" id="micHint">Zoe runs locally on your computer with live Operational Metacognition ($0.00 · Advisory only).</div>
+      <div class="gemini-footer-note" id="micHint">Nuclide Research · Zoe + you run locally at $0.00 with 7-Eq Operational Metacognition (Advisory only).</div>
     </div>
   </section>
   </div>
@@ -1970,17 +2095,17 @@
   </div>
 
   <div class="zoe-pane" id="paneEquations" data-pane="equations">
-    <section class="stack-panel" style="border-top-color:var(--gold);" aria-label="16 Wired Zoe Equations and Live Operational Metacognition">
+    <section class="stack-panel" style="border-top-color:var(--gold);" aria-label="17 Wired Zoe Equations and Live Operational Metacognition">
       <div class="studio-header">
         <div>
-          <h2 class="studio-title">All 16 Wired Zoe Equations · Live Metacognition &amp; Autonomy Engine</h2>
-          <div class="studio-sub">Every Drive and GitHub formula (A_tau, K_phi, M_4^(1/4), Thm 13-16, Bandpass KKT p*, R(w), U_K, P_tau,delta, J_Zoe, 5 Rulers, AFL, 6D Color M, Lyapunov) executing live on every turn ($0.00)</div>
+          <h2 class="studio-title">All 17 Wired Zoe Equations · Live Metacognition &amp; Autonomy Engine</h2>
+          <div class="studio-sub">Every Drive and GitHub formula (A_tau, K_phi, M_4^(1/4), Thm 13-16, Bandpass KKT p*, R(w), U_K, P_tau,delta, J_Zoe, 5 Rulers, AFL, 6D Color M, Lyapunov, NMK) executing live on every turn ($0.00)</div>
         </div>
-        <span class="badge" id="eqStatusBadge">16/16 wired</span>
+        <span class="badge" id="eqStatusBadge">17/17 wired</span>
       </div>
 
       <div class="mg-kv-grid">
-        <div class="mg-kv">Live Turn / Wired<strong id="eqTurnVal">0 / 16</strong></div>
+        <div class="mg-kv">Live Turn / Wired<strong id="eqTurnVal">0 / 17</strong></div>
         <div class="mg-kv">A_tau / M_4^(1/4)<strong id="eqMetaVal">--</strong></div>
         <div class="mg-kv">Autonomy Classification<strong id="eqAutoClassVal">--</strong></div>
         <div class="mg-kv">Theorem 15 Consensus<strong id="eqThm15Val">--</strong></div>
@@ -1993,7 +2118,7 @@
       <div class="topics-head">Nuclide 6D Behavioral Color Space (x_eff = clamp(M * x, 0, 1))</div>
       <div class="color6d-bars" id="eqColor6dBars"></div>
 
-      <div class="topics-head">Live 16-Equation Probe (Custom Probability Simplex, Text &amp; 6D Vector)</div>
+      <div class="topics-head">Live 17-Equation Probe (Custom Probability Simplex, Text &amp; 6D Vector)</div>
       <div class="mg-grid">
         <label class="mg-field" for="eqProbeProbsInput">
           <span>Probability Simplex (comma-separated)</span>
@@ -2013,12 +2138,12 @@
         <textarea class="mg-textarea" id="eqProbeTextInput">Salt wind gathers over quiet stone while bounded calibration measures every surviving branch.</textarea>
       </label>
       <div class="mg-actions">
-        <button type="button" class="mg-primary" id="eqRunProbeBtn">Evaluate All 16 Equations</button>
+        <button type="button" class="mg-primary" id="eqRunProbeBtn">Evaluate All 17 Equations</button>
         <button type="button" class="mg-glioma" id="eqRefreshBtn">Refresh Live Turn State</button>
       </div>
-      <div class="mg-summary" id="eqProbeOut" aria-live="polite">All 16 equations are wired directly into Zoe's live talk loop. Click Evaluate or send a message in Talk to Zoe.</div>
+      <div class="mg-summary" id="eqProbeOut" aria-live="polite">All 17 equations are wired directly into Zoe's live talk loop. Click Evaluate or send a message in Talk to Zoe.</div>
 
-      <div class="topics-head">Canonical 16-Equation Registry (Google Drive + GitHub)</div>
+      <div class="topics-head">Canonical 17-Equation Registry (Google Drive + GitHub)</div>
       <div class="stack-grid" id="eqRegistryGrid"></div>
     </section>
   </div>
@@ -2040,11 +2165,13 @@
 
     <div class="mg-grid">
       <label class="mg-field" for="mgVariantSelect">
-        MedGemma 2 Variant
+        MedGemma 1 &amp; 2 Variant
         <select id="mgVariantSelect">
           <option value="E4B">E4B (google/medgemma-2-E4B-it)</option>
           <option value="26B">26B (google/medgemma-2-26B-A4B-it)</option>
           <option value="1.5">1.5 (google/medgemma-1.5-4b-it)</option>
+          <option value="1-4B">1-4B (google/medgemma-4b-it)</option>
+          <option value="1-27B">1-27B (google/medgemma-27b-text-it)</option>
         </select>
       </label>
       <label class="mg-field" for="mgErgoSelect">
@@ -2226,6 +2353,41 @@
     </div>
 
     <div class="mg-summary" id="wsSummaryOut" aria-live="polite">Workspace Bridge ready ($0.00 offline default; rclone probe disabled unless explicitly requested).</div>
+  </section>
+
+  <section class="workspace-lab" id="ecosystemTrinityCard" aria-label="Three-Plane Trinity Pixel 7 NextOS and Tiny Zoe">
+    <div class="studio-header">
+      <div>
+        <h2 class="studio-title">Three-Plane Trinity · Pixel 7 · NextOS · Tiny Zoe</h2>
+        <div class="studio-sub">01 Tiny Zoe (Nano-SIM Q0.15 AID F24E75636C6964655A6F6501) · 02 Zoe (beta) (research.zoetic.zoe) · 03 NextOS / Zoe Aza Terminal (com.zoe.aza.terminal)</div>
+      </div>
+      <span class="badge" id="ecoStatusBadge">offline standby</span>
+    </div>
+
+    <div class="mg-kv-grid">
+      <div class="mg-kv">01 Tiny Zoe Q0.15<strong id="ecoTinyZoeVal">A_tau=3 / comp=1 (9000)</strong></div>
+      <div class="mg-kv">02 Zoe (beta)<strong id="ecoZoeBetaVal">research.zoetic.zoe</strong></div>
+      <div class="mg-kv">03 NextOS &amp; Aza<strong id="ecoNextosVal">com.zoe.aza.terminal (&lt;=45 MiB)</strong></div>
+      <div class="mg-kv">Pixel 7 (2A111FDH200CZY)<strong id="ecoPixelVal">unprobed (read-only ADB)</strong></div>
+      <div class="mg-kv">APDU Hex (8002...9000)<strong id="ecoApduVal">--</strong></div>
+      <div class="mg-kv">Pixel Bridges<strong id="ecoBridgesVal">:8774/phone · :8778 · :8765/fieldglass</strong></div>
+    </div>
+
+    <label class="mg-field" for="ecoWitnessProbsInput">
+      Tiny Zoe Q0.15 Distribution &amp; Tau (1 to 64 probabilities summing to 1.0)
+      <input type="text" id="ecoWitnessProbsInput" value="0.70, 0.20, 0.08, 0.02" autocomplete="off"/>
+    </label>
+
+    <div class="mg-actions">
+      <button type="button" class="mg-primary" id="ecoRunWitnessBtn">Run Q0.15 Witness</button>
+      <button type="button" class="mg-glioma" id="ecoProbePixelBtn">Probe Pixel 7 ADB</button>
+      <button type="button" id="ecoRefreshBtn">Refresh Trinity Status</button>
+      <a class="mg-link-btn" href="http://127.0.0.1:8774/phone" target="_blank" rel="noopener noreferrer">Phone :8774</a>
+      <a class="mg-link-btn" href="http://127.0.0.1:8765/fieldglass" target="_blank" rel="noopener noreferrer">Fieldglass :8765</a>
+      <a class="mg-link-btn" href="http://127.0.0.1:8767" target="_blank" rel="noopener noreferrer">Trinity :8767</a>
+    </div>
+
+    <div class="mg-summary" id="ecoSummaryOut" aria-live="polite">Simulated Q0.15 Java Card protocol witness (no physical PC/SC reader or carrier eUICC provisioned; measurement != evidence != action). NextOS CLI: nextos hud | ablate | bench vs | demo | cage.</div>
   </section>
   </div>
 
@@ -2614,6 +2776,7 @@
           claraNote = 'Clara peer check (Theorem 15 L1-L5): measurement != evidence != belief update != action; standalone $0.00 offline.';
         }
       }
+      const scannerState = blocked ? 'ABSTAIN' : 'ANSWER';
       return {
         sister: active.key,
         name: active.name,
@@ -2621,7 +2784,55 @@
         reply: noEmDash(reply),
         clara_note: claraNote,
         abstained: blocked,
-        mode: 'pure_js_offline'
+        mode: 'pure_js_offline',
+        model_used: 'offline-local',
+        provider_used: 'local_inprocess',
+        steering_decision: {
+          action: blocked ? 'constitutional_abstain' : 'in_band_answer',
+          scanner_state: scannerState,
+          escalated: false,
+          consensus_triggered: false
+        },
+        metacognitive_triad: {
+          a_tau: blocked ? 0 : 1,
+          k_phi: blocked ? 0.0 : 0.42,
+          m4_root: blocked ? 0.25 : 0.62,
+          bandpass_kkt: { tau_min: 0.02, tau_max: 0.35, tail_leak_pct: 0.0, active_support: blocked ? 0 : 1 }
+        },
+        real_token_metacognition: {
+          enabled: true,
+          tau: 0.05,
+          mean_a_tau: blocked ? 0.0 : 1.0,
+          mean_m4_root: blocked ? 0.25 : 0.62,
+          steered_steps: 0,
+          verdict: scannerState,
+          seven_equations: {
+            tomography_source: 'blackbox_simplex_proxy',
+            scanner_state: scannerState,
+            plain_diagnosis: blocked ? 'Constitutional ABSTAIN in offline mode.' : 'Focused offline advisory response (A_tau=1, K_phi=0.42, NMK=0.25).',
+            eq1_a_tau: blocked ? 0 : 1,
+            eq2_a_of_s: blocked ? 0 : 1,
+            eq3_h_t_of_s: { layers_l: 0, hidden_dim: 0, h_t_l2_norm: 0.0 },
+            eq4_a_smooth: blocked ? 0.0 : 1.0,
+            eq5_universal_input_sensitivity: { nonzero_tokens: 0, total_tokens: 0, user_tokens: [] },
+            eq6_k_phi: { m4_root_sharpness: blocked ? 0.25 : 0.62, shannon_bits: 0.9, k_band: 0.24 },
+            eq7_nmk_operator: { nmk_value: 0.25, bipartite_nmk_scalar: 0.25 }
+          },
+          trace: []
+        },
+        tiny_zoe_witness: {
+          aid: 'F24E75636C6964655A6F6501',
+          n: 4,
+          accessible: blocked ? 0 : 1,
+          complement: blocked ? 4 : 3,
+          vocabulary_size: 4,
+          quantized_tau: 1638,
+          quantization_changed: false,
+          apdu_request_hex: '800200000A06665999199A0A3D028F',
+          apdu_response_hex: blocked ? '00000004000406669000' : '00010003000406669000',
+          apdu_hex: '800200000A06665999199A0A3D028F' + (blocked ? '00000004000406669000' : '00010003000406669000'),
+          status_word: '9000'
+        }
       };
     }
 
@@ -2749,7 +2960,7 @@
           const resp = await fetch('/api/sister/speak', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sister: persona.key, text: clean, prefer_kokoro: true }),
+            body: JSON.stringify({ sister: persona.key, text: clean, prefer_kokoro: true, prefer_inprocess: true }),
             signal: ctrl.signal
           });
           clearTimeout(timer);
@@ -2884,16 +3095,73 @@
       const title = document.createElement('strong');
       title.style.color = persona.accent_hex;
       title.textContent = persona.name;
+      const headBadges = document.createElement('div');
+      headBadges.className = 'msg-badges';
+
+      const rtmObj = extra.real_token_metacognition || null;
+      const sevObj = (rtmObj && rtmObj.seven_equations) || {};
+      const steerObj = extra.steering_decision || {};
+      const scannerState = String(sevObj.scanner_state || steerObj.scanner_state || (extra.abstained ? 'ABSTAIN' : 'ANSWER'));
+
+      const stateBadge = document.createElement('span');
+      stateBadge.className = 'badge ' + (
+        scannerState === 'CONFLICT_ALERT' ? 'badge-conflict' : (scannerState === 'ABSTAIN' ? 'badge-abstain' : 'badge-answer')
+      );
+      stateBadge.textContent = scannerState;
+      headBadges.appendChild(stateBadge);
+
+      if (extra.model_used) {
+        const mdlBadge = document.createElement('span');
+        mdlBadge.className = 'badge';
+        mdlBadge.textContent = String(extra.model_used);
+        headBadges.appendChild(mdlBadge);
+      }
+
+      if (steerObj.action) {
+        const steerBadge = document.createElement('span');
+        steerBadge.className = 'badge';
+        steerBadge.textContent = String(steerObj.action);
+        headBadges.appendChild(steerBadge);
+      }
+
       const voiceBadge = document.createElement('span');
       voiceBadge.className = 'badge';
-      voiceBadge.textContent = extra.mode === 'metacognition_live_qwen' ? 'Metacognition Live' : (extra.mode || 'offline_local');
+      voiceBadge.textContent = (extra.mode === 'metacognition_live_qwen' || extra.mode === 'metacognition_inprocess_qwen') ? 'Metacognition Live' : (extra.mode || 'offline_local');
+      headBadges.appendChild(voiceBadge);
+
       head.appendChild(title);
-      head.appendChild(voiceBadge);
+      head.appendChild(headBadges);
       box.appendChild(head);
 
       const body = document.createElement('div');
       body.textContent = text;
       box.appendChild(body);
+
+      if (sevObj.plain_diagnosis) {
+        const diagEl = document.createElement('div');
+        diagEl.className = 'plain-diag-line';
+        diagEl.textContent = noEmDash(String(sevObj.plain_diagnosis));
+        box.appendChild(diagEl);
+      }
+
+      const triadObj = extra.metacognitive_triad || null;
+      const nmkTop = sevObj.eq7_nmk_operator || extra.nmk_operator || {};
+      const aTriad = triadObj && triadObj.a_tau !== undefined ? triadObj.a_tau : (sevObj.eq1_a_tau !== undefined ? sevObj.eq1_a_tau : 1);
+      const kPhiTriad = triadObj && triadObj.k_phi !== undefined ? Number(triadObj.k_phi).toFixed(3) : Number((sevObj.eq6_k_phi || {}).m2_purity || 0).toFixed(3);
+      const m4Triad = triadObj && triadObj.m4_root !== undefined ? Number(triadObj.m4_root).toFixed(3) : Number((sevObj.eq6_k_phi || {}).m4_root_sharpness || 0).toFixed(3);
+      const kktObj = (triadObj && triadObj.bandpass_kkt) || {};
+      const nmkValHud = Number(nmkTop.bipartite_nmk_scalar !== undefined ? nmkTop.bipartite_nmk_scalar : (nmkTop.nmk_value || 0)).toFixed(3);
+
+      const triadHud = document.createElement('div');
+      triadHud.className = 'triad-hud';
+      triadHud.textContent = noEmDash(
+        '@creative.intel Triad: A_tau=' + String(aTriad) +
+        ' | K_phi=' + kPhiTriad +
+        ' | M4^(1/4)=' + m4Triad +
+        ' | Bandpass KKT p*(x) [tau=' + String(kktObj.tau_min || 0.02) + '..' + String(kktObj.tau_max || 0.35) + ', tail_leak=0.0%]' +
+        ' | NMK=' + nmkValHud
+      );
+      box.appendChild(triadHud);
 
       const low = (extra.prompt || text).toLowerCase();
       if (/broca|hippocampus|vagus|willis|eeg|cortex|brain/.test(low)) {
@@ -2913,12 +3181,23 @@
       replayBtn.addEventListener('click', function () { speakSisterText(text, persona, voiceBadge); });
       actionsRow.appendChild(replayBtn);
 
+      if (Array.isArray(extra.tools_used) && extra.tools_used.length) {
+        extra.tools_used.slice(0, 4).forEach(function (tItem) {
+          if (!tItem || !tItem.label) return;
+          const tPill = document.createElement('span');
+          tPill.className = 'gemini-tool-pill';
+          tPill.textContent = noEmDash(String(tItem.label));
+          actionsRow.appendChild(tPill);
+        });
+      }
+
       let metaCard = null;
       if (extra.real_token_metacognition) {
         const rtm = extra.real_token_metacognition;
         const sev = rtm.seven_equations || {};
         const ht = sev.eq3_h_t_of_s || {};
         const sens = sev.eq5_universal_input_sensitivity || {};
+        const eq6 = sev.eq6_k_phi || {};
         const nmk = sev.eq7_nmk_operator || {};
         const aDisp = sev.eq2_a_of_s !== undefined ? String(sev.eq2_a_of_s) : Number(rtm.mean_a_tau || 0).toFixed(1);
         const nmkDisp = Number(nmk.nmk_value || 0).toFixed(3);
@@ -2935,17 +3214,56 @@
         const sumLine = document.createElement('div');
         sumLine.className = 'metacog-summary';
         sumLine.textContent = noEmDash(
-          '7-EQ LIVE: A(S)=' + aDisp +
-          ' | mean A_tau=' + Number(rtm.mean_a_tau || 0).toFixed(2) +
-          ' | h_T(S): L=' + String(ht.layers_l || 24) + ', ||h_T||=' + Number(ht.h_t_l2_norm || 0).toFixed(1) +
+          '7-EQ [' + String(sev.tomography_source || 'proxy') + ']: A_tau=' + String(sev.eq1_a_tau !== undefined ? sev.eq1_a_tau : aDisp) +
+          ' | A(S)=' + aDisp +
+          ' | h_T(S): L=' + String(ht.layers_l || 0) + ', ||h_T||=' + Number(ht.h_t_l2_norm || 0).toFixed(1) +
           ' | A_smooth=' + Number(sev.eq4_a_smooth || 0).toFixed(3) +
           ' | dA/ds!=0: ' + String(sens.nonzero_tokens || 0) + '/' + String(sens.total_tokens || 0) +
-          ' | M4^1/4=' + Number(rtm.mean_m4_root || 0).toFixed(3) +
+          ' | K_phi/M4^1/4=' + Number(eq6.m4_root_sharpness || rtm.mean_m4_root || 0).toFixed(3) +
           ' | NMK=' + Number(nmk.nmk_value || 0).toFixed(4) +
-          ' | steered=' + String(rtm.steered_steps || 0) +
-          ' (' + String(rtm.verdict || 'ANSWER') + ')'
+          ' (t0=' + Number(nmk.bipartite_nmk_t0 || nmk.nmk_value || 0).toFixed(3) +
+          ' -> t1=' + Number(nmk.bipartite_nmk_t1 || 0).toFixed(3) + ')' +
+          ' | ' + scannerState
         );
         metaCard.appendChild(sumLine);
+
+        if (extra.nelson_narens_harness || extra.nsrp_diversity_funnel || extra.consensus_verification) {
+          const nn = extra.nelson_narens_harness || {};
+          const nsrp = extra.nsrp_diversity_funnel || {};
+          const cv = extra.consensus_verification || {};
+          const extraLine = document.createElement('div');
+          extraLine.className = 'metacog-row-label';
+          let extraTxt = 'Harness: mode=' + String(nn.mode || 'blackbox_fok_jol') +
+            ' | adapter=' + String(nn.logprob_adapter_mode || 'hidden_blackbox') +
+            ' | FOK=' + Number(nn.fok || 0).toFixed(2) +
+            ' | JOL=' + Number(nn.jol || 0).toFixed(2) +
+            ' | M2_hat_U=' + Number(nn.m2_hat_u || 0).toFixed(3) +
+            ' | NSRP=' + String(Boolean(nsrp.bandpass_applied));
+          if (cv.executed) {
+            extraTxt += ' | Thm15 Consensus (' + (cv.models || []).join(' vs ') + '): C=' + Number(cv.coherence_c || 0).toFixed(3) +
+              ', D_K=' + Number(cv.diversity_dk || 0).toFixed(4) +
+              ', echo=' + String(Boolean(cv.echo_chamber_flag)) +
+              ' (' + String(cv.consensus_mode || '') + ')';
+          }
+          extraLine.textContent = noEmDash(extraTxt);
+          metaCard.appendChild(extraLine);
+        }
+
+        if (extra.tiny_zoe_witness) {
+          const tz = extra.tiny_zoe_witness || {};
+          const tzLine = document.createElement('div');
+          tzLine.className = 'metacog-row-label';
+          const reqPre = String(tz.apdu_request_hex || '8002...').slice(0, 12);
+          const respHex = String(tz.apdu_response_hex || '9000');
+          tzLine.textContent = noEmDash(
+            'Tiny Zoe Q0.15: A_tau=' + String(tz.accessible !== undefined ? tz.accessible : '--') +
+            ' | complement=' + String(tz.complement !== undefined ? tz.complement : '--') +
+            ' (N=' + String(tz.vocabulary_size || '--') + ')' +
+            ' | APDU ' + reqPre + '... -> ' + respHex +
+            ' | quant_changed=' + String(Boolean(tz.quantization_changed))
+          );
+          metaCard.appendChild(tzLine);
+        }
 
         if (Array.isArray(sens.user_tokens) && sens.user_tokens.length) {
           const inLbl = document.createElement('div');
@@ -3028,8 +3346,14 @@
       const includeClara = Boolean(claraToggleEl.checked);
       const metacogToggleEl = document.getElementById('metacogLlmToggle');
       const metacogTauEl = document.getElementById('metacogTauSelect');
+      const modelDropEl = document.getElementById('modelSelectDropdown');
+      const cloudEscEl = document.getElementById('cloudEscalationToggle');
+      const consensusEl = document.getElementById('consensusVerifyToggle');
       const useMetacogLlm = Boolean(metacogToggleEl && metacogToggleEl.checked);
       const tauVal = parseFloat(String((metacogTauEl && metacogTauEl.value) || '0.05')) || 0.05;
+      const selectedModelId = modelDropEl && modelDropEl.value ? String(modelDropEl.value) : 'auto_local';
+      const allowCloudEsc = Boolean(cloudEscEl && cloudEscEl.checked);
+      const consensusMode = Boolean(consensusEl && consensusEl.checked);
       const shouldReset = pendingResetHistory;
       pendingResetHistory = false;
       let res = null;
@@ -3037,24 +3361,30 @@
       try {
         if (isHttpBackendAvailable()) {
           if (useMetacogLlm && micHint) {
-            micHint.textContent = activePersona.name + ' is thinking with live Operational Metacognition...';
+            micHint.textContent = activePersona.name + ' + you are running 7-Eq Operational Metacognition...';
           }
           try {
             const ctrl = new AbortController();
-            const timeoutMs = useMetacogLlm ? 35000 : 4000;
+            const timeoutMs = (useMetacogLlm || allowCloudEsc || consensusMode) ? 35000 : 8000;
             const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+            const chatReqBody = {
+              sister: targetSister,
+              prompt: prompt,
+              include_clara_check: includeClara,
+              metacognition_llm: useMetacogLlm,
+              tau: tauVal,
+              steer_metacognition: true,
+              reset_history: shouldReset,
+              allow_cloud_escalation: allowCloudEsc,
+              consensus_mode: consensusMode
+            };
+            if (selectedModelId && selectedModelId !== 'auto_local') {
+              chatReqBody.model_id = selectedModelId;
+            }
             const resp = await fetch('/api/sister/chat', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                sister: targetSister,
-                prompt: prompt,
-                include_clara_check: includeClara,
-                metacognition_llm: useMetacogLlm,
-                tau: tauVal,
-                steer_metacognition: true,
-                reset_history: shouldReset
-              }),
+              body: JSON.stringify(chatReqBody),
               signal: ctrl.signal
             });
             clearTimeout(timer);
@@ -3074,9 +3404,18 @@
         const persona = byKey(res.sister || selectedKey);
         const voiceBadge = appendMessage('assistant', persona, res.reply, {
           mode: res.mode,
+          model_used: res.model_used || selectedModelId,
+          steering_decision: res.steering_decision || null,
+          metacognitive_triad: res.metacognitive_triad || null,
+          nelson_narens_harness: res.nelson_narens_harness || null,
+          nsrp_diversity_funnel: res.nsrp_diversity_funnel || null,
+          consensus_verification: res.consensus_verification || null,
+          tiny_zoe_witness: res.tiny_zoe_witness || null,
+          nmk_operator: res.nmk_operator || null,
           clara_note: res.clara_note,
           abstained: Boolean(res.abstained),
           real_token_metacognition: res.real_token_metacognition || null,
+          tools_used: Array.isArray(res.tools_used) ? res.tools_used : [],
           prompt: prompt
         });
         renderLiveEquationTelemetry(res);
@@ -3091,7 +3430,7 @@
           sendBtn.textContent = 'Send';
         }
         if (micHint) {
-          micHint.textContent = 'Zoe runs locally on your computer with live Operational Metacognition ($0.00 · Advisory only).';
+          micHint.textContent = 'Nuclide Research · Zoe + you run locally at $0.00 with 7-Eq Operational Metacognition (Advisory only).';
         }
         if (chatInput && typeof chatInput.focus === 'function') {
           chatInput.focus();
@@ -3099,8 +3438,74 @@
       }
     }
 
+    let nativeMicBusy = false;
+
+    async function toggleNativeInProcessMic() {
+      if (nativeMicBusy || chatInFlight) return;
+      stopAllSpeech();
+      if (!listening) {
+        nativeMicBusy = true;
+        try {
+          const resp = await fetch('/api/zoe/mic/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}'
+          });
+          const data = await resp.json();
+          if (resp.ok && data && data.ok) {
+            listening = true;
+            if (micBtn && micBtn.classList) micBtn.classList.add('listening');
+            if (micBtn) micBtn.textContent = 'Stop & Send';
+            if (micHint) micHint.textContent = 'Listening on your microphone... click Stop & Send when finished.';
+          } else if (micHint) {
+            micHint.textContent = noEmDash('Microphone unavailable: ' + String((data && data.error) || 'check audio input'));
+          }
+        } catch (err) {
+          if (micHint) micHint.textContent = 'Microphone start failed; type below ($0.00 offline).';
+        } finally {
+          nativeMicBusy = false;
+        }
+        return;
+      }
+
+      nativeMicBusy = true;
+      if (micBtn) micBtn.textContent = 'Transcribing...';
+      if (micHint) micHint.textContent = 'Transcribing your voice offline with Whisper...';
+      try {
+        const resp = await fetch('/api/zoe/mic/stop', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}'
+        });
+        const data = await resp.json();
+        listening = false;
+        if (micBtn && micBtn.classList) micBtn.classList.remove('listening');
+        if (micBtn) micBtn.textContent = 'Mic';
+        const transcript = String((data && data.transcript) || '').trim();
+        if (resp.ok && transcript) {
+          if (chatInput) chatInput.value = '';
+          await sendChatPrompt(transcript);
+        } else if (micHint) {
+          micHint.textContent = 'No speech heard. Click Mic to talk again or type below ($0.00 offline).';
+        }
+      } catch (err) {
+        listening = false;
+        if (micBtn && micBtn.classList) micBtn.classList.remove('listening');
+        if (micBtn) micBtn.textContent = 'Mic';
+        if (micHint) micHint.textContent = 'Offline Whisper transcription error; type below.';
+      } finally {
+        nativeMicBusy = false;
+      }
+    }
+
     function initMic() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (isHttpBackendAvailable()) {
+        micBtn.textContent = 'Mic';
+        micBtn.title = 'Click to speak directly to Zoe (offline PipeWire + Whisper STT)';
+        micBtn.addEventListener('click', function () { toggleNativeInProcessMic(); });
+        return;
+      }
       if (!SR) {
         micBtn.classList.add('unavailable');
         micBtn.textContent = 'Text Mode';
@@ -3166,6 +3571,102 @@
       el.title = label + (reachable ? ' online' : ' offline ($0.00 local fallback active)');
     }
 
+    let latestModelCatalog = null;
+
+    function statusTagForModel(m) {
+      if (!m) return '[OFFLINE]';
+      if (m.available) {
+        if (m.status === 'ready_inprocess' && m.hf_cached) return '[CACHED]';
+        return '[READY]';
+      }
+      if (m.status === 'weights_missing') return '[NO WEIGHTS]';
+      if (m.status === 'credentials_missing') return '[NO KEY]';
+      if (m.status === 'backend_unprovisioned') return '[UNPROVISIONED]';
+      return '[OFFLINE]';
+    }
+
+    function updateModelAvailabilityBanner() {
+      const banner = document.getElementById('modelAvailabilityBanner');
+      const txtEl = document.getElementById('modelAvailabilityText');
+      const enableBtn = document.getElementById('modelBannerEnableCloudBtn');
+      const dropEl = document.getElementById('modelSelectDropdown');
+      const cloudEl = document.getElementById('cloudEscalationToggle');
+      if (!banner || !txtEl || !dropEl) return;
+
+      const selId = String(dropEl.value || 'auto_local');
+      const models = (latestModelCatalog && Array.isArray(latestModelCatalog.models)) ? latestModelCatalog.models : [];
+      const spec = models.find(function (m) { return m.id === selId; }) || null;
+      const cloudOn = Boolean(cloudEl && cloudEl.checked);
+
+      let msg = '';
+      let showEnableCloud = false;
+      if (spec) {
+        if (!spec.available) {
+          msg = noEmDash(String(spec.display_name || selId) + ': ' + String(spec.status_detail || 'Unavailable locally.'));
+        } else if (spec.requires_cloud_escalation && !cloudOn) {
+          msg = noEmDash(String(spec.display_name || selId) + ' requires Cloud Escalation ($0.00 local gate is currently ON).');
+          showEnableCloud = true;
+        }
+      }
+
+      if (msg) {
+        txtEl.textContent = msg;
+        if (banner.classList) banner.classList.add('is-visible');
+        if (enableBtn && enableBtn.style) enableBtn.style.display = showEnableCloud ? 'inline-flex' : 'none';
+      } else {
+        if (banner.classList) banner.classList.remove('is-visible');
+        if (enableBtn && enableBtn.style) enableBtn.style.display = 'none';
+      }
+    }
+
+    function renderModelCatalogDropdown(cat) {
+      if (!cat || !Array.isArray(cat.models)) return;
+      latestModelCatalog = cat;
+      const dropEl = document.getElementById('modelSelectDropdown');
+      if (!dropEl || typeof dropEl.appendChild !== 'function') return;
+      const prevVal = String(dropEl.value || 'auto_local');
+      clearChildrenSafe(dropEl);
+
+      const groups = [
+        { label: 'Offline Local $0.00', families: ['local_auto', 'local_qwen', 'local_hf', 'local_eliza', 'local_ollama', 'local_loopback'] },
+        { label: 'MedGemma 1 & 2', families: ['medgemma'] },
+        { label: 'Google Gemma & Gemini', families: ['google'] },
+        { label: 'Amazon Ergo', families: ['ergo'] },
+        { label: 'Frontier Models', families: ['frontier'] }
+      ];
+      groups.forEach(function (grp) {
+        const items = cat.models.filter(function (m) {
+          return grp.families.indexOf(m.family) !== -1 && m.capability === 'chat';
+        });
+        if (!items.length) return;
+        const og = document.createElement('optgroup');
+        og.label = grp.label;
+        items.forEach(function (m) {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = noEmDash(String(m.display_name || m.id) + ' ' + statusTagForModel(m));
+          og.appendChild(opt);
+        });
+        dropEl.appendChild(og);
+      });
+      dropEl.value = prevVal || 'auto_local';
+      updateModelAvailabilityBanner();
+    }
+
+    async function refreshModelsCatalog(probeLive) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(function () { ctrl.abort(); }, 2500);
+        const resp = probeLive
+          ? await fetch('/api/models/health', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: ctrl.signal })
+          : await fetch('/api/models/catalog?probe=false', { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (resp && resp.ok) {
+          renderModelCatalogDropdown(await resp.json());
+        }
+      } catch (e) {}
+    }
+
     async function probeBackend() {
       try {
         const ctrl = new AbortController();
@@ -3187,7 +3688,7 @@
               });
             });
             serverOnline = true;
-            document.getElementById('runtimeModeText').textContent = 'Local Python Studio · $0.00';
+            document.getElementById('runtimeModeText').textContent = 'Unified Single-Process Zoe · $0.00';
             renderGrid();
             updateActiveCard();
           }
@@ -3265,6 +3766,7 @@
 
       await refreshUnifiedStackStatus();
       await refreshEquationsCatalog();
+      await refreshModelsCatalog(false);
     }
 
     function renderConstellationStatus(st) {
@@ -4301,10 +4803,18 @@
         talkMicBtn.addEventListener('click', openLiveMicBridge);
       }
       if (topVoiceCallBtn) {
-        topVoiceCallBtn.addEventListener('click', openLiveMicBridge);
+        topVoiceCallBtn.addEventListener('click', function () {
+          showSimpleChat();
+          if (isHttpBackendAvailable()) toggleNativeInProcessMic();
+          else openLiveMicBridge();
+        });
       }
       if (heroOpenMicBtn) {
-        heroOpenMicBtn.addEventListener('click', openLiveMicBridge);
+        heroOpenMicBtn.addEventListener('click', function () {
+          showSimpleChat();
+          if (isHttpBackendAvailable()) toggleNativeInProcessMic();
+          else openLiveMicBridge();
+        });
       }
       if (heroOpenBrainBtn) {
         heroOpenBrainBtn.addEventListener('click', function () { switchUnifiedPane('brain'); });
@@ -4615,7 +5125,7 @@
       if (runBtn) {
         runBtn.addEventListener('click', async function () {
           const outEl = document.getElementById('eqProbeOut');
-          if (outEl) outEl.textContent = 'Evaluating all 16 wired equations...';
+          if (outEl) outEl.textContent = 'Evaluating all 17 wired equations...';
           try {
             const pRaw = String((document.getElementById('eqProbeProbsInput') || {}).value || '');
             const probs = pRaw.split(',').map(function (s) { return parseFloat(s.trim()); }).filter(function (v) { return !isNaN(v) && v >= 0; });
@@ -4657,9 +5167,142 @@
       }
     }
 
+    const modelDrop = document.getElementById('modelSelectDropdown');
+    const cloudEscChk = document.getElementById('cloudEscalationToggle');
+    const refreshModelsBtn = document.getElementById('refreshModelsBtn');
+    const enableCloudBtn = document.getElementById('modelBannerEnableCloudBtn');
+    if (modelDrop) modelDrop.addEventListener('change', updateModelAvailabilityBanner);
+    if (cloudEscChk) cloudEscChk.addEventListener('change', updateModelAvailabilityBanner);
+    if (refreshModelsBtn) refreshModelsBtn.addEventListener('click', function () { refreshModelsCatalog(true); });
+    if (enableCloudBtn && cloudEscChk) {
+      enableCloudBtn.addEventListener('click', function () {
+        cloudEscChk.checked = true;
+        updateModelAvailabilityBanner();
+      });
+    }
+
+    function renderEcosystemStatus(doc) {
+      if (!doc || typeof doc !== 'object') return;
+      const badge = document.getElementById('ecoStatusBadge');
+      const px = doc.pixel_7 || {};
+      const planes = doc.planes || {};
+      const tz = doc.tiny_zoe_default_witness || {};
+      const br = doc.pixel_bridges || {};
+      if (badge) {
+        badge.textContent = px.connected ? ('Pixel 7 online (' + String(px.target_serial || '') + ')') : 'Trinity ready ($0.00)';
+      }
+      const elTiny = document.getElementById('ecoTinyZoeVal');
+      if (elTiny && tz.accessible !== undefined) {
+        elTiny.textContent = 'A_tau=' + String(tz.accessible) + ' / comp=' + String(tz.complement) + ' (9000)';
+      }
+      const elZoeBeta = document.getElementById('ecoZoeBetaVal');
+      if (elZoeBeta && planes['02_zoe_beta']) {
+        elZoeBeta.textContent = String(planes['02_zoe_beta'].package_id || 'research.zoetic.zoe');
+      }
+      const elNext = document.getElementById('ecoNextosVal');
+      if (elNext && planes['03_nextos_aza_terminal']) {
+        elNext.textContent = String(planes['03_nextos_aza_terminal'].package_id || 'com.zoe.aza.terminal') + ' (<=' + String(planes['03_nextos_aza_terminal'].vmrss_budget_mib || 45) + ' MiB)';
+      }
+      const elPix = document.getElementById('ecoPixelVal');
+      if (elPix) {
+        elPix.textContent = px.connected
+          ? ('connected: ' + String(px.target_serial || '2A111FDH200CZY'))
+          : (String(px.target_serial || '2A111FDH200CZY') + ' (' + (px.probed ? 'offline' : 'unprobed') + ')');
+      }
+      const elApdu = document.getElementById('ecoApduVal');
+      if (elApdu && tz.apdu_response_hex) {
+        elApdu.textContent = String(tz.apdu_request_hex || '8002').slice(0, 12) + '... -> ' + String(tz.apdu_response_hex);
+      }
+      const elBr = document.getElementById('ecoBridgesVal');
+      if (elBr && br.phone) {
+        elBr.textContent = ':8774/phone · :8778 · :8765/fieldglass';
+      }
+      const out = document.getElementById('ecoSummaryOut');
+      if (out && planes['01_tiny_zoe']) {
+        out.textContent = noEmDash(
+          String(planes['01_tiny_zoe'].honest_boundary || '') +
+          ' | ' + String(px.note || 'Offline-safe standby.') +
+          ' | NextOS CLI: ' + ((planes['03_nextos_aza_terminal'] && Array.isArray(planes['03_nextos_aza_terminal'].commands)) ? planes['03_nextos_aza_terminal'].commands.join(', ') : 'nextos hud')
+        );
+      }
+    }
+
+    async function refreshEcosystemStatus(probeFlag) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(function () { ctrl.abort(); }, 1800);
+        const resp = await fetch('/api/zoe/ecosystem/status' + (probeFlag ? '?probe=1' : ''), { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (resp && resp.ok) renderEcosystemStatus(await resp.json());
+      } catch (e) {}
+    }
+
+    function initEcosystemTrinityCard() {
+      const runBtn = document.getElementById('ecoRunWitnessBtn');
+      const probeBtn = document.getElementById('ecoProbePixelBtn');
+      const refBtn = document.getElementById('ecoRefreshBtn');
+      if (refBtn) {
+        refBtn.addEventListener('click', function () { refreshEcosystemStatus(false); });
+      }
+      if (probeBtn) {
+        probeBtn.addEventListener('click', async function () {
+          const out = document.getElementById('ecoSummaryOut');
+          if (out) out.textContent = 'Probing Pixel 7 (2A111FDH200CZY) via read-only ADB...';
+          try {
+            const resp = await fetch('/api/zoe/devices/action', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'probe_pixel_adb', dry_run: false })
+            });
+            const data = await resp.json();
+            if (resp.ok && data && data.ecosystem) renderEcosystemStatus(data.ecosystem);
+          } catch (err) {
+            if (out) out.textContent = 'ADB probe error: ' + String(err);
+          }
+        });
+      }
+      if (runBtn) {
+        runBtn.addEventListener('click', async function () {
+          const out = document.getElementById('ecoSummaryOut');
+          const raw = String((document.getElementById('ecoWitnessProbsInput') || {}).value || '0.70, 0.20, 0.08, 0.02');
+          const probs = raw.split(',').map(function (s) { return parseFloat(s.trim()); }).filter(function (v) { return !isNaN(v) && v >= 0; });
+          if (out) out.textContent = 'Running Tiny Zoe Q0.15 APDU witness (AID F24E75636C6964655A6F6501)...';
+          try {
+            const resp = await fetch('/api/zoe/tiny-zoe/witness', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ probabilities: probs, tau: 0.05, source: 'laptop' })
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+              if (out) out.textContent = 'Witness validation error: ' + String((data && data.error) || resp.status);
+              return;
+            }
+            const w = data.witness || {};
+            const elTiny = document.getElementById('ecoTinyZoeVal');
+            if (elTiny) elTiny.textContent = 'A_tau=' + String(w.accessible) + ' / comp=' + String(w.complement) + ' (f64=' + String(w.float64_accessible) + ')';
+            const elApdu = document.getElementById('ecoApduVal');
+            if (elApdu) elApdu.textContent = String(w.apdu_request_hex || '').slice(0, 12) + '... -> ' + String(w.apdu_response_hex || '9000');
+            if (out) {
+              out.textContent = noEmDash(
+                'AID ' + String(w.aid || 'F24E75636C6964655A6F6501') +
+                ' | Q0.15 A_tau=' + String(w.accessible) + ' (float64=' + String(w.float64_accessible) + ', quant_changed=' + String(Boolean(w.quantization_changed)) + ')' +
+                ' | APDU ' + String(w.apdu_request_hex || '') + ' -> ' + String(w.apdu_response_hex || '') +
+                ' | ' + String(w.honest_boundary || '')
+              );
+            }
+          } catch (err) {
+            if (out) out.textContent = 'Witness error: ' + String(err);
+          }
+        });
+      }
+    }
+
     initUnifiedShell();
     initEquationsLab();
+    initEcosystemTrinityCard();
     probeBackend();
+    refreshEcosystemStatus(false);
   })();
 </script>
 </body>

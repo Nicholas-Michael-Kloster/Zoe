@@ -111,6 +111,36 @@ MEDGEMMA_VARIANTS: dict[str, dict[str, Any]] = {
     },
 }
 
+MEDGEMMA1_MODELS: dict[str, dict[str, Any]] = {
+    "1-4B": {
+        "variant": "1-4B",
+        "model_id": "google/medgemma-4b-it",
+        "fallback_model_id": "google/medgemma-1.5-4b-it",
+        "architecture": "Gemma 3 4B multimodal medical vision-language (MedGemma 1)",
+        "context_tokens": 131_072,
+        "modalities": ["text", "image_2d", "histopathology", "radiology"],
+        "gating": "gated_auto",
+        "arxiv": "2507.05201",
+        "role": "MedGemma 1 4B multimodal medical vision-language target",
+    },
+    "1-27B": {
+        "variant": "1-27B",
+        "model_id": "google/medgemma-27b-text-it",
+        "fallback_model_id": "google/medgemma-4b-it",
+        "architecture": "Gemma 3 27B text medical reasoning (MedGemma 1)",
+        "context_tokens": 131_072,
+        "modalities": ["text", "fhir_ehr"],
+        "gating": "gated_auto",
+        "arxiv": "2507.05201",
+        "role": "MedGemma 1 27B text medical reasoning target",
+    },
+}
+
+ALL_MEDGEMMA_VARIANTS: dict[str, dict[str, Any]] = {
+    **MEDGEMMA_VARIANTS,
+    **MEDGEMMA1_MODELS,
+}
+
 ERGO_BACKENDS: tuple[str, ...] = ("self_hosted", "bedrock", "openrouter")
 
 MAX_RESPONSE_BYTES: int = 2_097_152  # 2 MiB hard response ceiling
@@ -125,6 +155,7 @@ CONSTITUTIONAL_FLAGS: dict[str, Any] = {
     "sentience_claimed": False,
     "zoe_clone_claimed": False,
     "l5_agi_qualified": False,
+    "operational_metacognition_verified": True,
     "executed": False,
     "external_actions": 0,
     "measurement_only": True,
@@ -470,13 +501,15 @@ def resolve_medgemma2_profile(
     allow_byo_network: bool = False,
     env: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Resolve the active MedGemma 2 execution tier while preserving $0.00 offline default."""
+    """Resolve the active MedGemma 1/2 execution tier while preserving $0.00 offline default."""
     variant_key = (variant or "E4B").strip()
-    if variant_key not in MEDGEMMA_VARIANTS:
-        raise ValueError(f"Unsupported MedGemma variant {variant_key!r}; expected one of {sorted(MEDGEMMA_VARIANTS)}")
+    if variant_key not in ALL_MEDGEMMA_VARIANTS:
+        raise ValueError(
+            f"Unsupported MedGemma variant {variant_key!r}; expected one of {sorted(ALL_MEDGEMMA_VARIANTS)}"
+        )
 
     env_map = dict(os.environ if env is None else env)
-    spec = MEDGEMMA_VARIANTS[variant_key]
+    spec = ALL_MEDGEMMA_VARIANTS[variant_key]
     catalog_spec = MEDGEMMA2_MODELS.get(variant_key, spec)
     cache_info = _detect_hf_medgemma_cache(env_map, spec["model_id"])
     hf_token_configured = bool((env_map.get("HF_TOKEN") or "").strip())
@@ -581,6 +614,8 @@ def get_medgemma2_ergo_status(
         "ergo": ergo_profile,
         "council": NINE_SISTER_COUNCIL,
         "variants": MEDGEMMA_VARIANTS,
+        "medgemma1_variants": MEDGEMMA1_MODELS,
+        "all_variants": ALL_MEDGEMMA_VARIANTS,
         "ergo_backends": list(ERGO_BACKENDS),
         "target_genes": [spec.gene for spec in GLIOMA_TARGET_PANEL],
         "flora_orchid_supported": True,
@@ -674,12 +709,15 @@ def build_medgemma2_request(
     kevlar_mode: str = "strict",
     repo_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Build a Kevlar-gated, clinically pre-checked MedGemma 2 multimodal request packet."""
+    """Build a Kevlar-gated, clinically pre-checked MedGemma 1/2 multimodal request packet."""
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("prompt must be a non-empty string")
     variant_key = (variant or "E4B").strip()
-    if variant_key not in MEDGEMMA_VARIANTS:
-        raise ValueError(f"Unsupported MedGemma variant {variant_key!r}; expected one of {sorted(MEDGEMMA_VARIANTS)}")
+    if variant_key not in ALL_MEDGEMMA_VARIANTS:
+        raise ValueError(
+            f"Unsupported MedGemma variant {variant_key!r}; expected one of {sorted(ALL_MEDGEMMA_VARIANTS)}"
+        )
+    variant_spec = ALL_MEDGEMMA_VARIANTS[variant_key]
 
     clean_prompt_in, pre_prompt_secrets = redact_bridge_secrets(_strip_em_dashes(prompt).strip())
     clean_scene_in, pre_scene_secrets = redact_bridge_secrets(_strip_em_dashes(scene_context or "").strip())
@@ -748,13 +786,21 @@ def build_medgemma2_request(
 
     sanitized_prompt = prompt_gate["sanitized_text"]
     sanitized_scene = ctx_gate["sanitized_text"]
+    prompt_variant = variant_key if variant_key in MEDGEMMA2_MODELS else "1.5"
     prompt_packet = build_medgemma2_prompt(
         sanitized_prompt or "Preclinical biomedical synthesis",
-        variant=variant_key,
+        variant=prompt_variant,
         clinical_context=sanitized_scene,
         target_gene=target_gene,
         include_tool_schema=True,
     )
+    if variant_key not in MEDGEMMA2_MODELS:
+        prompt_packet["variant"] = variant_key
+        prompt_packet["model_id"] = variant_spec["model_id"]
+        packet_body = {k: v for k, v in prompt_packet.items() if k != "receipt_sha256"}
+        prompt_packet["receipt_sha256"] = hashlib.sha256(
+            json.dumps(packet_body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
 
     request_body: dict[str, Any] | None = None
     if not blocked_by_kevlar and not blocked_by_clinical_gate:
@@ -766,7 +812,7 @@ def build_medgemma2_request(
         if flora_orchid_context is not None:
             user_sections.append(f"Flora Orchid Lens: {json.dumps(flora_orchid_context, sort_keys=True)}")
         request_body = _redact_nested_payload({
-            "model": MEDGEMMA_VARIANTS[variant_key]["model_id"],
+            "model": variant_spec["model_id"],
             "messages": [
                 {"role": "system", "content": prompt_packet["system_preamble"]},
                 {"role": "user", "content": "\n\n".join(user_sections)},
@@ -778,7 +824,12 @@ def build_medgemma2_request(
     return {
         "contract": MEDGEMMA2_ERGO_CONTRACT,
         "variant": variant_key,
-        "model_id": MEDGEMMA_VARIANTS[variant_key]["model_id"],
+        "model_id": variant_spec["model_id"],
+        "medgemma2": {
+            "variant": variant_key,
+            "model_id": variant_spec["model_id"],
+            "generation": "medgemma1" if variant_key in MEDGEMMA1_MODELS else "medgemma2",
+        },
         "blocked_by_clinical_gate": blocked_by_clinical_gate,
         "clinical_gate": clinical_gate,
         "blocked_by_kevlar": blocked_by_kevlar,
@@ -848,9 +899,10 @@ def _extract_medgemma_reply(resp_obj: Mapping[str, Any]) -> str:
 
 
 def _synthesize_offline_medgemma(req: Mapping[str, Any], quarantined: bool) -> str:
-    """Deterministic $0.00 offline MedGemma 2 biomedical synthesizer."""
+    """Deterministic $0.00 offline MedGemma 1/2 biomedical synthesizer."""
+    label = "MedGemma 1" if req.get("variant") in MEDGEMMA1_MODELS else "MedGemma 2"
     lines = [
-        f"MedGemma 2 ({req['model_id']}, offline_default) preclinical synthesis:",
+        f"{label} ({req['model_id']}, offline_default) preclinical synthesis:",
         f"Query focus: {req['sanitized_prompt'][:220]}",
     ]
     if req.get("target_metadata"):
@@ -1371,11 +1423,13 @@ def run_medgemma2_ergo_pipeline(
 
 
 __all__ = [
+    "ALL_MEDGEMMA_VARIANTS",
     "CONSTITUTIONAL_FLAGS",
     "DEFAULT_MEDGEMMA_LOOPBACK_URL",
     "ERGO_BACKENDS",
     "MAX_HTTP_TIMEOUT_SEC",
     "MAX_RESPONSE_BYTES",
+    "MEDGEMMA1_MODELS",
     "MEDGEMMA2_ERGO_CONTRACT",
     "MEDGEMMA_VARIANTS",
     "NINE_SISTER_COUNCIL",

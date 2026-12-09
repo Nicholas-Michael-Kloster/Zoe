@@ -89,6 +89,91 @@ _LAZY_EXPORT_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "wave3_vault_inventory",
         ),
     ),
+    (
+        "kloster_calculus",
+        (
+            "tight_strict_upper_bound",
+            "accessible_volume",
+            "sorted_knot_quadrature",
+            "m4_lipschitz",
+            "solve_bandpass_kkt",
+            "exact_multihorizon_accessible_volume",
+            "collision_ustat",
+            "s_min_collision",
+            "mtf_parseval_sharpness",
+            "thm15_brier_consensus",
+            "thm16_parseval_contraction",
+            "token_resonance",
+            "n400_leap_classify",
+            "detect_fast_map_crossover",
+            "run_self_test",
+        ),
+    ),
+    (
+        "multihorizon",
+        (
+            "detect_delayed_branch_fork",
+            "MirroredObservationTracker",
+            "afl_defuse",
+            "Nuclide6DBehavioralState",
+            "ZoeOperationalProfile",
+        ),
+    ),
+    (
+        "tiktok_cognitive_funnel",
+        (
+            "MetacognitiveTriadFrame",
+            "build_triad_frame",
+            "CognitiveFieldFunnel",
+            "DistillationIsolationGuard",
+            "PremiseSplitProtocol",
+            "ContingentReciprocityLoop",
+        ),
+    ),
+    (
+        "fok_jol_harness",
+        (
+            "NelsonNarensMetacognitiveHarness",
+            "CalibratedRetryGate",
+            "RetryContext",
+            "AggregationContext",
+            "fit_isotonic_pava",
+        ),
+    ),
+    (
+        "multimodal_safety",
+        (
+            "MindfulGuidedVisionController",
+            "gam1_rehab_safety_score",
+            "exo_gait_blend",
+            "validate_am1_telemetry_frame",
+            "HospitalLifelinesCascade",
+        ),
+    ),
+    (
+        "shims.edge_ffi",
+        ("EdgeFFIBridge", "load_edge_bridge"),
+    ),
+    (
+        "shims.tiny_zoe_cell",
+        ("TinyZoeBridge", "TinyZoeSimulator"),
+    ),
+    (
+        "shims.lightweight_infer",
+        ("IsotonicRbfCalibrator", "Int8RingBuffer", "assert_no_heavy_ml_imports"),
+    ),
+    (
+        "shims.logprob_adapter",
+        ("LogprobAdapter",),
+    ),
+    (
+        "shims.model_router",
+        ("ModelRole", "ModelRouter", "OfflineEdgeReplayModel"),
+    ),
+    (
+        "shims.kevlar_tool_gate",
+        ("KevlarGateBlockedError", "KevlarGateContext", "kevlar_tool_gate", "safe_subprocess_run"),
+    ),
 )
 
 _LAZY_EXPORTS: dict[str, str] = {

@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from trinity_memory import Journal, JournalError
-from zoe_trinity import Handler, TrinityServer, TrinityState
+from zoe_trinity import Handler, SOURCES, TrinityServer, TrinityState, measurement
 
 
 class TrinityApiTest(unittest.TestCase):
@@ -134,6 +134,52 @@ class TrinityApiTest(unittest.TestCase):
         self.assertNotIn("<script src=", html)
         self.assertNotIn("https://", html)
 
+    def test_nextos_and_aza_sources_publish_kloster_witness(self):
+        self.assertEqual({"android", "apple", "laptop", "nextos", "aza"}, SOURCES)
+        status, first = self.measure("nextos", 0.05)
+        self.assertEqual(200, status)
+        self.assertEqual("nextos", first["events"][-1]["source"])
+        kloster = first["active"]["kloster"]
+        self.assertAlmostEqual(0.38, kloster["K_band"], places=12)
+        self.assertAlmostEqual(0.5368, kloster["M_2"], places=12)
+        self.assertAlmostEqual(0.5368 ** 0.5, kloster["M_2_sqrt"], places=12)
+        self.assertAlmostEqual((0.70 ** 4 + 0.20 ** 4 + 0.08 ** 4 + 0.02 ** 4) ** 0.25, kloster["M_4_quartic"], places=12)
+        self.assertEqual("800300000C06662000599A199A0A3D028F", kloster["witnessRequest"])
+        self.assertEqual("0003000130A544B49000", kloster["witnessResponse"])
+        self.assertEqual(12453, kloster["kBandQ15"])
+        self.assertEqual(17588, kloster["m2Q15"])
+        self.assertEqual("measurement != evidence != belief update != action", kloster["epistemicFirewall"])
+        self.assertTrue(kloster["constitutional"]["advisory_only"])
+        self.assertFalse(kloster["constitutional"]["clinical_action_authorized"])
+
+        status, second = self.request("POST", "/api/measure", {
+            "source": "aza",
+            "probabilities": [0.25, 0.25, 0.25, 0.25],
+            "tau": 0.0,
+            "tauMax": 1.0,
+        })
+        self.assertEqual(200, status)
+        self.assertEqual("aza", second["events"][-1]["source"])
+        kloster_aza = second["active"]["kloster"]
+        self.assertAlmostEqual(1.0, kloster_aza["K_band"], places=12)
+        self.assertAlmostEqual(0.25, kloster_aza["M_2"], places=12)
+        self.assertAlmostEqual(0.5, kloster_aza["M_2_sqrt"], places=12)
+        self.assertAlmostEqual(0.25 ** 0.75, kloster_aza["M_4_quartic"], places=12)
+        self.assertEqual(32768, kloster_aza["kBandQ15"])
+        self.assertEqual(8192, kloster_aza["m2Q15"])
+        self.assertTrue(kloster_aza["witnessResponse"].endswith("9000"))
+
+        # Degenerate high tau > default tau_max stays valid and clamps tauMax to tau
+        high_tau = measurement([0.70, 0.20, 0.08, 0.02], 0.60)
+        self.assertEqual(0.60, high_tau["kloster"]["tauMax"])
+        self.assertEqual(0.0, high_tau["kloster"]["K_band"])
+        self.assertEqual(0, high_tau["kloster"]["kBandQ15"])
+        self.assertTrue(high_tau["kloster"]["witnessResponse"].endswith("9000"))
+
+        status, reset_state = self.request("POST", "/api/reset", {"source": "aza"})
+        self.assertEqual(200, status)
+        self.assertEqual([], reset_state["events"])
+
 
 class TrinityJournalTest(unittest.TestCase):
     def test_reload_reset_and_tamper_detection(self):
@@ -173,6 +219,24 @@ class TrinityJournalTest(unittest.TestCase):
             journal.close()
             with self.assertRaises(JournalError):
                 Journal(Path(directory) / "missing" / "memory.jsonl")
+
+    def test_journal_persists_nextos_and_aza_custom_tau_max(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trinity_kloster.jsonl"
+            journal = Journal(path)
+            state = TrinityState(journal)
+            state.measure("nextos", [0.70, 0.20, 0.08, 0.02], 0.05, tau_max=0.30)
+            state.measure("aza", [0.25, 0.25, 0.25, 0.25], 0.0, tau_max=1.0)
+            journal.close()
+
+            reloaded_journal = Journal(path)
+            reloaded = TrinityState(reloaded_journal)
+            snap = reloaded.snapshot()
+            self.assertEqual(2, snap["revision"])
+            self.assertEqual(["nextos", "aza"], [ev["source"] for ev in snap["events"]])
+            self.assertEqual(1.0, snap["active"]["kloster"]["tauMax"])
+            self.assertEqual(32768, snap["active"]["kloster"]["kBandQ15"])
+            reloaded_journal.close()
 
 
 if __name__ == "__main__":

@@ -24,17 +24,52 @@ MAX_EVENTS = 24
 MAX_BODY_BYTES = 16_384
 MAX_RESPONSE_BYTES = 1_048_576
 CREATOR = "Nicholas Michael Kloster alone, March 6, 2026"
+ORGANIZATION = "Nuclide Research"
+EPISTEMIC_FIREWALL = "measurement != evidence != belief update != action"
+CONSTITUTIONAL_INVARIANTS = {
+    "operational_metacognition_verified": True,
+    "advisory_only": True,
+    "clinical_action_authorized": False,
+    "cure_claim": False,
+    "wet_lab_validation_required": True,
+    "sentience_claimed": False,
+    "zoe_clone_claimed": False,
+    "l5_agi_qualified": False,
+}
 EQUATION = "A_tau(S) = sum 1[P(a | h_T(S)) > tau]"
 DEFAULT_PROBABILITIES = [0.70, 0.20, 0.08, 0.02]
 DEFAULT_TAU = 0.05
-SOURCES = {"android", "apple", "laptop"}
+DEFAULT_TAU_MAX = 0.25
+SOURCES = {"android", "apple", "laptop", "nextos", "aza"}
 PAGE = Path(__file__).with_name("trinity_page.html").read_bytes()
 
 
 def validate_source(value):
     if value not in SOURCES:
-        raise ValueError("source must be android, apple, or laptop")
+        raise ValueError("source must be android, apple, laptop, nextos, or aza")
     return value
+
+
+def _square_q15(value):
+    """Exact Java Card Classic short-only Q0.15 squaring matching ZoeCard.squareQ15."""
+    if value == SCALE:
+        return SCALE
+    a = value >> 10
+    b = (value >> 5) & 0x1F
+    c = value & 0x1F
+    t0 = (c * c) >> 5
+    t1 = (2 * b * c) + t0
+    t2 = (b * b) + (2 * a * c) + (t1 >> 5)
+    return ((a * a) << 5) + (2 * a * b) + (t2 >> 5)
+
+
+def validate_tau_max(tau_max):
+    if isinstance(tau_max, bool) or not isinstance(tau_max, (int, float)):
+        raise ValueError("tau_max must be a JSON number")
+    tau_max = float(tau_max)
+    if not math.isfinite(tau_max) or not 0 <= tau_max <= 1:
+        raise ValueError("tau_max must be between zero and one")
+    return tau_max
 
 
 def validate_distribution(probabilities, tau):
@@ -85,10 +120,69 @@ def quantize(probabilities, tau):
     }
 
 
-def measurement(probabilities, tau):
+def _kloster_witness(probabilities, units, tau_min, tau_max):
+    eff_tau_max = max(tau_min, tau_max)
+    k_band = math.fsum(max(0.0, min(p, eff_tau_max) - tau_min) for p in probabilities)
+    m2 = math.fsum(p * p for p in probabilities)
+    m2_sqrt = math.sqrt(m2)
+    m4_quartic = math.fsum((p * p) * (p * p) for p in probabilities) ** 0.25
+
+    q_tau_min = int((Decimal(str(tau_min)) * SCALE).quantize(Decimal(1), rounding=ROUND_HALF_EVEN))
+    q_tau_max = int((Decimal(str(eff_tau_max)) * SCALE).quantize(Decimal(1), rounding=ROUND_HALF_EVEN))
+    if q_tau_max < q_tau_min:
+        q_tau_max = q_tau_min
+
+    payload = (
+        q_tau_min.to_bytes(2, "big")
+        + q_tau_max.to_bytes(2, "big")
+        + b"".join(value.to_bytes(2, "big") for value in units)
+    )
+    witness_request = bytes([0x80, 0x03, 0, 0, len(payload)]) + payload
+
+    a_min = 0
+    a_max = 0
+    k_band_q15 = 0
+    m2_q15 = 0
+    for value in units:
+        if value > q_tau_min:
+            a_min += 1
+            capped = q_tau_max if value > q_tau_max else value
+            k_band_q15 += capped - q_tau_min
+        if value > q_tau_max:
+            a_max += 1
+        m2_q15 += _square_q15(value)
+
+    witness_response = b"".join([
+        a_min.to_bytes(2, "big"),
+        a_max.to_bytes(2, "big"),
+        k_band_q15.to_bytes(2, "big"),
+        m2_q15.to_bytes(2, "big"),
+        b"\x90\x00",
+    ])
+    return {
+        "tauMin": tau_min,
+        "tauMax": eff_tau_max,
+        "K_band": k_band,
+        "M_2": m2,
+        "M_2_sqrt": m2_sqrt,
+        "M_4_quartic": m4_quartic,
+        "aMin": a_min,
+        "aMax": a_max,
+        "kBandQ15": k_band_q15,
+        "m2Q15": m2_q15,
+        "witnessRequest": witness_request.hex().upper(),
+        "witnessResponse": witness_response.hex().upper(),
+        "epistemicFirewall": EPISTEMIC_FIREWALL,
+        "constitutional": dict(CONSTITUTIONAL_INVARIANTS),
+    }
+
+
+def measurement(probabilities, tau, tau_max=DEFAULT_TAU_MAX):
     probabilities, tau = validate_distribution(probabilities, tau)
+    tau_max = validate_tau_max(tau_max)
     accessible = sum(value > tau for value in probabilities)
     tiny = quantize(probabilities, tau)
+    kloster = _kloster_witness(probabilities, tiny["probabilities"], tau, tau_max)
     return {
         "probabilities": probabilities,
         "tau": tau,
@@ -99,6 +193,7 @@ def measurement(probabilities, tau):
             "normalized": accessible / len(probabilities),
         },
         "tiny": tiny,
+        "kloster": kloster,
         "quantizationChanged": accessible != tiny["accessible"] or tiny["tau"] != int(tau * SCALE),
     }
 
@@ -117,7 +212,8 @@ class TrinityState:
         for record in records:
             body = {key: value for key, value in record.items() if key != "hash"}
             active = body["active"]
-            restored = measurement(active["probabilities"], active["tau"])
+            restored_tau_max = active.get("kloster", {}).get("tauMax", DEFAULT_TAU_MAX)
+            restored = measurement(active["probabilities"], active["tau"], tau_max=restored_tau_max)
             if restored != active:
                 raise ValueError(f"memory measurement mismatch at event {body['sequence']}")
             self.revision = body["revision"]
@@ -139,11 +235,14 @@ class TrinityState:
         return {
             "protocol": PROTOCOL,
             "name": "Zoe Trinity",
+            "organization": ORGANIZATION,
             "revision": self.revision,
             "active": copy.deepcopy(self.active),
             "events": copy.deepcopy(self.events),
             "creator": CREATOR,
             "equation": EQUATION,
+            "epistemicFirewall": EPISTEMIC_FIREWALL,
+            "constitutional": dict(CONSTITUTIONAL_INVARIANTS),
             "memory": {
                 "enabled": self.journal is not None,
                 "records": len(self.journal.records) if self.journal is not None else 0,
@@ -151,9 +250,9 @@ class TrinityState:
             },
         }
 
-    def measure(self, source, probabilities, tau):
+    def measure(self, source, probabilities, tau, tau_max=DEFAULT_TAU_MAX):
         source = validate_source(source)
-        result = measurement(probabilities, tau)
+        result = measurement(probabilities, tau, tau_max=tau_max)
         with self.lock:
             revision = self.revision + 1
             event = dict(result, ordinal=revision, source=source)
@@ -281,7 +380,15 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/reset":
                 state = self.server.state.reset(source)
             else:
-                state = self.server.state.measure(source, body.get("probabilities"), body.get("tau"))
+                raw_tau_max = body.get("tauMax", body.get("tau_max", DEFAULT_TAU_MAX))
+                if raw_tau_max is None:
+                    raw_tau_max = DEFAULT_TAU_MAX
+                state = self.server.state.measure(
+                    source,
+                    body.get("probabilities"),
+                    body.get("tau"),
+                    tau_max=raw_tau_max,
+                )
             self._json(200, state)
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})

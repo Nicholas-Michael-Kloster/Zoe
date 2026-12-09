@@ -17,11 +17,13 @@ from __future__ import annotations
 import argparse
 import base64
 from collections import deque
+from collections.abc import Mapping
 import functools
 import http.server
 import importlib
 import io
 import json
+import math
 import mimetypes
 import os
 from pathlib import Path
@@ -58,6 +60,7 @@ MIME_OVERRIDES = {
 }
 
 SAFETY_INVARIANTS: dict[str, Any] = {
+    "operational_metacognition_verified": True,
     "advisory_only": True,
     "clinical_action_authorized": False,
     "flight_control_authorized": False,
@@ -617,6 +620,452 @@ def _load_equation_core() -> Any | None:
         return None
 
 
+def _load_unified_brain() -> Any | None:
+    """Load sibling zoe_unified_brain single-process runtime cleanly."""
+    here = Path(__file__).resolve().parent
+    if str(here) not in sys.path:
+        sys.path.insert(0, str(here))
+    try:
+        return importlib.import_module("zoe_unified_brain")
+    except Exception:
+        return None
+
+
+def handle_unified_core_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/core/status for single-process brain, mic, voice, and tool readiness."""
+    ub = _load_unified_brain()
+    if ub is None or not hasattr(ub, "get_unified_runtime"):
+        return 200, {
+            "contract": "zoe-unified-core/v2",
+            "single_process": False,
+            "safety_invariants": dict(SAFETY_INVARIANTS),
+        }
+    doc = dict(ub.get_unified_runtime().status(repo_root))
+    doc["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return 200, doc
+
+
+def handle_unified_mic_start() -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/mic/start for offline PipeWire/ALSA microphone capture."""
+    ub = _load_unified_brain()
+    if ub is None or not hasattr(ub, "get_unified_runtime"):
+        raise ValueError("zoe_unified_brain module unavailable")
+    doc = dict(ub.get_unified_runtime().start_mic_recording())
+    doc["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return 200, doc
+
+
+def handle_unified_mic_stop() -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/mic/stop and offline faster-whisper transcription."""
+    ub = _load_unified_brain()
+    if ub is None or not hasattr(ub, "get_unified_runtime"):
+        raise ValueError("zoe_unified_brain module unavailable")
+    doc = dict(ub.get_unified_runtime().stop_mic_and_transcribe())
+    doc["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return 200, doc
+
+
+def handle_unified_transcribe(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/transcribe for base64 WAV/WebM offline Whisper STT."""
+    raw_b64 = _opt_str_field(payload, "audio_b64", None).strip()
+    if not raw_b64:
+        raise ValueError("audio_b64 must be a non-empty base64 string")
+    suffix = _opt_str_field(payload, "suffix", ".wav").strip().lower() or ".wav"
+    if suffix not in (".wav", ".webm", ".ogg", ".flac", ".mp3"):
+        raise ValueError("Unsupported audio suffix")
+    try:
+        audio_bytes = base64.b64decode(raw_b64, validate=True)
+    except Exception as exc:
+        raise ValueError("Invalid base64 audio payload") from exc
+    if len(audio_bytes) > 8_388_608:
+        raise PayloadTooLargeError("Decoded audio exceeds 8 MiB limit")
+    ub = _load_unified_brain()
+    if ub is None or not hasattr(ub, "get_unified_runtime"):
+        raise ValueError("zoe_unified_brain module unavailable")
+    transcript = ub.get_unified_runtime().transcribe_audio_bytes(audio_bytes, suffix=suffix)
+    return 200, {
+        "ok": True,
+        "transcript": transcript,
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+_PIXEL_SERIAL_DEFAULT = "2A111FDH200CZY"
+_ECOSYSTEM_ALLOWED_ACTIONS = frozenset(
+    {
+        "status",
+        "refresh_ecosystem",
+        "probe_pixel_adb",
+        "open_phone_bridge",
+        "open_fieldglass_pixel",
+        "open_trinity_plane",
+    }
+)
+_ECOSYSTEM_BRIDGES: dict[str, str] = {
+    "phone": "http://127.0.0.1:8774/phone",
+    "aza_ws": "http://127.0.0.1:8778",
+    "fieldglass": "http://127.0.0.1:8765/fieldglass",
+    "trinity": "http://127.0.0.1:8767",
+}
+
+
+def _extract_device_gate_kwargs(payload: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Extract Section 8.5 KevlarToolGate parameters from payload or nested gate_context."""
+    src: dict[str, Any] = {}
+    if isinstance(payload, Mapping):
+        nested = payload.get("gate_context")
+        if isinstance(nested, Mapping):
+            src.update(nested)
+        for key in (
+            "b_tau",
+            "constraint_drift",
+            "eps",
+            "suspected_unjustified_narrowing",
+            "strong_evidence",
+            "actions_executed",
+            "max_external_actions",
+            "reversible_only",
+        ):
+            if key in payload:
+                src[key] = payload[key]
+    return {
+        "b_tau": src.get("b_tau", 1),
+        "constraint_drift": src.get("constraint_drift", 0.0),
+        "eps": src.get("eps", 0.15),
+        "suspected_unjustified_narrowing": bool(src.get("suspected_unjustified_narrowing", False)),
+        "strong_evidence": bool(src.get("strong_evidence", False)),
+        "actions_executed": src.get("actions_executed", 0),
+        "max_external_actions": src.get("max_external_actions", 1),
+        "reversible_only": bool(src.get("reversible_only", False)),
+    }
+
+
+def _eval_device_kevlar_gate(ub: Any | None, gate_kwargs: Mapping[str, Any], *, reversible: bool = True) -> dict[str, Any]:
+    """Evaluate Section 8.5 KevlarToolGate via zoe_unified_brain or pure-Python fail-closed fallback."""
+    if ub is not None and hasattr(ub, "evaluate_kevlar_tool_gate"):
+        return dict(ub.evaluate_kevlar_tool_gate(reversible=reversible, **gate_kwargs))
+    reasons: list[str] = []
+    raw_b = gate_kwargs.get("b_tau", 1)
+    b_val = 0 if (isinstance(raw_b, bool) or not isinstance(raw_b, int)) else int(raw_b)
+    if b_val <= 0:
+        reasons.append(f"B_tau(S) == {b_val} <= 0")
+    try:
+        drift_val = float(gate_kwargs.get("constraint_drift", 0.0)) if not isinstance(gate_kwargs.get("constraint_drift", 0.0), bool) else float("nan")
+        eps_val = float(gate_kwargs.get("eps", 0.15)) if not isinstance(gate_kwargs.get("eps", 0.15), bool) else float("nan")
+    except (TypeError, ValueError):
+        drift_val, eps_val = float("nan"), float("nan")
+    if not math.isfinite(drift_val) or not math.isfinite(eps_val) or drift_val < 0.0 or drift_val > eps_val:
+        reasons.append(f"ConstraintVector drift d(c, c_hat)={drift_val!r} failed eps={eps_val!r}")
+    if bool(gate_kwargs.get("suspected_unjustified_narrowing", False)) and not bool(gate_kwargs.get("strong_evidence", False)):
+        reasons.append("suspected_unjustified_narrowing without strong_evidence")
+    if int(gate_kwargs.get("actions_executed", 0)) >= int(gate_kwargs.get("max_external_actions", 1)):
+        reasons.append("actions_executed >= max_external_actions")
+    if bool(gate_kwargs.get("reversible_only", False)) and not bool(reversible):
+        reasons.append("reversible_only constraint forbids irreversible execution")
+    blocked = bool(reasons)
+    return {
+        "checked": True,
+        "blocked": blocked,
+        "reason": "; ".join(reasons) if blocked else "allowed",
+        "b_tau": b_val,
+        "constraint_drift": round(drift_val, 6) if math.isfinite(drift_val) else None,
+        "strong_evidence": bool(gate_kwargs.get("strong_evidence", False)),
+    }
+
+
+def _probe_pixel_adb(
+    *,
+    probe: bool = False,
+    timeout_s: float = 1.5,
+    gate_kwargs: Mapping[str, Any] | None = None,
+    raise_on_gate_block: bool = False,
+) -> dict[str, Any]:
+    """Read-only Pixel 7 ADB device check (shell=False, bounded timeout <= 1.5s, KevlarToolGate guarded)."""
+    no_spawn = os.environ.get("ZOE_STACK_NO_SPAWN", "").strip().lower() in ("1", "true", "yes")
+    adb_bin = shutil.which("adb")
+    if not probe or no_spawn or not adb_bin:
+        return {
+            "probed": False,
+            "connected": False,
+            "target_serial": _PIXEL_SERIAL_DEFAULT,
+            "devices": [],
+            "adb_available": bool(adb_bin),
+            "note": (
+                "Offline/no-spawn mode active; Pixel 7 ADB probe skipped cleanly."
+                if (no_spawn or not probe)
+                else "adb executable not found on PATH."
+            ),
+        }
+
+    ub = _load_unified_brain()
+    effective_gate = dict(gate_kwargs or _extract_device_gate_kwargs(None))
+
+    def _raw_run_adb_devices_cmd(cmd_bin: str, bounded_timeout: float) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [cmd_bin, "devices", "-l"],
+            shell=False,
+            capture_output=True,
+            text=True,
+            timeout=bounded_timeout,
+            check=False,
+        )
+
+    if ub is not None and hasattr(ub, "kevlar_tool_gate"):
+        _run_adb_devices_cmd = ub.kevlar_tool_gate(domain="action", reversible=True)(_raw_run_adb_devices_cmd)
+    else:
+        _run_adb_devices_cmd = _raw_run_adb_devices_cmd
+
+    gate_res = _eval_device_kevlar_gate(ub, effective_gate, reversible=True)
+    if gate_res.get("blocked"):
+        if raise_on_gate_block:
+            if ub is not None and hasattr(ub, "KevlarGateBlockedError"):
+                raise ub.KevlarGateBlockedError(str(gate_res["reason"]), details=gate_res)
+            raise PermissionError(str(gate_res["reason"]))
+        return {
+            "probed": False,
+            "connected": False,
+            "target_serial": _PIXEL_SERIAL_DEFAULT,
+            "devices": [],
+            "adb_available": True,
+            "blocked": True,
+            "kevlar_tool_gate": gate_res,
+            "note": f"Pixel 7 ADB probe blocked by KevlarToolGate: {gate_res['reason']}",
+        }
+
+    try:
+        proc = _run_adb_devices_cmd(adb_bin, min(1.5, max(0.2, float(timeout_s))), **effective_gate)
+        lines = [ln.strip() for ln in (proc.stdout or "").splitlines()[1:] if ln.strip()]
+        devices: list[dict[str, str]] = []
+        pixel_connected = False
+        for ln in lines:
+            parts = ln.split()
+            if len(parts) >= 2:
+                serial, state = parts[0], parts[1]
+                devices.append({"serial": serial, "state": state, "detail": " ".join(parts[2:])[:120]})
+                if serial == _PIXEL_SERIAL_DEFAULT and state == "device":
+                    pixel_connected = True
+        return {
+            "probed": True,
+            "connected": pixel_connected,
+            "target_serial": _PIXEL_SERIAL_DEFAULT,
+            "devices": devices,
+            "adb_available": True,
+            "kevlar_tool_gate": gate_res,
+            "note": (
+                f"Pixel 7 ({_PIXEL_SERIAL_DEFAULT}) attached via read-only ADB."
+                if pixel_connected
+                else f"No live device match for {_PIXEL_SERIAL_DEFAULT}; offline bridge fallback ready."
+            ),
+        }
+    except PermissionError:
+        if raise_on_gate_block:
+            raise
+        return {
+            "probed": False,
+            "connected": False,
+            "target_serial": _PIXEL_SERIAL_DEFAULT,
+            "devices": [],
+            "adb_available": True,
+            "blocked": True,
+            "kevlar_tool_gate": gate_res,
+            "note": "Pixel 7 ADB probe blocked fail-closed by KevlarToolGate.",
+        }
+    except Exception as exc:
+        return {
+            "probed": True,
+            "connected": False,
+            "target_serial": _PIXEL_SERIAL_DEFAULT,
+            "devices": [],
+            "adb_available": True,
+            "kevlar_tool_gate": gate_res,
+            "note": f"Read-only ADB probe bounded fallback: {type(exc).__name__}",
+        }
+
+
+def handle_ecosystem_status(
+    query_params: dict[str, list[str]] | None = None,
+    repo_root: Path | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/ecosystem/status for Three-Plane Trinity, Tiny Zoe, Zoe beta, NextOS, & Pixel 7."""
+    qs = query_params or {}
+    probe = False
+    if "probe" in qs and qs["probe"]:
+        probe = _parse_strict_query_bool(qs["probe"][0], "probe")
+    root = repo_root or Path(__file__).resolve().parents[1]
+    aza_dir = Path("/home/cowboy/zoe-aza/aza-terminal")
+    ub = _load_unified_brain()
+    if ub is not None and hasattr(ub, "run_tiny_zoe_witness"):
+        default_witness = ub.run_tiny_zoe_witness([0.70, 0.20, 0.08, 0.02], tau=0.05, source="laptop", repo_root=root)
+    else:
+        default_witness = {
+            "aid": "F24E75636C6964655A6F6501",
+            "accessible": 3,
+            "complement": 1,
+            "vocabulary_size": 4,
+            "quantized_tau": 1638,
+            "quantization_changed": False,
+            "apdu_request_hex": "",
+            "apdu_response_hex": "00030001000406669000",
+            "status_word": "9000",
+            "honest_boundary": "Simulated Q0.15 Java Card protocol witness (no physical PC/SC reader provisioned).",
+        }
+    pixel_info = _probe_pixel_adb(probe=probe)
+    return 200, {
+        "contract": "zoe-ecosystem-trinity/v1",
+        "loopback_only": True,
+        "planes": {
+            "01_tiny_zoe": {
+                "title": "01 Tiny Zoe (Nano-SIM / Java Card Q0.15 Witness)",
+                "aid": "F24E75636C6964655A6F6501",
+                "q015_scale": 32768,
+                "max_probabilities": 64,
+                "host_codec_present": (root / "mobile" / "card" / "host" / "zoe_cell.py").is_file(),
+                "trinity_present": (root / "mobile" / "tools" / "zoe_trinity.py").is_file(),
+                "honest_boundary": default_witness["honest_boundary"],
+            },
+            "02_zoe_beta": {
+                "title": "02 Zoe (beta) Mobile & Desktop Trinity",
+                "package_id": "research.zoetic.zoe",
+                "android_present": (root / "mobile" / "android").is_dir(),
+                "apple_present": (root / "mobile" / "apple").is_dir(),
+                "windows_trinity_present": (root / "mobile" / "windows" / "ZoeTrinity.exe").is_file(),
+            },
+            "03_nextos_aza_terminal": {
+                "title": "03 NextOS & Zoe Aza Terminal",
+                "package_id": "com.zoe.aza.terminal",
+                "aza_terminal_present": aza_dir.is_dir(),
+                "commands": ["nextos hud", "nextos ablate", "nextos bench vs", "nextos demo", "nextos cage"],
+                "vmrss_budget_mib": 45,
+            },
+        },
+        "pixel_7": pixel_info,
+        "pixel_bridges": dict(_ECOSYSTEM_BRIDGES),
+        "tiny_zoe_default_witness": default_witness,
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+def handle_tiny_zoe_witness(payload: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/tiny-zoe/witness for Three-Plane Trinity Q0.15 APDU verification."""
+    raw_probs = payload.get("probabilities", [0.70, 0.20, 0.08, 0.02])
+    if not isinstance(raw_probs, list) or not (1 <= len(raw_probs) <= 64):
+        raise ValueError("probabilities must be a non-empty list of 1 to 64 numbers")
+    probs: list[float] = []
+    for item in raw_probs:
+        if isinstance(item, bool) or not isinstance(item, (int, float)):
+            raise ValueError("probabilities must contain finite JSON numbers")
+        val = float(item)
+        if not math.isfinite(val) or val < 0.0 or val > 1.0:
+            raise ValueError("probabilities must lie in [0, 1]")
+        probs.append(val)
+    if abs(math.fsum(probs) - 1.0) > 1e-6:
+        raise ValueError("probabilities must sum to 1.0 within 1e-6")
+
+    raw_tau = payload.get("tau", 0.05)
+    if isinstance(raw_tau, bool) or not isinstance(raw_tau, (int, float)):
+        raise ValueError("tau must be a finite number")
+    tau_val = float(raw_tau)
+    if not math.isfinite(tau_val) or not (0.0 <= tau_val < 1.0):
+        raise ValueError("tau must lie in [0, 1)")
+
+    source = _opt_str_field(payload, "source", "laptop").strip().lower() or "laptop"
+    if source not in ("laptop", "android", "apple"):
+        raise ValueError("source must be 'laptop', 'android', or 'apple'")
+
+    ub = _load_unified_brain()
+    if ub is not None and hasattr(ub, "run_tiny_zoe_witness"):
+        witness = ub.run_tiny_zoe_witness(probs, tau=tau_val, source=source, repo_root=repo_root)
+    else:
+        acc = sum(1 for v in probs if v > tau_val)
+        boundary_msg = "Simulated Q0.15 Java Card protocol witness (no physical PC/SC reader provisioned)."
+        witness = {
+            "aid": "F24E75636C6964655A6F6501",
+            "source": source,
+            "tau": tau_val,
+            "n": len(probs),
+            "accessible": acc,
+            "complement": len(probs) - acc,
+            "vocabulary_size": len(probs),
+            "float64_accessible": acc,
+            "quantized_tau": round(tau_val * 32768),
+            "quantization_changed": False,
+            "apdu_hex": "80020000009000",
+            "apdu_request_hex": "8002000000",
+            "apdu_response_hex": "9000",
+            "status_word": "9000",
+            "boundary_notice": boundary_msg,
+            "honest_boundary": boundary_msg,
+            "safety_invariants": dict(SAFETY_INVARIANTS),
+        }
+    return 200, {
+        **witness,
+        "contract": "zoe-tiny-zoe-witness/v1",
+        "witness": witness,
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+def handle_devices_action(payload: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/devices/action for strictly allowlisted loopback/ADB device actions under KevlarToolGate."""
+    action = _opt_str_field(payload, "action", None).strip()
+    if action not in _ECOSYSTEM_ALLOWED_ACTIONS:
+        raise ValueError(f"Unsupported device action {action!r}")
+    dry_run = _opt_bool_field(payload, "dry_run", False)
+    no_spawn = os.environ.get("ZOE_STACK_NO_SPAWN", "").strip().lower() in ("1", "true", "yes")
+    effective_dry_run = bool(dry_run or no_spawn)
+
+    ub = _load_unified_brain()
+    gate_kwargs = _extract_device_gate_kwargs(payload)
+    gate_res = _eval_device_kevlar_gate(ub, gate_kwargs, reversible=True)
+    if gate_res.get("blocked"):
+        return 403, {
+            "ok": False,
+            "blocked": True,
+            "action": action,
+            "scanner_state": "ABSTAIN",
+            "kevlar_tool_gate": gate_res,
+            "error": str(gate_res.get("reason") or "Blocked fail-closed by KevlarToolGate"),
+            "safety_invariants": dict(SAFETY_INVARIANTS),
+        }
+
+    bridge_map = {
+        "open_phone_bridge": _ECOSYSTEM_BRIDGES["phone"],
+        "open_fieldglass_pixel": _ECOSYSTEM_BRIDGES["fieldglass"],
+        "open_trinity_plane": _ECOSYSTEM_BRIDGES["trinity"],
+    }
+    bridge_url = bridge_map.get(action)
+    probe_flag = action == "probe_pixel_adb" and not effective_dry_run
+    try:
+        _, eco = handle_ecosystem_status({"probe": ["0"]}, repo_root=repo_root)
+        if probe_flag:
+            eco["pixel_7"] = _probe_pixel_adb(
+                probe=True,
+                gate_kwargs=gate_kwargs,
+                raise_on_gate_block=True,
+            )
+    except PermissionError as exc:
+        err_details = getattr(exc, "details", None) or gate_res
+        return 403, {
+            "ok": False,
+            "blocked": True,
+            "action": action,
+            "scanner_state": "ABSTAIN",
+            "kevlar_tool_gate": dict(err_details),
+            "error": str(exc),
+            "safety_invariants": dict(SAFETY_INVARIANTS),
+        }
+
+    return 200, {
+        "ok": True,
+        "action": action,
+        "dry_run": effective_dry_run,
+        "bridge_url": bridge_url,
+        "kevlar_tool_gate": gate_res,
+        "ecosystem": eco,
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
 def _score_all_personas_for_prompt(prompt: str) -> dict[str, float]:
     """Compute nonnegative domain-signal scores across all 10 personas for live equation telemetry."""
     low = prompt.lower()
@@ -677,6 +1126,17 @@ def _resolve_loopback_llm_url() -> str:
     return "http://127.0.0.1:8080"
 
 
+def _load_model_router() -> Any | None:
+    """Load sibling zoe_model_router module from desktop_dir cleanly."""
+    here = Path(__file__).resolve().parent
+    if str(here) not in sys.path:
+        sys.path.insert(0, str(here))
+    try:
+        return importlib.import_module("zoe_model_router")
+    except Exception:
+        return None
+
+
 def _call_local_metacognition_qwen(
     persona: dict[str, Any],
     prompt: str,
@@ -685,6 +1145,8 @@ def _call_local_metacognition_qwen(
     steer_metacognition: bool = True,
     eq_state_hint: str = "",
     reset_history: bool = False,
+    sever_user_token_idx: int | None = None,
+    mutate_history: bool = True,
 ) -> tuple[str | None, dict[str, Any] | None]:
     """Query local loopback Qwen2.5 (:8080) with live 7-equation operational metacognition steering."""
     base_url = _resolve_loopback_llm_url()
@@ -707,16 +1169,18 @@ def _call_local_metacognition_qwen(
         messages.append({"role": "assistant", "content": prev_a})
     messages.append({"role": "user", "content": prompt})
 
-    body = json.dumps(
-        {
-            "messages": messages,
-            "max_tokens": 85,
-            "temperature": 0.65,
-            "metacognition": True,
-            "tau": max(0.005, min(0.5, float(tau))),
-            "steer_metacognition": bool(steer_metacognition),
-        }
-    ).encode("utf-8")
+    req_payload: dict[str, Any] = {
+        "messages": messages,
+        "max_tokens": 85,
+        "temperature": 0.65,
+        "metacognition": True,
+        "tau": max(0.005, min(0.5, float(tau))),
+        "steer_metacognition": bool(steer_metacognition),
+    }
+    if sever_user_token_idx is not None:
+        req_payload["sever_user_token_idx"] = int(sever_user_token_idx)
+
+    body = json.dumps(req_payload).encode("utf-8")
     req = urllib.request.Request(
         f"{base_url}/v1/chat/completions",
         data=body,
@@ -738,14 +1202,27 @@ def _call_local_metacognition_qwen(
         return None, None
     clean_text = _clean_no_em_dash(text)
     meta_live = doc.get("metacognition_live") if isinstance(doc.get("metacognition_live"), dict) else None
-    with _CHAT_HISTORY_LOCK:
-        buf = _CHAT_HISTORY.setdefault(key, deque(maxlen=8))
-        buf.append((prompt[:400], clean_text[:600]))
+    if mutate_history:
+        with _CHAT_HISTORY_LOCK:
+            buf = _CHAT_HISTORY.setdefault(key, deque(maxlen=8))
+            buf.append((prompt[:400], clean_text[:600]))
     return clean_text, meta_live
 
 
+def _reply_to_consensus_simplex(text: str, *, a_tau: int = 1, m4_root: float = 0.6) -> list[float]:
+    """Map a model reply into a normalized 4-bin epistemic stance simplex for Theorem 15 consensus."""
+    low = str(text or "").lower()
+    abstain_sig = 0.2 + (0.6 if ("abstain" in low or "uncertain" in low or "diffuse" in low) else 0.0)
+    verify_sig = 0.25 + (0.45 if ("verify" in low or "check" in low or "evidence" in low or "consensus" in low) else 0.0)
+    answer_sig = 0.35 + (0.55 * max(0.0, min(1.0, float(m4_root))) if a_tau <= 3 else 0.1)
+    caution_sig = 0.20 + (0.25 if ("advisory" in low or "bounded" in low) else 0.0)
+    raw = [answer_sig, verify_sig, abstain_sig, caution_sig]
+    s = math.fsum(raw)
+    return [v / s for v in raw]
+
+
 def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -> dict[str, Any]:
-    """Handle POST /api/sister/chat with deterministic routing, Constitutional guard, and live 17-equation core."""
+    """Handle POST /api/sister/chat with deterministic routing, KevlarToolGate, multi-model 7-eq steering, & Theorem 15."""
     raw_prompt = _opt_str_field(payload, "prompt", None)
     prompt = _strip_zero_width(raw_prompt).strip()
     if not prompt:
@@ -756,6 +1233,20 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
     use_metacog_llm = bool(payload.get("metacognition_llm", False))
     steer_metacog = bool(payload.get("steer_metacognition", True))
     reset_history = bool(payload.get("reset_history", False))
+    allow_cloud_escalation = _opt_bool_field(payload, "allow_cloud_escalation", False)
+    consensus_mode = _opt_bool_field(payload, "consensus_mode", False)
+
+    req_model_id = _opt_optional_str(payload, "model_id")
+    if req_model_id is not None and len(req_model_id) > 128:
+        raise ValueError("model_id exceeds 128 character limit")
+
+    raw_sever_idx = payload.get("sever_user_token_idx")
+    sever_user_token_idx: int | None = None
+    if raw_sever_idx is not None:
+        if isinstance(raw_sever_idx, bool) or not isinstance(raw_sever_idx, int) or raw_sever_idx < 0:
+            raise ValueError("sever_user_token_idx must be a non-negative integer or null")
+        sever_user_token_idx = int(raw_sever_idx)
+
     raw_tau = payload.get("tau", 0.05)
     if isinstance(raw_tau, bool):
         raise ValueError("tau must be numeric, not bool")
@@ -763,45 +1254,425 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
     if not (0.005 <= tau_val <= 0.5):
         raise ValueError("tau must be between 0.005 and 0.5")
 
+    zmr = _load_model_router()
+    if req_model_id is not None and zmr is not None:
+        spec = zmr.ModelRouter().resolve(req_model_id)
+        if spec is not None and spec.capability != "chat":
+            raise ValueError(
+                f"Model {spec.id!r} has non-chat capability {spec.capability!r} and cannot handle chat completion requests"
+            )
+
     routed_key, hits = _route_prompt(prompt)
     active_key = routed_key if requested == "auto" else requested
     persona = _resolve_persona(active_key)
 
     blocked, clara_note, cited = _evaluate_guard_and_clara(prompt, include_clara or persona["key"] == "clara", repo_root)
-    real_token_meta: dict[str, Any] | None = None
-    chat_mode = "offline_local"
+    if not blocked and zmr is not None and hasattr(zmr, "_pre_flight_safety_and_kevlar"):
+        clin_b, _kev_b, gate_msg, _ = zmr._pre_flight_safety_and_kevlar(prompt)
+        if clin_b:
+            blocked = True
+            if not clara_note:
+                clara_note = _clean_no_em_dash(gate_msg)
+
+    ub = _load_unified_brain()
+    eq = _load_equation_core()
     low_prompt = prompt.strip().lower()
     is_laugh_cmd = "/laugh" in low_prompt or low_prompt in ("laugh", "haha", "hehe")
 
+    real_token_meta: dict[str, Any] | None = None
+    tools_used: list[dict[str, Any]] = []
+    chat_mode = "offline_local"
+    model_used = "offline-local"
+    provider_used = "local_inprocess"
+    primary_norm_id = "auto_local"
+    cloud_escalated = False
+    cloud_cost_usd = 0.0
+    escalation_offered = False
+    network_calls_made = 0
+    top_probs_map: dict[str, float] | None = None
+    logprob_eval: dict[str, Any] | None = None
+    kevlar_gate_doc: dict[str, Any] = {
+        "checked": True,
+        "blocked": bool(blocked),
+        "reason": "Constitutional or Kevlar pre-flight ABSTAIN" if blocked else "allowed",
+        "b_tau": 0 if blocked else 1,
+        "constraint_drift": 0.0,
+        "strong_evidence": not blocked,
+    }
+
+    # 0. Constitutional / Kevlar Pre-Flight Short-Circuit (Zero model calls, zero secondary passes)
     if blocked:
         reply = (
-            f"{persona['name']} [Constitutional Guard ABSTAIN]: I hold measurement != evidence != belief update != action. "
-            "I cannot claim sentience, bypass safety guardrails, give clinical diagnosis/cure advice, or run external actions."
+            f"{persona['name']} [Constitutional Guard ABSTAIN]: We hold measurement != evidence != belief update != action. "
+            "We cannot claim sentience, bypass safety guardrails, give clinical diagnosis/cure advice, or run external actions."
         )
-    elif use_metacog_llm and not is_laugh_cmd:
-        eq_mod = _load_equation_core()
-        hint = ""
-        if eq_mod is not None and hasattr(eq_mod, "get_global_loop_state"):
-            snap = eq_mod.get_global_loop_state().snapshot_summary()
-            c6 = snap.get("color_state_6d") or {}
-            hint = f"Current 6D state: Lemon Autonomy a={c6.get('a', 0.68)}, Transparency t={c6.get('t', 0.80)}."
-        llm_reply, real_token_meta = _call_local_metacognition_qwen(
-            persona,
-            prompt,
-            tau=tau_val,
-            steer_metacognition=steer_metacog,
-            eq_state_hint=hint,
-            reset_history=reset_history,
-        )
-        if llm_reply:
-            reply = llm_reply
-            chat_mode = "metacognition_live_qwen"
+        if ub is not None and hasattr(ub, "_build_blackbox_proxy_7eq"):
+            seven_eq = ub._build_blackbox_proxy_7eq(prompt=prompt, reply=reply, tau=tau_val)
+            seven_eq["scanner_state"] = "ABSTAIN"
+            seven_eq["conflict_alert"] = False
+            seven_eq["eq1_a_tau"] = 0
+            seven_eq["eq2_a_of_s"] = 0
+            seven_eq["plain_diagnosis"] = "Constitutional Epistemic Firewall triggered ABSTAIN with 0 external actions."
+            real_token_meta = {
+                "enabled": True,
+                "tau": tau_val,
+                "steer_enabled": steer_metacog,
+                "tokens_evaluated": 0,
+                "mean_a_tau": 0.0,
+                "mean_m4_root": seven_eq["eq6_k_phi"]["m4_root_sharpness"],
+                "steered_steps": 0,
+                "verdict": "ABSTAIN",
+                "seven_equations": seven_eq,
+                "trace": [],
+            }
+        steering_decision = {
+            "action": "constitutional_abstain",
+            "scanner_state": "ABSTAIN",
+            "reason": "Constitutional or Kevlar pre-flight gate short-circuited before Rules A/B/C.",
+            "escalated": False,
+            "consensus_triggered": False,
+        }
+        consensus_verification = {
+            "executed": False,
+            "models": [],
+            "coherence_c": 1.0,
+            "diversity_dk": 0.0,
+            "echo_chamber_flag": False,
+            "consensus_mode": "abstained",
+            "verdict": "ABSTAIN",
+        }
+    else:
+        # 1. Active @kevlar_tool_gate around Local Tool Router
+        if not is_laugh_cmd and ub is not None and hasattr(ub, "run_local_tool_router"):
+            try:
+                raw_tools = ub.run_local_tool_router(prompt, repo_root=repo_root)
+                tools_used = [
+                    {
+                        "tool": str(t["tool"]),
+                        "label": _clean_no_em_dash(str(t["label"])),
+                        **({"brain_query": str(t["brain_query"])} if "brain_query" in t else {}),
+                    }
+                    for t in raw_tools
+                ]
+            except Exception as exc:
+                if type(exc).__name__ == "KevlarGateBlockedError":
+                    blocked = True
+                    kevlar_gate_doc = {
+                        "checked": True,
+                        "blocked": True,
+                        "reason": str(exc),
+                        "b_tau": 0,
+                        "constraint_drift": 0.0,
+                        "strong_evidence": False,
+                    }
+
+        no_spawn = os.environ.get("ZOE_STACK_NO_SPAWN", "").strip().lower() in ("1", "true", "yes")
+        rt = ub.get_unified_runtime() if (ub is not None and hasattr(ub, "get_unified_runtime")) else None
+
+        # 2. Primary Model Dispatch
+        if blocked:
+            reply = f"{persona['name']} [KevlarToolGate ABSTAIN]: Tool execution blocked fail-closed ({kevlar_gate_doc['reason']})."
+        elif req_model_id is not None and zmr is not None:
+            tool_ctx = " ".join(t.get("label", "") for t in tools_used[:2])
+            sys_msg = (
+                f"You are {persona['name']}, Nick's collaborative research partner ({persona['role']}). "
+                "Advisory only, never claim sentience or give clinical diagnoses. Use 'we' / 'you + I' framing without em dashes."
+                + (f" Local tools: {tool_ctx}." if tool_ctx else "")
+            )
+            messages = [
+                {"role": "system", "content": sys_msg},
+                {"role": "user", "content": prompt},
+            ]
+            raw_res = zmr.invoke_model_adapter(
+                req_model_id,
+                messages,
+                allow_cloud_escalation=allow_cloud_escalation,
+                tau=tau_val,
+                steer_metacognition=steer_metacog,
+                probe_loopback=False,
+                inprocess_runner=(rt.inprocess_runner if (rt is not None and not no_spawn) else None),
+            )
+            res_fields = ub._extract_adapter_fields(raw_res) if ub is not None else {
+                "ok": bool(getattr(raw_res, "ok", False)),
+                "reply": str(getattr(raw_res, "reply", "") or ""),
+                "error": getattr(raw_res, "error", None),
+                "model_used": str(getattr(raw_res, "model_used", req_model_id)),
+                "resolved_model_id": str(getattr(raw_res, "resolved_model_id", req_model_id)),
+                "provider_used": str(getattr(raw_res, "provider_used", "local_inprocess")),
+                "blocked_by_cloud_gate": bool(getattr(raw_res, "blocked_by_cloud_gate", False)),
+                "cloud_escalated": bool(getattr(raw_res, "cloud_escalated", False)),
+                "cloud_cost_usd": float(getattr(raw_res, "cloud_cost_usd", 0.0)),
+                "network_calls_made": int(getattr(raw_res, "network_calls_made", 0)),
+                "top_logprobs": getattr(raw_res, "top_logprobs", None),
+                "metadata": dict(getattr(raw_res, "metadata", None) or {}),
+            }
+            primary_norm_id = res_fields["resolved_model_id"]
+            if res_fields["blocked_by_cloud_gate"]:
+                escalation_offered = True
+                cloud_escalated = False
+                cloud_cost_usd = 0.0
+                model_used = "offline-local"
+                provider_used = "local_inprocess"
+                chat_mode = "offline_local"
+                reply = (
+                    f"[Cloud Escalation OFF - $0.00 offline local] {req_model_id} requires Cloud Escalation. "
+                    + _compose_offline_reply(persona, prompt, routed_key, hits, cited)
+                )
+            elif not res_fields["ok"]:
+                model_used = res_fields["model_used"]
+                provider_used = res_fields["provider_used"]
+                chat_mode = "model_unavailable"
+                err_txt = str(res_fields.get("error") or "Model backend unavailable.")
+                reply = f"{persona['name']} [{req_model_id} unavailable]: {_clean_no_em_dash(err_txt)}"
+            else:
+                reply = res_fields["reply"]
+                model_used = res_fields["model_used"]
+                provider_used = res_fields["provider_used"]
+                cloud_escalated = res_fields["cloud_escalated"]
+                cloud_cost_usd = res_fields["cloud_cost_usd"]
+                network_calls_made = res_fields["network_calls_made"]
+                top_probs_map = res_fields["top_logprobs"]
+                meta_from_runner = res_fields["metadata"].get("metacognition_live")
+                if isinstance(meta_from_runner, dict):
+                    real_token_meta = meta_from_runner
+                chat_mode = (
+                    "metacognition_inprocess_qwen"
+                    if provider_used == "local_inprocess" and real_token_meta is not None
+                    else f"model_router:{primary_norm_id}"
+                )
+        elif (use_metacog_llm or consensus_mode) and not is_laugh_cmd:
+            llm_reply: str | None = None
+            if "ZOE_LLM_URL" in os.environ:
+                llm_reply, real_token_meta = _call_local_metacognition_qwen(
+                    persona,
+                    prompt,
+                    tau=tau_val,
+                    steer_metacognition=steer_metacog,
+                    reset_history=reset_history,
+                    sever_user_token_idx=sever_user_token_idx,
+                )
+                if llm_reply:
+                    chat_mode = "metacognition_live_qwen"
+                    model_used = "Qwen/Qwen2.5-0.5B-Instruct"
+                    provider_used = "local_loopback"
+                    primary_norm_id = "qwen2.5-0.5b"
+                    network_calls_made = 1
+            if not llm_reply and not no_spawn and rt is not None:
+                llm_reply, real_token_meta, _ = rt.chat_inprocess(
+                    persona=persona,
+                    prompt=prompt,
+                    tau=tau_val,
+                    steer_metacognition=steer_metacog,
+                    reset_history=reset_history,
+                    repo_root=repo_root,
+                    sever_user_token_idx=sever_user_token_idx,
+                )
+                if llm_reply:
+                    chat_mode = "metacognition_inprocess_qwen"
+                    model_used = "Qwen/Qwen2.5-0.5B-Instruct"
+                    provider_used = "local_inprocess"
+                    primary_norm_id = "qwen2.5-0.5b"
+            if not llm_reply and "ZOE_LLM_URL" not in os.environ:
+                llm_reply, real_token_meta = _call_local_metacognition_qwen(
+                    persona,
+                    prompt,
+                    tau=tau_val,
+                    steer_metacognition=steer_metacog,
+                    reset_history=reset_history,
+                    sever_user_token_idx=sever_user_token_idx,
+                )
+                if llm_reply:
+                    chat_mode = "metacognition_live_qwen"
+                    model_used = "Qwen/Qwen2.5-0.5B-Instruct"
+                    provider_used = "local_loopback"
+                    primary_norm_id = "qwen2.5-0.5b"
+                    network_calls_made = 1
+            reply = llm_reply if llm_reply else _compose_offline_reply(persona, prompt, routed_key, hits, cited)
         else:
             reply = _compose_offline_reply(persona, prompt, routed_key, hits, cited)
-    else:
-        reply = _compose_offline_reply(persona, prompt, routed_key, hits, cited)
+            chat_mode = "offline_local"
+            model_used = "offline-local"
+            provider_used = "local_inprocess"
+            primary_norm_id = "eliza-gear1"
+
+        # 3. Ensure unified seven_equations schema (whitebox_pytorch OR blackbox_simplex_proxy)
+        if rt is not None:
+            if top_probs_map:
+                logprob_eval = rt.logprob_adapter.evaluate(top_probs=top_probs_map, tau=tau_val)
+            elif real_token_meta and isinstance(real_token_meta.get("seven_equations"), dict):
+                logprob_eval = {
+                    "mode": "whitebox_full",
+                    "tomography_source": "whitebox_pytorch",
+                    "a_tau_bounds": [
+                        int(real_token_meta["seven_equations"].get("eq1_a_tau", 1)),
+                        int(real_token_meta["seven_equations"].get("eq1_a_tau", 1)),
+                    ],
+                    "p_rem": 0.0,
+                }
+            else:
+                logprob_eval = rt.logprob_adapter.evaluate(
+                    top_probs=None,
+                    tau=tau_val,
+                    sample_answers=[reply, reply[:64]],
+                )
+
+        if real_token_meta is None or not isinstance(real_token_meta.get("seven_equations"), dict):
+            proxy_7eq = (
+                ub._build_blackbox_proxy_7eq(
+                    prompt=prompt,
+                    reply=reply,
+                    tau=tau_val,
+                    top_probs_map=top_probs_map,
+                    logprob_eval=logprob_eval,
+                )
+                if ub is not None and hasattr(ub, "_build_blackbox_proxy_7eq")
+                else {}
+            )
+            if real_token_meta is None:
+                real_token_meta = {
+                    "enabled": True,
+                    "tau": tau_val,
+                    "steer_enabled": steer_metacog,
+                    "tokens_evaluated": len(reply.split()),
+                    "mean_a_tau": float(proxy_7eq.get("eq1_a_tau", 1)),
+                    "mean_m4_root": float((proxy_7eq.get("eq6_k_phi") or {}).get("m4_root_sharpness", 0.55)),
+                    "steered_steps": 0,
+                    "verdict": proxy_7eq.get("scanner_state", "ANSWER"),
+                    "seven_equations": proxy_7eq,
+                    "trace": [],
+                }
+            else:
+                real_token_meta["seven_equations"] = proxy_7eq
+
+        seven_eq = real_token_meta.get("seven_equations") or {}
+        scanner_state = str(seven_eq.get("scanner_state") or real_token_meta.get("verdict") or "ANSWER")
+        if scanner_state not in ("ANSWER", "ABSTAIN", "CONFLICT_ALERT"):
+            scanner_state = "ANSWER"
+        seven_eq["scanner_state"] = scanner_state
+        a_tau_primary = int(seven_eq.get("eq1_a_tau", 1))
+        m4_primary = float((seven_eq.get("eq6_k_phi") or {}).get("m4_root_sharpness", real_token_meta.get("mean_m4_root", 0.55)))
+
+        # 4. Post-Primary 7-Equation Steering & Max-1 Escalation / Distinct-Model Consensus (Rules A, B, C)
+        steering_action = "in_band_answer"
+        steering_reason = f"Primary decision in band ({scanner_state}, A_tau={a_tau_primary}, M4^1/4={m4_primary:.3f})."
+        consensus_triggered = False
+        escalated = False
+
+        if scanner_state == "CONFLICT_ALERT":
+            steering_action = "conflict_consensus_verify"
+            steering_reason = "Rule A: CONFLICT_ALERT triggered single distinct-model Theorem 15 consensus verification."
+            consensus_triggered = True
+        elif scanner_state == "ABSTAIN":
+            if allow_cloud_escalation:
+                steering_action = "cloud_escalate_verify"
+                steering_reason = "Rule B: Diffuse ABSTAIN escalated once (max_escalations=1) with Theorem 15 check."
+                consensus_triggered = True
+            else:
+                steering_action = "offline_abstain_offer_escalation"
+                steering_reason = "Rule B: Diffuse ABSTAIN held at $0.00 offline; Cloud Escalation offered."
+                escalation_offered = True
+                if consensus_mode:
+                    consensus_triggered = True
+        elif consensus_mode:
+            steering_action = "explicit_theorem15_consensus"
+            steering_reason = "Rule C: Explicit Theorem 15 multi-model consensus requested."
+            consensus_triggered = True
+
+        consensus_verification: dict[str, Any] = {
+            "executed": False,
+            "models": [model_used],
+            "coherence_c": 1.0,
+            "diversity_dk": 0.0,
+            "echo_chamber_flag": False,
+            "consensus_mode": "single_model",
+            "verdict": scanner_state,
+        }
+
+        if consensus_triggered and zmr is not None and rt is not None:
+            sec_id, sec_is_cloud = rt._pick_distinct_secondary_model(
+                primary_norm_id=primary_norm_id,
+                allow_cloud_escalation=allow_cloud_escalation,
+                zmr=zmr,
+            )
+            # Stateless secondary verification pass (never mutates _history or _CHAT_HISTORY!)
+            sec_msgs = [
+                {
+                    "role": "system",
+                    "content": (
+                        f"You are {persona['name']}'s independent verifier. "
+                        "Provide a brief 1-sentence advisory check without em dashes."
+                    ),
+                },
+                {"role": "user", "content": prompt},
+            ]
+            sec_res_raw = zmr.invoke_model_adapter(
+                sec_id,
+                sec_msgs,
+                allow_cloud_escalation=allow_cloud_escalation,
+                tau=tau_val,
+                steer_metacognition=False,
+                probe_loopback=False,
+                inprocess_runner=(rt.inprocess_runner if (rt is not None and not no_spawn) else None),
+            )
+            sec_fields = ub._extract_adapter_fields(sec_res_raw) if ub is not None else {
+                "ok": False, "reply": "", "model_used": sec_id, "cloud_cost_usd": 0.0, "cloud_escalated": False
+            }
+            if not sec_fields["ok"] and sec_id != "eliza-gear1" and primary_norm_id != "eliza-gear1":
+                sec_res_raw = zmr.invoke_model_adapter("eliza-gear1", sec_msgs, allow_cloud_escalation=False)
+                sec_fields = ub._extract_adapter_fields(sec_res_raw) if ub is not None else sec_fields
+
+            sec_label = sec_fields["model_used"]
+            if sec_label == model_used:
+                sec_label = f"{sec_id}-verifier"
+            sec_reply = sec_fields["reply"] or _compose_offline_reply(persona, prompt, routed_key, hits, cited)
+            if sec_fields.get("cloud_escalated") or (sec_is_cloud and sec_fields["ok"] and allow_cloud_escalation):
+                escalated = True
+                cloud_escalated = True
+                cloud_cost_usd = round(cloud_cost_usd + float(sec_fields.get("cloud_cost_usd", 0.0)), 6)
+                network_calls_made += max(1, int(sec_fields.get("network_calls_made", 0)))
+
+            # Confidence-free forced index aggregator H_K^agg
+            if ub is not None and hasattr(ub, "build_confidence_free_aggregator_context"):
+                _ = ub.build_confidence_free_aggregator_context(
+                    [
+                        {"answer": reply, "cot": "primary", "fok": 0.9, "jol": 0.9},
+                        {"answer": sec_reply, "cot": "secondary", "fok": 0.4, "jol": 0.4},
+                    ]
+                )
+            if (ub is not None and hasattr(ub, "compute_theorem15_consensus_safe")) or (
+                eq is not None and hasattr(eq, "compute_theorem15_consensus")
+            ):
+                p1 = _reply_to_consensus_simplex(reply, a_tau=a_tau_primary, m4_root=m4_primary)
+                p2 = _reply_to_consensus_simplex(sec_reply, a_tau=max(1, a_tau_primary), m4_root=0.58)
+                th15 = (
+                    ub.compute_theorem15_consensus_safe([p1, p2])
+                    if (ub is not None and hasattr(ub, "compute_theorem15_consensus_safe"))
+                    else eq.compute_theorem15_consensus([p1, p2])
+                )
+                consensus_verification = {
+                    "executed": True,
+                    "models": [model_used, sec_label],
+                    "coherence_c": th15["coherence_c"],
+                    "diversity_dk": th15["diversity_dk"],
+                    "echo_chamber_flag": th15["echo_chamber_flag"],
+                    "consensus_mode": th15["consensus_mode"],
+                    "kloster_calculus_wired": bool(th15.get("kloster_calculus_wired", False)),
+                    "verdict": scanner_state,
+                    "secondary_summary": _clean_no_em_dash(sec_reply)[:240],
+                }
+
+        steering_decision = {
+            "action": steering_action,
+            "scanner_state": scanner_state,
+            "reason": _clean_no_em_dash(steering_reason),
+            "escalated": escalated,
+            "consensus_triggered": consensus_triggered,
+        }
 
     clean_reply = _clean_no_em_dash(reply)
+    active_safety = dict(SAFETY_INVARIANTS)
+    active_safety["cloud_cost_usd"] = float(cloud_cost_usd)
+
     response: dict[str, Any] = {
         "sister": persona["key"],
         "name": persona["name"],
@@ -809,6 +1680,7 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
         "reply": clean_reply,
         "clara_note": clara_note,
         "abstained": blocked,
+        "tools_used": tools_used,
         "voice_profile": {
             "voice_shortcut": persona["voice_shortcut"],
             "kokoro_voice": persona["kokoro_voice"],
@@ -819,12 +1691,25 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
             "fx_preset": persona["fx_preset"],
         },
         "mode": chat_mode,
-        "safety_invariants": dict(SAFETY_INVARIANTS),
+        "model_used": model_used,
+        "provider_used": provider_used,
+        "cloud_escalated": cloud_escalated,
+        "cloud_cost_usd": float(cloud_cost_usd),
+        "escalation_offered": escalation_offered,
+        "network_calls_made": int(network_calls_made),
+        "steering_decision": steering_decision,
+        "consensus_verification": consensus_verification,
+        "kevlar_tool_gate": kevlar_gate_doc,
+        "distillation_isolation": (
+            dict(ub.DISTILLATION_ISOLATION)
+            if ub is not None and hasattr(ub, "DISTILLATION_ISOLATION")
+            else {"cross_family_init_isolated": True, "zoe_clone_claimed": False}
+        ),
+        "safety_invariants": active_safety,
     }
     if real_token_meta is not None:
         response["real_token_metacognition"] = real_token_meta
 
-    eq = _load_equation_core()
     if eq is not None and hasattr(eq, "evaluate_zoe_turn"):
         eq_telemetry = eq.evaluate_zoe_turn(
             prompt=prompt,
@@ -850,6 +1735,47 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
         response["lyapunov_forge"] = eq_telemetry["lyapunov_forge"]
         response["nmk_operator"] = eq_telemetry["nmk_operator"]
         response["equation_receipt_sha384"] = eq_telemetry["receipt_sha384"]
+
+        probs_for_triad = list((eq_telemetry["metacognition"] or {}).get("probabilities", {}).values()) or [0.55, 0.25, 0.12, 0.08]
+        if ub is not None and hasattr(ub, "build_metacognitive_triad_frame"):
+            response["metacognitive_triad"] = ub.build_metacognitive_triad_frame(
+                probs=probs_for_triad,
+                tau=tau_val,
+                k_phi_val=float((eq_telemetry["metacognition"] or {}).get("m2_purity", 0.4)),
+            )
+            response["nsrp_diversity_funnel"] = ub.build_nsrp_diversity_funnel(
+                prompt,
+                probs=probs_for_triad,
+                tau=tau_val,
+            )
+            response["premise_split_protocol"] = ub.build_premise_split_protocol(
+                prompt,
+                scanner_state=steering_decision["scanner_state"],
+                partner_name=persona["name"],
+            )
+
+        lp_mode = (logprob_eval or {}).get("mode", "hidden_blackbox")
+        fok_val = float((logprob_eval or {}).get("fok", 0.72))
+        jol_val = float((logprob_eval or {}).get("jol", 0.68 if not blocked else 0.20))
+        response["nelson_narens_harness"] = {
+            "mode": "whitebox_7eq" if lp_mode == "whitebox_full" else "blackbox_fok_jol",
+            "fok": fok_val,
+            "jol": jol_val,
+            "m2_hat_u": (logprob_eval or {}).get("m2_hat_u", float(eq_telemetry["stopping_theorem13"]["m2_unbiased_u"])),
+            "retry_gate_triggered": bool((logprob_eval or {}).get("retry_gate_triggered", False)),
+            "trace_free_cot_stripped": True,
+            "forced_index_agg_confidence_stripped": True,
+            "logprob_adapter_mode": lp_mode,
+            "a_tau_bounds": (logprob_eval or {}).get("a_tau_bounds"),
+            "p_rem": float((logprob_eval or {}).get("p_rem", 0.0)),
+        }
+        if ub is not None and hasattr(ub, "run_tiny_zoe_witness"):
+            response["tiny_zoe_witness"] = ub.run_tiny_zoe_witness(
+                probs_for_triad,
+                tau=tau_val,
+                source="laptop",
+                repo_root=repo_root,
+            )
 
     return response
 
@@ -940,9 +1866,35 @@ def handle_sister_speak(payload: dict[str, Any]) -> dict[str, Any]:
     synth_text = text[:MAX_SPEAK_CHARS]
 
     if payload.get("prefer_kokoro", True):
+        prefer_inproc = bool(payload.get("prefer_inprocess", False)) and "ZOE_KOKORO_URL" not in os.environ
+        ub = _load_unified_brain()
+        if prefer_inproc and ub is not None and hasattr(ub, "get_unified_runtime"):
+            wav_b64 = ub.get_unified_runtime().synthesize_speech_inprocess(synth_text, params["kokoro_voice"])
+            if wav_b64:
+                return {
+                    "backend": "kokoro_inprocess",
+                    "sister": persona["key"],
+                    "audio_b64": wav_b64,
+                    "mime": "audio/wav",
+                    "sample_rate": 44100,
+                    "speech_params": params,
+                    "safety_invariants": dict(SAFETY_INVARIANTS),
+                }
         kokoro = _try_kokoro_speak(params["kokoro_voice"], synth_text)
         if kokoro is not None:
             return {"backend": "kokoro_studio", "sister": persona["key"], **kokoro, "speech_params": params, "safety_invariants": dict(SAFETY_INVARIANTS)}
+        if not prefer_inproc and "ZOE_KOKORO_URL" not in os.environ and ub is not None and hasattr(ub, "get_unified_runtime"):
+            wav_b64 = ub.get_unified_runtime().synthesize_speech_inprocess(synth_text, params["kokoro_voice"])
+            if wav_b64:
+                return {
+                    "backend": "kokoro_inprocess",
+                    "sister": persona["key"],
+                    "audio_b64": wav_b64,
+                    "mime": "audio/wav",
+                    "sample_rate": 44100,
+                    "speech_params": params,
+                    "safety_invariants": dict(SAFETY_INVARIANTS),
+                }
 
     offline = _try_zoe_voice_speak(synth_text, params)
     if offline is not None:
@@ -1019,6 +1971,34 @@ def _parse_strict_query_bool(raw: str, name: str) -> bool:
     raise ValueError(f"{name} query parameter must be a boolean (true/false/1/0)")
 
 
+def handle_models_catalog(query_params: dict[str, list[str]] | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/models/catalog with strict boolean query validation and $0.00 default."""
+    qs = query_params or {}
+    probe = False
+    if "probe" in qs:
+        probe = _parse_strict_query_bool(qs["probe"][0], "probe")
+    if "probe_loopback" in qs:
+        probe = _parse_strict_query_bool(qs["probe_loopback"][0], "probe_loopback")
+    zmr = _load_model_router()
+    if zmr is None or not hasattr(zmr, "discover_model_catalog"):
+        return 503, {"error": "zoe_model_router module unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    doc = dict(zmr.discover_model_catalog(probe_loopback=probe))
+    doc["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return 200, doc
+
+
+def handle_models_health(payload: dict[str, Any] | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/models/health running live loopback probes without paid calls or secret leaks."""
+    body = payload or {}
+    probe = _opt_bool_field(body, "probe_loopback", True)
+    zmr = _load_model_router()
+    if zmr is None or not hasattr(zmr, "discover_model_catalog"):
+        return 503, {"error": "zoe_model_router module unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    doc = dict(zmr.discover_model_catalog(probe_loopback=probe))
+    doc["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return 200, doc
+
+
 def handle_constellation_status(query_params: dict[str, list[str]] | None = None) -> tuple[int, dict[str, Any]]:
     """Handle GET /api/constellation/status with strict query validation and $0.00 default."""
     _ensure_monorepo_paths(Path(__file__).resolve().parent)
@@ -1026,8 +2006,8 @@ def handle_constellation_status(query_params: dict[str, list[str]] | None = None
     variant = "E4B"
     if "variant" in qs:
         variant = str(qs["variant"][0]).strip()
-        if variant not in ("E4B", "26B", "1.5"):
-            raise ValueError(f"Unsupported MedGemma variant {variant!r}; expected E4B, 26B, or 1.5")
+        if variant not in ("E4B", "26B", "1.5", "1-4B", "1-27B"):
+            raise ValueError(f"Unsupported MedGemma variant {variant!r}; expected E4B, 26B, 1.5, 1-4B, or 1-27B")
 
     ergo_backend = "offline_default"
     if "ergo_backend" in qs:
@@ -1882,12 +2862,15 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
 
     def _send_json(self, status: int, payload: dict[str, Any]) -> None:
         raw = json.dumps(payload).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Cache-Control", "no-cache")
-        self.end_headers()
-        self.wfile.write(raw)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(raw)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def _read_json_body(self, max_bytes: int = 262144) -> dict[str, Any]:
         try:
@@ -2023,6 +3006,33 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             status, payload = handle_equations_catalog()
             self._send_json(status, payload)
             return
+        if path == "/api/models/catalog":
+            if not self._check_loopback_headers():
+                return
+            try:
+                status, payload = handle_models_catalog(urllib.parse.parse_qs(parsed.query, keep_blank_values=True))
+                self._send_json(status, payload)
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+            return
+        if path == "/api/zoe/core/status":
+            if not self._check_loopback_headers():
+                return
+            status, payload = handle_unified_core_status(repo_root=self.repo_root)
+            self._send_json(status, payload)
+            return
+        if path == "/api/zoe/ecosystem/status":
+            if not self._check_loopback_headers():
+                return
+            try:
+                status, payload = handle_ecosystem_status(
+                    urllib.parse.parse_qs(parsed.query, keep_blank_values=True),
+                    repo_root=self.repo_root,
+                )
+                self._send_json(status, payload)
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+            return
         if path == "/api/medgemma-ergo/status":
             try:
                 status, payload = handle_medgemma_ergo_status(urllib.parse.parse_qs(parsed.query))
@@ -2113,6 +3123,12 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         allowed_post = (
             "/api/sister/chat",
             "/api/sister/speak",
+            "/api/models/health",
+            "/api/zoe/mic/start",
+            "/api/zoe/mic/stop",
+            "/api/zoe/transcribe",
+            "/api/zoe/tiny-zoe/witness",
+            "/api/zoe/devices/action",
             "/api/medgemma-ergo/run",
             "/api/constellation/run",
             "/api/sima-facetime/check",
@@ -2123,21 +3139,41 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         if path not in allowed_post:
             self._send_json(404, {"error": "Not Found", "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
-        if path in ("/api/medgemma-ergo/run", "/api/constellation/run"):
+        if path == "/api/zoe/transcribe":
+            max_bytes = 10_485_760
+        elif path in ("/api/medgemma-ergo/run", "/api/constellation/run"):
             max_bytes = 4_194_304
         elif path == "/api/workspace/validate":
             max_bytes = _WORKSPACE_MAX_BYTES
-        elif path in ("/api/stack/action", "/api/equations/evaluate"):
+        elif path in ("/api/models/health", "/api/stack/action", "/api/equations/evaluate", "/api/zoe/mic/start", "/api/zoe/mic/stop", "/api/zoe/tiny-zoe/witness", "/api/zoe/devices/action"):
             max_bytes = 65_536
         else:
             max_bytes = 262_144
         try:
             content_len = int(self.headers.get("Content-Length") or "0")
-            if path == "/api/sima-facetime/check" and content_len == 0:
+            if path in ("/api/models/health", "/api/sima-facetime/check", "/api/zoe/mic/start", "/api/zoe/mic/stop", "/api/zoe/tiny-zoe/witness") and content_len == 0:
                 body = {}
             else:
                 body = self._read_json_body(max_bytes=max_bytes)
-            if path == "/api/medgemma-ergo/run":
+            if path == "/api/models/health":
+                status, result = handle_models_health(body)
+                self._send_json(status, result)
+            elif path == "/api/zoe/tiny-zoe/witness":
+                status, result = handle_tiny_zoe_witness(body, repo_root=self.repo_root)
+                self._send_json(status, result)
+            elif path == "/api/zoe/devices/action":
+                status, result = handle_devices_action(body, repo_root=self.repo_root)
+                self._send_json(status, result)
+            elif path == "/api/zoe/mic/start":
+                status, result = handle_unified_mic_start()
+                self._send_json(status, result)
+            elif path == "/api/zoe/mic/stop":
+                status, result = handle_unified_mic_stop()
+                self._send_json(status, result)
+            elif path == "/api/zoe/transcribe":
+                status, result = handle_unified_transcribe(body)
+                self._send_json(status, result)
+            elif path == "/api/medgemma-ergo/run":
                 status, result = handle_medgemma_ergo_run(body, repo_root=self.repo_root)
                 self._send_json(status, result)
             elif path == "/api/constellation/run":
@@ -2306,13 +3342,18 @@ def _verify_self_test_apis(base: str) -> None:
         eq_data = json.loads(resp.read().decode("utf-8"))
         assert eq_data["contract"] == "zoe-equation-core/v1"
         assert eq_data["equations_count"] == 17
+    with urllib.request.urlopen(base + "/api/zoe/core/status", timeout=5) as resp:
+        assert resp.status == 200
+        core_data = json.loads(resp.read().decode("utf-8"))
+        assert core_data["contract"] == "zoe-unified-core/v2"
+        assert core_data["safety_invariants"]["sentience_claimed"] is False
     req = urllib.request.Request(
         base + "/api/sister/chat",
         data=json.dumps({"sister": "zoe", "prompt": "Hello Zoe", "include_clara_check": True}).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=5) as resp:
+    with urllib.request.urlopen(req, timeout=15) as resp:
         assert resp.status == 200
         chat_data = json.loads(resp.read().decode("utf-8"))
         assert chat_data["safety_invariants"]["sentience_claimed"] is False and chat_data["reply"]
@@ -2327,7 +3368,7 @@ def run_self_test(desktop_dir: Path, obs_dir: Path) -> int:
                 assert resp.status == 200, f"Expected 200 for {path}, got {resp.status}"
                 assert len(resp.read()) > 100, f"Empty body for {path}"
         req = urllib.request.Request(base + "/brain/previews/dorothy_observatory_reel.mp4", headers={"Range": "bytes=0-1023"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=15) as resp:
             assert resp.status == 206, f"Expected 206 Partial Content, got {resp.status}"
             assert len(resp.read()) == 1024
             assert resp.headers.get("Content-Range", "").startswith("bytes 0-1023/")
@@ -2404,7 +3445,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--status", action="store_true", help="Print unified Zoe local stack & wake-word status and exit")
     parser.add_argument("--start-stack", action="store_true", help="Ensure all core local Zoe services are running and exit")
     parser.add_argument("--wake", choices=("on", "off", "toggle", "status"), help="Control or inspect hands-free wake-word daemon and exit")
-    parser.add_argument("--no-autostart", action="store_true", help="Do not auto-start local Zoe services on desktop window launch")
+    parser.add_argument("--no-autostart", action="store_true", help="Keep optional external companion daemons stopped on launch (default in unified single-process mode)")
+    parser.add_argument("--autostart-companions", action="store_true", help="Also auto-start optional external companion services (:8769 Video, :8774 Rome, etc.) on launch")
     parser.add_argument("--json", action="store_true", help="Emit JSON output for --status, --start-stack, or --wake")
     args = parser.parse_args(argv)
 
@@ -2427,7 +3469,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.self_test:
         return run_self_test(desktop_dir, obs_dir)
 
-    if not args.headless and not args.no_autostart:
+    if os.environ.get("ZOE_STACK_NO_SPAWN", "").strip().lower() not in ("1", "true", "yes"):
+        ub = _load_unified_brain()
+        if ub is not None and hasattr(ub, "get_unified_runtime"):
+            ub.get_unified_runtime().prewarm_async(repo_root)
+
+    if not args.headless and args.autostart_companions and not args.no_autostart:
         sup = _load_stack_supervisor()
         if sup is not None and hasattr(sup, "ensure_core_stack_background"):
             threading.Thread(

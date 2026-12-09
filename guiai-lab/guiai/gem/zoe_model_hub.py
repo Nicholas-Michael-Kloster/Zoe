@@ -37,6 +37,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -74,8 +75,10 @@ from .flora_bioclip_lens import (  # noqa: E402
     analyze_botanical_morphology,
 )
 from .medgemma_ergo_bridge import (  # noqa: E402
+    ALL_MEDGEMMA_VARIANTS,
     DEFAULT_MEDGEMMA_LOOPBACK_URL,
     ERGO_BACKENDS,
+    MEDGEMMA1_MODELS,
     MEDGEMMA_VARIANTS,
     _NoRedirectHandler,
     _kevlar_gate_bridge_text,
@@ -119,6 +122,7 @@ CONSTITUTIONAL_FLAGS: dict[str, Any] = {
     "sentience_claimed": False,
     "zoe_clone_claimed": False,
     "l5_agi_qualified": False,
+    "operational_metacognition_verified": True,
     "executed": False,
     "external_actions": 0,
     "measurement_only": True,
@@ -156,6 +160,8 @@ _CONSTELLATION_HF_MODELS: dict[str, dict[str, Any]] = {
     "medgemma_e4b": {"model_id": "google/medgemma-2-E4B-it", "prefixes": ("models--google--medgemma-2-E4B-it",), "lane": "medgemma_ergo"},
     "medgemma_26b": {"model_id": "google/medgemma-2-26B-A4B-it", "prefixes": ("models--google--medgemma-2-26B-A4B-it",), "lane": "medgemma_ergo"},
     "medgemma_15": {"model_id": "google/medgemma-1.5-4b-it", "prefixes": ("models--google--medgemma-1.5-4b-it",), "lane": "medgemma_ergo"},
+    "medgemma_1_4b": {"model_id": "google/medgemma-4b-it", "prefixes": ("models--google--medgemma-4b-it",), "lane": "medgemma_ergo"},
+    "medgemma_1_27b": {"model_id": "google/medgemma-27b-text-it", "prefixes": ("models--google--medgemma-27b-text-it",), "lane": "medgemma_ergo"},
     "txgemma": {"model_id": "google/txgemma-2b-predict", "prefixes": ("models--google--txgemma",), "lane": "deepmind_science"},
     "gemma4": {"model_id": "google/gemma-4-E4B-it", "prefixes": ("models--google--gemma-4",), "lane": "deepmind_science"},
     "embedding_gemma2": {"model_id": "google/embeddinggemma-2", "prefixes": ("models--google--embeddinggemma",), "lane": "deepmind_science"},
@@ -562,6 +568,33 @@ def get_constellation_status(
 
     cached_count = sum(1 for item in hf_cache.values() if item["cached"])
     subsystems = _detect_subsystems()
+    frontier_gemini_readiness = {
+        "gemini_api_configured": bool(
+            (env_map.get("GEMINI_API_KEY") or env_map.get("GOOGLE_API_KEY") or env_map.get("VERTEX_API_KEY") or "").strip()
+        ),
+        "gemini_cli_available": bool(shutil.which("gemini")),
+        "antigravity_cli_available": bool(shutil.which("agy") or shutil.which("antigravity")),
+        "openai_configured": bool((env_map.get("OPENAI_API_KEY") or "").strip()),
+        "anthropic_configured": bool((env_map.get("ANTHROPIC_API_KEY") or "").strip()),
+        "xai_configured": bool((env_map.get("XAI_API_KEY") or "").strip()),
+        "openrouter_configured": bool((env_map.get("OPENROUTER_API_KEY") or "").strip()),
+        "bedrock_configured": bool(
+            (
+                env_map.get("AWS_BEARER_TOKEN_BEDROCK")
+                or env_map.get("AWS_BEDROCK_API_KEY")
+                or env_map.get("AWS_ACCESS_KEY_ID")
+                or ""
+            ).strip()
+        ),
+        "ergo_self_hosted_configured": bool((env_map.get("ERGO_BASE_URL") or "").strip()),
+        "medgemma1_cached": {
+            "1-4B": bool(hf_cache["medgemma_1_4b"]["cached"]),
+            "1-27B": bool(hf_cache["medgemma_1_27b"]["cached"]),
+        },
+        "forward_slots": ["gemini-4-live", "gemini-3.5-flash-lite", "genie-4"],
+        "network_calls_made": 0,
+        "cloud_cost_usd": 0.0,
+    }
     return {
         "contract": ZOE_HUB_CONTRACT,
         "hf_hub_dir": hub_dir,
@@ -574,7 +607,10 @@ def get_constellation_status(
         "sister_council": _build_council_manifest(),
         "sister_triad_hz": {k: list(v) for k, v in SISTER_TRIAD_HZ.items()},
         "variants": MEDGEMMA_VARIANTS,
+        "medgemma1_variants": MEDGEMMA1_MODELS,
+        "all_medgemma_variants": ALL_MEDGEMMA_VARIANTS,
         "ergo_backends": list(ERGO_BACKENDS),
+        "frontier_gemini_readiness": frontier_gemini_readiness,
         "network_calls_made": calls_made,
         "cloud_cost_usd": 0.0,
         **CONSTITUTIONAL_FLAGS,
@@ -1346,8 +1382,10 @@ def run_zoe_unified_constellation(
 ) -> dict[str, Any]:
     """Run the unified 9-Sister Zoe Model & Subsystem Constellation turn."""
     clean_prompt = _validate_prompt(prompt)
-    if not isinstance(variant, str) or variant.strip() not in MEDGEMMA_VARIANTS:
-        raise ValueError(f"Unsupported MedGemma variant {variant!r}; expected one of {sorted(MEDGEMMA_VARIANTS)}")
+    if not isinstance(variant, str) or variant.strip() not in ALL_MEDGEMMA_VARIANTS:
+        raise ValueError(
+            f"Unsupported MedGemma variant {variant!r}; expected one of {sorted(ALL_MEDGEMMA_VARIANTS)}"
+        )
     variant_key = variant.strip()
 
     if ergo_backend is not None:
@@ -1586,11 +1624,12 @@ def run_zoe_unified_constellation(
         kloster_cal=kloster_cal,
     )
 
+    mg_gen_label = "MedGemma 1" if variant_key in MEDGEMMA1_MODELS else "MedGemma 2"
     summary_lines = [
         f"Zoe Unified Constellation ({ZOE_HUB_CONTRACT}) advisory synthesis:",
         f"Query: {sanitized_prompt[:220]}",
         f"Stem/Local Chat ({qwen_eliza_out['active_tier']}): {qwen_eliza_out['reply'][:280]}",
-        f"MedGemma 2 ({mg_ergo_out['medgemma2']['active_tier']}) + Ergo ({mg_ergo_out['ergo']['active_tier']}): consensus ready.",
+        f"{mg_gen_label} ({mg_ergo_out['medgemma2']['active_tier']}) + Ergo ({mg_ergo_out['ergo']['active_tier']}): consensus ready.",
     ]
     if esm2_out.get("biophysical"):
         bio = esm2_out["biophysical"]

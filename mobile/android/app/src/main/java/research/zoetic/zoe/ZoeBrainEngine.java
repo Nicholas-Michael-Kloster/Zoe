@@ -203,6 +203,16 @@ final class ZoeBrainEngine {
         return SisterRegistry.routePrompt(rawInput);
     }
 
+    static OperationalMetacognition.MetacognitionSnapshot evaluateOperationalMetacognition(
+            double[] probs, double tauMin, double tauMax) {
+        return OperationalMetacognition.measureWithTinyZoeWitness(probs, tauMin, tauMax);
+    }
+
+    static OperationalMetacognition.MetacognitionSnapshot evaluateOperationalMetacognition(
+            double[] probs) {
+        return OperationalMetacognition.measureWithTinyZoeWitness(probs, DEFAULT_TAU, 0.35);
+    }
+
     static String buildSisterSystemPrompt(String sisterQuery) {
         SisterRegistry.SisterSpec spec = SisterRegistry.resolveOrDefault(sisterQuery);
         String speaker;
