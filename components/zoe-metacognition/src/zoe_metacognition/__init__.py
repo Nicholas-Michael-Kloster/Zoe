@@ -21,16 +21,29 @@ from .engine import (
     verify_proof_packet,
 )
 
+from .lean4_export import (
+    LEAN4_EXPORT_CONTRACT,
+    export_lean4_certificate,
+)
+
 from .live_logits import (
     DEFAULT_MODEL_ID,
     DEFAULT_SCENARIOS,
     LIVE_LOGITS_CONTRACT,
+    TRAJECTORY_CONTRACT,
     build_compact_simplex_from_topk,
     evaluate_saved_spectrum,
     extract_live_7eq_record,
+    extract_live_7eq_trajectory,
     extract_live_qwen_scenarios,
     format_chat_prompt,
     replay_neural_evidence,
+    replay_trajectory_evidence,
+)
+
+from .pptx_validator import (
+    PPTX_VALIDATOR_CONTRACT,
+    validate_pptx_deck,
 )
 
 from .tomography_bridge import (
@@ -52,9 +65,12 @@ __all__ = [
     "DEFAULT_MODEL_ID",
     "DEFAULT_SCENARIOS",
     "ENGINE_VERSION",
+    "LEAN4_EXPORT_CONTRACT",
     "LIVE_LOGITS_CONTRACT",
+    "PPTX_VALIDATOR_CONTRACT",
     "SOURCE_KINDS",
     "STRONG_SOURCE_KINDS",
+    "TRAJECTORY_CONTRACT",
     "VALID_DOMAINS",
     "build_compact_simplex_from_topk",
     "build_filtration_laplacian",
@@ -72,7 +88,9 @@ __all__ = [
     "evaluate_saved_spectrum",
     "evaluate_semantic_autonomy",
     "evaluate_shift",
+    "export_lean4_certificate",
     "extract_live_7eq_record",
+    "extract_live_7eq_trajectory",
     "extract_live_qwen_scenarios",
     "format_chat_prompt",
     "jacobi_eigh",
@@ -81,7 +99,9 @@ __all__ = [
     "normalize_option_map",
     "partial_trace_z",
     "replay_neural_evidence",
+    "replay_trajectory_evidence",
     "smooth_autonomy_convergence_bound",
+    "validate_pptx_deck",
     "verify_nmk_reduces_to_k_phi",
     "verify_proof_packet",
 ]

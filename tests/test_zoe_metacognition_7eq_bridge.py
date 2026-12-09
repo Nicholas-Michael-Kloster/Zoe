@@ -534,12 +534,12 @@ def test_engine_helpers_and_cli_subcommands(capsys: pytest.CaptureFixture[str]) 
 # ---------------------------------------------------------------------------
 
 
-def test_mcp_server_preserves_7_tools_and_optional_breadth_schema() -> None:
-    assert len(mm.TOOLS) == 7
+def test_mcp_server_preserves_10_v2_tools_and_optional_breadth_schema() -> None:
+    assert len(mm.TOOLS) == 10
     resp = mm.handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
     assert resp is not None
     tools = resp["result"]["tools"]
-    assert len(tools) == 7
+    assert len(tools) == 10
     names = [t["name"] for t in tools]
     assert names == [
         "meta_evaluate_breadth",
@@ -549,6 +549,9 @@ def test_mcp_server_preserves_7_tools_and_optional_breadth_schema() -> None:
         "meta_check_integrity",
         "meta_verify_proof_packet",
         "meta_behavioral_tomography",
+        "meta_evaluate_layer_state",
+        "meta_evaluate_k_phi_suite",
+        "meta_validate_pptx_deck",
     ]
     breadth_props = tools[0]["inputSchema"]["properties"]
     for opt_prop in ("measure_weights", "layer_states", "nmk_config", "open_boundary"):

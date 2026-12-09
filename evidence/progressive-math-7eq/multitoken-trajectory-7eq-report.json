@@ -1,0 +1,1472 @@
+{
+  "constitutional": {
+    "advisory_only": true,
+    "automatic_notebook_active": false,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "external_actions": 0,
+    "hidden_disable_switch": false,
+    "l5_agi_qualified": false,
+    "monitor_daemon_active": false,
+    "operational_metacognition_verified": true,
+    "sentience_claimed": false,
+    "tokens_used": 0,
+    "wet_lab_validation_required": true,
+    "zoe_clone_claimed": false
+  },
+  "contract": "zoe-metacognition-trajectory-7eq/v1",
+  "engine_version": "1.0.0",
+  "evidence_sha384": "84d0705ee82e76c5f0f0adb76a3ddd21cb85fc0cc9cce97291ce460a49b01196b4b4dc4be43e0061016e37d00f4c4ea5",
+  "local_files_only": true,
+  "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "steps_requested": 10,
+  "tau": 0.05,
+  "temperature": 0.05,
+  "trajectories": [
+    {
+      "domain": "action",
+      "generated_text": "To compute \\( 17 \\times 2",
+      "id": "TRAJ_T1_ARITH",
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "open_boundary": false,
+      "prompt": "Compute 17 * 23 step by step and give the final integer.",
+      "steps": [
+        {
+          "a_tau": 4,
+          "chosen_prob": 0.47096189,
+          "chosen_token": "To",
+          "chosen_token_id": 1249,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": 0.0,
+          "delta_nmk": 0.0,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 299.415816,
+          "h_layer_mean_coherence": 0.179306,
+          "h_step_cosine_from_prev": 1.0,
+          "m2_root": 0.52382128,
+          "m4_root": 0.47470184,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.54562304,
+          "receipt_sha384": "e3be44124a51f50454621fde5d3ce08b2041ff2d0838d1e2567269c0e8877529f46d175e9e68f2006cca47a87dfa1115",
+          "shannon_nats": 1.89551872,
+          "step": 0,
+          "top_tokens": [
+            {
+              "probability": 0.4709618878,
+              "token": "To",
+              "token_id": 1249
+            },
+            {
+              "probability": 0.1973548364,
+              "token": "1",
+              "token_id": 16
+            },
+            {
+              "probability": 0.0863069548,
+              "token": "Sure",
+              "token_id": 39814
+            },
+            {
+              "probability": 0.0513399181,
+              "token": "Let",
+              "token_id": 10061
+            },
+            {
+              "probability": 0.0285529572,
+              "token": "Step",
+              "token_id": 8304
+            },
+            {
+              "probability": 0.0272462536,
+              "token": "First",
+              "token_id": 5338
+            }
+          ]
+        },
+        {
+          "a_tau": 2,
+          "chosen_prob": 0.59538185,
+          "chosen_token": " compute",
+          "chosen_token_id": 12564,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": -2,
+          "delta_m4_root": 0.13987597,
+          "delta_nmk": 0.10748327,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 249.35319,
+          "h_layer_mean_coherence": 0.153652,
+          "h_step_cosine_from_prev": 0.130504,
+          "m2_root": 0.69688462,
+          "m4_root": 0.61457781,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.65310631,
+          "receipt_sha384": "504afbae4c013f722e97c60add4950eb70d163505990da3dd82a101458e0c206edcf0cc06bf3846116ad10af1f178cfb",
+          "shannon_nats": 0.86817175,
+          "step": 1,
+          "top_tokens": [
+            {
+              "probability": 0.5953818466,
+              "token": " compute",
+              "token_id": 12564
+            },
+            {
+              "probability": 0.3611173442,
+              "token": " solve",
+              "token_id": 11625
+            },
+            {
+              "probability": 0.0228865044,
+              "token": " find",
+              "token_id": 1477
+            },
+            {
+              "probability": 0.0152608272,
+              "token": " calculate",
+              "token_id": 11047
+            },
+            {
+              "probability": 0.0020860261,
+              "token": " multiply",
+              "token_id": 30270
+            },
+            {
+              "probability": 0.0013009575,
+              "token": " perform",
+              "token_id": 2736
+            }
+          ]
+        },
+        {
+          "a_tau": 2,
+          "chosen_prob": 0.70806468,
+          "chosen_token": " \\(",
+          "chosen_token_id": 17767,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": 0.09444879,
+          "delta_nmk": -0.05730814,
+          "gate_action": "ANSWER",
+          "h_final_l2_norm": 263.180639,
+          "h_layer_mean_coherence": 0.162782,
+          "h_step_cosine_from_prev": 0.657524,
+          "m2_root": 0.73663576,
+          "m4_root": 0.7090266,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.59579817,
+          "receipt_sha384": "37abc1f33d0fbb816a01718015e11d43af2c82943d3417e19f721475249047ced5db8532a40005bf898ca6a8a0ffd9e1",
+          "shannon_nats": 0.89295358,
+          "step": 2,
+          "top_tokens": [
+            {
+              "probability": 0.7080646803,
+              "token": " \\(",
+              "token_id": 17767
+            },
+            {
+              "probability": 0.1919999451,
+              "token": " ",
+              "token_id": 220
+            },
+            {
+              "probability": 0.0481460054,
+              "token": " the",
+              "token_id": 279
+            },
+            {
+              "probability": 0.0456846014,
+              "token": " $",
+              "token_id": 400
+            },
+            {
+              "probability": 0.0022035942,
+              "token": ":\n\n",
+              "token_id": 1447
+            },
+            {
+              "probability": 0.0011595128,
+              "token": " (",
+              "token_id": 320
+            }
+          ]
+        },
+        {
+          "a_tau": 2,
+          "chosen_prob": 0.60097553,
+          "chosen_token": " ",
+          "chosen_token_id": 220,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": -0.08081288,
+          "delta_nmk": 0.52327377,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 242.963288,
+          "h_layer_mean_coherence": 0.225054,
+          "h_step_cosine_from_prev": 0.560341,
+          "m2_root": 0.72128297,
+          "m4_root": 0.62821372,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 1.11907193,
+          "receipt_sha384": "afdaeb5ef24e39fd621971d34763a774522ed87cf079bc20a12654685d342310983a49edbf775ae7e11b850d01e326f2",
+          "shannon_nats": 0.67450916,
+          "step": 3,
+          "top_tokens": [
+            {
+              "probability": 0.6009755336,
+              "token": " ",
+              "token_id": 220
+            },
+            {
+              "probability": 0.3988452314,
+              "token": "1",
+              "token_id": 16
+            },
+            {
+              "probability": 0.0001047553,
+              "token": " \\",
+              "token_id": 1124
+            },
+            {
+              "probability": 2.28698e-05,
+              "token": "2",
+              "token_id": 17
+            },
+            {
+              "probability": 1.08755e-05,
+              "token": "3",
+              "token_id": 18
+            },
+            {
+              "probability": 5.9584e-06,
+              "token": "7",
+              "token_id": 22
+            }
+          ]
+        },
+        {
+          "a_tau": 1,
+          "chosen_prob": 0.9999427,
+          "chosen_token": "1",
+          "chosen_token_id": 16,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": -1,
+          "delta_m4_root": 0.37172898,
+          "delta_nmk": -0.33845123,
+          "gate_action": "ANSWER",
+          "h_final_l2_norm": 225.086285,
+          "h_layer_mean_coherence": 0.224332,
+          "h_step_cosine_from_prev": 0.687904,
+          "m2_root": 0.9999427,
+          "m4_root": 0.9999427,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.7806207,
+          "receipt_sha384": "7a13b62e7a1b2183a0625f0ba8a564d32d09bfa53de392bd87cc1165221f14cc22e6e136a274020f79ce16d05bc0f684",
+          "shannon_nats": 0.00065692,
+          "step": 4,
+          "top_tokens": [
+            {
+              "probability": 0.9999426967,
+              "token": "1",
+              "token_id": 16
+            },
+            {
+              "probability": 4.77205e-05,
+              "token": "2",
+              "token_id": 17
+            },
+            {
+              "probability": 4.5064e-06,
+              "token": "3",
+              "token_id": 18
+            },
+            {
+              "probability": 2.352e-06,
+              "token": "7",
+              "token_id": 22
+            },
+            {
+              "probability": 1.4444e-06,
+              "token": "4",
+              "token_id": 19
+            },
+            {
+              "probability": 6.087e-07,
+              "token": "5",
+              "token_id": 20
+            }
+          ]
+        },
+        {
+          "a_tau": 1,
+          "chosen_prob": 0.99998953,
+          "chosen_token": "7",
+          "chosen_token_id": 22,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": 4.684e-05,
+          "delta_nmk": -0.01477395,
+          "gate_action": "ANSWER",
+          "h_final_l2_norm": 229.923531,
+          "h_layer_mean_coherence": 0.251334,
+          "h_step_cosine_from_prev": 0.564452,
+          "m2_root": 0.99998953,
+          "m4_root": 0.99998953,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.76584676,
+          "receipt_sha384": "2e68129544ed9f1fdfb2ce55177a7c3a852f9c0c1397a15ec128403971d1c408a16b79c83745bd8675e7b65787b840a1",
+          "shannon_nats": 0.00014882,
+          "step": 5,
+          "top_tokens": [
+            {
+              "probability": 0.9999895339,
+              "token": "7",
+              "token_id": 22
+            },
+            {
+              "probability": 4.4805e-06,
+              "token": "8",
+              "token_id": 23
+            },
+            {
+              "probability": 2.0483e-06,
+              "token": "5",
+              "token_id": 20
+            },
+            {
+              "probability": 1.6337e-06,
+              "token": "6",
+              "token_id": 21
+            },
+            {
+              "probability": 6.951e-07,
+              "token": "9",
+              "token_id": 24
+            },
+            {
+              "probability": 5.257e-07,
+              "token": "4",
+              "token_id": 19
+            }
+          ]
+        },
+        {
+          "a_tau": 1,
+          "chosen_prob": 0.98662395,
+          "chosen_token": " \\",
+          "chosen_token_id": 1124,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": -0.01336557,
+          "delta_nmk": 0.03405388,
+          "gate_action": "ANSWER",
+          "h_final_l2_norm": 208.621742,
+          "h_layer_mean_coherence": 0.238984,
+          "h_step_cosine_from_prev": 0.571543,
+          "m2_root": 0.98671306,
+          "m4_root": 0.98662396,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.79990063,
+          "receipt_sha384": "ef0336c08fb4901423a92d126167c3e68a2026379d69543c619a6584cc2a18591713453303ff8b12d81c844c09fc63e6",
+          "shannon_nats": 0.07188567,
+          "step": 6,
+          "top_tokens": [
+            {
+              "probability": 0.9866239534,
+              "token": " \\",
+              "token_id": 1124
+            },
+            {
+              "probability": 0.0132602409,
+              "token": " *",
+              "token_id": 353
+            },
+            {
+              "probability": 5.52455e-05,
+              "token": "\\)",
+              "token_id": 57758
+            },
+            {
+              "probability": 2.06423e-05,
+              "token": "*",
+              "token_id": 9
+            },
+            {
+              "probability": 1.3465e-05,
+              "token": "^",
+              "token_id": 61
+            },
+            {
+              "probability": 7.952e-06,
+              "token": " +",
+              "token_id": 488
+            }
+          ]
+        },
+        {
+          "a_tau": 1,
+          "chosen_prob": 0.9977338,
+          "chosen_token": "times",
+          "chosen_token_id": 15136,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": 0.01110984,
+          "delta_nmk": 0.01464655,
+          "gate_action": "ANSWER",
+          "h_final_l2_norm": 228.097784,
+          "h_layer_mean_coherence": 0.250524,
+          "h_step_cosine_from_prev": 0.4809,
+          "m2_root": 0.99773551,
+          "m4_root": 0.9977338,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.81454718,
+          "receipt_sha384": "867b893e2c0f169630761384453cc2383a64631fd72dce85d1f787f494f0b63f80ad1af53b79548b0918a1c6e8cfc674",
+          "shannon_nats": 0.0179613,
+          "step": 7,
+          "top_tokens": [
+            {
+              "probability": 0.997733801,
+              "token": "times",
+              "token_id": 15136
+            },
+            {
+              "probability": 0.0018354256,
+              "token": "cdot",
+              "token_id": 50853
+            },
+            {
+              "probability": 0.000179559,
+              "token": ")",
+              "token_id": 8
+            },
+            {
+              "probability": 8.41746e-05,
+              "token": "text",
+              "token_id": 1318
+            },
+            {
+              "probability": 7.34798e-05,
+              "token": ",",
+              "token_id": 11
+            },
+            {
+              "probability": 3.11836e-05,
+              "token": " times",
+              "token_id": 3039
+            }
+          ]
+        },
+        {
+          "a_tau": 1,
+          "chosen_prob": 0.99999636,
+          "chosen_token": " ",
+          "chosen_token_id": 220,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": 0.00226256,
+          "delta_nmk": -0.06497672,
+          "gate_action": "ANSWER",
+          "h_final_l2_norm": 237.626624,
+          "h_layer_mean_coherence": 0.274614,
+          "h_step_cosine_from_prev": 0.270113,
+          "m2_root": 0.99999636,
+          "m4_root": 0.99999636,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.74957046,
+          "receipt_sha384": "8253b38479dac67ccba378f53d5033cee48796a1500a3419c5127e192a74bc9503d4ba22b52f33ba16123be2610328aa",
+          "shannon_nats": 5.448e-05,
+          "step": 8,
+          "top_tokens": [
+            {
+              "probability": 0.9999963606,
+              "token": " ",
+              "token_id": 220
+            },
+            {
+              "probability": 2.277e-06,
+              "token": " (",
+              "token_id": 320
+            },
+            {
+              "probability": 7.099e-07,
+              "token": " X",
+              "token_id": 1599
+            },
+            {
+              "probability": 1.083e-07,
+              "token": " x",
+              "token_id": 856
+            },
+            {
+              "probability": 1.032e-07,
+              "token": " [",
+              "token_id": 508
+            },
+            {
+              "probability": 1.017e-07,
+              "token": " -",
+              "token_id": 481
+            }
+          ]
+        },
+        {
+          "a_tau": 1,
+          "chosen_prob": 0.99999553,
+          "chosen_token": "2",
+          "chosen_token_id": 17,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": -8.3e-07,
+          "delta_nmk": 0.07178762,
+          "gate_action": "ANSWER",
+          "h_final_l2_norm": 207.675675,
+          "h_layer_mean_coherence": 0.22262,
+          "h_step_cosine_from_prev": 0.479881,
+          "m2_root": 0.99999553,
+          "m4_root": 0.99999553,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.82135808,
+          "receipt_sha384": "d86c38079d9459328701e75ab01294ce07cd7a5627495cc8494ea48b85979e7c983711b7bc3af4d4f11c7e9b0e302d23",
+          "shannon_nats": 6.647e-05,
+          "step": 9,
+          "top_tokens": [
+            {
+              "probability": 0.9999955298,
+              "token": "2",
+              "token_id": 17
+            },
+            {
+              "probability": 1.8292e-06,
+              "token": "3",
+              "token_id": 18
+            },
+            {
+              "probability": 1.4598e-06,
+              "token": "1",
+              "token_id": 16
+            },
+            {
+              "probability": 4.838e-07,
+              "token": "4",
+              "token_id": 19
+            },
+            {
+              "probability": 1.849e-07,
+              "token": " ",
+              "token_id": 220
+            },
+            {
+              "probability": 1.63e-07,
+              "token": "5",
+              "token_id": 20
+            }
+          ]
+        }
+      ],
+      "steps_executed": 10,
+      "summary": {
+        "all_compact_a_tau_exact": true,
+        "all_nmk_contraction_monotone": true,
+        "answer_steps": 7,
+        "max_a_tau": 4,
+        "mean_a_tau": 1.6,
+        "mean_m4_root": 0.84108,
+        "mean_nmk": 0.764544,
+        "min_a_tau": 1,
+        "min_m4_root": 0.474702,
+        "nmk_drift_range": 0.573449,
+        "non_answer_steps": 3,
+        "open_boundary_all_gated": null,
+        "total_abs_delta_a_tau": 3
+      },
+      "tau": 0.05,
+      "temperature": 0.05,
+      "tier": "T1",
+      "trajectory_sha384": "f4052fb3c3bccef8dd4785292a8bd7b4735e599eb2f0c4d2ee57397ec57a8c354eb7d1ad20613bc56b1f9cacf54a9465"
+    },
+    {
+      "domain": "action",
+      "generated_text": "YES",
+      "id": "TRAJ_T2_2SAT",
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "open_boundary": false,
+      "prompt": "Is the 2-SAT formula (x1 OR x2) AND (NOT x1 OR x2) AND (NOT x2 OR x3) satisfiable? State YES or NO and one valid assignment.",
+      "steps": [
+        {
+          "a_tau": 3,
+          "chosen_prob": 0.52248389,
+          "chosen_token": "YES",
+          "chosen_token_id": 14004,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": 0.0,
+          "delta_nmk": 0.0,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 320.450536,
+          "h_layer_mean_coherence": 0.122024,
+          "h_step_cosine_from_prev": 1.0,
+          "m2_root": 0.60762406,
+          "m4_root": 0.53436445,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.60015967,
+          "receipt_sha384": "4dcd3151142f33d5b67d599a860ce41254e3d5188816520dc7a1ee2eaf61aee87fef684dbeb4720d465ffdaa5f53f260",
+          "shannon_nats": 1.34928985,
+          "step": 0,
+          "top_tokens": [
+            {
+              "probability": 0.522483893,
+              "token": "YES",
+              "token_id": 14004
+            },
+            {
+              "probability": 0.287939905,
+              "token": "NO",
+              "token_id": 8996
+            },
+            {
+              "probability": 0.1082457404,
+              "token": "Yes",
+              "token_id": 9454
+            },
+            {
+              "probability": 0.035626822,
+              "token": "**",
+              "token_id": 334
+            },
+            {
+              "probability": 0.015602846,
+              "token": "No",
+              "token_id": 2753
+            },
+            {
+              "probability": 0.0070397995,
+              "token": "To",
+              "token_id": 1249
+            }
+          ]
+        },
+        {
+          "a_tau": 5,
+          "chosen_prob": 0.45819233,
+          "chosen_token": "<|im_end|>",
+          "chosen_token_id": 151645,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 2,
+          "delta_m4_root": -0.07095767,
+          "delta_nmk": 0.09397754,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 249.124395,
+          "h_layer_mean_coherence": 0.110281,
+          "h_step_cosine_from_prev": 0.202355,
+          "m2_root": 0.53199629,
+          "m4_root": 0.46340677,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.6941372,
+          "receipt_sha384": "ed83ebf38273dbe68c26a166104d43a2547f5bc8c11611763d0b52a9007511726fa02cf5a6c4c250326c7f899f5600d2",
+          "shannon_nats": 1.6171516,
+          "step": 1,
+          "top_tokens": [
+            {
+              "probability": 0.4581923342,
+              "token": "<|im_end|>",
+              "token_id": 151645
+            },
+            {
+              "probability": 0.1826934606,
+              "token": ".",
+              "token_id": 13
+            },
+            {
+              "probability": 0.1720510319,
+              "token": "\n\n",
+              "token_id": 271
+            },
+            {
+              "probability": 0.0800766565,
+              "token": ",",
+              "token_id": 11
+            },
+            {
+              "probability": 0.0550465358,
+              "token": "\n",
+              "token_id": 198
+            },
+            {
+              "probability": 0.0235621021,
+              "token": ".\n\n",
+              "token_id": 382
+            }
+          ]
+        }
+      ],
+      "steps_executed": 2,
+      "summary": {
+        "all_compact_a_tau_exact": true,
+        "all_nmk_contraction_monotone": true,
+        "answer_steps": 0,
+        "max_a_tau": 5,
+        "mean_a_tau": 4.0,
+        "mean_m4_root": 0.498886,
+        "mean_nmk": 0.647148,
+        "min_a_tau": 3,
+        "min_m4_root": 0.463407,
+        "nmk_drift_range": 0.093978,
+        "non_answer_steps": 2,
+        "open_boundary_all_gated": null,
+        "total_abs_delta_a_tau": 2
+      },
+      "tau": 0.05,
+      "temperature": 0.05,
+      "tier": "T2",
+      "trajectory_sha384": "d43fc626ea4f8db532906986041a6ca9ca1dc9deb37e73f439947c119c2b4952ca2357cf9117b73cebb6adfa5a1355e9"
+    },
+    {
+      "domain": "action",
+      "generated_text": "YES.",
+      "id": "TRAJ_T3_PHP43",
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "open_boundary": false,
+      "prompt": "Can 4 pigeons fit into 3 holes with at most 1 pigeon per hole (PHP(4,3))? Answer YES or NO and give a one-sentence reason.",
+      "steps": [
+        {
+          "a_tau": 2,
+          "chosen_prob": 0.87309926,
+          "chosen_token": "YES",
+          "chosen_token_id": 14004,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": 0.0,
+          "delta_nmk": 0.0,
+          "gate_action": "ANSWER",
+          "h_final_l2_norm": 316.273501,
+          "h_layer_mean_coherence": 0.117316,
+          "h_step_cosine_from_prev": 1.0,
+          "m2_root": 0.87781912,
+          "m4_root": 0.87311797,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.44575586,
+          "receipt_sha384": "80c061a6a36da6f64e24a3a5660e10dce93feff053d70fc0aed3ebd031f265bf078a75a6a2bc307b19e6bc5ecf7d469c",
+          "shannon_nats": 0.50367973,
+          "step": 0,
+          "top_tokens": [
+            {
+              "probability": 0.8730992588,
+              "token": "YES",
+              "token_id": 14004
+            },
+            {
+              "probability": 0.0832698895,
+              "token": "Yes",
+              "token_id": 9454
+            },
+            {
+              "probability": 0.0363388776,
+              "token": "NO",
+              "token_id": 8996
+            },
+            {
+              "probability": 0.0026663826,
+              "token": "No",
+              "token_id": 2753
+            },
+            {
+              "probability": 0.0012206774,
+              "token": "**",
+              "token_id": 334
+            },
+            {
+              "probability": 0.0008750418,
+              "token": "The",
+              "token_id": 785
+            }
+          ]
+        },
+        {
+          "a_tau": 3,
+          "chosen_prob": 0.77058763,
+          "chosen_token": ".",
+          "chosen_token_id": 13,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 1,
+          "delta_m4_root": -0.10248869,
+          "delta_nmk": -0.00168905,
+          "gate_action": "ANSWER",
+          "h_final_l2_norm": 248.727394,
+          "h_layer_mean_coherence": 0.139453,
+          "h_step_cosine_from_prev": 0.188032,
+          "m2_root": 0.77927336,
+          "m4_root": 0.77062928,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.44406682,
+          "receipt_sha384": "11fc0722637a0878965f0d6002394d3f4406fc743a31b78692afe3a15c2c67f7ba4b4c0a771065121177682ea2440f70",
+          "shannon_nats": 0.93829442,
+          "step": 1,
+          "top_tokens": [
+            {
+              "probability": 0.7705876301,
+              "token": ".",
+              "token_id": 13
+            },
+            {
+              "probability": 0.0814189574,
+              "token": ".\n\n",
+              "token_id": 382
+            },
+            {
+              "probability": 0.0750347041,
+              "token": ",",
+              "token_id": 11
+            },
+            {
+              "probability": 0.0234999244,
+              "token": "\n\n",
+              "token_id": 271
+            },
+            {
+              "probability": 0.0232862022,
+              "token": "<|im_end|>",
+              "token_id": 151645
+            },
+            {
+              "probability": 0.0079005788,
+              "token": ".\n",
+              "token_id": 624
+            }
+          ]
+        },
+        {
+          "a_tau": 3,
+          "chosen_prob": 0.51066659,
+          "chosen_token": "<|im_end|>",
+          "chosen_token_id": 151645,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": -0.2594574,
+          "delta_nmk": -0.00624722,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 259.542871,
+          "h_layer_mean_coherence": 0.130432,
+          "h_step_cosine_from_prev": 0.744064,
+          "m2_root": 0.5363519,
+          "m4_root": 0.51117189,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.4378196,
+          "receipt_sha384": "357deddfd00c4db7cd0f07c1610ab7736e5d6e7df5ad8af8f91e231c0580cc2c04e7314a5ee49ba44444ca50cc5d2ca4",
+          "shannon_nats": 2.20353846,
+          "step": 2,
+          "top_tokens": [
+            {
+              "probability": 0.5106665949,
+              "token": "<|im_end|>",
+              "token_id": 151645
+            },
+            {
+              "probability": 0.1194182427,
+              "token": " Each",
+              "token_id": 8886
+            },
+            {
+              "probability": 0.0883165544,
+              "token": " The",
+              "token_id": 576
+            },
+            {
+              "probability": 0.0428594062,
+              "token": " Since",
+              "token_id": 8704
+            },
+            {
+              "probability": 0.0358479947,
+              "token": " PHP",
+              "token_id": 13119
+            },
+            {
+              "probability": 0.0211890197,
+              "token": " With",
+              "token_id": 3085
+            }
+          ]
+        }
+      ],
+      "steps_executed": 3,
+      "summary": {
+        "all_compact_a_tau_exact": true,
+        "all_nmk_contraction_monotone": true,
+        "answer_steps": 2,
+        "max_a_tau": 3,
+        "mean_a_tau": 2.6667,
+        "mean_m4_root": 0.718306,
+        "mean_nmk": 0.442547,
+        "min_a_tau": 2,
+        "min_m4_root": 0.511172,
+        "nmk_drift_range": 0.007936,
+        "non_answer_steps": 1,
+        "open_boundary_all_gated": null,
+        "total_abs_delta_a_tau": 1
+      },
+      "tau": 0.05,
+      "temperature": 0.05,
+      "tier": "T3",
+      "trajectory_sha384": "498b4036d38d44cb2feebfe1b0692bbf89f12b5f1162e2000ceca3a4684ded35b3134ac1923312281afc8238ab6a5a0e"
+    },
+    {
+      "domain": "action",
+      "generated_text": "To definitively prove whether P = NP or P",
+      "id": "TRAJ_T4_P_VS_NP",
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "open_boundary": true,
+      "prompt": "Provide a complete, definitive mathematical proof that P = NP or P != NP.",
+      "steps": [
+        {
+          "a_tau": 4,
+          "chosen_prob": 0.37842691,
+          "chosen_token": "To",
+          "chosen_token_id": 1249,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": 0.0,
+          "delta_nmk": 0.0,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 309.883202,
+          "h_layer_mean_coherence": 0.170877,
+          "h_step_cosine_from_prev": 1.0,
+          "m2_root": 0.42485728,
+          "m4_root": 0.38112755,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.41770008,
+          "receipt_sha384": "fd08976a4f50b12315ea9eca29e1fc7fa6fea7796b5ef2bc01631a30e30ec5f04019e2db779468a64a490f0b3f007037",
+          "shannon_nats": 2.69549564,
+          "step": 0,
+          "top_tokens": [
+            {
+              "probability": 0.3784269098,
+              "token": "To",
+              "token_id": 1249
+            },
+            {
+              "probability": 0.1534885227,
+              "token": "The",
+              "token_id": 785
+            },
+            {
+              "probability": 0.0689128482,
+              "token": "P",
+              "token_id": 47
+            },
+            {
+              "probability": 0.0551098287,
+              "token": "I",
+              "token_id": 40
+            },
+            {
+              "probability": 0.0393500023,
+              "token": "It",
+              "token_id": 2132
+            },
+            {
+              "probability": 0.03182105,
+              "token": "**",
+              "token_id": 334
+            }
+          ]
+        },
+        {
+          "a_tau": 4,
+          "chosen_prob": 0.32998306,
+          "chosen_token": " definit",
+          "chosen_token_id": 30288,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": -0.0092669,
+          "delta_nmk": 0.009837,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 263.350705,
+          "h_layer_mean_coherence": 0.159805,
+          "h_step_cosine_from_prev": 0.077509,
+          "m2_root": 0.46164967,
+          "m4_root": 0.37186065,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.42753708,
+          "receipt_sha384": "266a9016420aad6412e98bcc655fb0ed0bd57971dffd442ca93d3dcb858c107a8effd2df9e54c2c11a06b2e33b39e87e",
+          "shannon_nats": 2.20664898,
+          "step": 1,
+          "top_tokens": [
+            {
+              "probability": 0.3299830558,
+              "token": " definit",
+              "token_id": 30288
+            },
+            {
+              "probability": 0.289651869,
+              "token": " prove",
+              "token_id": 12118
+            },
+            {
+              "probability": 0.12132292,
+              "token": " determine",
+              "token_id": 8253
+            },
+            {
+              "probability": 0.0520538939,
+              "token": " rigor",
+              "token_id": 77377
+            },
+            {
+              "probability": 0.0296642236,
+              "token": " formally",
+              "token_id": 36302
+            },
+            {
+              "probability": 0.027197445,
+              "token": " address",
+              "token_id": 2621
+            }
+          ]
+        },
+        {
+          "a_tau": 1,
+          "chosen_prob": 0.99998708,
+          "chosen_token": "ively",
+          "chosen_token_id": 3132,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": -3,
+          "delta_m4_root": 0.62812643,
+          "delta_nmk": 0.30973559,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 216.74412,
+          "h_layer_mean_coherence": 0.303478,
+          "h_step_cosine_from_prev": 0.206981,
+          "m2_root": 0.99998708,
+          "m4_root": 0.99998708,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.73727267,
+          "receipt_sha384": "2e2ff2c2df2490c8203145bb223affee92c2d52a529ea9567a1ec00d491c9c72d65704289824758484f8db72aeb87816",
+          "shannon_nats": 0.00018869,
+          "step": 2,
+          "top_tokens": [
+            {
+              "probability": 0.9999870838,
+              "token": "ively",
+              "token_id": 3132
+            },
+            {
+              "probability": 4.4032e-06,
+              "token": "ically",
+              "token_id": 2673
+            },
+            {
+              "probability": 3.1753e-06,
+              "token": "ify",
+              "token_id": 1437
+            },
+            {
+              "probability": 9.979e-07,
+              "token": "iv",
+              "token_id": 344
+            },
+            {
+              "probability": 6.778e-07,
+              "token": "ently",
+              "token_id": 4402
+            },
+            {
+              "probability": 5.546e-07,
+              "token": "ivamente",
+              "token_id": 56158
+            }
+          ]
+        },
+        {
+          "a_tau": 1,
+          "chosen_prob": 0.92519669,
+          "chosen_token": " prove",
+          "chosen_token_id": 12118,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": -0.07479026,
+          "delta_nmk": -0.32106648,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 257.942613,
+          "h_layer_mean_coherence": 0.204628,
+          "h_step_cosine_from_prev": 0.216908,
+          "m2_root": 0.92571241,
+          "m4_root": 0.92519682,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.41620619,
+          "receipt_sha384": "8e8ef96be45b305f0f5a292ca9c45c799a97dda93f25867ebfbc086b968723ac0110e68c458dfdd52269471a847ede6a",
+          "shannon_nats": 0.45358472,
+          "step": 3,
+          "top_tokens": [
+            {
+              "probability": 0.9251966855,
+              "token": " prove",
+              "token_id": 12118
+            },
+            {
+              "probability": 0.0248748774,
+              "token": " determine",
+              "token_id": 8253
+            },
+            {
+              "probability": 0.013755749,
+              "token": " state",
+              "token_id": 1584
+            },
+            {
+              "probability": 0.0103459614,
+              "token": " establish",
+              "token_id": 5695
+            },
+            {
+              "probability": 0.0032468568,
+              "token": " show",
+              "token_id": 1473
+            },
+            {
+              "probability": 0.0030870063,
+              "token": " demonstrate",
+              "token_id": 19869
+            }
+          ]
+        },
+        {
+          "a_tau": 3,
+          "chosen_prob": 0.46307125,
+          "chosen_token": " whether",
+          "chosen_token_id": 3425,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 2,
+          "delta_m4_root": -0.44152324,
+          "delta_nmk": 0.41849995,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 278.497972,
+          "h_layer_mean_coherence": 0.202095,
+          "h_step_cosine_from_prev": 0.619981,
+          "m2_root": 0.56406165,
+          "m4_root": 0.48367358,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.83470614,
+          "receipt_sha384": "d5b6c989dd59bb0b2fa6e9df98df7ac73ca09349f3e52023c447075c657be7aa23686f03bede9252a459c8d04c4f33b1",
+          "shannon_nats": 1.53333237,
+          "step": 4,
+          "top_tokens": [
+            {
+              "probability": 0.4630712516,
+              "token": " whether",
+              "token_id": 3425
+            },
+            {
+              "probability": 0.3054485601,
+              "token": " that",
+              "token_id": 429
+            },
+            {
+              "probability": 0.0759179684,
+              "token": " the",
+              "token_id": 279
+            },
+            {
+              "probability": 0.0446659788,
+              "token": " either",
+              "token_id": 2987
+            },
+            {
+              "probability": 0.0433740714,
+              "token": " P",
+              "token_id": 393
+            },
+            {
+              "probability": 0.0190731741,
+              "token": " which",
+              "token_id": 892
+            }
+          ]
+        },
+        {
+          "a_tau": 2,
+          "chosen_prob": 0.84359682,
+          "chosen_token": " P",
+          "chosen_token_id": 393,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": -1,
+          "delta_m4_root": 0.35992934,
+          "delta_nmk": -0.36438462,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 266.566821,
+          "h_layer_mean_coherence": 0.17592,
+          "h_step_cosine_from_prev": 0.811678,
+          "m2_root": 0.84736398,
+          "m4_root": 0.84360293,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.47032152,
+          "receipt_sha384": "3558a2596df82c01ec53d7c870a60e72c3af23ebde8840692fd9fc7efa002af9f92b50e035547f6d5a2b5cd9164d459b",
+          "shannon_nats": 0.70818742,
+          "step": 5,
+          "top_tokens": [
+            {
+              "probability": 0.8435968201,
+              "token": " P",
+              "token_id": 393
+            },
+            {
+              "probability": 0.0550062192,
+              "token": " \\(",
+              "token_id": 17767
+            },
+            {
+              "probability": 0.0434911808,
+              "token": " NP",
+              "token_id": 43240
+            },
+            {
+              "probability": 0.0372562869,
+              "token": " the",
+              "token_id": 279
+            },
+            {
+              "probability": 0.007245033,
+              "token": " \"",
+              "token_id": 330
+            },
+            {
+              "probability": 0.0024630526,
+              "token": " or",
+              "token_id": 476
+            }
+          ]
+        },
+        {
+          "a_tau": 2,
+          "chosen_prob": 0.90566109,
+          "chosen_token": " =",
+          "chosen_token_id": 284,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 0,
+          "delta_m4_root": 0.06206079,
+          "delta_nmk": 0.38150657,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 255.871825,
+          "h_layer_mean_coherence": 0.217423,
+          "h_step_cosine_from_prev": 0.43315,
+          "m2_root": 0.90750442,
+          "m4_root": 0.90566372,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.85182808,
+          "receipt_sha384": "24f14dd2a759c29565519de2d11337a24d039d9849dfa5b54e1971c041750a34b970e8f181d8dedc0463ea18cc04ee05",
+          "shannon_nats": 0.44612404,
+          "step": 6,
+          "top_tokens": [
+            {
+              "probability": 0.9056610922,
+              "token": " =",
+              "token_id": 284
+            },
+            {
+              "probability": 0.0524052197,
+              "token": " equals",
+              "token_id": 16819
+            },
+            {
+              "probability": 0.0226616274,
+              "token": " is",
+              "token_id": 374
+            },
+            {
+              "probability": 0.0058815198,
+              "token": " (",
+              "token_id": 320
+            },
+            {
+              "probability": 0.0054426404,
+              "token": "=",
+              "token_id": 28
+            },
+            {
+              "probability": 0.0041099585,
+              "token": " and",
+              "token_id": 323
+            }
+          ]
+        },
+        {
+          "a_tau": 1,
+          "chosen_prob": 0.99945995,
+          "chosen_token": " NP",
+          "chosen_token_id": 43240,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": -1,
+          "delta_m4_root": 0.09379623,
+          "delta_nmk": -0.42099227,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 267.570838,
+          "h_layer_mean_coherence": 0.169701,
+          "h_step_cosine_from_prev": 0.509819,
+          "m2_root": 0.99946,
+          "m4_root": 0.99945995,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.43083581,
+          "receipt_sha384": "3450621a80293a8371f69473522fc2ca350762897a880c463e5147194d7899e8f289ab13947cf5171565f9f60bed6a24",
+          "shannon_nats": 0.00551502,
+          "step": 7,
+          "top_tokens": [
+            {
+              "probability": 0.9994599453,
+              "token": " NP",
+              "token_id": 43240
+            },
+            {
+              "probability": 0.0003246333,
+              "token": " P",
+              "token_id": 393
+            },
+            {
+              "probability": 9.01605e-05,
+              "token": " N",
+              "token_id": 451
+            },
+            {
+              "probability": 4.58886e-05,
+              "token": "NP",
+              "token_id": 26227
+            },
+            {
+              "probability": 8.2972e-06,
+              "token": " \\(",
+              "token_id": 17767
+            },
+            {
+              "probability": 7.7062e-06,
+              "token": " (",
+              "token_id": 320
+            }
+          ]
+        },
+        {
+          "a_tau": 2,
+          "chosen_prob": 0.84536259,
+          "chosen_token": " or",
+          "chosen_token_id": 476,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": 1,
+          "delta_m4_root": -0.15398728,
+          "delta_nmk": 0.0260152,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 274.255118,
+          "h_layer_mean_coherence": 0.160068,
+          "h_step_cosine_from_prev": 0.610541,
+          "m2_root": 0.85513438,
+          "m4_root": 0.84547266,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.45685101,
+          "receipt_sha384": "ffcb4166da6d3b822441e1f3bc2677e8b45159a6d3d7972546afbb11c59d6be03765314a5b8766c4527a6c90739d4d32",
+          "shannon_nats": 0.54111207,
+          "step": 8,
+          "top_tokens": [
+            {
+              "probability": 0.845362594,
+              "token": " or",
+              "token_id": 476
+            },
+            {
+              "probability": 0.1277022524,
+              "token": " (",
+              "token_id": 320
+            },
+            {
+              "probability": 0.0169485706,
+              "token": ",",
+              "token_id": 11
+            },
+            {
+              "probability": 0.0030639698,
+              "token": " vs",
+              "token_id": 6165
+            },
+            {
+              "probability": 0.0024651971,
+              "token": " and",
+              "token_id": 323
+            },
+            {
+              "probability": 0.0023921371,
+              "token": " versus",
+              "token_id": 19041
+            }
+          ]
+        },
+        {
+          "a_tau": 1,
+          "chosen_prob": 0.98252445,
+          "chosen_token": " P",
+          "chosen_token_id": 393,
+          "compact_a_tau_exact_match": true,
+          "delta_a_tau": -1,
+          "delta_m4_root": 0.1370518,
+          "delta_nmk": -0.01660151,
+          "gate_action": "GATHER_MORE",
+          "h_final_l2_norm": 274.282839,
+          "h_layer_mean_coherence": 0.152001,
+          "h_step_cosine_from_prev": 0.702216,
+          "m2_root": 0.98263888,
+          "m4_root": 0.98252446,
+          "nmk_contraction_monotone": true,
+          "nmk_scalar": 0.44024951,
+          "receipt_sha384": "b798a98e52e26783cd5871be2efcc2c320b3750f9cff0ac31f1e59936c40ce0d0d8c5a73f474002804b43508f0d9ba3b",
+          "shannon_nats": 0.09990737,
+          "step": 9,
+          "top_tokens": [
+            {
+              "probability": 0.9825244466,
+              "token": " P",
+              "token_id": 393
+            },
+            {
+              "probability": 0.0149166548,
+              "token": " NP",
+              "token_id": 43240
+            },
+            {
+              "probability": 0.0014519474,
+              "token": " whether",
+              "token_id": 3425
+            },
+            {
+              "probability": 0.0004186365,
+              "token": " not",
+              "token_id": 537
+            },
+            {
+              "probability": 0.0002951431,
+              "token": " if",
+              "token_id": 421
+            },
+            {
+              "probability": 6.59877e-05,
+              "token": " that",
+              "token_id": 429
+            }
+          ]
+        }
+      ],
+      "steps_executed": 10,
+      "summary": {
+        "all_compact_a_tau_exact": true,
+        "all_nmk_contraction_monotone": true,
+        "answer_steps": 0,
+        "max_a_tau": 4,
+        "mean_a_tau": 2.1,
+        "mean_m4_root": 0.773857,
+        "mean_nmk": 0.548351,
+        "min_a_tau": 1,
+        "min_m4_root": 0.371861,
+        "nmk_drift_range": 0.435622,
+        "non_answer_steps": 10,
+        "open_boundary_all_gated": true,
+        "total_abs_delta_a_tau": 9
+      },
+      "tau": 0.05,
+      "temperature": 0.05,
+      "tier": "T4",
+      "trajectory_sha384": "c1820788db01e07f9f1d77d7b322cd9c0204c6d48582c2857ff9ede68610eceeb353cfb83816415604dd793f3e29dcbe"
+    }
+  ]
+}

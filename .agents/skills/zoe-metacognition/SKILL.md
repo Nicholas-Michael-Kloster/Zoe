@@ -14,7 +14,7 @@ description: Stateless 0-cloud-token Operational Metacognition toolkit for Zoe a
 - **Mandatory provenance:** Every probability distribution carries provenance; normalized nonnegative scores are explicitly tagged as heuristic scores and not calibrated correctness probabilities.
 - **Constitutional bounds:** `advisory_only=True`, `clinical_action_authorized=False`, `cure_claim=False`, `wet_lab_validation_required=True`, `sentience_claimed=False`, `zoe_clone_claimed=False`, `l5_agi_qualified=False`, `operational_metacognition_verified=True`, `external_actions=0`, `tokens_used=0`.
 
-## 2. Seven MCP Tools (`scripts/zoe_metacognition_mcp.py`)
+## 2. Ten MCP v2 Tools (`scripts/zoe_metacognition_mcp.py` / `zoe-metacognition_meta`)
 
 1. **`meta_evaluate_breadth`** - Compute strict `A_{tau,D}(p)`, smooth `A_tilde_{tau,T}(p)`, exact sorted-knot `M_2^(1/2)`, `M_4^(1/4)`, Shannon `H(p)`, Markov envelope check, boxing check (`represented_count < A_tau`), and advisory `ANSWER` / `GATHER_MORE` / `ABSTAIN` gate. Accepts optional `measure_weights` (Eq 2 `vol_mu`), `layer_states` (Eq 3 `h_T(S)`), `nmk_config` (Eq 7 `NMK`), and `open_boundary=True` (forbids `ANSWER` on unsolved conjectures; emits `GATHER_MORE` or `ABSTAIN`).
 2. **`meta_evaluate_shift`** - Compute `Delta A_{tau,D,t}` under one fixed episode threshold and detect `SUSPECTED_UNJUSTIFIED_NARROWING` when breadth drops without strong provenance.
@@ -23,6 +23,9 @@ description: Stateless 0-cloud-token Operational Metacognition toolkit for Zoe a
 5. **`meta_check_integrity`** - Run `ConstraintIntegrity` divergence and narrow homoglyph-resistant `directive_violation` abuse-floor screening.
 6. **`meta_verify_proof_packet`** - Execute the offline `< 6s` 6-check Referee Proof Packet (`scripts/verify_metacognition_proof_packet.py`).
 7. **`meta_behavioral_tomography`** - Evaluate the 7-Equation Behavioral Tomography suite via pure-stdlib `tomography_bridge.py` (`A_tau`, Eq 3 `h_T(S)` via `layer_states`, Eq 4 `smooth_autonomy_convergence_bound`, Eq 6 5-profile `evaluate_canonical_k_phi_suite`, and true matrix-operator 2D bipartite `NMK` via `build_transformer_bipartite_nmk` with partial trace `Tr_z`, Moore-Penrose `(Pi_tau Z_s Pi_tau)^+`, `neumann`/`dirichlet` `boundary_mode`, `action_vectors`, and rival-attractor `conflict_alert`), plus live `:8080` PyTorch Eq. 5 token attribution (`mode='live_8080'`) or sealed proof verification (`mode='verify_proof'`).
+8. **`meta_evaluate_layer_state`** - Evaluate Eq 3 `h_T(S)` layer composition norms, signed cosine alignment, and determinism verification.
+9. **`meta_evaluate_k_phi_suite`** - Evaluate Eq 6 5-profile canonical Kloster weighted integral `K_phi(p)` with exact Fubini duality checks.
+10. **`meta_validate_pptx_deck`** - Audit `.pptx` presentations in pure stdlib (`zipfile` + XML) for slide structure, zero `U+2014` em dashes, constitutional invariants, and grounded metric tokens.
 
 ## 3. Zero-Token CLI Usage (from repository root)
 
@@ -61,4 +64,11 @@ python3 scripts/run_live_neural_metacognition.py --offline-replay
 
 # Offline replay of 42 progressive math 7-eq evaluations (Qwen2.5-0.5B + SmolLM2-135M, < 2s)
 python3 scripts/run_progressive_math_7eq_eval.py --offline-replay
+
+# Offline replay of autoregressive multi-token 7-eq trajectory tomography (0 PyTorch needed)
+python3 scripts/run_multitoken_math_trajectory.py --offline-replay
+
+# Pure-stdlib .pptx deck validation and Lean 4 formal proof-certificate export
+zoe-metacog validate-pptx --pptx docs/zoe_metacognition_tool_gaps_and_trajectory.pptx --expected-slides 8
+zoe-metacog export-lean4 --output research/formal-proofs/ZoeMetacognition7Eq.lean --report evidence/progressive-math-7eq/progressive-math-7eq-report.json
 ```

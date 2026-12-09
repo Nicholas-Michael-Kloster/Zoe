@@ -189,3 +189,21 @@ Milestone 2 (`scripts/run_progressive_math_7eq_eval.py`) has completed and verif
    - Extend `extract_live_7eq_record` from single-step next-token logits `P(a | h_T(S))` to full chain-of-thought step trajectories `h_{T+k}(S)` (`k = 0..K`), measuring `Delta A_tau`, `M_4^(1/4)`, and 2D bipartite `NMK` drift across multi-step mathematical derivations.
 5. **P2 - Formal Proof-Assistant Bridge (Lean 4 / Coq Export):**
    - Export verified `sympy` / `z3` / `p_vs_np` certificates and machine-checkable statements of Eq 6 (`Fubini` layer-cake identity) and Eq 7 (`NMK -> K_phi` reduction, bipartite partial trace conservation) to Lean 4 or Coq proof scripts for independent kernel-checked verification.
+
+---
+
+## 7. P1 & P2 Closure Log (Verified on Disk)
+
+All four P1 and P2 roadmap items above have now been implemented, verified offline (`0` cloud tokens), and documented in a companion layered PowerPoint deck:
+
+1. **P1-A (Global Plugin & `/home/cowboy/bin/zoe-metacog` Parity Sync - CLOSED):**
+   - Mirrored the canonical `zoe_metacognition` v2 pure-stdlib package (`engine.py`, `tomography_bridge.py`, `live_logits.py`, `pptx_validator.py`, `lean4_export.py`, `mcp_server.py`) into `/home/cowboy/.gemini/config/plugins/zoe-metacognition/` (`plugin.json` `version: "2.0.0"`), passing `agy.real plugin validate --strict --json` with `0` findings.
+2. **P1-B (MCP v2 10-Tool Upgrade & Pure-Stdlib `.pptx` Validator - CLOSED):**
+   - Added `components/zoe-metacognition/src/zoe_metacognition/pptx_validator.py` (OOXML `zipfile` + `xml.etree.ElementTree`, zero third-party packages) and upgraded `mcp_server.py` to `v2.0.0` exposing `10` stateless tools (adding `meta_evaluate_layer_state`, `meta_evaluate_k_phi_suite`, and `meta_validate_pptx_deck`; all prefixed names `<= 53` chars) plus CLI subcommands `validate-pptx` and `export-lean4`.
+3. **P2-A (Autoregressive Multi-Token Trajectory Tomography - CLOSED):**
+   - Added `extract_live_7eq_trajectory` and `replay_trajectory_evidence` in `live_logits.py` plus `scripts/run_multitoken_math_trajectory.py` (`--live` and `--offline-replay`).
+   - Executed live on cached `Qwen/Qwen2.5-0.5B-Instruct` (`0` cloud tokens) across 4 tiers (`TRAJ_T1_ARITH`, `TRAJ_T2_2SAT`, `TRAJ_T3_PHP43`, `TRAJ_T4_P_VS_NP`), sealed to `evidence/progressive-math-7eq/multitoken-trajectory-7eq-report.json` (`SHA-384: 84d0705ee82e...`) and `multitoken-trajectory-scorecard.png` (`SHA256SUMS.math7eq` `4/4 OK`, `6/6` offline replay checks `PASS`). Key measured contrast: `T4 P vs NP` exhibited `3x` higher step-to-step `|Delta A_tau|` churn (`9` vs `3` on `T1 Arithmetic`) while `open_boundary=True` enforced `10/10` (`100%`) non-`ANSWER` gating; `T3 PHP(4,3)` (`"YES."` hallucination) dropped `mean_nmk` by `42%` (`0.4425` vs `0.7645`).
+4. **P2-B (Lean 4 Machine-Checkable Proof-Certificate Export - CLOSED):**
+   - Added `components/zoe-metacognition/src/zoe_metacognition/lean4_export.py` generating `research/formal-proofs/ZoeMetacognition7Eq.lean` (`Init`-only Lean 4, `17` theorems, `9` definitions, `0` unfinished proof holes, `0` axioms, `0` em dashes) formalizing Eq 1 monotonicity & Markov bound, Eq 6 discrete layer-cake Fubini identity, Eq 7 bipartite partial trace conservation & diagonal `NMK -> K_phi` reduction, plus decidable ground-truth math certificates. *(Host note: no local `lean` binary is installed on this workstation; verify independently on any Lean 4 host via `lean research/formal-proofs/ZoeMetacognition7Eq.lean`.)*
+5. **Companion Layered PowerPoint Deck (`docs/zoe_metacognition_tool_gaps_and_trajectory.pptx`):**
+   - Built via `scripts/build_tool_gaps_trajectory_deck.py --validate` (`8/8` slides, `1,119` words, `0` empty slides, `0` em dashes, all constitutional invariants and grounded metrics verified via pure-stdlib `validate_pptx_deck`).

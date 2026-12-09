@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Pure-stdlib JSON-RPC 2.0 stdio MCP server for zoe-metacognition.
+"""Pure-stdlib JSON-RPC 2.0 stdio MCP server for zoe-metacognition (v2).
 
-Exposes 7 zero-cloud-token, stateless Operational Metacognition & Behavioral Tomography tools
-(all matching ^[a-zA-Z0-9_-]{1,64}$):
+Exposes 10 zero-cloud-token, stateless Operational Metacognition & Behavioral Tomography tools
+(all matching ^[a-zA-Z0-9_-]{1,64}$ and <= 53 chars when prefixed with mcp_zoe-metacognition_meta_):
   - meta_evaluate_breadth
   - meta_evaluate_shift
   - meta_semantic_autonomy
@@ -10,6 +10,9 @@ Exposes 7 zero-cloud-token, stateless Operational Metacognition & Behavioral Tom
   - meta_check_integrity
   - meta_verify_proof_packet
   - meta_behavioral_tomography
+  - meta_evaluate_layer_state
+  - meta_evaluate_k_phi_suite
+  - meta_validate_pptx_deck
 """
 
 from __future__ import annotations
@@ -23,11 +26,12 @@ from typing import Any
 import urllib.request
 
 from . import engine as me
+from . import pptx_validator as pv
 from . import tomography_bridge as tb
 
 
 SERVER_NAME = "zoe-metacognition"
-SERVER_VERSION = me.ENGINE_VERSION
+SERVER_VERSION = "2.0.0"
 DEFAULT_PROTOCOL_VERSION = "2024-11-05"
 
 TOOLS: list[dict[str, Any]] = [
@@ -242,6 +246,71 @@ TOOLS: list[dict[str, Any]] = [
                 "reg_s": {"type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.05},
                 "zoe_root": {"type": ["string", "null"], "default": None},
             },
+        },
+    },
+    {
+        "name": "meta_evaluate_layer_state",
+        "description": (
+            "Evaluate Eq 3 deterministic internal state composition h_T(S): per-layer L2 norms, "
+            "signed cosine alignment to terminal state, coherence_unit in [0, 1], and determinism verification."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "layer_states": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {"type": "array", "items": {"type": "number"}},
+                    "description": "Ordered list of layer hidden-state vectors [h_T^(0)(S), ..., h_T^(L)(S)].",
+                },
+                "determinism_max_abs_diff": {
+                    "type": ["number", "null"],
+                    "minimum": 0.0,
+                    "default": None,
+                },
+            },
+            "required": ["layer_states"],
+        },
+    },
+    {
+        "name": "meta_evaluate_k_phi_suite",
+        "description": (
+            "Evaluate Eq 6 canonical 5-profile Kloster weighted integral functional K_phi(p) "
+            "(conservation_tau, purity_m2, quartic_m4, shannon_nats, bandpass) with exact sorted-knot Fubini error checks."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "options": {
+                    "type": ["object", "array"],
+                    "description": "Mapping or sequence of nonnegative scores or probabilities.",
+                },
+                "already_probabilities": {"type": "boolean", "default": False},
+                "bandpass_lo": {"type": "number", "exclusiveMinimum": 0.0, "exclusiveMaximum": 1.0, "default": 0.02},
+                "bandpass_hi": {"type": "number", "exclusiveMinimum": 0.0, "exclusiveMaximum": 1.0, "default": 0.35},
+            },
+            "required": ["options"],
+        },
+    },
+    {
+        "name": "meta_validate_pptx_deck",
+        "description": (
+            "Pure-stdlib OOXML PowerPoint (.pptx) auditor checking slide structure, non-empty text, "
+            "zero U+2014 em dashes, constitutional invariants, and optional required grounded metric tokens."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "pptx_path": {"type": "string", "description": "Path to .pptx deck to validate."},
+                "expected_slides": {"type": ["integer", "null"], "minimum": 1, "default": None},
+                "required_tokens": {
+                    "type": ["array", "null"],
+                    "items": {"type": "string"},
+                    "default": None,
+                },
+                "check_constitutional": {"type": "boolean", "default": True},
+            },
+            "required": ["pptx_path"],
         },
     },
 ]
@@ -519,6 +588,27 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         )
     if name == "meta_behavioral_tomography":
         return _evaluate_behavioral_tomography_tool(args)
+    if name == "meta_evaluate_layer_state":
+        return me.evaluate_layer_state(
+            list(args["layer_states"]),
+            determinism_max_abs_diff=(
+                None if args.get("determinism_max_abs_diff") is None else float(args["determinism_max_abs_diff"])
+            ),
+        )
+    if name == "meta_evaluate_k_phi_suite":
+        return me.evaluate_k_phi_suite(
+            args["options"],
+            already_probabilities=bool(args.get("already_probabilities", False)),
+            bandpass_lo=float(args.get("bandpass_lo", 0.02)),
+            bandpass_hi=float(args.get("bandpass_hi", 0.35)),
+        )
+    if name == "meta_validate_pptx_deck":
+        return pv.validate_pptx_deck(
+            str(args["pptx_path"]),
+            expected_slides=None if args.get("expected_slides") is None else int(args["expected_slides"]),
+            required_tokens=args.get("required_tokens"),
+            check_constitutional=bool(args.get("check_constitutional", True)),
+        )
     raise KeyError(name)
 
 

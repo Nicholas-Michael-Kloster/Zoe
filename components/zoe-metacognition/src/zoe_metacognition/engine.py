@@ -1265,6 +1265,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_kp.add_argument("--bandpass-lo", type=float, default=0.02)
     p_kp.add_argument("--bandpass-hi", type=float, default=0.35)
 
+    p_px = sub.add_parser("validate-pptx", help="Audit a .pptx presentation for slide structure, zero em dashes, and constitutional invariants.")
+    p_px.add_argument("--pptx", required=True, help="Path to .pptx deck to validate.")
+    p_px.add_argument("--expected-slides", type=int, default=None)
+    p_px.add_argument("--required-token", action="append", default=None, help="Repeatable required grounded metric token.")
+    p_px.add_argument("--no-constitutional-check", action="store_true")
+
+    p_l4 = sub.add_parser("export-lean4", help="Export zero-sorry Lean 4 formal proof certificates for Eq 1, Eq 6, Eq 7, and verified math ground truth.")
+    p_l4.add_argument("--output", required=True, help="Output .lean file path.")
+    p_l4.add_argument("--report", default=None, help="Optional progressive-math-7eq-report.json path to anchor SHA-256.")
+
     return parser
 
 
@@ -1361,6 +1371,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                 bandpass_lo=args.bandpass_lo,
                 bandpass_hi=args.bandpass_hi,
             )
+        elif args.command == "validate-pptx":
+            from . import pptx_validator as _pv
+
+            res = _pv.validate_pptx_deck(
+                args.pptx,
+                expected_slides=args.expected_slides,
+                required_tokens=args.required_token,
+                check_constitutional=not args.no_constitutional_check,
+            )
+        elif args.command == "export-lean4":
+            from . import lean4_export as _l4
+
+            res = _l4.export_lean4_certificate(
+                args.output,
+                report_path=args.report,
+            )
         else:
             raise ValueError(f"unsupported command: {args.command!r}")
     except Exception as exc:  # noqa: BLE001
@@ -1368,7 +1394,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     sys.stdout.write(json.dumps(res, indent=2, sort_keys=True) + "\n")
-    if args.command == "verify-proof" and not res.get("passed"):
+    if args.command in {"verify-proof", "validate-pptx", "export-lean4"} and not res.get("passed"):
         return 1
     return 0
 

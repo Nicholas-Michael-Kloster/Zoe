@@ -33,7 +33,7 @@ def test_repo_bundle_manifests_and_64_char_mcp_prefix_limit() -> None:
     plugin_json = json.loads((PKG_ROOT / "plugin" / "plugin.json").read_text(encoding="utf-8"))
     mcp_json = json.loads((PKG_ROOT / "plugin" / "mcp_config.json").read_text(encoding="utf-8"))
     assert plugin_json["name"] == "zoe-metacognition"
-    assert plugin_json["version"] == "1.0.0"
+    assert plugin_json["version"] == "2.0.0"
     assert (PKG_ROOT / "plugin" / plugin_json["logo"]).is_file()
     assert mcp_json["mcpServers"]["meta"]["command"] == "python3"
     assert MCP_SCRIPT.is_file()
@@ -248,7 +248,7 @@ def test_mcp_launcher_stdio_roundtrip() -> None:
     resps = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
     assert len(resps) == len(requests)
     assert resps[0]["result"]["serverInfo"]["name"] == "zoe-metacognition"
-    assert len(resps[2]["result"]["tools"]) == 7
+    assert len(resps[2]["result"]["tools"]) == 10
     assert resps[3]["result"]["structuredContent"]["metrics"]["a_tau"] == 2
     assert resps[4]["result"]["structuredContent"]["directive_blocked"] is True
     assert resps[5]["result"]["structuredContent"]["conflict_alert"] is True

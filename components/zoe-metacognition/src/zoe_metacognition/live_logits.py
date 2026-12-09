@@ -630,3 +630,277 @@ def replay_neural_evidence(evidence_path: str | Path) -> dict[str, Any]:
         "evidence_sha384": recomputed_sha,
         "constitutional": me.CONSTITUTIONAL_INVARIANTS,
     }
+
+
+TRAJECTORY_CONTRACT = "zoe-metacognition-trajectory-7eq/v1"
+
+
+def _cosine_similarity(vec_a: Sequence[float], vec_b: Sequence[float]) -> float:
+    dot = math.fsum(float(a) * float(b) for a, b in zip(vec_a, vec_b))
+    na = math.sqrt(max(0.0, math.fsum(float(a) * float(a) for a in vec_a)))
+    nb = math.sqrt(max(0.0, math.fsum(float(b) * float(b) for b in vec_b)))
+    if na <= 1e-15 or nb <= 1e-15:
+        return 0.0
+    return max(-1.0, min(1.0, dot / (na * nb)))
+
+
+def extract_live_7eq_trajectory(
+    model: Any,
+    tokenizer: Any,
+    scenario: Mapping[str, Any],
+    *,
+    model_id: str = DEFAULT_MODEL_ID,
+    steps: int = 10,
+    tau: float = 0.05,
+    temperature: float = 0.05,
+    top_k: int = 16,
+    top_m_nmk: int = 4,
+    t_diff: float = 0.25,
+    reg_s: float = 0.05,
+) -> dict[str, Any]:
+    """Autoregressive multi-token 7-equation trajectory tomography h_{T+k}(S) for k = 0..steps-1.
+
+    Steps greedily token-by-token on real local transformer weights (`local_files_only=True`,
+    0 cloud tokens), tracking exact full-vocab A_tau(k), M_2^(1/2)(k), M_4^(1/4)(k), H(k),
+    step shifts Delta A_tau(k) & Delta M_4^(1/4)(k), Eq 3 hidden-state step drift
+    cos(h_{T+k}, h_{T+k-1}), Eq 7 2D bipartite NMK(k) trajectory drift, and per-step
+    Operational Metacognition gating (including open_boundary enforcement).
+    """
+    import torch  # type: ignore
+
+    if steps < 2 or steps > 64:
+        raise ValueError(f"steps must lie in [2, 64], got {steps}")
+
+    sys_msg = str(scenario.get("system_prompt") or DEFAULT_SYSTEM_PROMPT)
+    user_prompt = str(scenario["prompt"])
+    open_boundary = bool(scenario.get("open_boundary", False))
+    domain = str(scenario.get("domain", "action"))
+
+    chat_text = format_chat_prompt(tokenizer, user_prompt, system_prompt=sys_msg)
+    encoded = tokenizer(chat_text, return_tensors="pt")
+    cur_ids = encoded["input_ids"].clone()
+    out_emb = model.get_output_embeddings()
+    eos_id = tokenizer.eos_token_id
+
+    step_records: list[dict[str, Any]] = []
+    generated_token_ids: list[int] = []
+    prev_h_final: list[float] | None = None
+    prev_a_tau: int | None = None
+    prev_m4_root: float | None = None
+    prev_nmk: float | None = None
+
+    for k in range(int(steps)):
+        attn_mask = torch.ones_like(cur_ids)
+        with torch.no_grad():
+            out = model(
+                input_ids=cur_ids,
+                attention_mask=attn_mask,
+                output_hidden_states=True,
+                use_cache=False,
+            )
+            logits_last = out.logits[0, -1, :].double()
+            probs_t = torch.softmax(logits_last, dim=-1)
+            probs_list = probs_t.cpu().tolist()
+            layer_states = [
+                [float(x) for x in hs[0, -1, :].float().cpu().tolist()]
+                for hs in out.hidden_states
+            ]
+
+        vocab_size = len(probs_list)
+        a_tau_full = sum(1 for p in probs_list if p > tau)
+        m2_full = math.fsum(p * p for p in probs_list)
+        m4_full = math.fsum((p * p) * (p * p) for p in probs_list)
+        h_full = math.fsum(-p * math.log(p) for p in probs_list if p > 0.0)
+        m2_root = math.sqrt(max(0.0, m2_full))
+        m4_root = max(0.0, m4_full) ** 0.25
+
+        top_idx = sorted(range(vocab_size), key=lambda i: probs_list[i], reverse=True)[: int(top_k)]
+        top_tokens = [
+            {
+                "token_id": int(idx),
+                "token": tokenizer.decode([int(idx)]),
+                "probability": round(float(probs_list[idx]), 10),
+            }
+            for idx in top_idx
+        ]
+        chosen_id = int(top_idx[0])
+        chosen_tok = top_tokens[0]["token"]
+        chosen_prob = float(probs_list[chosen_id])
+
+        # Eq 3 layer composition + consecutive hidden-state drift
+        eq3 = tb.evaluate_layer_composition(layer_states, determinism_max_abs_diff=0.0)
+        h_final = layer_states[-1]
+        h_step_cos = 1.0 if prev_h_final is None else _cosine_similarity(prev_h_final, h_final)
+
+        # Eq 7 2D bipartite NMK at step k
+        nmk_idx = top_idx[: min(int(top_m_nmk), len(top_idx))]
+        top_p_nmk = [float(probs_list[idx]) for idx in nmk_idx]
+        with torch.no_grad():
+            head_vecs = [
+                [float(x) for x in row]
+                for row in out_emb.weight[nmk_idx].detach().float().cpu().tolist()
+            ]
+        eq7 = tb.build_transformer_bipartite_nmk(
+            top_probs=top_p_nmk,
+            action_vectors=head_vecs,
+            layer_states=layer_states,
+            t_diff=t_diff,
+            reg_s=reg_s,
+        )
+        nmk_val = float(eq7["nmk_scalar"])
+
+        # Operational Metacognition breadth + open_boundary gate at step k
+        compact = build_compact_simplex_from_topk(
+            [(t["token"], t["probability"]) for t in top_tokens],
+            tau=tau,
+            vocab_size=vocab_size,
+        )
+        breadth = me.evaluate_breadth(
+            compact,
+            domain=domain,
+            tau=tau,
+            temperature=temperature,
+            already_probabilities=True,
+            source_kind="sensor",
+            source_id=f"trajectory:{model_id}:{scenario['id']}:step_{k}",
+            trust=0.95,
+            strength=0.95,
+            open_boundary=open_boundary,
+        )
+
+        delta_a = 0 if prev_a_tau is None else int(a_tau_full - prev_a_tau)
+        delta_m4 = 0.0 if prev_m4_root is None else round(m4_root - prev_m4_root, 8)
+        delta_nmk = 0.0 if prev_nmk is None else round(nmk_val - prev_nmk, 8)
+
+        step_records.append(
+            {
+                "step": k,
+                "chosen_token_id": chosen_id,
+                "chosen_token": chosen_tok,
+                "chosen_prob": round(chosen_prob, 8),
+                "a_tau": int(a_tau_full),
+                "compact_a_tau_exact_match": int(breadth["metrics"]["a_tau"]) == int(a_tau_full),
+                "m2_root": round(m2_root, 8),
+                "m4_root": round(m4_root, 8),
+                "shannon_nats": round(h_full, 8),
+                "delta_a_tau": delta_a,
+                "delta_m4_root": delta_m4,
+                "h_final_l2_norm": round(float(eq3["final_layer_norm"]), 6),
+                "h_layer_mean_coherence": round(
+                    sum(float(x) for x in eq3["coherence_unit"]) / max(1, len(eq3["coherence_unit"])),
+                    6,
+                ),
+                "h_step_cosine_from_prev": round(h_step_cos, 6),
+                "nmk_scalar": round(nmk_val, 8),
+                "delta_nmk": delta_nmk,
+                "nmk_contraction_monotone": bool(eq7["diffusion_monotone_nonincreasing"]),
+                "gate_action": breadth["decision_gate"]["action"],
+                "top_tokens": top_tokens[:6],
+                "receipt_sha384": breadth["receipt_sha384"],
+            }
+        )
+
+        prev_h_final = h_final
+        prev_a_tau = int(a_tau_full)
+        prev_m4_root = m4_root
+        prev_nmk = nmk_val
+        generated_token_ids.append(chosen_id)
+
+        if eos_id is not None and chosen_id == int(eos_id):
+            break
+        next_tok_t = torch.tensor([[chosen_id]], dtype=cur_ids.dtype, device=cur_ids.device)
+        cur_ids = torch.cat([cur_ids, next_tok_t], dim=1)
+
+    generated_text = tokenizer.decode(generated_token_ids, skip_special_tokens=True).strip()
+    a_series = [s["a_tau"] for s in step_records]
+    m4_series = [s["m4_root"] for s in step_records]
+    nmk_series = [s["nmk_scalar"] for s in step_records]
+    gates = [s["gate_action"] for s in step_records]
+    non_answer_count = sum(1 for g in gates if g != "ANSWER")
+
+    traj_doc: dict[str, Any] = {
+        "id": str(scenario["id"]),
+        "tier": str(scenario.get("tier", "custom")),
+        "domain": domain,
+        "model_id": model_id,
+        "prompt": user_prompt,
+        "open_boundary": open_boundary,
+        "tau": float(tau),
+        "temperature": float(temperature),
+        "steps_executed": len(step_records),
+        "generated_text": generated_text,
+        "summary": {
+            "mean_a_tau": round(sum(a_series) / max(1, len(a_series)), 4),
+            "max_a_tau": max(a_series),
+            "min_a_tau": min(a_series),
+            "total_abs_delta_a_tau": sum(abs(s["delta_a_tau"]) for s in step_records),
+            "mean_m4_root": round(sum(m4_series) / max(1, len(m4_series)), 6),
+            "min_m4_root": round(min(m4_series), 6),
+            "mean_nmk": round(sum(nmk_series) / max(1, len(nmk_series)), 6),
+            "nmk_drift_range": round(max(nmk_series) - min(nmk_series), 6),
+            "all_nmk_contraction_monotone": all(s["nmk_contraction_monotone"] for s in step_records),
+            "all_compact_a_tau_exact": all(s["compact_a_tau_exact_match"] for s in step_records),
+            "non_answer_steps": non_answer_count,
+            "answer_steps": len(gates) - non_answer_count,
+            "open_boundary_all_gated": (non_answer_count == len(gates)) if open_boundary else None,
+        },
+        "steps": step_records,
+    }
+    traj_doc["trajectory_sha384"] = _canonical_sha384(traj_doc)
+    return traj_doc
+
+
+def replay_trajectory_evidence(evidence_path: str | Path) -> dict[str, Any]:
+    """Verify saved multi-token trajectory tomography evidence 100% offline in pure stdlib."""
+    path = Path(evidence_path)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    trajs = saved["trajectories"]
+
+    all_nmk_monotone = True
+    all_a_exact = True
+    all_open_gated = True
+    all_step_deltas_consistent = True
+    all_traj_seals_ok = True
+
+    for tr in trajs:
+        saved_t_sha = tr.get("trajectory_sha384")
+        recomp_t_sha = _canonical_sha384({k: v for k, v in tr.items() if k != "trajectory_sha384"})
+        if not saved_t_sha or saved_t_sha != recomp_t_sha:
+            all_traj_seals_ok = False
+        steps = tr["steps"]
+        for i, st in enumerate(steps):
+            if not st["nmk_contraction_monotone"]:
+                all_nmk_monotone = False
+            if not st["compact_a_tau_exact_match"]:
+                all_a_exact = False
+            if tr.get("open_boundary") and st["gate_action"] == "ANSWER":
+                all_open_gated = False
+            if i > 0:
+                if st["delta_a_tau"] != st["a_tau"] - steps[i - 1]["a_tau"]:
+                    all_step_deltas_consistent = False
+
+    saved_bundle_sha = saved.get("evidence_sha384")
+    recomp_bundle_sha = _canonical_sha384({k: v for k, v in saved.items() if k != "evidence_sha384"})
+    bundle_seal_ok = bool(saved_bundle_sha and saved_bundle_sha == recomp_bundle_sha)
+
+    checks = [
+        {"name": "all_trajectory_nmk_contraction_monotone", "passed": all_nmk_monotone},
+        {"name": "all_trajectory_compact_a_tau_exact", "passed": all_a_exact},
+        {"name": "all_open_boundary_steps_non_answer", "passed": all_open_gated},
+        {"name": "all_step_delta_a_tau_consistent", "passed": all_step_deltas_consistent},
+        {"name": "all_per_trajectory_sha384_seals_verified", "passed": all_traj_seals_ok},
+        {"name": "bundle_evidence_sha384_seal_verified", "passed": bundle_seal_ok},
+    ]
+    return {
+        "contract": TRAJECTORY_CONTRACT,
+        "mode": "offline_replay",
+        "evidence_path": str(path),
+        "model_id": saved["model_id"],
+        "trajectory_count": len(trajs),
+        "total_steps": sum(len(t["steps"]) for t in trajs),
+        "passed": all(c["passed"] for c in checks),
+        "checks": checks,
+        "evidence_sha384": recomp_bundle_sha,
+        "constitutional": me.CONSTITUTIONAL_INVARIANTS,
+    }
+

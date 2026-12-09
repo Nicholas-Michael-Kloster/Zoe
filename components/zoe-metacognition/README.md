@@ -77,8 +77,10 @@ PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition k-phi \
 - `layer-state` flags: `--layer-states` (required JSON 2D list), `--determinism-max-abs-diff`.
 - `nmk` flags: `--state-scores` (required JSON 1D/2D list), `--adjacency`, `--z-operator`, `--w-operator`, `--dim-main`, `--dim-z`, `--tau-grids`, `--t-diff`, `--reg-s`, `--boundary-mode {neumann,dirichlet}`.
 - `k-phi` flags: `--scores` (required JSON object/array), `--already-probabilities`, `--bandpass-lo`, `--bandpass-hi`.
+- `validate-pptx` flags: `--pptx` (required path), `--expected-slides`, `--required-token` (repeatable), `--no-constitutional-check` (`pptx_validator.py`, pure stdlib OOXML `zipfile` + `xml.etree.ElementTree`).
+- `export-lean4` flags: `--output` (required `.lean` path), `--report` (optional `progressive-math-7eq-report.json` anchor; `lean4_export.py`, `Init`-only Lean 4, zero `sorry`).
 
-## MCP Server (`scripts/zoe_metacognition_mcp.py`)
+## MCP v2 Server (`scripts/zoe_metacognition_mcp.py`)
 
 Run the pure-stdlib newline-delimited JSON-RPC 2.0 stdio MCP server directly:
 
@@ -86,7 +88,7 @@ Run the pure-stdlib newline-delimited JSON-RPC 2.0 stdio MCP server directly:
 python3 scripts/zoe_metacognition_mcp.py
 ```
 
-Exposes 7 deterministic tools (all prefixed names `mcp_zoe-metacognition_meta_<tool>` stay `<= 53` chars, inside Antigravity's 64-char cap):
+Exposes 10 deterministic tools (all prefixed names `mcp_zoe-metacognition_meta_<tool>` stay `<= 53` chars, inside Antigravity's 64-char cap):
 1. `meta_evaluate_breadth` (also accepts optional `measure_weights`, `layer_states`, `nmk_config`, and `open_boundary` properties)
 2. `meta_evaluate_shift`
 3. `meta_semantic_autonomy`
@@ -94,6 +96,9 @@ Exposes 7 deterministic tools (all prefixed names `mcp_zoe-metacognition_meta_<t
 5. `meta_check_integrity`
 6. `meta_verify_proof_packet`
 7. `meta_behavioral_tomography` (invokes `tomography_bridge.py` for matrix-operator 2D bipartite `NMK` with partial trace `Tr_z`, `neumann`/`dirichlet` Laplacian, Eq 3 `h_T(S)`, Eq 4 convergence bound, and Eq 6 5-profile `K_phi`)
+8. `meta_evaluate_layer_state` (dedicated Eq 3 `h_T(S)` layer composition & determinism)
+9. `meta_evaluate_k_phi_suite` (dedicated Eq 6 5-profile exact sorted-knot Fubini suite)
+10. `meta_validate_pptx_deck` (pure-stdlib OOXML `.pptx` structural, em-dash, constitutional, and metric-grounding auditor)
 
 Portable Antigravity plugin metadata lives in `components/zoe-metacognition/plugin/` (`plugin.json`, `mcp_config.json`, `assets/logo.svg`), and the progressive-disclosure skill lives at `.agents/skills/zoe-metacognition/SKILL.md`.
 
@@ -115,11 +120,14 @@ python3 scripts/run_live_neural_metacognition.py --prompt "write a poem"
 Saved evidence bundles:
 - `evidence/live-neural-metacognition/qwen25-live-metacog-scenarios.json`
 - `evidence/progressive-math-7eq/progressive-math-7eq-report.json` (`42/42` model-problem evaluations across `Qwen/Qwen2.5-0.5B-Instruct` and `HuggingFaceTB/SmolLM2-135M-Instruct` via `scripts/run_progressive_math_7eq_eval.py --live` / `--offline-replay`, `8/8` causal-severing zero controls, `8/8` finite-diff checks, `0.0` `NMK -> K_phi` reduction error, `10/10` `OPEN_BOUNDARY` non-`ANSWER` gating)
+- `evidence/progressive-math-7eq/multitoken-trajectory-7eq-report.json` & `multitoken-trajectory-scorecard.png` (autoregressive multi-token `h_{T+k}(S)` & `NMK(k)` drift via `scripts/run_multitoken_math_trajectory.py --live` / `--offline-replay`, `6/6` replay checks `PASS`)
+- `research/formal-proofs/ZoeMetacognition7Eq.lean` (`Init`-only zero-`sorry` Lean 4 proof certificates exported via `zoe_metacognition.lean4_export`)
+- `docs/zoe_metacognition_tool_gaps_and_trajectory.pptx` (`8`-slide layered companion deck built & validated via `scripts/build_tool_gaps_trajectory_deck.py --validate`)
 
 ## Verification
 
 ```bash
-python3 -m pytest -q tests/test_zoe_metacognition_mcp.py tests/test_zoe_metacognition_7eq_bridge.py tests/test_progressive_math_7eq.py
+python3 -m pytest -q tests/test_zoe_metacognition_mcp.py tests/test_zoe_metacognition_7eq_bridge.py tests/test_progressive_math_7eq.py tests/test_tool_gaps_p1_p2_closure.py
 ```
 
 ## Protection Floor & Constitutional Invariants
