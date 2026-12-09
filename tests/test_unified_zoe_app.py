@@ -176,8 +176,10 @@ def test_unified_ui_shell_talk_first_and_hygiene() -> None:
         "navBtnTalk", "navBtnVoice", "navBtnVideo", "navBtnEliza", "navBtnClara",
         "navBtnBrain", "navBtnRome", "navBtnFrontier", "navBtnEquations", "navBtnLabs", "navBtnDocs", "navBtnStack",
         "wakeToggleRailBtn", "stackServicesGrid", "stackCompanionsGrid", "liveEqStrip", "eqRegistryGrid",
+        "sidebarToggleBtn", "geminiHero", "newChatBtn", "studioControlsDrawer", "metacogDrawerToggleBtn",
     ):
         assert f'id="{nav_id}"' in html, f"Missing unified UI control {nav_id}"
+    assert 'class="zoe-app-frame sidebar-collapsed" id="zoeAppFrame"' in html
 
     for py_path in (
         DESKTOP_DIR / "zoe_desktop.py",

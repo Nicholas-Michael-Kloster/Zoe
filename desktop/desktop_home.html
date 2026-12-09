@@ -744,25 +744,388 @@
     font-size: 0.78rem;
   }
 
-  /* Unified All-in-One Left Rail + Workspace Stage */
+  /* Gemini-Inspired Calm Conversational Shell */
   .zoe-app-frame {
     display: grid;
-    grid-template-columns: 252px minmax(0, 1fr);
+    grid-template-columns: 264px minmax(0, 1fr);
     min-height: 100vh;
     width: 100%;
+    transition: grid-template-columns 180ms ease;
+  }
+  .zoe-app-frame.sidebar-collapsed {
+    grid-template-columns: 0px minmax(0, 1fr);
+  }
+  .zoe-app-frame.sidebar-collapsed .zoe-rail {
+    width: 0;
+    padding: 0;
+    border-right: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
   }
   .zoe-rail {
     position: sticky;
     top: 0;
     height: 100vh;
     overflow-y: auto;
-    background: rgba(10, 16, 28, 0.96);
-    border-right: 1px solid var(--border);
+    background: #0b101b;
+    border-right: 1px solid rgba(148, 163, 184, 0.14);
     padding: 16px 14px;
     display: flex;
     flex-direction: column;
     gap: 14px;
     z-index: 20;
+    transition: opacity 150ms ease;
+  }
+  .gemini-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 60px;
+    padding: 0 20px;
+    background: rgba(7, 11, 18, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  }
+  .gemini-topbar-left, .gemini-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease;
+  }
+  .icon-btn:hover {
+    background: rgba(148, 163, 184, 0.12);
+    border-color: rgba(148, 163, 184, 0.2);
+  }
+  .gemini-brand-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 4px 12px 4px 6px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .gemini-brand-btn:hover {
+    background: rgba(148, 163, 184, 0.1);
+  }
+  .gemini-brand-btn img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 8px rgba(243, 86, 112, 0.45));
+  }
+  .gemini-brand-sub {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .gemini-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(18, 25, 40, 0.85);
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 140ms ease, background 140ms ease;
+  }
+  .gemini-pill-btn:hover {
+    border-color: rgba(243, 86, 112, 0.55);
+    background: rgba(25, 34, 54, 0.95);
+  }
+  .gemini-pill-btn.is-active {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.15);
+    color: #ffffff;
+  }
+  .gemini-chat-column {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    min-height: calc(100vh - 96px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 4px 18px;
+    gap: 16px;
+  }
+  .gemini-hero {
+    margin: auto 0;
+    padding: 36px 12px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+  }
+  .gemini-hero.is-hidden {
+    display: none;
+  }
+  .gemini-hero-emblem {
+    width: 52px;
+    height: 52px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 20px rgba(243, 86, 112, 0.42));
+  }
+  .gemini-hero-title {
+    margin: 0;
+    font-size: clamp(2.1rem, 4.2vw, 2.85rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+    background: linear-gradient(100deg, #ff7a92 0%, #f5d078 48%, #7ce8ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .gemini-hero-sub {
+    margin: -8px 0 4px;
+    font-size: clamp(1.25rem, 2.3vw, 1.55rem);
+    font-weight: 400;
+    color: #8b99b0;
+    letter-spacing: -0.015em;
+  }
+  .gemini-starters {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .gemini-starter-chip {
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(18, 25, 40, 0.78);
+    color: var(--text);
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+  }
+  .gemini-starter-chip:hover {
+    border-color: rgba(243, 86, 112, 0.65);
+    background: rgba(28, 38, 60, 0.95);
+    transform: translateY(-1px);
+  }
+  .gemini-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    padding: 12px 2px 24px;
+    max-height: none;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+  }
+  .gemini-feed:empty {
+    display: none;
+  }
+  .gemini-feed .chat-msg.user {
+    align-self: flex-end;
+    max-width: 78%;
+    padding: 13px 18px;
+    border-radius: 22px 22px 6px 22px;
+    background: #1a2438;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    color: #f1f5f9;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .gemini-feed .chat-msg.assistant {
+    align-self: flex-start;
+    width: 100%;
+    max-width: 100%;
+    padding: 6px 4px 10px;
+    border: 0;
+    border-left: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #eef2f8;
+    font-size: 1.02rem;
+    line-height: 1.68;
+  }
+  .gemini-msg-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .gemini-meta-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    background: rgba(14, 22, 36, 0.72);
+    color: #93d5f6;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .gemini-meta-toggle:hover {
+    border-color: var(--cyan);
+    color: #ffffff;
+  }
+  .gemini-composer-dock {
+    position: sticky;
+    bottom: 14px;
+    z-index: 12;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 6px;
+    background: linear-gradient(180deg, rgba(7, 11, 18, 0) 0%, rgba(7, 11, 18, 0.92) 22%, rgba(7, 11, 18, 0.98) 100%);
+  }
+  .gemini-composer-pill {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px 10px 18px;
+    border-radius: 28px;
+    background: #141c2c;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.48);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .gemini-composer-pill:focus-within {
+    border-color: rgba(243, 86, 112, 0.65);
+    box-shadow: 0 14px 44px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(243, 86, 112, 0.25);
+  }
+  .gemini-composer-input {
+    width: 100%;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #f8fafc;
+    font-size: 1.02rem;
+    line-height: 1.5;
+    padding: 4px 0;
+  }
+  .gemini-composer-input::placeholder {
+    color: #8492a8;
+  }
+  .gemini-composer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .gemini-composer-left, .gemini-composer-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .gemini-chip-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(255, 255, 255, 0.03);
+    color: #cbd5e1;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .gemini-chip-action:hover {
+    border-color: rgba(148, 163, 184, 0.4);
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.07);
+  }
+  .gemini-send-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 0;
+    background: linear-gradient(135deg, #f35670, #d93b5a);
+    color: #ffffff;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(243, 86, 112, 0.35);
+  }
+  .gemini-send-circle:hover {
+    filter: brightness(1.08);
+  }
+  .gemini-footer-note {
+    text-align: center;
+    font-size: 0.74rem;
+    color: #7c8aa1;
+    margin: 0;
+  }
+  .studio-drawer {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: 20px;
+    background: rgba(14, 21, 35, 0.97);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.52);
+  }
+  .studio-drawer.is-open {
+    display: flex;
+  }
+  .studio-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .studio-drawer-title {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .metacog-card.is-collapsed {
+    display: none;
   }
   .rail-brand {
     display: flex;
@@ -1196,8 +1559,8 @@
 </style>
 </head>
 <body>
-<div class="zoe-app-frame">
-  <aside class="zoe-rail" aria-label="Zoe Unified Navigation">
+<div class="zoe-app-frame sidebar-collapsed" id="zoeAppFrame">
+  <aside class="zoe-rail" id="zoeRail" aria-label="Zoe Unified Navigation">
     <div class="rail-brand">
       <img src="/zoe-gem.png" alt="Zoe Emblem"/>
       <div>
@@ -1285,38 +1648,27 @@
   </aside>
 
   <div class="zoe-stage">
-<main class="shell">
-  <header class="topbar">
-    <div class="brand-row">
-      <img src="/zoe-gem.png" alt="Zoe Emblem"/>
-      <h1 class="greeting">Hi, I'm Zoe</h1>
+  <header class="gemini-topbar">
+    <div class="gemini-topbar-left">
+      <button type="button" class="icon-btn" id="sidebarToggleBtn" aria-label="Toggle workspace menu" title="Open workspaces and tools">&#9776;</button>
+      <button type="button" class="gemini-brand-btn" id="brandPersonaBtn" title="Switch persona or open studio controls">
+        <img src="/zoe-gem.png" alt="Zoe Emblem"/>
+        <span id="topBrandName">Zoe</span>
+        <span class="gemini-brand-sub" id="topBrandSub">Metacognition Live &#9662;</span>
+      </button>
     </div>
-    <div class="status-cluster">
-      <span class="status-pill" id="runtimeModePill"><span class="dot" id="runtimeDot"></span><span id="runtimeModeText">Offline Standalone · $0.00</span></span>
-      <button type="button" class="status-pill status-pill-btn" id="wakeStatusPill"><span class="dot dot-off" id="wakeTopDot"></span><span id="wakeTopText">Wake: --</span></button>
-      <span class="status-pill" id="epKokoro"><span class="dot dot-off"></span><span>Kokoro :8766</span></span>
-      <span class="status-pill" id="epWhisper"><span class="dot dot-off"></span><span>Whisper :8767</span></span>
-      <span class="status-pill" id="epRome"><span class="dot dot-off"></span><span>Rome :8774</span></span>
-      <button type="button" class="status-pill status-pill-btn" id="stackSummaryPill"><span class="dot dot-off" id="stackSummaryDot"></span><span id="stackSummaryText">Stack: --</span></button>
-      <a class="status-pill" href="/brain/index.html" id="studioStatus">
-        <span class="dot"></span>
-        <span>Zoe · Ready</span>
-      </a>
+    <div class="gemini-topbar-right">
+      <button type="button" class="gemini-pill-btn" id="newChatBtn">+ New chat</button>
+      <button type="button" class="gemini-pill-btn" id="topVoiceCallBtn">Voice Mic</button>
+      <button type="button" class="gemini-pill-btn" id="metacogDrawerToggleBtn">
+        <span class="dot" id="topMetacogDot"></span>
+        <span id="topMetacogLabel">Equations &amp; Controls</span>
+      </button>
     </div>
   </header>
 
+<main class="shell">
   <div class="zoe-pane is-active" id="paneTalk" data-pane="talk">
-    <div class="talk-mode-bar">
-      <div class="mode-tabs">
-        <button type="button" class="mode-tab-btn is-active" id="talkModeSistersBtn">9 Sisters + Clara Studio</button>
-        <button type="button" class="mode-tab-btn" id="talkModeMicBtn">Live Whisper Mic (:8767)</button>
-        <button type="button" class="mode-tab-btn" id="talkJumpVideoBtn">Open Video Call (:8769)</button>
-      </div>
-      <div class="mode-tabs">
-        <button type="button" class="embed-action-btn primary" id="talkStartAllBtn">Ensure Stack Online</button>
-      </div>
-    </div>
-
     <div class="embed-shell" id="talkLiveBridgeWrap" style="display:none;">
       <div class="embed-bar">
         <div class="embed-title-wrap">
@@ -1324,75 +1676,108 @@
           <div class="embed-sub">127.0.0.1:8767 · faster-whisper STT + Zoe-ELIZA + Kokoro expressive speech</div>
         </div>
         <div class="embed-actions">
+          <button type="button" class="embed-action-btn" id="backToSimpleChatBtn">Back to Simple Chat</button>
           <button type="button" class="embed-action-btn" id="talkLiveReloadBtn">Reload</button>
           <button type="button" class="embed-action-btn primary" data-start-svc="whisper">Start :8767</button>
           <a class="embed-action-btn" href="http://127.0.0.1:8767/" target="_blank" rel="noopener">Pop Out</a>
         </div>
       </div>
       <div class="embed-offline-banner" id="offlineBannerTalkLive">
-        <span>Talk with Zoe (:8767) is currently offline. Click Start :8767 or continue using the built-in 9 Sisters + Clara Studio right here.</span>
+        <span>Talk with Zoe (:8767) is currently offline. Click Start :8767 or continue talking with Zoe in Simple Chat.</span>
         <button type="button" class="embed-action-btn primary" data-start-svc="whisper">Start Talk Bridge</button>
       </div>
       <iframe class="embed-frame" id="frameTalkLive" title="Talk with Zoe Voice Studio" allow="microphone; camera; autoplay"></iframe>
     </div>
 
-  <section class="sisters-studio" id="sistersStudioSection" aria-label="9 Sisters and Clara Live Voice Studio">
-    <div class="studio-header">
-      <div>
-        <h2 class="studio-title">9 Sisters + Clara Live Voice &amp; Text Studio</h2>
-        <div class="studio-sub">Hexagonal Honeycomb Ring · $0.00 Offline Capable · 3-Tier Spoken Synthesis</div>
-      </div>
-      <div class="quick-prompts">
-        <button type="button" class="btn-mini" data-quick="/laugh">/laugh</button>
-        <button type="button" class="btn-mini" data-quick="Explain SymPy proofs and Kloster A_tau(p)">A_tau(p) &amp; SymPy</button>
-        <button type="button" class="btn-mini" data-quick="Where is the Hippocampus and what is its role?">Hippocampus</button>
-        <button type="button" class="btn-mini" data-quick="Describe 470nm GFP botanical bio-optics">Bio-Optics 470nm</button>
+  <section class="gemini-chat-column" id="sistersStudioSection" aria-label="Talk to Zoe">
+    <div class="gemini-hero" id="geminiHero">
+      <img class="gemini-hero-emblem" src="/zoe-gem.png" alt="Zoe"/>
+      <h1 class="gemini-hero-title">Hello, Nick</h1>
+      <p class="gemini-hero-sub">What would you like to talk about?</p>
+      <div class="gemini-starters">
+        <button type="button" class="gemini-starter-chip" data-quick="Hi Zoe, let's talk. How are you doing today?">Just talk with Zoe</button>
+        <button type="button" class="gemini-starter-chip" data-quick="Explain what your operational metacognition equation is measuring on my words right now.">Explain live metacognition</button>
+        <button type="button" class="gemini-starter-chip" id="heroOpenMicBtn">Talk using my microphone</button>
+        <button type="button" class="gemini-starter-chip" id="heroOpenBrainBtn">Explore the 3D Brain</button>
       </div>
     </div>
 
-    <div class="sister-grid" id="sisterGrid" role="tablist" aria-label="Select Sister or Clara"></div>
+    <div class="chat-feed gemini-feed" id="sisterChatFeed" role="log" aria-live="polite"></div>
 
-    <div class="active-sister-card" id="activeSisterCard">
-      <div class="active-sister-top">
-        <div>
-          <span class="active-name" id="activeSisterName">Zoe (0,0) [ruby]</span>
-          <span class="active-role" id="activeSisterRole">Central Coordinator &amp; Constitutional Lead</span>
+    <div class="gemini-composer-dock">
+      <div class="studio-drawer" id="studioControlsDrawer" aria-label="Studio Controls, 9 Sisters, and Live Metacognition Telemetry">
+        <div class="studio-drawer-head">
+          <h2 class="studio-drawer-title">Zoe Controls, 9 Sisters &amp; Live Metacognition (17 Equations)</h2>
+          <div class="mode-tabs">
+            <button type="button" class="btn-mini" id="talkModeSistersBtn">Simple Chat</button>
+            <button type="button" class="btn-mini" id="talkModeMicBtn">Whisper Mic (:8767)</button>
+            <button type="button" class="btn-mini" id="talkJumpVideoBtn">Video Call (:8769)</button>
+            <button type="button" class="btn-mini" id="talkStartAllBtn">Ensure Stack Online</button>
+            <button type="button" class="btn-mini" id="closeStudioDrawerBtn">Close</button>
+          </div>
         </div>
-        <button type="button" class="btn-mini" id="hearGreetingBtn">Hear Greeting</button>
+
+        <div class="status-cluster">
+          <span class="status-pill" id="runtimeModePill"><span class="dot" id="runtimeDot"></span><span id="runtimeModeText">Offline Standalone · $0.00</span></span>
+          <button type="button" class="status-pill status-pill-btn" id="wakeStatusPill"><span class="dot dot-off" id="wakeTopDot"></span><span id="wakeTopText">Wake: --</span></button>
+          <span class="status-pill" id="epKokoro"><span class="dot dot-off"></span><span>Kokoro :8766</span></span>
+          <span class="status-pill" id="epWhisper"><span class="dot dot-off"></span><span>Whisper :8767</span></span>
+          <span class="status-pill" id="epRome"><span class="dot dot-off"></span><span>Rome :8774</span></span>
+          <button type="button" class="status-pill status-pill-btn" id="stackSummaryPill"><span class="dot dot-off" id="stackSummaryDot"></span><span id="stackSummaryText">Stack: --</span></button>
+          <a class="status-pill" href="/brain/index.html" id="studioStatus"><span class="dot"></span><span>Zoe · Ready</span></a>
+        </div>
+
+        <div class="studio-controls">
+          <div class="toggle-group">
+            <label><input type="checkbox" id="metacogLlmToggle" checked/> Metacognition Live Mind (Qwen2.5 + 7 Eq)</label>
+            <label>tau <select id="metacogTauSelect" class="tau-select" aria-label="Metacognition threshold tau"><option value="0.02">0.02</option><option value="0.05" selected>0.05</option><option value="0.08">0.08</option><option value="0.12">0.12</option></select></label>
+            <label><input type="checkbox" id="autoRouteToggle"/> Auto-Route by Domain</label>
+            <label><input type="checkbox" id="claraCheckToggle" checked/> Clara Check</label>
+            <label><input type="checkbox" id="autoSpeakToggle" checked/> Auto-Speak</label>
+          </div>
+          <button type="button" class="btn-mini" id="stopVoiceBtn">Stop Speech</button>
+        </div>
+
+        <div class="eq-live-strip" id="liveEqStrip" aria-label="Live Operational Metacognition and Autonomy Telemetry">
+          <div class="eq-chip">A(S) / A_tau / M4^1/4<strong id="liveEqAtau">--</strong></div>
+          <div class="eq-chip">h_T(S) / A_smooth<strong id="liveEqVerdict">READY</strong></div>
+          <div class="eq-chip">dA_smooth/ds_i / NMK<strong id="liveEqAutonomy">--</strong></div>
+          <div class="eq-chip">J_Zoe Goal / Autonomy<strong id="liveEqGoal">--</strong></div>
+          <div class="eq-chip">6D Coherence / Lemon (a)<strong id="liveEqColor6d">--</strong></div>
+          <div class="eq-chip">Word Uniqueness U_K / R<strong id="liveEqUk">--</strong></div>
+          <div class="eq-chip">Lyapunov V / Wired<strong id="liveEqLyap">17/17 Live</strong></div>
+        </div>
+
+        <div class="sister-grid" id="sisterGrid" role="tablist" aria-label="Select Sister or Clara"></div>
+
+        <div class="active-sister-card" id="activeSisterCard">
+          <div class="active-sister-top">
+            <div>
+              <span class="active-name" id="activeSisterName">Zoe (0,0) [ruby]</span>
+              <span class="active-role" id="activeSisterRole">Central Coordinator &amp; Constitutional Lead</span>
+            </div>
+            <button type="button" class="btn-mini" id="hearGreetingBtn">Hear Greeting</button>
+          </div>
+          <div class="active-voice" id="activeSisterVoice">voice=zoe · kokoro=zoe · pitch=+0 · rate=+0% · f0=209 Hz · eq=velvet_studio · fx=zoe_3d_master</div>
+          <p class="active-greeting" id="activeSisterGreeting">Zoe (ruby, zoe-ruby-core) active: warm ruby facets, Avant Garde chrome, 3-pillar mission ready.</p>
+        </div>
       </div>
-      <div class="active-voice" id="activeSisterVoice">voice=zoe · kokoro=zoe · pitch=+0 · rate=+0% · f0=209 Hz · eq=velvet_studio · fx=zoe_3d_master</div>
-      <p class="active-greeting" id="activeSisterGreeting">Zoe (ruby, zoe-ruby-core) active: warm ruby facets, Avant Garde chrome, 3-pillar mission ready.</p>
+
+      <form class="gemini-composer-pill" id="sisterChatForm">
+        <input class="gemini-composer-input" id="sisterChatInput" type="text" placeholder="Ask Zoe..." autocomplete="off"/>
+        <div class="gemini-composer-bar">
+          <div class="gemini-composer-left">
+            <button type="button" class="gemini-chip-action" id="composerToolsBtn">+ Sisters &amp; Controls</button>
+            <button type="button" class="gemini-chip-action" id="composerVideoBtn">Video Call</button>
+          </div>
+          <div class="gemini-composer-right">
+            <button type="button" class="gemini-chip-action" id="micBtn">Mic</button>
+            <button type="submit" class="gemini-send-circle">Send</button>
+          </div>
+        </div>
+      </form>
+      <div class="gemini-footer-note" id="micHint">Zoe runs locally on your computer with live Operational Metacognition ($0.00 · Advisory only).</div>
     </div>
-
-    <div class="studio-controls">
-      <div class="toggle-group">
-        <label><input type="checkbox" id="metacogLlmToggle" checked/> Metacognition Equation Live Mind (A_tau + h_T + dA/ds + NMK)</label>
-        <label>tau <select id="metacogTauSelect" class="tau-select" aria-label="Metacognition threshold tau"><option value="0.02">0.02</option><option value="0.05" selected>0.05</option><option value="0.08">0.08</option><option value="0.12">0.12</option></select></label>
-        <label><input type="checkbox" id="autoRouteToggle"/> Auto-Route by Domain</label>
-        <label><input type="checkbox" id="claraCheckToggle" checked/> Clara L1-L5 Epistemic Check</label>
-        <label><input type="checkbox" id="autoSpeakToggle" checked/> Auto-Speak Replies</label>
-      </div>
-      <button type="button" class="btn-mini" id="stopVoiceBtn">Stop Speech</button>
-    </div>
-
-    <div class="eq-live-strip" id="liveEqStrip" aria-label="Live Operational Metacognition and Autonomy Telemetry">
-      <div class="eq-chip">A(S) / A_tau / M4^1/4<strong id="liveEqAtau">--</strong></div>
-      <div class="eq-chip">h_T(S) / A_smooth<strong id="liveEqVerdict">READY</strong></div>
-      <div class="eq-chip">dA_smooth/ds_i / NMK<strong id="liveEqAutonomy">--</strong></div>
-      <div class="eq-chip">J_Zoe Goal / Autonomy<strong id="liveEqGoal">--</strong></div>
-      <div class="eq-chip">6D Coherence / Lemon (a)<strong id="liveEqColor6d">--</strong></div>
-      <div class="eq-chip">Word Uniqueness U_K / R<strong id="liveEqUk">--</strong></div>
-      <div class="eq-chip">Lyapunov V / Wired<strong id="liveEqLyap">17/17 Live</strong></div>
-    </div>
-
-    <div class="chat-feed" id="sisterChatFeed" role="log" aria-live="polite"></div>
-
-    <form class="chat-input-bar" id="sisterChatForm">
-      <input id="sisterChatInput" type="text" placeholder="Talk or type to Zoe, her 8 Sisters, or Clara..." autocomplete="off"/>
-      <button type="button" class="btn-mic" id="micBtn">Mic</button>
-      <button type="submit" class="btn-send">Send</button>
-    </form>
-    <div class="mic-hint" id="micHint">Ready for live text or voice ($0.00 offline baseline).</div>
   </section>
   </div>
 
@@ -2396,6 +2781,10 @@
       document.getElementById('activeSisterVoice').textContent =
         'voice=' + p.voice_shortcut + ' · kokoro=' + p.kokoro_voice + ' · pitch=' + pSign + ' · rate=' + rSign + '% · f0=' + p.base_f0 + ' Hz · eq=' + p.eq_curve + ' · fx=' + p.fx_preset;
       document.getElementById('activeSisterGreeting').textContent = noEmDash(p.greeting);
+      const topName = document.getElementById('topBrandName');
+      if (topName) topName.textContent = p.name;
+      const chatInp = document.getElementById('sisterChatInput');
+      if (chatInp) chatInp.placeholder = 'Ask ' + p.name + '...';
     }
 
     function selectPersona(key) {
@@ -2404,7 +2793,11 @@
       updateActiveCard();
     }
 
+    let pendingResetHistory = false;
+
     function appendMessage(role, persona, text, extra) {
+      const heroEl = document.getElementById('geminiHero');
+      if (heroEl && heroEl.classList) heroEl.classList.add('is-hidden');
       const box = document.createElement('div');
       box.className = 'chat-msg ' + role;
       if (role === 'user') {
@@ -2418,25 +2811,12 @@
       head.className = 'msg-head';
       const title = document.createElement('strong');
       title.style.color = persona.accent_hex;
-      title.textContent = persona.name + ' [' + persona.signet + ' · ' + formatCoord(persona.coord) + ']';
-      const badges = document.createElement('span');
-      badges.className = 'msg-badges';
-      const modeBadge = document.createElement('span');
-      modeBadge.className = 'badge';
-      modeBadge.textContent = extra.mode || 'offline_local';
+      title.textContent = persona.name;
       const voiceBadge = document.createElement('span');
       voiceBadge.className = 'badge';
-      voiceBadge.textContent = 'voice: ready';
-      const replayBtn = document.createElement('button');
-      replayBtn.type = 'button';
-      replayBtn.className = 'btn-mini';
-      replayBtn.textContent = 'Replay';
-      replayBtn.addEventListener('click', function () { speakSisterText(text, persona, voiceBadge); });
-      badges.appendChild(modeBadge);
-      badges.appendChild(voiceBadge);
-      badges.appendChild(replayBtn);
+      voiceBadge.textContent = extra.mode === 'metacognition_live_qwen' ? 'Metacognition Live' : (extra.mode || 'offline_local');
       head.appendChild(title);
-      head.appendChild(badges);
+      head.appendChild(voiceBadge);
       box.appendChild(head);
 
       const body = document.createElement('div');
@@ -2448,23 +2828,42 @@
         const brainLink = document.createElement('a');
         brainLink.href = '/brain/index.html?tab=askzoe&q=' + encodeURIComponent(extra.prompt || text);
         brainLink.textContent = 'Open in Dorothy 3D Brain ->';
-        brainLink.style.cssText = 'display:inline-block;margin-top:6px;font-size:0.78rem;color:#38bdf8;';
+        brainLink.style.cssText = 'display:inline-block;margin-top:8px;font-size:0.82rem;color:#38bdf8;';
         box.appendChild(brainLink);
       }
 
+      const actionsRow = document.createElement('div');
+      actionsRow.className = 'gemini-msg-actions';
+      const replayBtn = document.createElement('button');
+      replayBtn.type = 'button';
+      replayBtn.className = 'btn-mini';
+      replayBtn.textContent = 'Speak';
+      replayBtn.addEventListener('click', function () { speakSisterText(text, persona, voiceBadge); });
+      actionsRow.appendChild(replayBtn);
+
+      let metaCard = null;
       if (extra.real_token_metacognition) {
         const rtm = extra.real_token_metacognition;
         const sev = rtm.seven_equations || {};
-        const card = document.createElement('div');
-        card.className = 'metacog-card';
-
-        const sumLine = document.createElement('div');
-        sumLine.className = 'metacog-summary';
         const ht = sev.eq3_h_t_of_s || {};
         const sens = sev.eq5_universal_input_sensitivity || {};
         const nmk = sev.eq7_nmk_operator || {};
+        const aDisp = sev.eq2_a_of_s !== undefined ? String(sev.eq2_a_of_s) : Number(rtm.mean_a_tau || 0).toFixed(1);
+        const nmkDisp = Number(nmk.nmk_value || 0).toFixed(3);
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'gemini-meta-toggle';
+        toggleBtn.textContent = 'Show Metacognition (A=' + aDisp + ' · NMK=' + nmkDisp + ')';
+        actionsRow.appendChild(toggleBtn);
+
+        metaCard = document.createElement('div');
+        metaCard.className = 'metacog-card is-collapsed';
+
+        const sumLine = document.createElement('div');
+        sumLine.className = 'metacog-summary';
         sumLine.textContent = noEmDash(
-          '7-EQ LIVE: A(S)=' + String(sev.eq2_a_of_s !== undefined ? sev.eq2_a_of_s : rtm.mean_a_tau) +
+          '7-EQ LIVE: A(S)=' + aDisp +
           ' | mean A_tau=' + Number(rtm.mean_a_tau || 0).toFixed(2) +
           ' | h_T(S): L=' + String(ht.layers_l || 24) + ', ||h_T||=' + Number(ht.h_t_l2_norm || 0).toFixed(1) +
           ' | A_smooth=' + Number(sev.eq4_a_smooth || 0).toFixed(3) +
@@ -2474,13 +2873,13 @@
           ' | steered=' + String(rtm.steered_steps || 0) +
           ' (' + String(rtm.verdict || 'ANSWER') + ')'
         );
-        card.appendChild(sumLine);
+        metaCard.appendChild(sumLine);
 
         if (Array.isArray(sens.user_tokens) && sens.user_tokens.length) {
           const inLbl = document.createElement('div');
           inLbl.className = 'metacog-row-label';
-          inLbl.textContent = 'Eq 5 Universal Input Sensitivity (dA_smooth(S)/ds_i on your message):';
-          card.appendChild(inLbl);
+          inLbl.textContent = 'Words in your message that moved Zoe most (dA_smooth/ds_i):';
+          metaCard.appendChild(inLbl);
           const inRib = document.createElement('div');
           inRib.className = 'metacog-ribbon';
           sens.user_tokens.slice(0, 18).forEach(function (ut) {
@@ -2490,14 +2889,14 @@
             chip.textContent = cleanTok + ' · ' + Number(ut.grad_norm || 0).toFixed(1);
             inRib.appendChild(chip);
           });
-          card.appendChild(inRib);
+          metaCard.appendChild(inRib);
         }
 
         if (Array.isArray(rtm.trace) && rtm.trace.length) {
           const outLbl = document.createElement('div');
           outLbl.className = 'metacog-row-label';
-          outLbl.textContent = 'Live Token A_tau(p_t) Trajectory (green<=2, cyan=3..5, amber>=6, gold=steered):';
-          card.appendChild(outLbl);
+          outLbl.textContent = 'Word-by-word choice breadth A_tau(p_t) (green=sharp, blue=balanced, amber=wide, gold=steered):';
+          metaCard.appendChild(outLbl);
           const outRib = document.createElement('div');
           outRib.className = 'metacog-ribbon';
           rtm.trace.slice(0, 24).forEach(function (tr) {
@@ -2511,12 +2910,25 @@
             chip.title = 'p=' + Number(tr.p || 0).toFixed(3) + ' | A_tau=' + String(at) + ' | M4^1/4=' + Number(tr.m4_root || 0).toFixed(3) + ' | ' + String(tr.steering || 'in_band');
             outRib.appendChild(chip);
           });
-          card.appendChild(outRib);
+          metaCard.appendChild(outRib);
         }
-        box.appendChild(card);
+
+        toggleBtn.addEventListener('click', function () {
+          if (!metaCard || !metaCard.classList) return;
+          if (metaCard.classList.contains('is-collapsed')) {
+            metaCard.classList.remove('is-collapsed');
+            toggleBtn.textContent = 'Hide Metacognition';
+          } else {
+            metaCard.classList.add('is-collapsed');
+            toggleBtn.textContent = 'Show Metacognition (A=' + aDisp + ' · NMK=' + nmkDisp + ')';
+          }
+        });
       }
 
-      if (extra.clara_note) {
+      box.appendChild(actionsRow);
+      if (metaCard) box.appendChild(metaCard);
+
+      if (extra.clara_note && extra.abstained) {
         const note = document.createElement('div');
         note.className = 'clara-note';
         note.textContent = extra.clara_note;
@@ -2537,11 +2949,13 @@
       const metacogTauEl = document.getElementById('metacogTauSelect');
       const useMetacogLlm = Boolean(metacogToggleEl && metacogToggleEl.checked);
       const tauVal = parseFloat(String((metacogTauEl && metacogTauEl.value) || '0.05')) || 0.05;
+      const shouldReset = pendingResetHistory;
+      pendingResetHistory = false;
       let res = null;
 
       if (serverOnline) {
         if (useMetacogLlm && micHint) {
-          micHint.textContent = 'Running 7-equation Operational Metacognition (A_tau, h_T(S), dA_smooth/ds_i, NMK) on local Qwen2.5...';
+          micHint.textContent = 'Zoe is thinking with live Operational Metacognition...';
         }
         try {
           const ctrl = new AbortController();
@@ -2556,7 +2970,8 @@
               include_clara_check: includeClara,
               metacognition_llm: useMetacogLlm,
               tau: tauVal,
-              steer_metacognition: true
+              steer_metacognition: true,
+              reset_history: shouldReset
             }),
             signal: ctrl.signal
           });
@@ -2565,7 +2980,7 @@
         } catch (e) {}
       }
       if (micHint) {
-        micHint.textContent = 'Ready for live text or voice ($0.00 offline baseline).';
+        micHint.textContent = 'Zoe runs locally on your computer with live Operational Metacognition ($0.00 · Advisory only).';
       }
       if (!res) {
         res = offlineSisterChatJS(selectedKey, prompt, includeClara, autoRouteEl.checked);
@@ -2577,6 +2992,7 @@
       const voiceBadge = appendMessage('assistant', persona, res.reply, {
         mode: res.mode,
         clara_note: res.clara_note,
+        abstained: Boolean(res.abstained),
         real_token_metacognition: res.real_token_metacognition || null,
         prompt: prompt
       });
@@ -3677,25 +4093,116 @@
       const sistersSec = document.getElementById('sistersStudioSection');
       const talkLiveReloadBtn = document.getElementById('talkLiveReloadBtn');
 
-      if (talkSistersBtn) {
-        talkSistersBtn.addEventListener('click', function () {
-          if (talkSistersBtn.classList) talkSistersBtn.classList.add('is-active');
-          if (talkMicBtn && talkMicBtn.classList) talkMicBtn.classList.remove('is-active');
-          if (talkLiveWrap && talkLiveWrap.style) talkLiveWrap.style.display = 'none';
-          if (sistersSec && sistersSec.style) sistersSec.style.display = 'flex';
+      const appFrame = document.getElementById('zoeAppFrame');
+      const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
+      const studioDrawer = document.getElementById('studioControlsDrawer');
+      const brandPersonaBtn = document.getElementById('brandPersonaBtn');
+      const metacogDrawerBtn = document.getElementById('metacogDrawerToggleBtn');
+      const composerToolsBtn = document.getElementById('composerToolsBtn');
+      const closeStudioDrawerBtn = document.getElementById('closeStudioDrawerBtn');
+      const newChatBtn = document.getElementById('newChatBtn');
+      const topVoiceCallBtn = document.getElementById('topVoiceCallBtn');
+      const composerVideoBtn = document.getElementById('composerVideoBtn');
+      const backToSimpleChatBtn = document.getElementById('backToSimpleChatBtn');
+      const heroOpenMicBtn = document.getElementById('heroOpenMicBtn');
+      const heroOpenBrainBtn = document.getElementById('heroOpenBrainBtn');
+
+      function toggleStudioDrawer(forceOpen) {
+        if (!studioDrawer || !studioDrawer.classList) return;
+        const openNow = studioDrawer.classList.contains('is-open');
+        const nextOpen = (forceOpen === true || forceOpen === false) ? forceOpen : !openNow;
+        if (nextOpen) {
+          studioDrawer.classList.add('is-open');
+          if (metacogDrawerBtn && metacogDrawerBtn.classList) metacogDrawerBtn.classList.add('is-active');
+        } else {
+          studioDrawer.classList.remove('is-open');
+          if (metacogDrawerBtn && metacogDrawerBtn.classList) metacogDrawerBtn.classList.remove('is-active');
+        }
+      }
+
+      if (sidebarToggleBtn && appFrame) {
+        sidebarToggleBtn.addEventListener('click', function () {
+          if (!appFrame.classList) return;
+          if (appFrame.classList.contains('sidebar-collapsed')) {
+            appFrame.classList.remove('sidebar-collapsed');
+          } else {
+            appFrame.classList.add('sidebar-collapsed');
+          }
         });
       }
-      if (talkMicBtn) {
-        talkMicBtn.addEventListener('click', function () {
-          if (talkMicBtn.classList) talkMicBtn.classList.add('is-active');
-          if (talkSistersBtn && talkSistersBtn.classList) talkSistersBtn.classList.remove('is-active');
-          if (talkLiveWrap && talkLiveWrap.style) talkLiveWrap.style.display = 'flex';
-          if (sistersSec && sistersSec.style) sistersSec.style.display = 'none';
-          const url = getServiceBaseUrl('whisper', 'http://127.0.0.1:8767') + '/';
-          const rec = getServiceRecord('whisper');
-          setBannerVisible('offlineBannerTalkLive', Boolean(rec && !rec.reachable));
-          ensureFrameLoaded('frameTalkLive', url, false);
+      if (brandPersonaBtn) {
+        brandPersonaBtn.addEventListener('click', function () {
+          switchUnifiedPane('talk');
+          toggleStudioDrawer();
         });
+      }
+      if (metacogDrawerBtn) {
+        metacogDrawerBtn.addEventListener('click', function () {
+          switchUnifiedPane('talk');
+          toggleStudioDrawer();
+        });
+      }
+      if (composerToolsBtn) {
+        composerToolsBtn.addEventListener('click', function () { toggleStudioDrawer(); });
+      }
+      if (closeStudioDrawerBtn) {
+        closeStudioDrawerBtn.addEventListener('click', function () { toggleStudioDrawer(false); });
+      }
+      if (newChatBtn) {
+        newChatBtn.addEventListener('click', function () {
+          switchUnifiedPane('talk');
+          if (talkLiveWrap && talkLiveWrap.style) talkLiveWrap.style.display = 'none';
+          if (sistersSec && sistersSec.style) sistersSec.style.display = 'flex';
+          clearChildrenSafe(feedEl);
+          const heroEl = document.getElementById('geminiHero');
+          if (heroEl && heroEl.classList) heroEl.classList.remove('is-hidden');
+          pendingResetHistory = true;
+          stopAllSpeech();
+          toggleStudioDrawer(false);
+          if (chatInput && typeof chatInput.focus === 'function') chatInput.focus();
+        });
+      }
+
+      function openLiveMicBridge() {
+        switchUnifiedPane('talk');
+        if (talkMicBtn && talkMicBtn.classList) talkMicBtn.classList.add('is-active');
+        if (talkSistersBtn && talkSistersBtn.classList) talkSistersBtn.classList.remove('is-active');
+        if (talkLiveWrap && talkLiveWrap.style) talkLiveWrap.style.display = 'flex';
+        if (sistersSec && sistersSec.style) sistersSec.style.display = 'none';
+        const url = getServiceBaseUrl('whisper', 'http://127.0.0.1:8767') + '/';
+        const rec = getServiceRecord('whisper');
+        setBannerVisible('offlineBannerTalkLive', Boolean(rec && !rec.reachable));
+        ensureFrameLoaded('frameTalkLive', url, false);
+      }
+
+      function showSimpleChat() {
+        switchUnifiedPane('talk');
+        if (talkSistersBtn && talkSistersBtn.classList) talkSistersBtn.classList.add('is-active');
+        if (talkMicBtn && talkMicBtn.classList) talkMicBtn.classList.remove('is-active');
+        if (talkLiveWrap && talkLiveWrap.style) talkLiveWrap.style.display = 'none';
+        if (sistersSec && sistersSec.style) sistersSec.style.display = 'flex';
+      }
+
+      if (talkSistersBtn) {
+        talkSistersBtn.addEventListener('click', showSimpleChat);
+      }
+      if (backToSimpleChatBtn) {
+        backToSimpleChatBtn.addEventListener('click', showSimpleChat);
+      }
+      if (talkMicBtn) {
+        talkMicBtn.addEventListener('click', openLiveMicBridge);
+      }
+      if (topVoiceCallBtn) {
+        topVoiceCallBtn.addEventListener('click', openLiveMicBridge);
+      }
+      if (heroOpenMicBtn) {
+        heroOpenMicBtn.addEventListener('click', openLiveMicBridge);
+      }
+      if (heroOpenBrainBtn) {
+        heroOpenBrainBtn.addEventListener('click', function () { switchUnifiedPane('brain'); });
+      }
+      if (composerVideoBtn) {
+        composerVideoBtn.addEventListener('click', function () { switchUnifiedPane('video'); });
       }
       if (talkLiveReloadBtn) {
         talkLiveReloadBtn.addEventListener('click', function () {
@@ -3811,7 +4318,6 @@
 
     renderGrid();
     updateActiveCard();
-    appendMessage('assistant', byKey('zoe'), byKey('zoe').greeting, { mode: 'offline_ready', clara_note: '' });
     initMic();
     initMedgemmaErgoLab();
     initConstellationLab();
@@ -3881,6 +4387,11 @@
         } else {
           elAtau.textContent = 'A=' + String(mc.a_tau !== undefined ? mc.a_tau : '--') + ' / M4=' + (mc.m4_root_sharpness !== undefined ? Number(mc.m4_root_sharpness).toFixed(3) : '--');
         }
+      }
+      const topLbl = document.getElementById('topMetacogLabel');
+      if (topLbl) {
+        const aTop = (sev && sev.eq2_a_of_s !== undefined) ? String(sev.eq2_a_of_s) : String(mc.a_tau !== undefined ? mc.a_tau : '--');
+        topLbl.textContent = 'Metacognition · A=' + aTop;
       }
       const elVerdict = document.getElementById('liveEqVerdict');
       if (elVerdict) {
