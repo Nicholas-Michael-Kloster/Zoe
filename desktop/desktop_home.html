@@ -1739,16 +1739,36 @@
     background: var(--panel);
     border: 1px solid var(--border);
   }
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: var(--panel-2);
+    color: var(--text);
+    padding-right: 24px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 11px) 50%, calc(100% - 6px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+  select option, select optgroup {
+    background: var(--panel);
+    color: var(--text);
+  }
   .model-select-pill {
     min-height: 44px;
     border-color: var(--border);
     background: var(--panel-2);
     color: var(--text);
   }
-  .model-select-pill select { color: var(--text); }
-  .model-select-pill select option, .model-select-pill select optgroup {
-    background: var(--panel);
+  .model-select-pill select {
+    background-color: transparent;
     color: var(--text);
+    border: 0;
+    outline: none;
+    padding: 4px 22px 4px 6px;
+    font-size: 0.80rem;
+    font-weight: 500;
+    cursor: pointer;
   }
   .gem-hero-squircle {
     width: 112px;
@@ -2137,7 +2157,6 @@
         </svg>
       </div>
       <h1 class="gemini-hero-title">Zoe</h1>
-      <p class="gemini-hero-sub">Calm, local-first research partner by Nuclide Research.</p>
       <div class="gemini-starters">
         <button type="button" class="gemini-starter-chip" data-quick="Summarize our neuro-oncology research mission and local-first boundaries.">Ask Zoe about research</button>
         <button type="button" class="gemini-starter-chip" id="heroOpenMicBtn">Talk using my microphone</button>
