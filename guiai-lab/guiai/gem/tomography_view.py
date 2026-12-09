@@ -125,23 +125,33 @@ def _serve_xray_proxy(host: str, port: int, upstream: str) -> int:
                 self.end_headers()
                 self.wfile.write(raw)
                 return
+            if path == "/v1/models":
+                with urllib.request.urlopen(f"{upstream.rstrip('/')}/v1/models", timeout=10.0) as resp:
+                    raw = resp.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
             self.send_response(404)
             self.end_headers()
 
         def do_POST(self) -> None:
-            if self.path.split("?", 1)[0] != "/v1/chat/completions":
+            path = self.path.split("?", 1)[0]
+            if path not in ("/v1/chat/completions", "/v1/models/select"):
                 self.send_response(404)
                 self.end_headers()
                 return
             length = int(self.headers.get("Content-Length", "0"))
             payload = self.rfile.read(length)
             req = urllib.request.Request(
-                f"{upstream.rstrip('/')}/v1/chat/completions",
+                f"{upstream.rstrip('/')}{path}",
                 data=payload,
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=25.0) as resp:
+            with urllib.request.urlopen(req, timeout=30.0) as resp:
                 raw = resp.read()
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
