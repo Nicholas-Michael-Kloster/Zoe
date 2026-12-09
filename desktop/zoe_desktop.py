@@ -695,15 +695,11 @@ def _call_local_metacognition_qwen(
         hist = list(_CHAT_HISTORY.get(key, ()))
 
     sys_prompt = (
-        f"You are {persona['name']} ({persona['role']}), Nicholas Michael Kloster's grounded offline "
-        f"computational research partner running locally on 127.0.0.1 at $0.00 cloud cost. "
-        f"Your live next-token generation is measured and steered by the 7 Operational Metacognition "
-        f"equations (A_tau(p), A(S), h_T(S), A_smooth(S), dA_smooth/ds_i, K_phi(p), and the Unified NMK operator). "
-        f"Constitutional boundaries: advisory only, non-clinical (never diagnose, prescribe, or claim cures), "
-        f"never claim subjective sentience or consciousness, and perform zero external actions. "
-        f"Respond naturally, warmly, and concisely in 2 to 4 clear sentences (never use em dashes). "
-        f"{eq_state_hint}"
-    ).strip()
+        f"You are {persona['name']}, talking directly with Nick. "
+        f"You are Nick's calm, warm offline research partner ({persona['role']}), running locally at $0.00. "
+        f"Boundaries: advisory only, never claim to be sentient or a doctor, never give medical diagnoses. "
+        f"Always address Nick warmly in 1 to 3 clear, natural sentences (never call Nick {persona['name']}, never use em dashes)."
+    )
 
     messages: list[dict[str, str]] = [{"role": "system", "content": sys_prompt}]
     for prev_u, prev_a in hist[-6:]:
@@ -714,7 +710,7 @@ def _call_local_metacognition_qwen(
     body = json.dumps(
         {
             "messages": messages,
-            "max_tokens": 110,
+            "max_tokens": 85,
             "temperature": 0.65,
             "metacognition": True,
             "tau": max(0.005, min(0.5, float(tau))),
@@ -2004,6 +2000,11 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
+        if path == "/favicon.ico":
+            self.send_response(204)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if path == "/api/sisters":
             self._send_json(200, get_sisters_payload())
             return
@@ -2218,6 +2219,8 @@ def launch_linux_gtk_window(url: str, icon_path: Path | None) -> bool:
     settings = wv.get_settings()
     settings.set_enable_webgl(True)
     settings.set_enable_javascript(True)
+    if hasattr(settings, "set_enable_write_console_messages_to_stdout"):
+        settings.set_enable_write_console_messages_to_stdout(True)
     settings.set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.ALWAYS)
     settings.set_media_playback_requires_user_gesture(False)
     if hasattr(settings, "set_enable_media_stream"):

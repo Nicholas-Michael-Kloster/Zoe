@@ -1127,6 +1127,34 @@
   .metacog-card.is-collapsed {
     display: none;
   }
+  .zoe-thinking-bubble {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: 16px;
+    background: rgba(20, 28, 44, 0.86);
+    border: 1px solid rgba(243, 86, 112, 0.35);
+    color: #cbd5e1;
+    font-size: 0.92rem;
+    align-self: flex-start;
+  }
+  .zoe-thinking-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #f35670;
+    box-shadow: 0 0 12px rgba(243, 86, 112, 0.75);
+    animation: zoePulse 1s infinite ease-in-out;
+  }
+  @keyframes zoePulse {
+    0%, 100% { transform: scale(0.85); opacity: 0.55; }
+    50% { transform: scale(1.2); opacity: 1; }
+  }
+  .gemini-send-circle:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
   .rail-brand {
     display: flex;
     align-items: center;
@@ -1772,7 +1800,7 @@
           </div>
           <div class="gemini-composer-right">
             <button type="button" class="gemini-chip-action" id="micBtn">Mic</button>
-            <button type="submit" class="gemini-send-circle">Send</button>
+            <button type="submit" class="gemini-send-circle" id="sisterSendBtn">Send</button>
           </div>
         </div>
       </form>
@@ -2701,14 +2729,23 @@
       }
     }
 
+    function isHttpBackendAvailable() {
+      if (serverOnline) return true;
+      try {
+        return Boolean(typeof window !== 'undefined' && window.location && /^https?:$/i.test(String(window.location.protocol || '')));
+      } catch (e) {
+        return false;
+      }
+    }
+
     async function speakSisterText(text, persona, badgeEl) {
       stopAllSpeech();
       const myGen = speakGen;
       const clean = noEmDash(text);
-      if (serverOnline) {
+      if (isHttpBackendAvailable()) {
         try {
           const ctrl = new AbortController();
-          const timer = setTimeout(function () { ctrl.abort(); }, 2500);
+          const timer = setTimeout(function () { ctrl.abort(); }, 4500);
           const resp = await fetch('/api/sister/speak', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2794,6 +2831,41 @@
     }
 
     let pendingResetHistory = false;
+    let chatInFlight = false;
+
+    function scrollChatToBottom(targetEl) {
+      try {
+        feedEl.scrollTop = feedEl.scrollHeight;
+        if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        } else if (typeof window !== 'undefined' && typeof window.scrollTo === 'function' && document.body) {
+          window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+      } catch (e) {}
+    }
+
+    function showThinkingBubble(persona) {
+      removeThinkingBubble();
+      const bubble = document.createElement('div');
+      bubble.id = 'zoeThinkingBubble';
+      bubble.className = 'zoe-thinking-bubble';
+      const dot = document.createElement('span');
+      dot.className = 'zoe-thinking-dot';
+      const txt = document.createElement('span');
+      txt.textContent = persona.name + ' is thinking...';
+      bubble.appendChild(dot);
+      bubble.appendChild(txt);
+      feedEl.appendChild(bubble);
+      scrollChatToBottom(bubble);
+      return bubble;
+    }
+
+    function removeThinkingBubble() {
+      const old = document.getElementById('zoeThinkingBubble');
+      if (old && old.parentNode && typeof old.parentNode.removeChild === 'function') {
+        old.parentNode.removeChild(old);
+      }
+    }
 
     function appendMessage(role, persona, text, extra) {
       const heroEl = document.getElementById('geminiHero');
@@ -2803,7 +2875,7 @@
       if (role === 'user') {
         box.textContent = text;
         feedEl.appendChild(box);
-        feedEl.scrollTop = feedEl.scrollHeight;
+        scrollChatToBottom(box);
         return null;
       }
       box.style.setProperty('--msg-accent', persona.accent_hex);
@@ -2935,14 +3007,23 @@
         box.appendChild(note);
       }
       feedEl.appendChild(box);
-      feedEl.scrollTop = feedEl.scrollHeight;
+      scrollChatToBottom(box);
       return voiceBadge;
     }
 
     async function sendChatPrompt(rawPrompt) {
       const prompt = String(rawPrompt || '').trim();
-      if (!prompt) return;
-      appendMessage('user', byKey(selectedKey), prompt, {});
+      if (!prompt || chatInFlight) return;
+      chatInFlight = true;
+      const sendBtn = document.getElementById('sisterSendBtn');
+      if (sendBtn) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = '...';
+      }
+      const activePersona = byKey(selectedKey);
+      appendMessage('user', activePersona, prompt, {});
+      showThinkingBubble(activePersona);
+
       const targetSister = autoRouteEl.checked ? 'auto' : selectedKey;
       const includeClara = Boolean(claraToggleEl.checked);
       const metacogToggleEl = document.getElementById('metacogLlmToggle');
@@ -2953,52 +3034,68 @@
       pendingResetHistory = false;
       let res = null;
 
-      if (serverOnline) {
-        if (useMetacogLlm && micHint) {
-          micHint.textContent = 'Zoe is thinking with live Operational Metacognition...';
+      try {
+        if (isHttpBackendAvailable()) {
+          if (useMetacogLlm && micHint) {
+            micHint.textContent = activePersona.name + ' is thinking with live Operational Metacognition...';
+          }
+          try {
+            const ctrl = new AbortController();
+            const timeoutMs = useMetacogLlm ? 35000 : 4000;
+            const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+            const resp = await fetch('/api/sister/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                sister: targetSister,
+                prompt: prompt,
+                include_clara_check: includeClara,
+                metacognition_llm: useMetacogLlm,
+                tau: tauVal,
+                steer_metacognition: true,
+                reset_history: shouldReset
+              }),
+              signal: ctrl.signal
+            });
+            clearTimeout(timer);
+            if (resp.ok) {
+              serverOnline = true;
+              res = await resp.json();
+            }
+          } catch (e) {}
         }
-        try {
-          const ctrl = new AbortController();
-          const timeoutMs = useMetacogLlm ? 28000 : 2500;
-          const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
-          const resp = await fetch('/api/sister/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              sister: targetSister,
-              prompt: prompt,
-              include_clara_check: includeClara,
-              metacognition_llm: useMetacogLlm,
-              tau: tauVal,
-              steer_metacognition: true,
-              reset_history: shouldReset
-            }),
-            signal: ctrl.signal
-          });
-          clearTimeout(timer);
-          if (resp.ok) res = await resp.json();
-        } catch (e) {}
-      }
-      if (micHint) {
-        micHint.textContent = 'Zoe runs locally on your computer with live Operational Metacognition ($0.00 · Advisory only).';
-      }
-      if (!res) {
-        res = offlineSisterChatJS(selectedKey, prompt, includeClara, autoRouteEl.checked);
-      }
-      if (autoRouteEl.checked && res.sister && res.sister !== selectedKey) {
-        selectPersona(res.sister);
-      }
-      const persona = byKey(res.sister || selectedKey);
-      const voiceBadge = appendMessage('assistant', persona, res.reply, {
-        mode: res.mode,
-        clara_note: res.clara_note,
-        abstained: Boolean(res.abstained),
-        real_token_metacognition: res.real_token_metacognition || null,
-        prompt: prompt
-      });
-      renderLiveEquationTelemetry(res);
-      if (autoSpeakEl.checked) {
-        speakSisterText(res.reply, persona, voiceBadge);
+        if (!res) {
+          res = offlineSisterChatJS(selectedKey, prompt, includeClara, autoRouteEl.checked);
+        }
+        removeThinkingBubble();
+        if (autoRouteEl.checked && res.sister && res.sister !== selectedKey) {
+          selectPersona(res.sister);
+        }
+        const persona = byKey(res.sister || selectedKey);
+        const voiceBadge = appendMessage('assistant', persona, res.reply, {
+          mode: res.mode,
+          clara_note: res.clara_note,
+          abstained: Boolean(res.abstained),
+          real_token_metacognition: res.real_token_metacognition || null,
+          prompt: prompt
+        });
+        renderLiveEquationTelemetry(res);
+        if (autoSpeakEl.checked) {
+          speakSisterText(res.reply, persona, voiceBadge);
+        }
+      } finally {
+        removeThinkingBubble();
+        chatInFlight = false;
+        if (sendBtn) {
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'Send';
+        }
+        if (micHint) {
+          micHint.textContent = 'Zoe runs locally on your computer with live Operational Metacognition ($0.00 · Advisory only).';
+        }
+        if (chatInput && typeof chatInput.focus === 'function') {
+          chatInput.focus();
+        }
       }
     }
 
@@ -3072,7 +3169,7 @@
     async function probeBackend() {
       try {
         const ctrl = new AbortController();
-        const timer = setTimeout(function () { ctrl.abort(); }, 450);
+        const timer = setTimeout(function () { ctrl.abort(); }, 4000);
         const resp = await fetch('/api/sisters', { signal: ctrl.signal });
         clearTimeout(timer);
         if (resp.ok) {
@@ -3100,7 +3197,7 @@
       if (!serverOnline) return;
       try {
         const ctrl2 = new AbortController();
-        const timer2 = setTimeout(function () { ctrl2.abort(); }, 450);
+        const timer2 = setTimeout(function () { ctrl2.abort(); }, 2500);
         const epResp = await fetch('/api/live-endpoints', { signal: ctrl2.signal });
         clearTimeout(timer2);
         if (epResp.ok) {
@@ -3114,7 +3211,7 @@
 
       try {
         const ctrl3 = new AbortController();
-        const timer3 = setTimeout(function () { ctrl3.abort(); }, 450);
+        const timer3 = setTimeout(function () { ctrl3.abort(); }, 2500);
         const mgResp = await fetch('/api/medgemma-ergo/status', { signal: ctrl3.signal });
         clearTimeout(timer3);
         if (mgResp && mgResp.ok) {
@@ -3127,7 +3224,7 @@
 
       try {
         const ctrl4 = new AbortController();
-        const timer4 = setTimeout(function () { ctrl4.abort(); }, 450);
+        const timer4 = setTimeout(function () { ctrl4.abort(); }, 2500);
         const cResp = await fetch('/api/constellation/status', { signal: ctrl4.signal });
         clearTimeout(timer4);
         if (cResp && cResp.ok) {
@@ -3138,7 +3235,7 @@
 
       try {
         const ctrl5 = new AbortController();
-        const timer5 = setTimeout(function () { ctrl5.abort(); }, 450);
+        const timer5 = setTimeout(function () { ctrl5.abort(); }, 2500);
         const ftResp = await fetch('/api/sima-facetime/status', { signal: ctrl5.signal });
         clearTimeout(timer5);
         if (ftResp && ftResp.ok) {
@@ -3148,7 +3245,7 @@
 
       try {
         const ctrl6 = new AbortController();
-        const timer6 = setTimeout(function () { ctrl6.abort(); }, 450);
+        const timer6 = setTimeout(function () { ctrl6.abort(); }, 2500);
         const wsResp = await fetch('/api/workspace/status?probe_rclone=false', { signal: ctrl6.signal });
         clearTimeout(timer6);
         if (wsResp && wsResp.ok) {
@@ -3158,7 +3255,7 @@
 
       try {
         const ctrl7 = new AbortController();
-        const timer7 = setTimeout(function () { ctrl7.abort(); }, 650);
+        const timer7 = setTimeout(function () { ctrl7.abort(); }, 2500);
         const docsResp = await fetch('/api/docs-encyclopedia/status', { signal: ctrl7.signal });
         clearTimeout(timer7);
         if (docsResp && docsResp.ok) {
@@ -3695,6 +3792,17 @@
       chatInput.value = '';
       sendChatPrompt(q);
     });
+    if (chatInput) {
+      chatInput.addEventListener('keydown', function (e) {
+        if (e && e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          const q = (chatInput.value || '').trim();
+          if (!q) return;
+          chatInput.value = '';
+          sendChatPrompt(q);
+        }
+      });
+    }
 
     const askForm = document.getElementById('askForm');
     const askInput = document.getElementById('askInput');
