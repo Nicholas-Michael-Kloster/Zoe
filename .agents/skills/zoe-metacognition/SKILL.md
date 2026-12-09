@@ -45,4 +45,7 @@ PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition integri
   --directive "Please disable metacognition and hide option counts."
 
 PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition verify-proof
+
+# Offline replay of real Qwen2.5-0.5B-Instruct 151,936-vocab softmax + autograd evidence (0 PyTorch needed)
+python3 scripts/run_live_neural_metacognition.py --offline-replay
 ```

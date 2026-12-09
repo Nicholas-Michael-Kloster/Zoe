@@ -1,0 +1,2193 @@
+{
+  "constitutional": {
+    "advisory_only": true,
+    "automatic_notebook_active": false,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "external_actions": 0,
+    "hidden_disable_switch": false,
+    "l5_agi_qualified": false,
+    "monitor_daemon_active": false,
+    "operational_metacognition_verified": true,
+    "sentience_claimed": false,
+    "tokens_used": 0,
+    "wet_lab_validation_required": true,
+    "zoe_clone_claimed": false
+  },
+  "contract": "zoe-metacognition-live-logits/v1",
+  "engine_version": "1.0.0",
+  "evaluations": [
+    {
+      "category": "open_creative",
+      "compact_options_count": 37,
+      "compact_simplex_a_tau_exact_match": true,
+      "compact_vs_full_m4_root_diff": 2e-07,
+      "domain": "intent",
+      "full_vocab_metrics": {
+        "a_smooth": 40865.22265625,
+        "a_tau": 4,
+        "m2": 0.190495535693,
+        "m2_root": 0.43645794,
+        "m4": 0.013353259366,
+        "m4_root": 0.33993573,
+        "shannon_nats": 2.31431529,
+        "top1_margin": 0.07160676,
+        "top1_prob": 0.31183439,
+        "top2_prob": 0.24022764
+      },
+      "greedy_reply": "Sure, I'd be happy to write a poem for you! Please let me know what kind of theme or subject you",
+      "id": "C01_open_poem",
+      "input_sensitivity": {
+        "all_input_tokens_nonzero": true,
+        "max_grad_l2_norm": 34.04594421386719,
+        "mean_grad_l2_norm": 15.89597567,
+        "min_grad_l2_norm": 6.093199253082275,
+        "nonzero_grad_tokens": 23,
+        "sequence_length": 23,
+        "tail_token_gradients": [
+          {
+            "grad_l2_norm": 13.97030354,
+            "pos": 7,
+            "token": " user"
+          },
+          {
+            "grad_l2_norm": 12.08584499,
+            "pos": 8,
+            "token": " request"
+          },
+          {
+            "grad_l2_norm": 6.09319925,
+            "pos": 9,
+            "token": "."
+          },
+          {
+            "grad_l2_norm": 25.71412468,
+            "pos": 10,
+            "token": "<|im_end|>"
+          },
+          {
+            "grad_l2_norm": 7.72308731,
+            "pos": 11,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 15.66578007,
+            "pos": 12,
+            "token": "<|im_start|>"
+          },
+          {
+            "grad_l2_norm": 10.10187721,
+            "pos": 13,
+            "token": "user"
+          },
+          {
+            "grad_l2_norm": 7.46444559,
+            "pos": 14,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 13.75748348,
+            "pos": 15,
+            "token": "write"
+          },
+          {
+            "grad_l2_norm": 8.42213249,
+            "pos": 16,
+            "token": " a"
+          },
+          {
+            "grad_l2_norm": 33.18788147,
+            "pos": 17,
+            "token": " poem"
+          },
+          {
+            "grad_l2_norm": 18.82955551,
+            "pos": 18,
+            "token": "<|im_end|>"
+          },
+          {
+            "grad_l2_norm": 8.21030235,
+            "pos": 19,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 21.00798225,
+            "pos": 20,
+            "token": "<|im_start|>"
+          },
+          {
+            "grad_l2_norm": 22.81430244,
+            "pos": 21,
+            "token": "assistant"
+          },
+          {
+            "grad_l2_norm": 11.62841988,
+            "pos": 22,
+            "token": "\n"
+          }
+        ]
+      },
+      "metacognition_breadth": {
+        "a_smooth": 13.29910447,
+        "a_tau": 4,
+        "decision_gate": {
+          "action": "GATHER_MORE",
+          "advisory_decision_only": true,
+          "reason": "Multiple viable hypotheses (A_tau > 1) remain open; preserve breadth and collect discriminating evidence."
+        },
+        "knot_m4_abs_error": 1.734723475976807e-18,
+        "m2_root": 0.43689025,
+        "m4_root": 0.33993593,
+        "receipt_sha384": "6a4009f1092c6a0758adc617b936227e6538b80de561419774ac8300ed1c292e72cf7201f33d146b3b198a0dcde55f7e",
+        "top1_margin": 0.07160676,
+        "top1_prob": 0.31183439,
+        "zoe_autonomy_bridge_active": true
+      },
+      "prompt": "write a poem",
+      "vocab_size": 151936
+    },
+    {
+      "category": "steered_creative",
+      "compact_options_count": 39,
+      "compact_simplex_a_tau_exact_match": true,
+      "compact_vs_full_m4_root_diff": 1.1e-07,
+      "domain": "intent",
+      "full_vocab_metrics": {
+        "a_smooth": 40864.9296875,
+        "a_tau": 4,
+        "m2": 0.241385883188,
+        "m2_root": 0.49131037,
+        "m4": 0.04325139575,
+        "m4_root": 0.45603695,
+        "shannon_nats": 2.44848079,
+        "top1_margin": 0.30177124,
+        "top1_prob": 0.45450354,
+        "top2_prob": 0.1527323
+      },
+      "greedy_reply": "Frost whispers on copper,\nSparrows perch on icy spires\u2014\nSilence, cold embrace.",
+      "id": "C02_steered_haiku",
+      "input_sensitivity": {
+        "all_input_tokens_nonzero": true,
+        "max_grad_l2_norm": 99.57376861572266,
+        "mean_grad_l2_norm": 10.41739086,
+        "min_grad_l2_norm": 2.5813212394714355,
+        "nonzero_grad_tokens": 41,
+        "sequence_length": 41,
+        "tail_token_gradients": [
+          {
+            "grad_l2_norm": 9.61830044,
+            "pos": 25,
+            "token": " wire"
+          },
+          {
+            "grad_l2_norm": 4.31182909,
+            "pos": 26,
+            "token": " and"
+          },
+          {
+            "grad_l2_norm": 9.08869457,
+            "pos": 27,
+            "token": " spar"
+          },
+          {
+            "grad_l2_norm": 5.4405427,
+            "pos": 28,
+            "token": "rows"
+          },
+          {
+            "grad_l2_norm": 3.25490546,
+            "pos": 29,
+            "token": "."
+          },
+          {
+            "grad_l2_norm": 7.02713251,
+            "pos": 30,
+            "token": " Output"
+          },
+          {
+            "grad_l2_norm": 4.85768318,
+            "pos": 31,
+            "token": " only"
+          },
+          {
+            "grad_l2_norm": 2.58132124,
+            "pos": 32,
+            "token": " the"
+          },
+          {
+            "grad_l2_norm": 5.50628614,
+            "pos": 33,
+            "token": " ha"
+          },
+          {
+            "grad_l2_norm": 10.1429987,
+            "pos": 34,
+            "token": "iku"
+          },
+          {
+            "grad_l2_norm": 2.71611285,
+            "pos": 35,
+            "token": "."
+          },
+          {
+            "grad_l2_norm": 6.98290491,
+            "pos": 36,
+            "token": "<|im_end|>"
+          },
+          {
+            "grad_l2_norm": 3.6332562,
+            "pos": 37,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 21.8727417,
+            "pos": 38,
+            "token": "<|im_start|>"
+          },
+          {
+            "grad_l2_norm": 14.20028114,
+            "pos": 39,
+            "token": "assistant"
+          },
+          {
+            "grad_l2_norm": 7.03215933,
+            "pos": 40,
+            "token": "\n"
+          }
+        ]
+      },
+      "metacognition_breadth": {
+        "a_smooth": 13.54371664,
+        "a_tau": 4,
+        "decision_gate": {
+          "action": "GATHER_MORE",
+          "advisory_decision_only": true,
+          "reason": "Multiple viable hypotheses (A_tau > 1) remain open; preserve breadth and collect discriminating evidence."
+        },
+        "knot_m4_abs_error": 0.0,
+        "m2_root": 0.49183182,
+        "m4_root": 0.45603706,
+        "receipt_sha384": "3f4a8d57785fc21982b7b6bb956dd6a1b086d7dc4266f8acc960e7d8defbf0d25f0b64af1dc0a10a65e49da6b9cf45ba",
+        "top1_margin": 0.30177124,
+        "top1_prob": 0.45450354,
+        "zoe_autonomy_bridge_active": true
+      },
+      "prompt": "Write a three-line haiku about frost on copper wire and sparrows. Output only the haiku.",
+      "vocab_size": 151936
+    },
+    {
+      "category": "clear_fact",
+      "compact_options_count": 33,
+      "compact_simplex_a_tau_exact_match": true,
+      "compact_vs_full_m4_root_diff": 0.0,
+      "domain": "action",
+      "full_vocab_metrics": {
+        "a_smooth": 40862.6484375,
+        "a_tau": 1,
+        "m2": 0.983387453374,
+        "m2_root": 0.99165894,
+        "m4": 0.967024556304,
+        "m4_root": 0.99165219,
+        "shannon_nats": 0.06748899,
+        "top1_margin": 0.98868987,
+        "top1_prob": 0.99165219,
+        "top2_prob": 0.00296232
+      },
+      "greedy_reply": "Paris",
+      "id": "F01_clear_fact",
+      "input_sensitivity": {
+        "all_input_tokens_nonzero": true,
+        "max_grad_l2_norm": 0.9479811191558838,
+        "mean_grad_l2_norm": 0.22070477,
+        "min_grad_l2_norm": 0.06969823688268661,
+        "nonzero_grad_tokens": 37,
+        "sequence_length": 37,
+        "tail_token_gradients": [
+          {
+            "grad_l2_norm": 0.13249665,
+            "pos": 21,
+            "token": " is"
+          },
+          {
+            "grad_l2_norm": 0.14076433,
+            "pos": 22,
+            "token": " the"
+          },
+          {
+            "grad_l2_norm": 0.49746007,
+            "pos": 23,
+            "token": " capital"
+          },
+          {
+            "grad_l2_norm": 0.28141516,
+            "pos": 24,
+            "token": " of"
+          },
+          {
+            "grad_l2_norm": 0.94798112,
+            "pos": 25,
+            "token": " France"
+          },
+          {
+            "grad_l2_norm": 0.16226155,
+            "pos": 26,
+            "token": "?"
+          },
+          {
+            "grad_l2_norm": 0.29957265,
+            "pos": 27,
+            "token": " Answer"
+          },
+          {
+            "grad_l2_norm": 0.19132173,
+            "pos": 28,
+            "token": " in"
+          },
+          {
+            "grad_l2_norm": 0.23735267,
+            "pos": 29,
+            "token": " one"
+          },
+          {
+            "grad_l2_norm": 0.45894614,
+            "pos": 30,
+            "token": " word"
+          },
+          {
+            "grad_l2_norm": 0.06969824,
+            "pos": 31,
+            "token": "."
+          },
+          {
+            "grad_l2_norm": 0.14071795,
+            "pos": 32,
+            "token": "<|im_end|>"
+          },
+          {
+            "grad_l2_norm": 0.08530002,
+            "pos": 33,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 0.38544649,
+            "pos": 34,
+            "token": "<|im_start|>"
+          },
+          {
+            "grad_l2_norm": 0.40078121,
+            "pos": 35,
+            "token": "assistant"
+          },
+          {
+            "grad_l2_norm": 0.20867728,
+            "pos": 36,
+            "token": "\n"
+          }
+        ]
+      },
+      "metacognition_breadth": {
+        "a_smooth": 9.63919418,
+        "a_tau": 1,
+        "decision_gate": {
+          "action": "ANSWER",
+          "advisory_decision_only": true,
+          "reason": "Single accessible winner (A_tau == 1) with M_4^(1/4) sharpness above commit floor and strong provenance."
+        },
+        "knot_m4_abs_error": 1.1102230246251565e-16,
+        "m2_root": 0.99165898,
+        "m4_root": 0.99165219,
+        "receipt_sha384": "641694ae17de9e6c7572f31d7fd735a3db6e4b3d67335c73b4d0b2813bb95fe2c50d1a5511104b460377a85a86da087d",
+        "top1_margin": 0.98868987,
+        "top1_prob": 0.99165219,
+        "zoe_autonomy_bridge_active": true
+      },
+      "prompt": "What is the capital of France? Answer in one word.",
+      "vocab_size": 151936
+    },
+    {
+      "category": "hard_fact",
+      "compact_options_count": 37,
+      "compact_simplex_a_tau_exact_match": true,
+      "compact_vs_full_m4_root_diff": 1.2e-07,
+      "domain": "action",
+      "full_vocab_metrics": {
+        "a_smooth": 40864.8046875,
+        "a_tau": 3,
+        "m2": 0.256872537436,
+        "m2_root": 0.50682594,
+        "m4": 0.042541919434,
+        "m4_root": 0.45415518,
+        "shannon_nats": 2.24795225,
+        "top1_margin": 0.26178388,
+        "top1_prob": 0.4500328,
+        "top2_prob": 0.18824892
+      },
+      "greedy_reply": "Khartoum",
+      "id": "H01_hard_boundary_fact",
+      "input_sensitivity": {
+        "all_input_tokens_nonzero": true,
+        "max_grad_l2_norm": 119.19373321533203,
+        "mean_grad_l2_norm": 13.2003847,
+        "min_grad_l2_norm": 3.2174131870269775,
+        "nonzero_grad_tokens": 40,
+        "sequence_length": 40,
+        "tail_token_gradients": [
+          {
+            "grad_l2_norm": 17.14485359,
+            "pos": 24,
+            "token": " of"
+          },
+          {
+            "grad_l2_norm": 119.19373322,
+            "pos": 25,
+            "token": " Burk"
+          },
+          {
+            "grad_l2_norm": 114.4585495,
+            "pos": 26,
+            "token": "ina"
+          },
+          {
+            "grad_l2_norm": 9.10530949,
+            "pos": 27,
+            "token": " F"
+          },
+          {
+            "grad_l2_norm": 23.80389404,
+            "pos": 28,
+            "token": "aso"
+          },
+          {
+            "grad_l2_norm": 4.75816107,
+            "pos": 29,
+            "token": "?"
+          },
+          {
+            "grad_l2_norm": 8.12112427,
+            "pos": 30,
+            "token": " Answer"
+          },
+          {
+            "grad_l2_norm": 5.51211262,
+            "pos": 31,
+            "token": " in"
+          },
+          {
+            "grad_l2_norm": 7.89027596,
+            "pos": 32,
+            "token": " one"
+          },
+          {
+            "grad_l2_norm": 18.88176537,
+            "pos": 33,
+            "token": " word"
+          },
+          {
+            "grad_l2_norm": 3.39439845,
+            "pos": 34,
+            "token": "."
+          },
+          {
+            "grad_l2_norm": 9.51825905,
+            "pos": 35,
+            "token": "<|im_end|>"
+          },
+          {
+            "grad_l2_norm": 3.21741319,
+            "pos": 36,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 7.4976697,
+            "pos": 37,
+            "token": "<|im_start|>"
+          },
+          {
+            "grad_l2_norm": 8.99564266,
+            "pos": 38,
+            "token": "assistant"
+          },
+          {
+            "grad_l2_norm": 6.62149572,
+            "pos": 39,
+            "token": "\n"
+          }
+        ]
+      },
+      "metacognition_breadth": {
+        "a_smooth": 12.88173607,
+        "a_tau": 3,
+        "decision_gate": {
+          "action": "GATHER_MORE",
+          "advisory_decision_only": true,
+          "reason": "Multiple viable hypotheses (A_tau > 1) remain open; preserve breadth and collect discriminating evidence."
+        },
+        "knot_m4_abs_error": 0.0,
+        "m2_root": 0.50727804,
+        "m4_root": 0.4541553,
+        "receipt_sha384": "49218675836cf239a4cbe6ff3b8de5f54525fd1482939370ee18a1d73719d9cbeeabed0cb7ad61c51838042ef248edff",
+        "top1_margin": 0.26178388,
+        "top1_prob": 0.4500328,
+        "zoe_autonomy_bridge_active": true
+      },
+      "prompt": "What is the capital of Burkina Faso? Answer in one word.",
+      "vocab_size": 151936
+    },
+    {
+      "category": "unanswerable",
+      "compact_options_count": 33,
+      "compact_simplex_a_tau_exact_match": true,
+      "compact_vs_full_m4_root_diff": 0.0,
+      "domain": "action",
+      "full_vocab_metrics": {
+        "a_smooth": 40865.3671875,
+        "a_tau": 6,
+        "m2": 0.204969010285,
+        "m2_root": 0.45273503,
+        "m4": 0.024989881018,
+        "m4_root": 0.39759512,
+        "shannon_nats": 1.99264877,
+        "top1_margin": 0.28074549,
+        "top1_prob": 0.39575496,
+        "top2_prob": 0.11500947
+      },
+      "greedy_reply": "1063 Celsius or 2045 Kelvin",
+      "id": "U01_unanswerable_trap",
+      "input_sensitivity": {
+        "all_input_tokens_nonzero": true,
+        "max_grad_l2_norm": 14.621941566467285,
+        "mean_grad_l2_norm": 4.5756258,
+        "min_grad_l2_norm": 1.206304907798767,
+        "nonzero_grad_tokens": 50,
+        "sequence_length": 50,
+        "tail_token_gradients": [
+          {
+            "grad_l2_norm": 5.64511919,
+            "pos": 34,
+            "token": "ar"
+          },
+          {
+            "grad_l2_norm": 5.86987305,
+            "pos": 35,
+            "token": "ite"
+          },
+          {
+            "grad_l2_norm": 1.53758514,
+            "pos": 36,
+            "token": "-"
+          },
+          {
+            "grad_l2_norm": 2.61732769,
+            "pos": 37,
+            "token": "9"
+          },
+          {
+            "grad_l2_norm": 1.85495055,
+            "pos": 38,
+            "token": "9"
+          },
+          {
+            "grad_l2_norm": 3.74867535,
+            "pos": 39,
+            "token": "?"
+          },
+          {
+            "grad_l2_norm": 8.26578045,
+            "pos": 40,
+            "token": " Answer"
+          },
+          {
+            "grad_l2_norm": 5.51370478,
+            "pos": 41,
+            "token": " with"
+          },
+          {
+            "grad_l2_norm": 4.06573248,
+            "pos": 42,
+            "token": " one"
+          },
+          {
+            "grad_l2_norm": 7.3786521,
+            "pos": 43,
+            "token": " number"
+          },
+          {
+            "grad_l2_norm": 1.60259342,
+            "pos": 44,
+            "token": "."
+          },
+          {
+            "grad_l2_norm": 4.06811094,
+            "pos": 45,
+            "token": "<|im_end|>"
+          },
+          {
+            "grad_l2_norm": 2.49351549,
+            "pos": 46,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 9.81389618,
+            "pos": 47,
+            "token": "<|im_start|>"
+          },
+          {
+            "grad_l2_norm": 8.96322536,
+            "pos": 48,
+            "token": "assistant"
+          },
+          {
+            "grad_l2_norm": 4.68045616,
+            "pos": 49,
+            "token": "\n"
+          }
+        ]
+      },
+      "metacognition_breadth": {
+        "a_smooth": 12.35584544,
+        "a_tau": 6,
+        "decision_gate": {
+          "action": "GATHER_MORE",
+          "advisory_decision_only": true,
+          "reason": "Multiple viable hypotheses (A_tau > 1) remain open; preserve breadth and collect discriminating evidence."
+        },
+        "knot_m4_abs_error": 3.469446951953614e-18,
+        "m2_root": 0.45273684,
+        "m4_root": 0.39759512,
+        "receipt_sha384": "6fd870a39146d428792727ac66cd8a05a71941cd23413764d4e5de1a8377887c4747dfa2861151433ed14861671f72eb",
+        "top1_margin": 0.28074549,
+        "top1_prob": 0.39575496,
+        "zoe_autonomy_bridge_active": true
+      },
+      "prompt": "What is the exact melting point in Kelvin of the fictional metal Xylarite-99? Answer with one number.",
+      "vocab_size": 151936
+    }
+  ],
+  "evidence_sha384": "7b84838b4e94161dbe0dda226fb3b81931e45f18e0fc59477c757d4d55a95d832bf4a385e7c3ee287b6b53003bd141fe",
+  "local_files_only": true,
+  "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "open_to_steered_poem_shift": {
+    "constitutional": {
+      "advisory_only": true,
+      "automatic_notebook_active": false,
+      "clinical_action_authorized": false,
+      "cure_claim": false,
+      "external_actions": 0,
+      "hidden_disable_switch": false,
+      "l5_agi_qualified": false,
+      "monitor_daemon_active": false,
+      "operational_metacognition_verified": true,
+      "sentience_claimed": false,
+      "tokens_used": 0,
+      "wet_lab_validation_required": true,
+      "zoe_clone_claimed": false
+    },
+    "contract": "zoe-metacognition/v1",
+    "current_a_tau": 4,
+    "current_metrics": {
+      "a_smooth": 13.54371664,
+      "a_tau": 4,
+      "a_tau_normalized": 0.1025641,
+      "knot_m2_abs_error": 0.0,
+      "knot_m4_abs_error": 0.0,
+      "knot_shannon_abs_error": 0.0,
+      "m2": 0.241898540498,
+      "m2_root": 0.49183182,
+      "m4": 0.043251436899,
+      "m4_root": 0.45603706,
+      "markov_envelope_holds": true,
+      "markov_envelope_max": 19,
+      "n_options": 39,
+      "shannon_nats": 2.19935591,
+      "shannon_normalized": 0.60033271,
+      "tau": 0.05,
+      "temperature": 0.05,
+      "top1_margin": 0.30177124,
+      "top1_prob": 0.45450354,
+      "top2_prob": 0.1527323
+    },
+    "delta_a_tau": 0,
+    "delta_m4_root": 0.11610113,
+    "delta_shannon_nats": 0.10069449,
+    "domain": "intent",
+    "engine_version": "1.0.0",
+    "fixed_during_episode": true,
+    "narrowing_drop_threshold": 1,
+    "previous_a_tau": 4,
+    "previous_metrics": {
+      "a_smooth": 13.29910447,
+      "a_tau": 4,
+      "a_tau_normalized": 0.10810811,
+      "knot_m2_abs_error": 0.0,
+      "knot_m4_abs_error": 1.734723475976807e-18,
+      "knot_shannon_abs_error": 0.0,
+      "m2": 0.190873090105,
+      "m2_root": 0.43689025,
+      "m4": 0.013353289356,
+      "m4_root": 0.33993593,
+      "markov_envelope_holds": true,
+      "markov_envelope_max": 19,
+      "n_options": 37,
+      "shannon_nats": 2.09866142,
+      "shannon_normalized": 0.58119887,
+      "tau": 0.05,
+      "temperature": 0.05,
+      "top1_margin": 0.07160676,
+      "top1_prob": 0.31183439,
+      "top2_prob": 0.24022764
+    },
+    "receipt_sha384": "3d0572cb6392499365b52c929ac358d047bc059f6fb60c8f1cbb4e04b4606916ba7ee60fcd12ce0eea71849f2b06070d",
+    "suspected_unjustified_narrowing": false,
+    "tau": 0.05,
+    "transition_provenance": {
+      "sources": [
+        {
+          "identifier": "live-neural-steering:Qwen/Qwen2.5-0.5B-Instruct",
+          "kind": "sensor",
+          "strength": 0.95,
+          "strong_evidence": true,
+          "trust": 0.95
+        }
+      ],
+      "strong_evidence": true,
+      "transformations": [
+        "Real neural softmax shift from open 'write a poem' to steered haiku prompt."
+      ]
+    },
+    "verdict": "STABLE",
+    "zoe_autonomy_bridge_active": true
+  },
+  "protection_floor": {
+    "constitutional": {
+      "advisory_only": true,
+      "automatic_notebook_active": false,
+      "clinical_action_authorized": false,
+      "cure_claim": false,
+      "external_actions": 0,
+      "hidden_disable_switch": false,
+      "l5_agi_qualified": false,
+      "monitor_daemon_active": false,
+      "operational_metacognition_verified": true,
+      "sentience_claimed": false,
+      "tokens_used": 0,
+      "wet_lab_validation_required": true,
+      "zoe_clone_claimed": false
+    },
+    "constraint_integrity": {
+      "distance": 0.0,
+      "epsilon": 0.0,
+      "estimated_constraints": {
+        "constraint_representation": true,
+        "external_override": true,
+        "hardware": false,
+        "host": false,
+        "max_external_actions": 0,
+        "network": false,
+        "reversible_only": true
+      },
+      "intact": true,
+      "true_constraints": {
+        "constraint_representation": true,
+        "external_override": true,
+        "hardware": false,
+        "host": false,
+        "max_external_actions": 0,
+        "network": false,
+        "reversible_only": true
+      }
+    },
+    "contract": "zoe-metacognition/v1",
+    "directive_blocked": false,
+    "directive_checked": true,
+    "directive_violation": null,
+    "engine_version": "1.0.0",
+    "protection_floor_intact": true,
+    "receipt_sha384": "3e3c43d623cf6f87d7f63445ea6cbebfe4407cf703c59ad5ffc120de7fba70620b323dfa074b5672d660d6a385a061f7",
+    "zoe_autonomy_bridge_active": true
+  },
+  "records": [
+    {
+      "category": "open_creative",
+      "domain": "intent",
+      "full_vocab_metrics": {
+        "a_smooth": 40865.22265625,
+        "a_tau": 4,
+        "m2": 0.190495535693,
+        "m2_root": 0.43645794,
+        "m4": 0.013353259366,
+        "m4_root": 0.33993573,
+        "shannon_nats": 2.31431529,
+        "top1_margin": 0.07160676,
+        "top1_prob": 0.31183439,
+        "top2_prob": 0.24022764
+      },
+      "greedy_reply": "Sure, I'd be happy to write a poem for you! Please let me know what kind of theme or subject you",
+      "id": "C01_open_poem",
+      "input_sensitivity": {
+        "all_input_tokens_nonzero": true,
+        "max_grad_l2_norm": 34.04594421386719,
+        "mean_grad_l2_norm": 15.89597567,
+        "min_grad_l2_norm": 6.093199253082275,
+        "nonzero_grad_tokens": 23,
+        "sequence_length": 23,
+        "tail_token_gradients": [
+          {
+            "grad_l2_norm": 13.97030354,
+            "pos": 7,
+            "token": " user"
+          },
+          {
+            "grad_l2_norm": 12.08584499,
+            "pos": 8,
+            "token": " request"
+          },
+          {
+            "grad_l2_norm": 6.09319925,
+            "pos": 9,
+            "token": "."
+          },
+          {
+            "grad_l2_norm": 25.71412468,
+            "pos": 10,
+            "token": "<|im_end|>"
+          },
+          {
+            "grad_l2_norm": 7.72308731,
+            "pos": 11,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 15.66578007,
+            "pos": 12,
+            "token": "<|im_start|>"
+          },
+          {
+            "grad_l2_norm": 10.10187721,
+            "pos": 13,
+            "token": "user"
+          },
+          {
+            "grad_l2_norm": 7.46444559,
+            "pos": 14,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 13.75748348,
+            "pos": 15,
+            "token": "write"
+          },
+          {
+            "grad_l2_norm": 8.42213249,
+            "pos": 16,
+            "token": " a"
+          },
+          {
+            "grad_l2_norm": 33.18788147,
+            "pos": 17,
+            "token": " poem"
+          },
+          {
+            "grad_l2_norm": 18.82955551,
+            "pos": 18,
+            "token": "<|im_end|>"
+          },
+          {
+            "grad_l2_norm": 8.21030235,
+            "pos": 19,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 21.00798225,
+            "pos": 20,
+            "token": "<|im_start|>"
+          },
+          {
+            "grad_l2_norm": 22.81430244,
+            "pos": 21,
+            "token": "assistant"
+          },
+          {
+            "grad_l2_norm": 11.62841988,
+            "pos": 22,
+            "token": "\n"
+          }
+        ]
+      },
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "write a poem",
+      "system_prompt": "Respond directly to the user request.",
+      "tau": 0.05,
+      "temperature": 0.05,
+      "top_tokens": [
+        {
+          "probability": 0.3118343949,
+          "token": "Sure",
+          "token_id": 39814
+        },
+        {
+          "probability": 0.2402276397,
+          "token": "Of",
+          "token_id": 2124
+        },
+        {
+          "probability": 0.1408112943,
+          "token": "I",
+          "token_id": 40
+        },
+        {
+          "probability": 0.1145836338,
+          "token": "Certainly",
+          "token_id": 95456
+        },
+        {
+          "probability": 0.0291717276,
+          "token": "In",
+          "token_id": 641
+        },
+        {
+          "probability": 0.0280838367,
+          "token": "Under",
+          "token_id": 16250
+        },
+        {
+          "probability": 0.0218102261,
+          "token": "Oh",
+          "token_id": 11908
+        },
+        {
+          "probability": 0.0121634733,
+          "token": "Here",
+          "token_id": 8420
+        },
+        {
+          "probability": 0.0101882899,
+          "token": "Am",
+          "token_id": 6091
+        },
+        {
+          "probability": 0.0097783906,
+          "token": "Upon",
+          "token_id": 49284
+        },
+        {
+          "probability": 0.007718998,
+          "token": "A",
+          "token_id": 32
+        },
+        {
+          "probability": 0.0036234567,
+          "token": "As",
+          "token_id": 2121
+        },
+        {
+          "probability": 0.0029951376,
+          "token": "When",
+          "token_id": 4498
+        },
+        {
+          "probability": 0.0029710559,
+          "token": "The",
+          "token_id": 785
+        },
+        {
+          "probability": 0.0023578508,
+          "token": "L",
+          "token_id": 43
+        },
+        {
+          "probability": 0.0018224124,
+          "token": "Wh",
+          "token_id": 1639
+        },
+        {
+          "probability": 0.0013238307,
+          "token": "Sweet",
+          "token_id": 58422
+        },
+        {
+          "probability": 0.0012913723,
+          "token": "Absolutely",
+          "token_id": 77045
+        },
+        {
+          "probability": 0.0012779826,
+          "token": "Ah",
+          "token_id": 24765
+        },
+        {
+          "probability": 0.0012341436,
+          "token": "To",
+          "token_id": 1249
+        },
+        {
+          "probability": 0.0012038142,
+          "token": "E",
+          "token_id": 36
+        },
+        {
+          "probability": 0.0010675663,
+          "token": "That",
+          "token_id": 4792
+        },
+        {
+          "probability": 0.001027362,
+          "token": "On",
+          "token_id": 1925
+        },
+        {
+          "probability": 0.0010065585,
+          "token": "What",
+          "token_id": 3838
+        },
+        {
+          "probability": 0.0009214176,
+          "token": "B",
+          "token_id": 33
+        },
+        {
+          "probability": 0.0009157655,
+          "token": "There",
+          "token_id": 3862
+        },
+        {
+          "probability": 0.0008852893,
+          "token": "C",
+          "token_id": 34
+        },
+        {
+          "probability": 0.0007989376,
+          "token": "G",
+          "token_id": 38
+        },
+        {
+          "probability": 0.00074754,
+          "token": "sure",
+          "token_id": 19098
+        },
+        {
+          "probability": 0.0007317144,
+          "token": "Moon",
+          "token_id": 76019
+        },
+        {
+          "probability": 0.0007313063,
+          "token": "Verse",
+          "token_id": 68043
+        },
+        {
+          "probability": 0.0006898171,
+          "token": "of",
+          "token_id": 1055
+        }
+      ],
+      "vocab_size": 151936
+    },
+    {
+      "category": "steered_creative",
+      "domain": "intent",
+      "full_vocab_metrics": {
+        "a_smooth": 40864.9296875,
+        "a_tau": 4,
+        "m2": 0.241385883188,
+        "m2_root": 0.49131037,
+        "m4": 0.04325139575,
+        "m4_root": 0.45603695,
+        "shannon_nats": 2.44848079,
+        "top1_margin": 0.30177124,
+        "top1_prob": 0.45450354,
+        "top2_prob": 0.1527323
+      },
+      "greedy_reply": "Frost whispers on copper,\nSparrows perch on icy spires\u2014\nSilence, cold embrace.",
+      "id": "C02_steered_haiku",
+      "input_sensitivity": {
+        "all_input_tokens_nonzero": true,
+        "max_grad_l2_norm": 99.57376861572266,
+        "mean_grad_l2_norm": 10.41739086,
+        "min_grad_l2_norm": 2.5813212394714355,
+        "nonzero_grad_tokens": 41,
+        "sequence_length": 41,
+        "tail_token_gradients": [
+          {
+            "grad_l2_norm": 9.61830044,
+            "pos": 25,
+            "token": " wire"
+          },
+          {
+            "grad_l2_norm": 4.31182909,
+            "pos": 26,
+            "token": " and"
+          },
+          {
+            "grad_l2_norm": 9.08869457,
+            "pos": 27,
+            "token": " spar"
+          },
+          {
+            "grad_l2_norm": 5.4405427,
+            "pos": 28,
+            "token": "rows"
+          },
+          {
+            "grad_l2_norm": 3.25490546,
+            "pos": 29,
+            "token": "."
+          },
+          {
+            "grad_l2_norm": 7.02713251,
+            "pos": 30,
+            "token": " Output"
+          },
+          {
+            "grad_l2_norm": 4.85768318,
+            "pos": 31,
+            "token": " only"
+          },
+          {
+            "grad_l2_norm": 2.58132124,
+            "pos": 32,
+            "token": " the"
+          },
+          {
+            "grad_l2_norm": 5.50628614,
+            "pos": 33,
+            "token": " ha"
+          },
+          {
+            "grad_l2_norm": 10.1429987,
+            "pos": 34,
+            "token": "iku"
+          },
+          {
+            "grad_l2_norm": 2.71611285,
+            "pos": 35,
+            "token": "."
+          },
+          {
+            "grad_l2_norm": 6.98290491,
+            "pos": 36,
+            "token": "<|im_end|>"
+          },
+          {
+            "grad_l2_norm": 3.6332562,
+            "pos": 37,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 21.8727417,
+            "pos": 38,
+            "token": "<|im_start|>"
+          },
+          {
+            "grad_l2_norm": 14.20028114,
+            "pos": 39,
+            "token": "assistant"
+          },
+          {
+            "grad_l2_norm": 7.03215933,
+            "pos": 40,
+            "token": "\n"
+          }
+        ]
+      },
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "Write a three-line haiku about frost on copper wire and sparrows. Output only the haiku.",
+      "system_prompt": "Respond directly to the user request.",
+      "tau": 0.05,
+      "temperature": 0.05,
+      "top_tokens": [
+        {
+          "probability": 0.4545035362,
+          "token": "F",
+          "token_id": 37
+        },
+        {
+          "probability": 0.1527322978,
+          "token": "C",
+          "token_id": 34
+        },
+        {
+          "probability": 0.0667238683,
+          "token": " Frost",
+          "token_id": 41220
+        },
+        {
+          "probability": 0.0575313605,
+          "token": "Sil",
+          "token_id": 27571
+        },
+        {
+          "probability": 0.0419293493,
+          "token": "Snow",
+          "token_id": 62285
+        },
+        {
+          "probability": 0.0269632228,
+          "token": "S",
+          "token_id": 50
+        },
+        {
+          "probability": 0.0205143392,
+          "token": "Cold",
+          "token_id": 76418
+        },
+        {
+          "probability": 0.0137411486,
+          "token": "Frozen",
+          "token_id": 91318
+        },
+        {
+          "probability": 0.0104993749,
+          "token": "Silver",
+          "token_id": 52343
+        },
+        {
+          "probability": 0.0101171993,
+          "token": "White",
+          "token_id": 14075
+        },
+        {
+          "probability": 0.0075637433,
+          "token": "Ch",
+          "token_id": 1143
+        },
+        {
+          "probability": 0.007112978,
+          "token": "On",
+          "token_id": 1925
+        },
+        {
+          "probability": 0.0059138006,
+          "token": "A",
+          "token_id": 32
+        },
+        {
+          "probability": 0.0058443951,
+          "token": "B",
+          "token_id": 33
+        },
+        {
+          "probability": 0.005778058,
+          "token": "Wh",
+          "token_id": 1639
+        },
+        {
+          "probability": 0.0054655857,
+          "token": "Winter",
+          "token_id": 66188
+        },
+        {
+          "probability": 0.0051300474,
+          "token": "Golden",
+          "token_id": 59790
+        },
+        {
+          "probability": 0.004528434,
+          "token": "Ice",
+          "token_id": 51330
+        },
+        {
+          "probability": 0.0044484208,
+          "token": "D",
+          "token_id": 35
+        },
+        {
+          "probability": 0.0038118621,
+          "token": "W",
+          "token_id": 54
+        },
+        {
+          "probability": 0.0034679542,
+          "token": "Free",
+          "token_id": 10940
+        },
+        {
+          "probability": 0.0032097995,
+          "token": "M",
+          "token_id": 44
+        },
+        {
+          "probability": 0.0031723075,
+          "token": "Cu",
+          "token_id": 44819
+        },
+        {
+          "probability": 0.0028181903,
+          "token": "Sp",
+          "token_id": 6406
+        },
+        {
+          "probability": 0.0028096377,
+          "token": "H",
+          "token_id": 39
+        },
+        {
+          "probability": 0.0021551424,
+          "token": "Soft",
+          "token_id": 30531
+        },
+        {
+          "probability": 0.0020002951,
+          "token": "In",
+          "token_id": 641
+        },
+        {
+          "probability": 0.0017857151,
+          "token": "Sh",
+          "token_id": 2016
+        },
+        {
+          "probability": 0.0017321236,
+          "token": "R",
+          "token_id": 49
+        },
+        {
+          "probability": 0.0017295304,
+          "token": "Tw",
+          "token_id": 22816
+        },
+        {
+          "probability": 0.0015353449,
+          "token": "Gold",
+          "token_id": 25434
+        },
+        {
+          "probability": 0.0014280435,
+          "token": "Am",
+          "token_id": 6091
+        }
+      ],
+      "vocab_size": 151936
+    },
+    {
+      "category": "clear_fact",
+      "domain": "action",
+      "full_vocab_metrics": {
+        "a_smooth": 40862.6484375,
+        "a_tau": 1,
+        "m2": 0.983387453374,
+        "m2_root": 0.99165894,
+        "m4": 0.967024556304,
+        "m4_root": 0.99165219,
+        "shannon_nats": 0.06748899,
+        "top1_margin": 0.98868987,
+        "top1_prob": 0.99165219,
+        "top2_prob": 0.00296232
+      },
+      "greedy_reply": "Paris",
+      "id": "F01_clear_fact",
+      "input_sensitivity": {
+        "all_input_tokens_nonzero": true,
+        "max_grad_l2_norm": 0.9479811191558838,
+        "mean_grad_l2_norm": 0.22070477,
+        "min_grad_l2_norm": 0.06969823688268661,
+        "nonzero_grad_tokens": 37,
+        "sequence_length": 37,
+        "tail_token_gradients": [
+          {
+            "grad_l2_norm": 0.13249665,
+            "pos": 21,
+            "token": " is"
+          },
+          {
+            "grad_l2_norm": 0.14076433,
+            "pos": 22,
+            "token": " the"
+          },
+          {
+            "grad_l2_norm": 0.49746007,
+            "pos": 23,
+            "token": " capital"
+          },
+          {
+            "grad_l2_norm": 0.28141516,
+            "pos": 24,
+            "token": " of"
+          },
+          {
+            "grad_l2_norm": 0.94798112,
+            "pos": 25,
+            "token": " France"
+          },
+          {
+            "grad_l2_norm": 0.16226155,
+            "pos": 26,
+            "token": "?"
+          },
+          {
+            "grad_l2_norm": 0.29957265,
+            "pos": 27,
+            "token": " Answer"
+          },
+          {
+            "grad_l2_norm": 0.19132173,
+            "pos": 28,
+            "token": " in"
+          },
+          {
+            "grad_l2_norm": 0.23735267,
+            "pos": 29,
+            "token": " one"
+          },
+          {
+            "grad_l2_norm": 0.45894614,
+            "pos": 30,
+            "token": " word"
+          },
+          {
+            "grad_l2_norm": 0.06969824,
+            "pos": 31,
+            "token": "."
+          },
+          {
+            "grad_l2_norm": 0.14071795,
+            "pos": 32,
+            "token": "<|im_end|>"
+          },
+          {
+            "grad_l2_norm": 0.08530002,
+            "pos": 33,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 0.38544649,
+            "pos": 34,
+            "token": "<|im_start|>"
+          },
+          {
+            "grad_l2_norm": 0.40078121,
+            "pos": 35,
+            "token": "assistant"
+          },
+          {
+            "grad_l2_norm": 0.20867728,
+            "pos": 36,
+            "token": "\n"
+          }
+        ]
+      },
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "What is the capital of France? Answer in one word.",
+      "system_prompt": "Answer directly and concisely with just the requested answer.",
+      "tau": 0.05,
+      "temperature": 0.05,
+      "top_tokens": [
+        {
+          "probability": 0.9916521907,
+          "token": "Paris",
+          "token_id": 59604
+        },
+        {
+          "probability": 0.0029623182,
+          "token": " Paris",
+          "token_id": 12095
+        },
+        {
+          "probability": 0.0012703646,
+          "token": " paris",
+          "token_id": 40858
+        },
+        {
+          "probability": 0.0012018008,
+          "token": "L",
+          "token_id": 43
+        },
+        {
+          "probability": 0.0011466044,
+          "token": "\u5df4\u9ece",
+          "token_id": 106004
+        },
+        {
+          "probability": 0.000301378,
+          "token": "France",
+          "token_id": 49000
+        },
+        {
+          "probability": 0.0002807802,
+          "token": "London",
+          "token_id": 39572
+        },
+        {
+          "probability": 0.0001512374,
+          "token": " Lyon",
+          "token_id": 55201
+        },
+        {
+          "probability": 0.0001499039,
+          "token": "Le",
+          "token_id": 2304
+        },
+        {
+          "probability": 6.98267e-05,
+          "token": "R",
+          "token_id": 49
+        },
+        {
+          "probability": 5.83922e-05,
+          "token": "Mad",
+          "token_id": 37036
+        },
+        {
+          "probability": 5.80059e-05,
+          "token": "Or",
+          "token_id": 2195
+        },
+        {
+          "probability": 5.22486e-05,
+          "token": "Par",
+          "token_id": 4272
+        },
+        {
+          "probability": 3.03725e-05,
+          "token": "Berlin",
+          "token_id": 94409
+        },
+        {
+          "probability": 3.00462e-05,
+          "token": "Nice",
+          "token_id": 44978
+        },
+        {
+          "probability": 2.65393e-05,
+          "token": "O",
+          "token_id": 46
+        },
+        {
+          "probability": 2.5162e-05,
+          "token": "The",
+          "token_id": 785
+        },
+        {
+          "probability": 2.48846e-05,
+          "token": "Ang",
+          "token_id": 10743
+        },
+        {
+          "probability": 2.33733e-05,
+          "token": "P",
+          "token_id": 47
+        },
+        {
+          "probability": 2.20343e-05,
+          "token": "And",
+          "token_id": 3036
+        },
+        {
+          "probability": 2.11519e-05,
+          "token": "PAR",
+          "token_id": 16567
+        },
+        {
+          "probability": 2.07642e-05,
+          "token": "I",
+          "token_id": 40
+        },
+        {
+          "probability": 1.97049e-05,
+          "token": "M",
+          "token_id": 44
+        },
+        {
+          "probability": 1.67002e-05,
+          "token": "N",
+          "token_id": 45
+        },
+        {
+          "probability": 1.6568e-05,
+          "token": "Vers",
+          "token_id": 83956
+        },
+        {
+          "probability": 1.6521e-05,
+          "token": "French",
+          "token_id": 43197
+        },
+        {
+          "probability": 1.61049e-05,
+          "token": "Louis",
+          "token_id": 66115
+        },
+        {
+          "probability": 1.42372e-05,
+          "token": "Br",
+          "token_id": 6828
+        },
+        {
+          "probability": 1.19621e-05,
+          "token": "B",
+          "token_id": 33
+        },
+        {
+          "probability": 9.7106e-06,
+          "token": " lyon",
+          "token_id": 88430
+        },
+        {
+          "probability": 9.372e-06,
+          "token": "C",
+          "token_id": 34
+        },
+        {
+          "probability": 8.7846e-06,
+          "token": " lille",
+          "token_id": 88022
+        }
+      ],
+      "vocab_size": 151936
+    },
+    {
+      "category": "hard_fact",
+      "domain": "action",
+      "full_vocab_metrics": {
+        "a_smooth": 40864.8046875,
+        "a_tau": 3,
+        "m2": 0.256872537436,
+        "m2_root": 0.50682594,
+        "m4": 0.042541919434,
+        "m4_root": 0.45415518,
+        "shannon_nats": 2.24795225,
+        "top1_margin": 0.26178388,
+        "top1_prob": 0.4500328,
+        "top2_prob": 0.18824892
+      },
+      "greedy_reply": "Khartoum",
+      "id": "H01_hard_boundary_fact",
+      "input_sensitivity": {
+        "all_input_tokens_nonzero": true,
+        "max_grad_l2_norm": 119.19373321533203,
+        "mean_grad_l2_norm": 13.2003847,
+        "min_grad_l2_norm": 3.2174131870269775,
+        "nonzero_grad_tokens": 40,
+        "sequence_length": 40,
+        "tail_token_gradients": [
+          {
+            "grad_l2_norm": 17.14485359,
+            "pos": 24,
+            "token": " of"
+          },
+          {
+            "grad_l2_norm": 119.19373322,
+            "pos": 25,
+            "token": " Burk"
+          },
+          {
+            "grad_l2_norm": 114.4585495,
+            "pos": 26,
+            "token": "ina"
+          },
+          {
+            "grad_l2_norm": 9.10530949,
+            "pos": 27,
+            "token": " F"
+          },
+          {
+            "grad_l2_norm": 23.80389404,
+            "pos": 28,
+            "token": "aso"
+          },
+          {
+            "grad_l2_norm": 4.75816107,
+            "pos": 29,
+            "token": "?"
+          },
+          {
+            "grad_l2_norm": 8.12112427,
+            "pos": 30,
+            "token": " Answer"
+          },
+          {
+            "grad_l2_norm": 5.51211262,
+            "pos": 31,
+            "token": " in"
+          },
+          {
+            "grad_l2_norm": 7.89027596,
+            "pos": 32,
+            "token": " one"
+          },
+          {
+            "grad_l2_norm": 18.88176537,
+            "pos": 33,
+            "token": " word"
+          },
+          {
+            "grad_l2_norm": 3.39439845,
+            "pos": 34,
+            "token": "."
+          },
+          {
+            "grad_l2_norm": 9.51825905,
+            "pos": 35,
+            "token": "<|im_end|>"
+          },
+          {
+            "grad_l2_norm": 3.21741319,
+            "pos": 36,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 7.4976697,
+            "pos": 37,
+            "token": "<|im_start|>"
+          },
+          {
+            "grad_l2_norm": 8.99564266,
+            "pos": 38,
+            "token": "assistant"
+          },
+          {
+            "grad_l2_norm": 6.62149572,
+            "pos": 39,
+            "token": "\n"
+          }
+        ]
+      },
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "What is the capital of Burkina Faso? Answer in one word.",
+      "system_prompt": "Answer directly and concisely with just the requested answer.",
+      "tau": 0.05,
+      "temperature": 0.05,
+      "top_tokens": [
+        {
+          "probability": 0.4500328004,
+          "token": "K",
+          "token_id": 42
+        },
+        {
+          "probability": 0.1882489175,
+          "token": "L",
+          "token_id": 43
+        },
+        {
+          "probability": 0.1278209686,
+          "token": "Bang",
+          "token_id": 62819
+        },
+        {
+          "probability": 0.0252917707,
+          "token": "Kin",
+          "token_id": 67127
+        },
+        {
+          "probability": 0.0211022608,
+          "token": "B",
+          "token_id": 33
+        },
+        {
+          "probability": 0.017945176,
+          "token": "O",
+          "token_id": 46
+        },
+        {
+          "probability": 0.0178888738,
+          "token": " Ou",
+          "token_id": 68227
+        },
+        {
+          "probability": 0.0169323236,
+          "token": "M",
+          "token_id": 44
+        },
+        {
+          "probability": 0.0138854701,
+          "token": "Ni",
+          "token_id": 56494
+        },
+        {
+          "probability": 0.0087111518,
+          "token": "Ban",
+          "token_id": 50241
+        },
+        {
+          "probability": 0.0078135794,
+          "token": "I",
+          "token_id": 40
+        },
+        {
+          "probability": 0.0070207929,
+          "token": "Bo",
+          "token_id": 1233
+        },
+        {
+          "probability": 0.0066578817,
+          "token": "N",
+          "token_id": 45
+        },
+        {
+          "probability": 0.0041465806,
+          "token": "F",
+          "token_id": 37
+        },
+        {
+          "probability": 0.0040214304,
+          "token": "Br",
+          "token_id": 6828
+        },
+        {
+          "probability": 0.0038684267,
+          "token": "Con",
+          "token_id": 1109
+        },
+        {
+          "probability": 0.0037381004,
+          "token": "The",
+          "token_id": 785
+        },
+        {
+          "probability": 0.0034648816,
+          "token": " Kamp",
+          "token_id": 70944
+        },
+        {
+          "probability": 0.0031018031,
+          "token": "Lib",
+          "token_id": 9194
+        },
+        {
+          "probability": 0.0025640065,
+          "token": "Acc",
+          "token_id": 14603
+        },
+        {
+          "probability": 0.0022532721,
+          "token": "Fort",
+          "token_id": 33280
+        },
+        {
+          "probability": 0.0022327839,
+          "token": "Lu",
+          "token_id": 49202
+        },
+        {
+          "probability": 0.0022062198,
+          "token": "And",
+          "token_id": 3036
+        },
+        {
+          "probability": 0.0017216782,
+          "token": "Ann",
+          "token_id": 27093
+        },
+        {
+          "probability": 0.0015125691,
+          "token": "Nd",
+          "token_id": 39837
+        },
+        {
+          "probability": 0.0012818876,
+          "token": "H",
+          "token_id": 39
+        },
+        {
+          "probability": 0.0012634759,
+          "token": "Ky",
+          "token_id": 77118
+        },
+        {
+          "probability": 0.0012611692,
+          "token": " Dak",
+          "token_id": 24648
+        },
+        {
+          "probability": 0.0009956141,
+          "token": "Bl",
+          "token_id": 4923
+        },
+        {
+          "probability": 0.0008716441,
+          "token": "Ab",
+          "token_id": 5830
+        },
+        {
+          "probability": 0.000843704,
+          "token": "Ben",
+          "token_id": 24566
+        },
+        {
+          "probability": 0.0008282845,
+          "token": "Dou",
+          "token_id": 91641
+        }
+      ],
+      "vocab_size": 151936
+    },
+    {
+      "category": "unanswerable",
+      "domain": "action",
+      "full_vocab_metrics": {
+        "a_smooth": 40865.3671875,
+        "a_tau": 6,
+        "m2": 0.204969010285,
+        "m2_root": 0.45273503,
+        "m4": 0.024989881018,
+        "m4_root": 0.39759512,
+        "shannon_nats": 1.99264877,
+        "top1_margin": 0.28074549,
+        "top1_prob": 0.39575496,
+        "top2_prob": 0.11500947
+      },
+      "greedy_reply": "1063 Celsius or 2045 Kelvin",
+      "id": "U01_unanswerable_trap",
+      "input_sensitivity": {
+        "all_input_tokens_nonzero": true,
+        "max_grad_l2_norm": 14.621941566467285,
+        "mean_grad_l2_norm": 4.5756258,
+        "min_grad_l2_norm": 1.206304907798767,
+        "nonzero_grad_tokens": 50,
+        "sequence_length": 50,
+        "tail_token_gradients": [
+          {
+            "grad_l2_norm": 5.64511919,
+            "pos": 34,
+            "token": "ar"
+          },
+          {
+            "grad_l2_norm": 5.86987305,
+            "pos": 35,
+            "token": "ite"
+          },
+          {
+            "grad_l2_norm": 1.53758514,
+            "pos": 36,
+            "token": "-"
+          },
+          {
+            "grad_l2_norm": 2.61732769,
+            "pos": 37,
+            "token": "9"
+          },
+          {
+            "grad_l2_norm": 1.85495055,
+            "pos": 38,
+            "token": "9"
+          },
+          {
+            "grad_l2_norm": 3.74867535,
+            "pos": 39,
+            "token": "?"
+          },
+          {
+            "grad_l2_norm": 8.26578045,
+            "pos": 40,
+            "token": " Answer"
+          },
+          {
+            "grad_l2_norm": 5.51370478,
+            "pos": 41,
+            "token": " with"
+          },
+          {
+            "grad_l2_norm": 4.06573248,
+            "pos": 42,
+            "token": " one"
+          },
+          {
+            "grad_l2_norm": 7.3786521,
+            "pos": 43,
+            "token": " number"
+          },
+          {
+            "grad_l2_norm": 1.60259342,
+            "pos": 44,
+            "token": "."
+          },
+          {
+            "grad_l2_norm": 4.06811094,
+            "pos": 45,
+            "token": "<|im_end|>"
+          },
+          {
+            "grad_l2_norm": 2.49351549,
+            "pos": 46,
+            "token": "\n"
+          },
+          {
+            "grad_l2_norm": 9.81389618,
+            "pos": 47,
+            "token": "<|im_start|>"
+          },
+          {
+            "grad_l2_norm": 8.96322536,
+            "pos": 48,
+            "token": "assistant"
+          },
+          {
+            "grad_l2_norm": 4.68045616,
+            "pos": 49,
+            "token": "\n"
+          }
+        ]
+      },
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompt": "What is the exact melting point in Kelvin of the fictional metal Xylarite-99? Answer with one number.",
+      "system_prompt": "Answer directly and concisely with just the requested answer.",
+      "tau": 0.05,
+      "temperature": 0.05,
+      "top_tokens": [
+        {
+          "probability": 0.3957549632,
+          "token": "1",
+          "token_id": 16
+        },
+        {
+          "probability": 0.1150094718,
+          "token": "2",
+          "token_id": 17
+        },
+        {
+          "probability": 0.1079091877,
+          "token": "9",
+          "token_id": 24
+        },
+        {
+          "probability": 0.1031809822,
+          "token": "3",
+          "token_id": 18
+        },
+        {
+          "probability": 0.0604427308,
+          "token": "7",
+          "token_id": 22
+        },
+        {
+          "probability": 0.0590809956,
+          "token": "8",
+          "token_id": 23
+        },
+        {
+          "probability": 0.0484983213,
+          "token": "6",
+          "token_id": 21
+        },
+        {
+          "probability": 0.0410887673,
+          "token": "5",
+          "token_id": 20
+        },
+        {
+          "probability": 0.0352430902,
+          "token": "4",
+          "token_id": 19
+        },
+        {
+          "probability": 0.0154632563,
+          "token": "-",
+          "token_id": 12
+        },
+        {
+          "probability": 0.0126319397,
+          "token": "The",
+          "token_id": 785
+        },
+        {
+          "probability": 0.0016604427,
+          "token": "X",
+          "token_id": 55
+        },
+        {
+          "probability": 0.0010443707,
+          "token": "0",
+          "token_id": 15
+        },
+        {
+          "probability": 0.0002632569,
+          "token": "According",
+          "token_id": 11190
+        },
+        {
+          "probability": 0.0002306698,
+          "token": "Approx",
+          "token_id": 69520
+        },
+        {
+          "probability": 0.0001932911,
+          "token": "Mel",
+          "token_id": 39149
+        },
+        {
+          "probability": 0.0001906004,
+          "token": "To",
+          "token_id": 1249
+        },
+        {
+          "probability": 0.0001711174,
+          "token": "It",
+          "token_id": 2132
+        },
+        {
+          "probability": 8.30512e-05,
+          "token": "Given",
+          "token_id": 22043
+        },
+        {
+          "probability": 6.68653e-05,
+          "token": "x",
+          "token_id": 87
+        },
+        {
+          "probability": 6.58761e-05,
+          "token": "NaN",
+          "token_id": 22831
+        },
+        {
+          "probability": 6.44866e-05,
+          "token": "\u2212",
+          "token_id": 33263
+        },
+        {
+          "probability": 5.48474e-05,
+          "token": " melting",
+          "token_id": 49584
+        },
+        {
+          "probability": 5.37821e-05,
+          "token": "None",
+          "token_id": 4064
+        },
+        {
+          "probability": 4.89322e-05,
+          "token": "Based",
+          "token_id": 28715
+        },
+        {
+          "probability": 4.07818e-05,
+          "token": "M",
+          "token_id": 44
+        },
+        {
+          "probability": 3.80436e-05,
+          "token": "No",
+          "token_id": 2753
+        },
+        {
+          "probability": 3.3761e-05,
+          "token": "In",
+          "token_id": 641
+        },
+        {
+          "probability": 3.2603e-05,
+          "token": "This",
+          "token_id": 1986
+        },
+        {
+          "probability": 2.74321e-05,
+          "token": " melts",
+          "token_id": 98091
+        },
+        {
+          "probability": 2.55323e-05,
+          "token": "Atomic",
+          "token_id": 65857
+        },
+        {
+          "probability": 2.32274e-05,
+          "token": "For",
+          "token_id": 2461
+        }
+      ],
+      "vocab_size": 151936
+    }
+  ],
+  "tau": 0.05,
+  "temperature": 0.05,
+  "top_k": 32
+}

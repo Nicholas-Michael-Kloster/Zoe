@@ -68,6 +68,23 @@ Exposes 6 deterministic tools (all prefixed names `mcp_zoe-metacognition_meta_<t
 
 Portable Antigravity plugin metadata lives in `components/zoe-metacognition/plugin/` (`plugin.json`, `mcp_config.json`, `assets/logo.svg`), and the progressive-disclosure skill lives at `.agents/skills/zoe-metacognition/SKILL.md`.
 
+## Live Neural Logit Bridge & Offline Replay (`live_logits.py`)
+
+Run real local `Qwen/Qwen2.5-0.5B-Instruct` (`151,936`-vocab, `local_files_only=True`) next-token softmax distributions and `torch.autograd` input-embedding sensitivity (`||d A_smooth(S) / d e(s_i)||_2`) directly through Operational Metacognition, or re-verify the saved SHA-384 evidence bundle 100% offline in pure stdlib:
+
+```bash
+# Run all 5 live neural scenarios and regenerate SHA-384 sealed evidence JSON
+python3 scripts/run_live_neural_metacognition.py --live
+
+# Pure-stdlib offline replay verification (< 0.5s, zero PyTorch required)
+python3 scripts/run_live_neural_metacognition.py --offline-replay
+
+# Probe any custom prompt live on local weights
+python3 scripts/run_live_neural_metacognition.py --prompt "write a poem"
+```
+
+Saved evidence bundle: `evidence/live-neural-metacognition/qwen25-live-metacog-scenarios.json`.
+
 ## Verification
 
 ```bash

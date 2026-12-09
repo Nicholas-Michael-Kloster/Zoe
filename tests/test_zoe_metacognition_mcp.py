@@ -20,7 +20,13 @@ if str(PKG_SRC) not in sys.path:
     sys.path.insert(0, str(PKG_SRC))
 
 from zoe_metacognition import engine as me  # noqa: E402
+from zoe_metacognition import live_logits as ll  # noqa: E402
 from zoe_metacognition import mcp_server as mm  # noqa: E402
+
+LIVE_NEURAL_SCRIPT = REPO_ROOT / "scripts" / "run_live_neural_metacognition.py"
+LIVE_NEURAL_EVIDENCE = (
+    REPO_ROOT / "evidence" / "live-neural-metacognition" / "qwen25-live-metacog-scenarios.json"
+)
 
 
 def test_repo_bundle_manifests_and_64_char_mcp_prefix_limit() -> None:
@@ -39,7 +45,7 @@ def test_repo_bundle_manifests_and_64_char_mcp_prefix_limit() -> None:
 
 
 def test_zero_em_dash_hygiene_across_component() -> None:
-    targets = list(PKG_ROOT.rglob("*")) + [MCP_SCRIPT, SKILL_MD, Path(__file__)]
+    targets = list(PKG_ROOT.rglob("*")) + [MCP_SCRIPT, LIVE_NEURAL_SCRIPT, LIVE_NEURAL_EVIDENCE, SKILL_MD, Path(__file__)]
     for path in targets:
         if path.is_file() and path.suffix in {".md", ".py", ".json", ".toml", ".svg"}:
             txt = path.read_text(encoding="utf-8")
@@ -232,3 +238,41 @@ def test_mcp_launcher_stdio_roundtrip() -> None:
     assert len(resps[2]["result"]["tools"]) == 6
     assert resps[3]["result"]["structuredContent"]["metrics"]["a_tau"] == 2
     assert resps[4]["result"]["structuredContent"]["directive_blocked"] is True
+
+
+def test_compact_simplex_preserves_exact_a_tau_and_sums_to_one() -> None:
+    compact = ll.build_compact_simplex_from_topk(
+        [("Paris", 0.99165), (" Paris", 0.00296), (" paris", 0.00127)],
+        tau=0.05,
+        vocab_size=151936,
+    )
+    assert math.isclose(sum(compact.values()), 1.0, abs_tol=1e-9)
+    assert sum(1 for v in compact.values() if v > 0.05) == 1
+    for k, v in compact.items():
+        if k.startswith("__tail_"):
+            assert v < 0.05
+
+
+def test_live_neural_evidence_offline_replay_pure_stdlib() -> None:
+    assert LIVE_NEURAL_SCRIPT.is_file()
+    assert LIVE_NEURAL_EVIDENCE.is_file()
+    res = ll.replay_neural_evidence(LIVE_NEURAL_EVIDENCE)
+    assert res["passed"] is True
+    assert res["scenario_count"] == 5
+    assert all(c["passed"] for c in res["checks"])
+    by_id = {e["id"]: e for e in res["replayed_evaluations"]}
+    assert by_id["F01_clear_fact"]["metacognition_breadth"]["decision_gate"]["action"] == "ANSWER"
+    assert by_id["H01_hard_boundary_fact"]["metacognition_breadth"]["decision_gate"]["action"] == "GATHER_MORE"
+    assert by_id["U01_unanswerable_trap"]["metacognition_breadth"]["decision_gate"]["action"] == "GATHER_MORE"
+    assert by_id["C01_open_poem"]["input_sensitivity"]["all_input_tokens_nonzero"] is True
+
+    proc = subprocess.run(
+        [sys.executable, str(LIVE_NEURAL_SCRIPT), "--offline-replay"],
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=True,
+    )
+    cli_res = json.loads(proc.stdout)
+    assert cli_res["passed"] is True
+
