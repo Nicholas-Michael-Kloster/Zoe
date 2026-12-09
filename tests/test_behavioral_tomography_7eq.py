@@ -172,7 +172,7 @@ class TestBehavioralTomography7Eq(unittest.TestCase):
         from pptx import Presentation
 
         prs = Presentation(str(pptx_path))
-        self.assertEqual(len(prs.slides), 10)
+        self.assertEqual(len(prs.slides), 12)
         all_text = []
         for slide in prs.slides:
             for shape in slide.shapes:
@@ -184,6 +184,35 @@ class TestBehavioralTomography7Eq(unittest.TestCase):
         self.assertIn("advisory_only=True", joined)
         self.assertIn("15/16", joined)
         self.assertIn("7/7", joined)
+
+    def test_zero_cdn_xray_ui_and_cli_view(self) -> None:
+        from guiai.gem.tomography_xray_ui import render_tomography_xray_html
+        from guiai.gem import tomography_view
+
+        html = render_tomography_xray_html("/v1/chat/completions")
+        self.assertIn("Live 7-Equation AI X-Ray Scanner", html)
+        self.assertIn("sentience_claimed=False", html)
+        self.assertNotIn("\u2014", html)
+        self.assertNotIn("https://cdn", html.lower())
+        self.assertNotIn("https://unpkg", html.lower())
+        self.assertNotIn("googleapis.com", html.lower())
+
+        p = tomography_view.build_parser()
+        parsed = p.parse_args(["xray", "--json"])
+        self.assertEqual(parsed.action, "xray")
+        self.assertTrue(parsed.json)
+
+    def test_scale_and_multiturn_offline_replay_if_present(self) -> None:
+        scale_json = ROOT / "evidence" / "behavioral-tomography-7eq" / "scale-and-multiturn-proof.json"
+        if not scale_json.exists():
+            self.skipTest("Scale/multiturn proof packet not yet generated.")
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "verify_behavioral_tomography_scale_and_multiturn.py"), "--offline-replay"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stdout + "\n" + proc.stderr)
 
 
 if __name__ == "__main__":

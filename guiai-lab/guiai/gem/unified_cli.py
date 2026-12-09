@@ -39,6 +39,7 @@ _VIEW_DESCRIPTIONS: dict[str, str] = {
     "constellation": "run the Unified Zoe Model & 9-Sister Constellation (CLI + Web UI)",
     "sima-facetime": "run Zoe Mindful FaceTime, Guided Vision 64->256, and SIMA-Genie 4 studio",
     "workspace": "run Zoe Workspace Bridge (zero-CDN Google Sites portal validator, Firebase CSP, and readiness)",
+    "tomography": "run 7-Equation Behavioral Tomography & Live X-Ray scanner (probe, verify, symbolic, deck, xray)",
 }
 
 

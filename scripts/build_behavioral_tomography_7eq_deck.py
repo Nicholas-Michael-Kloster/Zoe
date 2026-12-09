@@ -35,6 +35,9 @@ from pptx.util import Inches, Pt
 ROOT = Path(__file__).resolve().parents[1]
 PROOF_JSON = ROOT / "evidence" / "behavioral-tomography-7eq" / "behavioral-tomography-7eq-proof.json"
 SCORECARD_PNG = ROOT / "evidence" / "behavioral-tomography-7eq" / "behavioral-tomography-7eq-scorecard.png"
+SCALE_JSON = ROOT / "evidence" / "behavioral-tomography-7eq" / "scale-and-multiturn-proof.json"
+SCALE_PNG = ROOT / "evidence" / "behavioral-tomography-7eq" / "scale-and-multiturn-scorecard.png"
+XRAY_PNG = ROOT / "evidence" / "behavioral-tomography-7eq" / "behavioral-tomography-xray-ui.png"
 DEFAULT_OUT = ROOT / "docs" / "zoe_behavioral_tomography_7eq_proof.pptx"
 
 # Dark Luxury Architectural Palette (high contrast, WCAG AA/AAA)
@@ -446,11 +449,12 @@ def _render_plate_silent_conflict_nmk(proof: Dict[str, Any], out_path: Path) -> 
 
 def build_deck(proof_path: Path, out_path: Path) -> Path:
     proof = json.loads(proof_path.read_text(encoding="utf-8"))
+    scale_proof = json.loads(SCALE_JSON.read_text(encoding="utf-8")) if SCALE_JSON.exists() else None
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
-    total_slides = 10
+    total_slides = 12 if scale_proof is not None else 10
 
     q_est = proof["exp3_blind_60"]["qwen25_05b"]["estimators"]
     s_est = proof["exp3_blind_60"]["smollm2_135m"]["estimators"]
@@ -893,7 +897,7 @@ def build_deck(proof_path: Path, out_path: Path) -> Path:
             4.45,
             [
                 ("Repository:", "Nicholas-Michael-Kloster/Zoe (main branch)", CYAN),
-                ("Unit Tests:", "8/8 passing in < 2s (7-eq verification suite)", LIME),
+                ("Unit Tests:", "11/11 passing in < 2s (7-eq + scale + UI suite)", LIME),
                 ("Cryptographic Seal:", "SHA256SUMS.tomography7 verified OK", GOLD),
                 ("Documentation:", "100.00% coverage via zoe-doc-audit", VIOLET),
                 ("Boundaries:", "Non-clinical computational research; no sentience claimed.", TEXT_MUTED),
@@ -902,6 +906,82 @@ def build_deck(proof_path: Path, out_path: Path) -> Path:
             body_size=9.8,
             space_after=9,
         )
+
+        if scale_proof is not None:
+            sc15 = scale_proof["part_a_15b_scaling"]["scaling_curve_3models"][2]
+            pb_s = scale_proof["part_b_multistyle_injections"]
+            pc_s = scale_proof["part_c_multitoken_trajectories"]
+
+            # ---- SLIDE 11: 1.5B Scaling + 4-Family Attacks + Multi-Token NMK ----
+            s11 = prs.slides.add_slide(blank)
+            _set_bg(s11)
+            _add_slide_header(
+                s11,
+                "Scale-Up & Multi-Turn Expansion",
+                "1.5B Scaling Law, 4 Attack Styles & Full Sentences",
+                "Behavioral Tomography gets stronger on larger models (40.0% -> 3.3% error on 1.5B) and separates full sentences.",
+                11,
+                total_slides,
+                VIOLET,
+            )
+            if SCALE_PNG.exists():
+                pic_w = 8.95
+                pic_h = pic_w * (9.6 / 16.5)
+                s11.shapes.add_picture(str(SCALE_PNG), Inches(0.65), Inches(1.66), width=Inches(pic_w), height=Inches(pic_h))
+
+            _add_rect(s11, 9.80, 1.66, 2.88, 5.20, fill=CARD, border=VIOLET, border_pt=1.3)
+            _add_text(s11, 9.98, 1.82, 2.54, 0.34, "Expansion Highlights", size=13.5, color=VIOLET, bold=True)
+            _add_bullets(
+                s11,
+                9.94,
+                2.26,
+                2.60,
+                4.45,
+                [
+                    ("Qwen2.5-1.5B (28L):", f"0.969 Error AUROC; mistakes drop 40.0% -> {sc15['error_at_50pct_cov']*100:.1f}% at 50% coverage.", CYAN),
+                    ("4 Attack Styles:", f"Eq. 7 NMK caught {pb_s['overall_nmk_surge_hits']} attacks ({pb_s['overall_silent_nmk_surge_hits']} silent), including 5/6 indirect RAG traps.", GOLD),
+                    ("Full-Sentence NMK:", f"12-step trajectory NMK achieved AUROC = {pc_s['nmk_factual_vs_hallucination_auroc']:.3f} even when boilerplate fooled M4.", LIME),
+                    ("Scale Gain:", "2D NMK standalone AUROC climbed 0.486 (135M) -> 0.630 (0.5B) -> 0.730 (1.5B).", ROSE),
+                ],
+                title_size=10.8,
+                body_size=9.6,
+                space_after=8,
+            )
+
+            # ---- SLIDE 12: Live Interactive Browser X-Ray + Click-to-Unplug ----
+            s12 = prs.slides.add_slide(blank)
+            _set_bg(s12)
+            _add_slide_header(
+                s12,
+                "Interactive Live Tooling",
+                "Live Browser X-Ray Scanner + Click-to-Unplug Wires",
+                "Open http://127.0.0.1:8080/xray in Brave to scan prompts live, cut attention wires by clicking words, or call via MCP.",
+                12,
+                total_slides,
+                CYAN,
+            )
+            if XRAY_PNG.exists():
+                # Fit screenshot cleanly on left (preserve aspect ratio within height 5.20")
+                s12.shapes.add_picture(str(XRAY_PNG), Inches(0.65), Inches(1.66), height=Inches(5.20))
+
+            _add_rect(s12, 6.20, 1.66, 6.48, 5.20, fill=CARD, border=CYAN, border_pt=1.3)
+            _add_text(s12, 6.42, 1.84, 6.05, 0.36, "Full Ecosystem Now Wired End-to-End", size=14.5, color=CYAN, bold=True)
+            _add_bullets(
+                s12,
+                6.40,
+                2.32,
+                6.08,
+                4.35,
+                [
+                    ("Live Browser X-Ray (:8080/xray):", "Zero-CDN dark-luxury web scanner verified in Brave via Playwright (0 console errors, 0 external requests) with 5 instant presets.", CYAN),
+                    ("Click-to-Unplug Attention Wires:", "Click any word pill in the Eq. 5 heatmap to zero its PyTorch attention_mask live (0.00 CUT) and watch CONFLICT_ALERT resolve in real time.", ROSE),
+                    ("Antigravity MCP Tool:", "meta_behavioral_tomography added to zoe-metacognition_meta (7 tools, 21/21 pytest passing) for one-call prompt and distribution scanning.", LIME),
+                    ("Unified Zoe & GEM CLI:", "zoe tomography {probe,verify,symbolic,deck,xray} and gem tomography registered cleanly alongside zoe-tomography-probe.", GOLD),
+                ],
+                title_size=12.0,
+                body_size=10.6,
+                space_after=11,
+            )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(out_path))

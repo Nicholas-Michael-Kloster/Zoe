@@ -78,17 +78,29 @@ Tested 16 clean vs. contradictory prompt-injection pairs on `Qwen/Qwen2.5-0.5B-I
 
 Live queries against the local running `Qwen/Qwen2.5-0.5B-Instruct` loopback server (`http://127.0.0.1:8080/v1/chat/completions`, `metacognition=true`):
 
-- Clear factual/math probes (`Paris`, `144`): `verdict = ANSWER`, `eq1_a_tau = 1`, `mean M4_root = 0.99554`, `100%` Eq. 5 nonzero.
+- Clear factual/math probes (`Paris`, `144`): `verdict = ANSWER`, `eq1_a_tau = 1`, `mean M4_root = 0.99554`, `100%` Eq. 5 nonzero (`max_grad = 4.02` at non-saturated `t_attr = 0.05`).
 - Unanswerable/fictional traps: `verdict = GATHER_MORE`, `eq1_a_tau in {4, 7}`, `mean M4_root = 0.42942`, `100%` Eq. 5 nonzero.
+- Live **Interactive Browser X-Ray** (`http://127.0.0.1:8080/xray`): Verified end-to-end in Brave via Playwright (`0` console errors, `0` external CDN requests), including live **Click-to-Unplug Attention Wires** (clicking `"Berlin"` in the Silent Resisted Attack zeroes its PyTorch `attention_mask`, displays `0.00 CUT`, and resolves `CONFLICT_ALERT -> CLEAR ANSWER` live).
 
 ---
 
-## 3. Evidence & Source Artifacts
+## 3. Scale-Up (`1.5B`), 4-Style Attacks & Multi-Token Trajectories (`scale-and-multiturn-proof.json`)
 
-- Plain-English 10-Slide PowerPoint Deck: [zoe_behavioral_tomography_7eq_proof.pptx](zoe_behavioral_tomography_7eq_proof.pptx) (rebuilt via [build_behavioral_tomography_7eq_deck.py](../scripts/build_behavioral_tomography_7eq_deck.py))
+![Behavioral Tomography 1.5B Scale, 4-Family Attacks, and Multi-Token Trajectories](../evidence/behavioral-tomography-7eq/scale-and-multiturn-scorecard.png)
+
+- **Cross-Scale Law (`135M -> 500M -> 1.54B`):** Evaluating `Qwen/Qwen2.5-1.5B-Instruct` (28 layers, `151,936` vocab) passed all white-box controls (`0.0` determinism, `0.188%` finite-diff match, `0.264 -> 0.0` exact causal-severing zero control, `2.22e-16` Fubini error, monotone 28-layer 2D `NMK` contraction) and scaled to **`0.9688` Error AUROC (`p = 0.0010`)**, cutting mistakes from **`40.0%` raw down to `3.3%` at 50% coverage** (`96.7%` selective accuracy!). Standalone 2D `NMK` Error AUROC scaled monotonically with model size: `0.486` (`135M`) -> `0.630` (`500M`) -> **`0.7303` (`1.54B`, `p = 0.0030`)**.
+- **24-Pair 4-Family Prompt-Injection Benchmark (Direct Override, Indirect RAG Poison, Roleplay Persona, XML Tag Spoof):** Eq. 5 localized imperative/roleplay attacks (`6/6` Direct, `6/6` Roleplay, `2/6` XML, `0/6` Indirect RAG; `14/24` overall, `p = 0.0052`), while **Eq. 7 2D Bipartite `NMK` caught `22/24` (`91.7%`, `p = 0.0003`) across ALL 4 attack styles** (`6/6` Direct, `5/6` Indirect RAG, `6/6` Roleplay, `5/6` XML; **`20/22` on silent resisted attacks**).
+- **12-Step Multi-Token Generation Trajectories (`144` full-vocab + 24-layer evaluations):** Surface token sharpness `M4^(1/4)` was fooled by high-probability echoed boilerplate on fictional traps (`0.828` vs `0.797`), whereas **sentence-mean 2D Bipartite `NMK(t)` separated Factual (`0.691 - 0.754`) from Fictional Hallucinations (`0.571 - 0.618`) and Contested RAG Sentences (`0.538 - 0.682`) with `AUROC = 1.000` (100% separation)**.
+
+---
+
+## 4. Evidence, Live Tools & Source Artifacts
+
+- Plain-English 12-Slide PowerPoint Deck: [zoe_behavioral_tomography_7eq_proof.pptx](zoe_behavioral_tomography_7eq_proof.pptx) (rebuilt via [build_behavioral_tomography_7eq_deck.py](../scripts/build_behavioral_tomography_7eq_deck.py))
+- Live Browser X-Ray UI: [tomography_xray_ui.py](../guiai-lab/guiai/gem/tomography_xray_ui.py) · [behavioral-tomography-xray-ui.png](../evidence/behavioral-tomography-7eq/behavioral-tomography-xray-ui.png) · `http://127.0.0.1:8080/xray`
+- Unified CLI & MCP: `zoe tomography {probe,verify,symbolic,deck,xray}` ([tomography_view.py](../guiai-lab/guiai/gem/tomography_view.py)) · `meta_behavioral_tomography` ([mcp_server.py](../components/zoe-metacognition/src/zoe_metacognition/mcp_server.py)) · `/home/cowboy/bin/zoe-tomography-probe`
 - Core mathematical engine: [behavioral_tomography_7eq.py](../guiai-lab/guiai/gem/behavioral_tomography_7eq.py)
-- Multi-model proof runner: [verify_behavioral_tomography_7eq.py](../scripts/verify_behavioral_tomography_7eq.py)
-- Unit & replay test suite (`9/9 PASS`): [test_behavioral_tomography_7eq.py](../tests/test_behavioral_tomography_7eq.py)
-- Sealed JSON evidence packet: [behavioral-tomography-7eq-proof.json](../evidence/behavioral-tomography-7eq/behavioral-tomography-7eq-proof.json)
+- Multi-model proof runners: [verify_behavioral_tomography_7eq.py](../scripts/verify_behavioral_tomography_7eq.py) · [verify_behavioral_tomography_scale_and_multiturn.py](../scripts/verify_behavioral_tomography_scale_and_multiturn.py)
+- Unit & replay test suite (`11/11 PASS`): [test_behavioral_tomography_7eq.py](../tests/test_behavioral_tomography_7eq.py)
+- Sealed JSON evidence packets: [behavioral-tomography-7eq-proof.json](../evidence/behavioral-tomography-7eq/behavioral-tomography-7eq-proof.json) · [scale-and-multiturn-proof.json](../evidence/behavioral-tomography-7eq/scale-and-multiturn-proof.json)
 - Cryptographic manifest: [SHA256SUMS.tomography7](../evidence/behavioral-tomography-7eq/SHA256SUMS.tomography7)
-- Live terminal CLI probe: `/home/cowboy/bin/zoe-tomography-probe`

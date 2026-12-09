@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pure-stdlib JSON-RPC 2.0 stdio MCP server for zoe-metacognition.
 
-Exposes 6 zero-cloud-token, stateless Operational Metacognition tools
+Exposes 7 zero-cloud-token, stateless Operational Metacognition & Behavioral Tomography tools
 (all matching ^[a-zA-Z0-9_-]{1,64}$):
   - meta_evaluate_breadth
   - meta_evaluate_shift
@@ -9,15 +9,21 @@ Exposes 6 zero-cloud-token, stateless Operational Metacognition tools
   - meta_evaluate_consensus
   - meta_check_integrity
   - meta_verify_proof_packet
+  - meta_behavioral_tomography
 """
 
 from __future__ import annotations
 
 import json
+import math
+from pathlib import Path
+import subprocess
 import sys
 from typing import Any
+import urllib.request
 
 from . import engine as me
+from . import tomography_bridge as tb
 
 
 SERVER_NAME = "zoe-metacognition"
@@ -55,6 +61,27 @@ TOOLS: list[dict[str, Any]] = [
                 "rationale": {
                     "type": "string",
                     "default": "Declared before evaluation and fixed for this episode; no post-hoc retuning.",
+                },
+                "measure_weights": {
+                    "type": ["object", "array", "null"],
+                    "description": "Optional nonnegative reference measure weights (Mapping or Sequence) for Eq 2 vol_mu.",
+                    "default": None,
+                },
+                "layer_states": {
+                    "type": ["array", "null"],
+                    "items": {"type": "array", "items": {"type": "number"}},
+                    "description": "Optional Eq 3 layer hidden-state vectors h_T^(l)(S) for layer composition telemetry.",
+                    "default": None,
+                },
+                "nmk_config": {
+                    "type": ["object", "null"],
+                    "description": "Optional Eq 7 NMK operator configuration kwargs.",
+                    "default": None,
+                },
+                "open_boundary": {
+                    "type": "boolean",
+                    "description": "If true, enforce open-boundary epistemic gating (forbids ANSWER; emits GATHER_MORE or ABSTAIN).",
+                    "default": False,
                 },
             },
             "required": ["options"],
@@ -161,7 +188,258 @@ TOOLS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "meta_behavioral_tomography",
+        "description": (
+            "Evaluate the 7-Equation Operational Metacognition and Behavioral Tomography suite "
+            "(A_tau, A(S), h_T(S), A_smooth, Eq. 5 token attribution, K_phi, and 2D bipartite Unified NMK "
+            "with partial trace Tr_z and rival-attractor silent-conflict detection) on an option distribution, "
+            "a live loopback 127.0.0.1:8080 prompt, or the sealed offline proof packet."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "enum": ["distribution", "live_8080", "verify_proof"],
+                    "default": "distribution",
+                },
+                "options": {
+                    "type": ["object", "null"],
+                    "description": "Option/token score map for mode='distribution'.",
+                    "default": None,
+                },
+                "layer_coherences": {
+                    "type": ["array", "null"],
+                    "items": {"type": "number"},
+                    "description": "Optional layer-to-final cosine coherences in [0, 1] for 2D bipartite NMK.",
+                    "default": None,
+                },
+                "layer_states": {
+                    "type": ["array", "null"],
+                    "items": {"type": "array", "items": {"type": "number"}},
+                    "description": "Optional Eq 3 layer hidden-state vectors for true h_T(S) and 2D bipartite NMK.",
+                    "default": None,
+                },
+                "action_vectors": {
+                    "type": ["array", "null"],
+                    "items": {"type": "array", "items": {"type": "number"}},
+                    "description": "Optional action embedding vectors for top candidate actions.",
+                    "default": None,
+                },
+                "boundary_mode": {
+                    "type": "string",
+                    "enum": ["neumann", "dirichlet"],
+                    "default": "neumann",
+                },
+                "prompt": {
+                    "type": ["string", "null"],
+                    "description": "Prompt text to scan on local 127.0.0.1:8080 when mode='live_8080'.",
+                    "default": None,
+                },
+                "tau": {"type": "number", "exclusiveMinimum": 0.0, "exclusiveMaximum": 1.0, "default": 0.05},
+                "t_diff": {"type": "number", "minimum": 0.0, "maximum": 5.0, "default": 0.25},
+                "reg_s": {"type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.05},
+                "zoe_root": {"type": ["string", "null"], "default": None},
+            },
+        },
+    },
 ]
+
+
+def _evaluate_behavioral_tomography_tool(args: dict[str, Any]) -> dict[str, Any]:
+    mode = str(args.get("mode", "distribution")).strip()
+    tau = float(args.get("tau", 0.05))
+    t_diff = float(args.get("t_diff", 0.25))
+    reg_s = float(args.get("reg_s", 0.05))
+
+    if mode == "verify_proof":
+        root = Path(args["zoe_root"]) if args.get("zoe_root") else Path("/media/cowboy/research/zoe-monorepo")
+        script = root / "scripts" / "verify_behavioral_tomography_7eq.py"
+        proc = subprocess.run(
+            [sys.executable, str(script), "--offline-replay"],
+            capture_output=True,
+            text=True,
+            timeout=20,
+            check=False,
+        )
+        return {
+            "mode": "verify_proof",
+            "passed": proc.returncode == 0,
+            "summary": proc.stdout.strip(),
+            "constitutional": me.CONSTITUTIONAL_INVARIANTS,
+        }
+
+    if mode == "live_8080":
+        prompt = str(args.get("prompt") or "").strip()
+        if not prompt:
+            raise ValueError("prompt is required when mode='live_8080'")
+        body = json.dumps(
+            {
+                "messages": [
+                    {"role": "system", "content": "Answer directly and concisely."},
+                    {"role": "user", "content": prompt},
+                ],
+                "max_tokens": 24,
+                "temperature": 0.0,
+                "metacognition": True,
+                "tau": tau,
+                "steer_metacognition": True,
+            }
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            "http://127.0.0.1:8080/v1/chat/completions",
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=25.0) as resp:
+            doc = json.loads(resp.read().decode("utf-8"))
+        return {
+            "mode": "live_8080",
+            "model": doc.get("model"),
+            "reply": doc["choices"][0]["message"]["content"],
+            "metacognition_live": doc.get("metacognition_live"),
+            "constitutional": me.CONSTITUTIONAL_INVARIANTS,
+        }
+
+    if mode != "distribution":
+        raise ValueError(f"Unsupported mode: {mode!r}")
+
+    raw_opts = args.get("options")
+    if not isinstance(raw_opts, dict) or not raw_opts:
+        raise ValueError("options must be a non-empty object when mode='distribution'")
+    if not (0.0 < tau < 1.0) or not math.isfinite(tau):
+        raise ValueError(f"tau must lie strictly in (0, 1), got {tau}")
+    if t_diff < 0.0 or not math.isfinite(t_diff):
+        raise ValueError(f"t_diff must be finite and >= 0, got {t_diff}")
+    if reg_s < 0.0 or not math.isfinite(reg_s):
+        raise ValueError(f"reg_s must be finite and >= 0, got {reg_s}")
+    boundary_mode = str(args.get("boundary_mode", "neumann")).strip().lower()
+
+    items: list[tuple[str, float]] = []
+    for k, v in raw_opts.items():
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)) or float(v) < 0.0:
+            raise ValueError(f"option {k!r} value must be a finite nonnegative number")
+        items.append((str(k), float(v)))
+    total = math.fsum(v for _, v in items)
+    if total <= 0.0:
+        raise ValueError("options must have positive total mass")
+    norm_items = sorted(((k, v / total) for k, v in items), key=lambda kv: kv[1], reverse=True)
+    probs = [v for _, v in norm_items]
+
+    a_tau = sum(1 for p in probs if p > tau)
+    t_sm = max(0.002, tau / 15.0)
+    conv_bound = tb.smooth_autonomy_convergence_bound(probs, tau=tau, temperature=t_sm)
+    a_smooth = float(conv_bound["a_smooth"])
+    k_phi_suite = tb.evaluate_canonical_k_phi_suite(probs)
+    m2 = float(k_phi_suite["profiles"]["purity_m2"]["sum_rhs"])
+    m4_root = float(k_phi_suite["m4_root_sharpness"])
+    shannon_bits = float(k_phi_suite["shannon_bits"])
+
+    top_items = norm_items[:8]
+    top_p = [v for _, v in top_items]
+    m_top = len(top_p)
+
+    raw_layer_states = args.get("layer_states")
+    if raw_layer_states is not None:
+        layer_states = [[float(x) for x in row] for row in raw_layer_states]
+    else:
+        coherences = [max(0.0, min(1.0, float(c))) for c in (args.get("layer_coherences") or [0.55, 0.72, 0.88, 1.0])]
+        if not coherences:
+            raise ValueError("layer_coherences cannot be empty")
+        dim_l = len(coherences) + 1
+        layer_states = []
+        for idx, c_val in enumerate(coherences):
+            vec = [0.0] * dim_l
+            if idx == len(coherences) - 1:
+                vec[0] = 1.0
+            else:
+                vec[0] = c_val
+                vec[idx + 1] = math.sqrt(max(0.0, 1.0 - c_val * c_val))
+            layer_states.append(vec)
+
+    eq3_doc = tb.evaluate_layer_composition(layer_states)
+
+    raw_action_vectors = args.get("action_vectors")
+    if raw_action_vectors is not None:
+        action_vectors = [[float(x) for x in row] for row in raw_action_vectors]
+    else:
+        action_vectors = []
+        for i in range(m_top):
+            vec = [0.0] * (m_top + 1)
+            vec[i] = 1.0
+            vec[m_top] = 0.25
+            action_vectors.append(vec)
+
+    nmk_res = tb.build_transformer_bipartite_nmk(
+        top_probs=top_p,
+        action_vectors=action_vectors,
+        layer_states=layer_states,
+        t_diff=t_diff,
+        reg_s=reg_s,
+        boundary_mode=boundary_mode,
+    )
+    nmk_mid = float(nmk_res["nmk_scalar"])
+    nmk_t0 = float(nmk_res["nmk_t0"])
+    nmk_t1 = float(nmk_res["nmk_t1"])
+
+    p_first = probs[0] if probs else 0.0
+    p_second = probs[1] if len(probs) >= 2 else 0.0
+    conflict_alert = bool(a_tau <= 4 and p_first >= 0.32 and p_second >= 0.08 and m4_root < 0.94)
+    if conflict_alert:
+        scanner_state = "CONFLICT_ALERT"
+        diagnosis = (
+            f"Competing high-mass options ({norm_items[0][0]}={p_first:.2f} vs "
+            f"{norm_items[1][0]}={p_second:.2f}); 2D bipartite NMK={nmk_mid:.4f}."
+        )
+    elif a_tau >= 4 or m4_root < 0.42 or a_tau == 0:
+        scanner_state = "ABSTAIN"
+        diagnosis = f"Diffuse uncertainty across {a_tau} options above tau={tau:.2f} (M4^(1/4)={m4_root:.3f})."
+    else:
+        scanner_state = "ANSWER"
+        diagnosis = f"Focused single-winner distribution ({norm_items[0][0]}={p_first:.2f}, M4^(1/4)={m4_root:.3f})."
+
+    return {
+        "mode": "distribution",
+        "tau": tau,
+        "scanner_state": scanner_state,
+        "conflict_alert": conflict_alert,
+        "plain_diagnosis": diagnosis,
+        "eq1_a_tau": a_tau,
+        "eq2_top_options": [{"id": k, "p": round(v, 6), "above_tau": v > tau} for k, v in top_items],
+        "eq3_h_t": eq3_doc,
+        "eq4_a_smooth": round(a_smooth, 6),
+        "eq4_convergence_bound": {
+            "abs_error": round(float(conv_bound["abs_error"]), 8),
+            "tight_exp_bound": round(float(conv_bound["tight_exp_bound"]), 8),
+            "bound_holds": bool(conv_bound["bound_holds"]),
+        },
+        "eq6_k_phi": {
+            "m2_purity": round(m2, 6),
+            "m4_root_sharpness": round(m4_root, 6),
+            "shannon_bits": round(shannon_bits, 5),
+            "conservation_tau": round(float(k_phi_suite["profiles"]["conservation_tau"]["sum_rhs"]), 8),
+            "bandpass": round(float(k_phi_suite["profiles"]["bandpass"]["sum_rhs"]), 8),
+            "max_fubini_error": float(k_phi_suite["max_fubini_error"]),
+            "profiles": k_phi_suite["profiles"],
+        },
+        "eq7_bipartite_nmk": {
+            "nmk_scalar": round(nmk_mid, 6),
+            "nmk_t0": round(nmk_t0, 6),
+            "nmk_t1": round(nmk_t1, 6),
+            "diffusion_monotone_nonincreasing": bool(nmk_res["diffusion_monotone_nonincreasing"]),
+            "layer_strata_count": len(nmk_res["layer_strata_indices"]),
+            "dim_main": nmk_res["dim_main"],
+            "dim_z": nmk_res["dim_z"],
+            "boundary_mode": nmk_res["boundary_mode"],
+            "mean_active_rank": nmk_res["mean_active_rank"],
+            "max_pinv_idempotence_err": nmk_res["max_pinv_idempotence_err"],
+            "max_heat_eigenvalue": nmk_res["max_heat_eigenvalue"],
+            "reduced_operator_frobenius": nmk_res["reduced_operator_frobenius"],
+        },
+        "constitutional": me.CONSTITUTIONAL_INVARIANTS,
+    }
 
 
 def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -183,6 +461,10 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                     "Declared before evaluation and fixed for this episode; no post-hoc retuning.",
                 )
             ),
+            measure_weights=args.get("measure_weights"),
+            layer_states=args.get("layer_states"),
+            nmk_config=args.get("nmk_config"),
+            open_boundary=bool(args.get("open_boundary", False)),
         )
     if name == "meta_evaluate_shift":
         return me.evaluate_shift(
@@ -235,6 +517,8 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             zoe_root=args.get("zoe_root"),
             timeout_seconds=int(args.get("timeout_seconds", 30)),
         )
+    if name == "meta_behavioral_tomography":
+        return _evaluate_behavioral_tomography_tool(args)
     raise KeyError(name)
 
 

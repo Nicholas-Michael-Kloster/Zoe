@@ -59,6 +59,7 @@ COMPONENTS = (
 EXTENSION_COMPONENTS = (
     Component("sima-facetime", "Zoe Mindful FaceTime & Guided Vision Studio", "zoe-sima-facetime", "https://github.com/Nicholas-Michael-Kloster/Zoe", None, "Mindful FaceTime, Guided Vision 64->256 token lock, and SIMA-Genie 4 offline/live studio", "zoe_sima_orchestrator.py", ("",), "zoe_sima_orchestrator", ("--host", "127.0.0.1", "--port", "8088")),
     Component("workspace", "Zoe Workspace Bridge (Sites & Task Sync)", "guiai-lab", "https://github.com/Nicholas-Michael-Kloster/Zoe", None, "Offline-safe Google Sites zero-CDN portal validator, Firebase CSP checker, and Drive/Task readiness bridge", "guiai/gem/workspace_bridge.py", ("",), "guiai.gem.workspace_view", ("status", "--json")),
+    Component("tomography", "Zoe 7-Equation Behavioral Tomography & Live X-Ray", "guiai-lab", "https://github.com/Nicholas-Michael-Kloster/Zoe", None, "7-equation white-box PyTorch Behavioral Tomography, 2D bipartite NMK conflict detector, and zero-CDN Live X-Ray UI", "guiai/gem/behavioral_tomography_7eq.py", ("",), "guiai.gem.tomography_view", ("verify", "--json")),
 )
 
 

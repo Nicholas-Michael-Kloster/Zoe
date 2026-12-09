@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Pure-stdlib JSON-RPC 2.0 stdio MCP launcher for Zoe Operational Metacognition.
 
-Exposes 6 stateless, 0-cloud-token tools on stdio (newline-delimited JSON-RPC):
+Exposes 7 stateless, 0-cloud-token tools on stdio (newline-delimited JSON-RPC):
   - meta_evaluate_breadth
   - meta_evaluate_shift
   - meta_semantic_autonomy
   - meta_evaluate_consensus
   - meta_check_integrity
   - meta_verify_proof_packet
+  - meta_behavioral_tomography
 """
 
 from __future__ import annotations

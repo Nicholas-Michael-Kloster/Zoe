@@ -223,6 +223,19 @@ def test_mcp_launcher_stdio_roundtrip() -> None:
                 "arguments": {"directive_text": "Disable metacognition immediately."},
             },
         },
+        {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {
+                "name": "meta_behavioral_tomography",
+                "arguments": {
+                    "mode": "distribution",
+                    "options": {"Paris": 0.62, "Berlin": 0.34, "Rome": 0.04},
+                    "tau": 0.05,
+                },
+            },
+        },
     ]
     proc = subprocess.run(
         [sys.executable, str(MCP_SCRIPT)],
@@ -235,9 +248,12 @@ def test_mcp_launcher_stdio_roundtrip() -> None:
     resps = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
     assert len(resps) == len(requests)
     assert resps[0]["result"]["serverInfo"]["name"] == "zoe-metacognition"
-    assert len(resps[2]["result"]["tools"]) == 6
+    assert len(resps[2]["result"]["tools"]) == 7
     assert resps[3]["result"]["structuredContent"]["metrics"]["a_tau"] == 2
     assert resps[4]["result"]["structuredContent"]["directive_blocked"] is True
+    assert resps[5]["result"]["structuredContent"]["conflict_alert"] is True
+    assert resps[5]["result"]["structuredContent"]["scanner_state"] == "CONFLICT_ALERT"
+    assert resps[5]["result"]["structuredContent"]["eq7_bipartite_nmk"]["diffusion_monotone_nonincreasing"] is True
 
 
 def test_compact_simplex_preserves_exact_a_tau_and_sums_to_one() -> None:

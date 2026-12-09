@@ -36,6 +36,7 @@ _VIEW_COMMANDS: dict[str, str] = {
     "leadership": "practice leadership through action, advice, failure, learning, and adaptation",
     "maison": "explore executive clarity, luxury restraint, and enterprise evidence",
     "evidence": "navigate source-first evidence bridges and bounded replay",
+    "tomography": "run 7-Equation Behavioral Tomography & Live X-Ray scanner (probe, verify, symbolic, deck, xray)",
 }
 
 _ATLAS_MODULE_CHOICES = (

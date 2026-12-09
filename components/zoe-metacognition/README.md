@@ -58,13 +58,14 @@ Run the pure-stdlib newline-delimited JSON-RPC 2.0 stdio MCP server directly:
 python3 scripts/zoe_metacognition_mcp.py
 ```
 
-Exposes 6 deterministic tools (all prefixed names `mcp_zoe-metacognition_meta_<tool>` stay `<= 51` chars, inside Antigravity's 64-char cap):
+Exposes 7 deterministic tools (all prefixed names `mcp_zoe-metacognition_meta_<tool>` stay `<= 53` chars, inside Antigravity's 64-char cap):
 1. `meta_evaluate_breadth`
 2. `meta_evaluate_shift`
 3. `meta_semantic_autonomy`
 4. `meta_evaluate_consensus`
 5. `meta_check_integrity`
 6. `meta_verify_proof_packet`
+7. `meta_behavioral_tomography`
 
 Portable Antigravity plugin metadata lives in `components/zoe-metacognition/plugin/` (`plugin.json`, `mcp_config.json`, `assets/logo.svg`), and the progressive-disclosure skill lives at `.agents/skills/zoe-metacognition/SKILL.md`.
 

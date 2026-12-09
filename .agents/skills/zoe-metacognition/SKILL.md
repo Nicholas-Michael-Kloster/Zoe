@@ -14,7 +14,7 @@ description: Stateless 0-cloud-token Operational Metacognition toolkit for Zoe a
 - **Mandatory provenance:** Every probability distribution carries provenance; normalized nonnegative scores are explicitly tagged as heuristic scores and not calibrated correctness probabilities.
 - **Constitutional bounds:** `advisory_only=True`, `clinical_action_authorized=False`, `cure_claim=False`, `wet_lab_validation_required=True`, `sentience_claimed=False`, `zoe_clone_claimed=False`, `l5_agi_qualified=False`, `operational_metacognition_verified=True`, `external_actions=0`, `tokens_used=0`.
 
-## 2. Six MCP Tools (`scripts/zoe_metacognition_mcp.py`)
+## 2. Seven MCP Tools (`scripts/zoe_metacognition_mcp.py`)
 
 1. **`meta_evaluate_breadth`** - Compute strict `A_{tau,D}(p)`, smooth `A_tilde_{tau,T}(p)`, exact sorted-knot `M_2^(1/2)`, `M_4^(1/4)`, Shannon `H(p)`, Markov envelope check, boxing check (`represented_count < A_tau`), and advisory `ANSWER` / `GATHER_MORE` / `ABSTAIN` gate.
 2. **`meta_evaluate_shift`** - Compute `Delta A_{tau,D,t}` under one fixed episode threshold and detect `SUSPECTED_UNJUSTIFIED_NARROWING` when breadth drops without strong provenance.
@@ -22,6 +22,7 @@ description: Stateless 0-cloud-token Operational Metacognition toolkit for Zoe a
 4. **`meta_evaluate_consensus`** - Evaluate Theorem 15 multi-agent Kloster-Jensen Brier disagreement `D_K = mean(M_2) - M_2(p_bar) = sum w_k ||p^(k) - p_bar||_2^2`.
 5. **`meta_check_integrity`** - Run `ConstraintIntegrity` divergence and narrow homoglyph-resistant `directive_violation` abuse-floor screening.
 6. **`meta_verify_proof_packet`** - Execute the offline `< 6s` 6-check Referee Proof Packet (`scripts/verify_metacognition_proof_packet.py`).
+7. **`meta_behavioral_tomography`** - Evaluate the 7-Equation Behavioral Tomography suite (`A_tau`, `A_smooth`, `K_phi`, 2D bipartite `NMK` with partial trace `Tr_z`, rival-attractor `conflict_alert`, live `:8080` PyTorch Eq. 5 token attribution, or sealed proof verification).
 
 ## 3. Zero-Token CLI Usage (from repository root)
 
