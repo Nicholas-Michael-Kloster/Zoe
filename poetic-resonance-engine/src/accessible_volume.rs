@@ -46,9 +46,19 @@ pub fn accessible_volume(probs: &[f64], tau: f64) -> usize {
     probs.iter().filter(|&&p| p.is_finite() && p > tau).count()
 }
 
-/// Exact integer N400 Competitor Leap: Leap(w_t) = A_{p_t(w_t)}(p_t).
+/// Exact integer N400 Competitor Leap: Leap(w_t) = A_{p_t(w_t)}(p_t) (by probability).
 pub fn n400_leap(probs: &[f64], chosen_prob: f64) -> usize {
+    n400_leap_at_prob(probs, chosen_prob)
+}
+
+/// Unambiguous N400 Competitor Leap by chosen probability (shared signature with zoe_edge_core).
+pub fn n400_leap_at_prob(probs: &[f64], chosen_prob: f64) -> usize {
     accessible_volume(probs, chosen_prob)
+}
+
+/// Unambiguous N400 Competitor Leap by token index (shared signature with zoe_edge_core).
+pub fn n400_leap_at_index(probs: &[f64], chosen_idx: usize) -> usize {
+    accessible_volume(probs, probs[chosen_idx])
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,6 +96,7 @@ pub fn detect_fast_map_crossover(
 pub struct BandpassKktSolution {
     pub p_star: Vec<f64>,
     pub mu_star: f64,
+    pub kkt_residual: f64,
     pub support_size: usize,
     pub capped_count: usize,
     pub tail_leak: f64,
@@ -161,6 +172,7 @@ pub fn solve_bandpass_kkt(
         return Ok(BandpassKktSolution {
             p_star: vec![tau_max; n],
             mu_star: q_min - sat_gap,
+            kkt_residual: 0.0,
             support_size: n,
             capped_count: n,
             tail_leak: 0.0,
@@ -232,9 +244,23 @@ pub fn solve_bandpass_kkt(
             .map(|(_, &pi)| pi)
             .collect::<Vec<_>>(),
     );
+    let mut kkt_residual = 0.0_f64;
+    for (&qv, &pv) in q.iter().zip(p_star.iter()) {
+        let res = if pv <= 0.0 {
+            (qv - mu_star).max(0.0)
+        } else if pv >= tau_max - 1e-14 {
+            (-(qv - mu_star - sat_gap)).max(0.0)
+        } else {
+            (qv - mu_star - (alpha * lam / (alpha - 1.0)) * pv.powf(alpha - 1.0)).abs()
+        };
+        if res > kkt_residual {
+            kkt_residual = res;
+        }
+    }
     Ok(BandpassKktSolution {
         p_star,
         mu_star,
+        kkt_residual,
         support_size,
         capped_count,
         tail_leak,

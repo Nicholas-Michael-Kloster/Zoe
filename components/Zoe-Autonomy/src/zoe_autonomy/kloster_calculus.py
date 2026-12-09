@@ -1095,7 +1095,7 @@ def solve_bandpass_kkt(
     for qv, pv in zip(q, p_star):
         if pv <= 0.0:
             res = max(0.0, qv - mu_star)
-        elif pv >= tau_max - 1e-14 and tau_max < 1.0 - 1e-14:
+        elif pv >= tau_max - 1e-14:
             res = max(0.0, -(qv - mu_star - sat_gap))
         else:
             res = abs(qv - mu_star - (alpha * lam / (alpha - 1.0)) * (pv ** (alpha - 1.0)))
@@ -1203,7 +1203,7 @@ def gam1_safety_score(
             g_safety *= 0.25
         if postural_instability:
             g_safety *= 0.30
-        if float(torque_nm) > t_lim:
+        if abs(float(torque_nm)) >= t_lim:
             g_safety *= 0.80
 
     p_rehab = clamp01((0.60 * q_seg + 0.25 * r_task + 0.15 * c_cf) * g_safety)

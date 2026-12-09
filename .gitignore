@@ -37,7 +37,7 @@ reports/
 *.swp
 .DS_Store
 
-# Target RE findings and session state — never committed
+# Target RE findings and session state - never committed
 re/
 targets/
 drone-firmware/
@@ -55,5 +55,7 @@ test/
 models/
 *.bff
 
-# Local Claude commands — never in public repo
+# Local Claude commands - never in public repo
 .claude/commands/
+mobile/card/.deps/
+mobile/card/build/

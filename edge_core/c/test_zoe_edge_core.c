@@ -92,9 +92,24 @@ int main(void) {
     g_in.mtc_m = 0.04;
     g_in.joint_violation = 1;
     g_in.postural_instability = 1;
-    g_in.torque_nm = 65.0; /* > 60 Nm => 0.80x */
+    g_in.torque_nm = 65.0; /* >= 60 Nm => 0.80x */
     double pr_pen = zoe_gam1_safety_score_f64(&g_in, &g_out);
     CHECK("gam1_penalties", fabs(g_out.g_safety - (0.25 * 0.30 * 0.80)) < 1e-15 && fabs(pr_pen - pr_safe * 0.06) < 1e-15);
+
+    /* Exact limit & reverse over-torque boundary (G-06: |torque_nm| >= torque_limit_nm) */
+    g_in.joint_violation = 0;
+    g_in.postural_instability = 0;
+    g_in.torque_nm = 60.0;
+    (void)zoe_gam1_safety_score_f64(&g_in, &g_out);
+    CHECK("gam1_torque_exact_limit", fabs(g_out.g_safety - 0.80) < 1e-15);
+    g_in.torque_nm = -80.0;
+    (void)zoe_gam1_safety_score_f64(&g_in, &g_out);
+    CHECK("gam1_torque_reverse_overlimit", fabs(g_out.g_safety - 0.80) < 1e-15);
+
+    /* Peaked tau_max = 1.0 boundary (G-06) */
+    double q_peak[3] = {100.0, 0.0, 0.0};
+    double p_peak[3];
+    CHECK("kkt_peaked_tau1_ok", zoe_solve_bandpass_kkt_f64(q_peak, 3, 2.0, 1.0, 1.0, p_peak, &mu_out) == 0 && fabs(p_peak[0] - 1.0) < 1e-12 && p_peak[1] == 0.0 && p_peak[2] == 0.0);
 
     CHECK("gam1_null_input", zoe_gam1_safety_score_f64(NULL, &g_out) == -1.0);
 

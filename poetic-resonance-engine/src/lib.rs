@@ -68,5 +68,18 @@ mod tests {
         let plat = solve_bandpass_kkt(&[4.2, 3.5, 2.9, 2.3, 1.8, 1.1], 6.0, 0.5, 0.25).unwrap();
         assert!((fsum(&plat.p_star) - 1.0).abs() < 1e-12);
         assert_eq!(plat.capped_count, 4);
+        assert!(plat.kkt_residual < 1e-12);
+
+        let peak = solve_bandpass_kkt(&[100.0, 0.0, 0.0], 2.0, 1.0, 1.0).unwrap();
+        assert!((peak.p_star[0] - 1.0).abs() < 1e-12);
+        assert!(peak.kkt_residual < 1e-12);
+    }
+
+    #[test]
+    fn test_n400_unambiguous_signatures() {
+        use crate::accessible_volume::{n400_leap_at_index, n400_leap_at_prob};
+        let p = [0.45, 0.22, 0.15, 0.08, 0.05, 0.03, 0.02];
+        assert_eq!(n400_leap_at_index(&p, 2), 2);
+        assert_eq!(n400_leap_at_prob(&p, 0.15), 2);
     }
 }

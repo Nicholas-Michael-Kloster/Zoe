@@ -69,8 +69,73 @@ jobs:
           python scripts/verify_shared_reasoning.py
           python scripts/verify_zoe_gem_os_suite.py
           python scripts/verify_observatory_and_packages.py
+          python scripts/verify_l5_phase4.py
+          python scripts/verify_l5_phase5.py
+          python scripts/verify_l5_phase6.py
+          python scripts/verify_l5_phase7.py
+          python scripts/verify_l5_phase8.py
+          python scripts/verify_neurology_m1_cycle2.py
+          python scripts/verify_mobile_digestion.py
+          python scripts/verify_kloster_all_family_solvers.py
+          python scripts/audit_components_ci.py --strict-priority
           sha256sum -c evidence/renaissance-orbit/SHA256SUMS.orbit
           python -m unittest components/Zoe-Autonomy/tests/test_cross_domain_transfer.py components/Zoe-Autonomy/tests/test_spectral_filtration.py components/Zoe-Autonomy/tests/test_research_collaborator.py components/Zoe-Autonomy/tests/test_l4_self_improvement.py components/Zoe-Autonomy/tests/test_event_causal.py components/Zoe-Autonomy/tests/test_l4_multimodule.py components/Zoe-Autonomy/tests/test_zoe_voice.py components/Zoe-Autonomy/tests/test_l5_core.py components/Zoe-Autonomy/tests/test_l5_phase2.py components/Zoe-Autonomy/tests/test_zoe_eliza.py components/Zoe-Autonomy/tests/test_l5_phase3.py -v
-          PYTHONPATH=components/Zoe-Autonomy/src:guiai-lab pytest components/Zoe-Autonomy/tests/test_sr_*.py components/Zoe-Autonomy/tests/test_zoe_gem_os_suite.py -q
+          PYTHONPATH=components/Zoe-Autonomy/src:components/zoe-metacognition/src:components/zoe-swellmark/src:components/AvailGate/src:components/injection-gate:components/zoe-guided-vision:components/nina:components/zoe-sima-facetime:guiai-lab pytest \
+            components/Zoe-Autonomy/tests/test_sr_*.py \
+            components/Zoe-Autonomy/tests/test_zoe_gem_os_suite.py \
+            components/Zoe-Autonomy/tests/test_kloster_calculus_and_edge.py \
+            components/Zoe-Autonomy/tests/test_shims_and_multimodal.py \
+            components/Zoe-Autonomy/tests/test_cross_lang_edge_cases.py \
+            components/Zoe-Autonomy/tests/test_tiny_zoe_and_trinity.py \
+            components/Zoe-Autonomy/tests/test_ecosystem_tool_gaps_cli.py \
+            components/zoe-metacognition/tests/test_metacog_smoke.py \
+            components/zoe-os-crypto/test_zoe_gem_sha512.py \
+            components/nina/test_audio_fx.py \
+            components/zoe-sima-facetime/tests/ \
+            components/zoe-swellmark/tests/ \
+            components/injection-gate/tests/ \
+            components/AvailGate/tests/ \
+            -q
           cd components/agent-logging-system
           pytest tests/test_neurogarden_continuum.py tests/test_neurogarden_dorothy.py tests/test_neurogarden_spatial.py -v
+
+  native-edge-cores:
+    name: Native C99 (ASan/UBSan), C++17 AM-1 (CTest) & Rust Workspace
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install native build toolchains
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc g++ cmake
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run C99 edge_core ASan/UBSan and co-link suites
+        run: |
+          make -C edge_core/c test
+          make -C edge_core/c shared PREFIX=/tmp/zoe-edge-lib
+
+      - name: Run C++17 AM-1 vessel CMake/CTest suite
+        run: |
+          cmake -S edge_core/cpp_am1 -B /tmp/am1-build
+          cmake --build /tmp/am1-build
+          ctest --test-dir /tmp/am1-build --output-on-failure
+
+      - name: Run Rust workspace unit tests and cdylib release build
+        env:
+          CARGO_TARGET_DIR: /tmp/zoe-rust-ci
+        run: |
+          cargo test --workspace
+          cargo build --release -p zoe_edge_core -p poetic-resonance-engine
+
+      - name: Verify cross-language Python/C99/Rust FFI parity
+        env:
+          ZOE_EDGE_LIB_PATH: /tmp/zoe-edge-lib/libzoe_edge.so
+          PYTHONPATH: components/Zoe-Autonomy/src
+        run: |
+          python3 -m pip install pytest
+          pytest components/Zoe-Autonomy/tests/test_cross_lang_edge_cases.py -q

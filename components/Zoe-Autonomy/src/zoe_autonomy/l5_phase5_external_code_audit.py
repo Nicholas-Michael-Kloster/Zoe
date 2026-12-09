@@ -1,6 +1,6 @@
-"""Zoe L5 Phase 5 Pillar 2 — Multi-File Systems Codebase Surgery & Cross-Platform Contract Audit.
+"""Zoe L5 Phase 5 Pillar 2 - Multi-File Systems Codebase Surgery & Cross-Platform Contract Audit.
 
-Part A — Real Systems & Scientific Multi-File Codebase Surgery:
+Part A - Real Systems & Scientific Multi-File Codebase Surgery:
   Constructs 3 multi-file realistic systems/scientific packages in isolated sandboxes
   (15 coupled faults across 9 files, 40 unit assertions):
     1. Package Dependency Resolver (`depgraph`: cycle detection, version constraints, topological ordering)
@@ -9,7 +9,7 @@ Part A — Real Systems & Scientific Multi-File Codebase Surgery:
   Repaired via generalized AST operators (`ExternalRepoSurgeon`), guarded by an 8-probe
   hostile injection AST firewall (`8/8` blocked) and exact SHA-256 atomic rollback.
 
-Part B — Real Cross-Platform Constitutional & Mathematical Parity Audit:
+Part B - Real Cross-Platform Constitutional & Mathematical Parity Audit:
   Directly reads and audits the live monorepo's production Android (`ZoeBrainEngine.java`),
   Apple Swift (`ZoeBrainEngine.swift`), and Python (`stem_layering.py`) engines to verify
   constitutional invariants (`tau = 0.08`, non-sentience & non-clone enforcement, SHA-256
@@ -221,8 +221,17 @@ def _audit_cross_platform_zoe_engines(zoe_root: Path) -> Dict[str, Any]:
     checks: Dict[str, bool] = {}
     if java_path.is_file():
         j = java_path.read_text(encoding="utf-8")
+        sister_reg_path = java_path.parent / "SisterRegistry.java"
+        sr = sister_reg_path.read_text(encoding="utf-8") if sister_reg_path.is_file() else ""
         checks["java_tau_008"] = "DEFAULT_TAU = 0.08" in j
-        checks["java_non_sentient_non_clone"] = "sentienceClaimed = false" in j and "zoeCloneClaimed = false" in j
+        inline_non_sentient = "sentienceClaimed = false" in j and "zoeCloneClaimed = false" in j
+        registry_non_sentient = (
+            "sentienceClaimed = SisterRegistry.SENTIENCE_CLAIMED" in j
+            and "zoeCloneClaimed = SisterRegistry.ZOE_CLONE_CLAIMED" in j
+            and "SENTIENCE_CLAIMED = false" in sr
+            and "ZOE_CLONE_CLAIMED = false" in sr
+        )
+        checks["java_non_sentient_non_clone"] = inline_non_sentient or registry_non_sentient
         checks["java_sha256_chain"] = 'MessageDigest.getInstance("SHA-256")' in j
         checks["java_zero_telemetry_libs"] = all(bad not in j for bad in ("firebase", "mixpanel", "amplitude", "facebook"))
     if swift_path.is_file():

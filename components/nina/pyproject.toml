@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nina"
+version = "0.1.0"
+description = "Nuclide Research Nina local audio effects, TTS, and desktop voice workbench"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+py-modules = ["nina", "nina_gui", "audio_fx", "lume_header", "tts"]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+python_files = ["test_*.py"]

@@ -285,7 +285,7 @@ pub fn solve_bandpass_kkt(
     for (&qv, &pv) in qs.iter().zip(probs.iter()) {
         let res = if pv <= 0.0 {
             (qv - mu_s).max(0.0)
-        } else if pv >= eff_tau_max - 1e-14 && eff_tau_max < 1.0 - 1e-14 {
+        } else if pv >= eff_tau_max - 1e-14 {
             (-(qv - mu_s - cap_delta)).max(0.0)
         } else {
             (qv - mu_s - (alpha * lam / am1) * pv.powf(am1)).abs()
@@ -338,10 +338,20 @@ pub fn compute_r_tau_step(
         * (1.0 + GAMMA_VOICE_DEFAULT * phi_voice)
 }
 
-/// EQ-11: Exact N400 Competitor Leap A_{p(w_t)}(p).
+/// EQ-11: Exact N400 Competitor Leap A_{p(w_t)}(p) by token index (legacy alias).
 pub fn n400_leap(probs: &[f64], chosen_idx: usize) -> usize {
+    n400_leap_at_index(probs, chosen_idx)
+}
+
+/// EQ-11: Unambiguous N400 Competitor Leap by token index (shared signature with poetic-resonance-engine).
+pub fn n400_leap_at_index(probs: &[f64], chosen_idx: usize) -> usize {
     let p_chosen = probs[chosen_idx];
-    probs.iter().filter(|&&p| p > p_chosen).count()
+    n400_leap_at_prob(probs, p_chosen)
+}
+
+/// EQ-11: Unambiguous N400 Competitor Leap by chosen token probability (shared signature with poetic-resonance-engine).
+pub fn n400_leap_at_prob(probs: &[f64], chosen_prob: f64) -> usize {
+    probs.iter().filter(|&&p| p.is_finite() && p > chosen_prob).count()
 }
 
 /// EQ-11: Fast-Map Crossover detector (tau_low contraction + tau_high 0 -> >=1).
@@ -418,7 +428,71 @@ pub fn gam1_safety_score(
     (score, g_safety)
 }
 
-/// C ABI wrapper for cdylib interop.
+/// Canonical `zoe_edge_core.h` GAM-1 input struct (C ABI compatible).
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct ZoeGam1Input {
+    pub q_knee: f64,
+    pub q_ankle: f64,
+    pub q_hip: f64,
+    pub q_arm: f64,
+    pub success: f64,
+    pub duration_s: f64,
+    pub t_ref_s: f64,
+    pub comfort_fatigue_pain: f64,
+    pub mtc_m: f64,
+    pub joint_violation: i32,
+    pub postural_instability: i32,
+    pub torque_nm: f64,
+    pub torque_limit_nm: f64,
+    pub p_control: f64,
+}
+
+/// Canonical `zoe_edge_core.h` GAM-1 output struct (C ABI compatible).
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct ZoeGam1Output {
+    pub q_seg: f64,
+    pub r_task: f64,
+    pub g_safety: f64,
+    pub p_rehab: f64,
+    pub p_exo_gait: f64,
+    pub advisory_only: i32,
+    pub clinical_action_authorized: i32,
+}
+
+fn lens_from_id(lens_id: i32) -> Option<EdgeLens> {
+    match lens_id {
+        0 => Some(EdgeLens::Uniform),
+        1 => Some(EdgeLens::Early),
+        2 => Some(EdgeLens::Luxury),
+        3 => Some(EdgeLens::Late),
+        4 => Some(EdgeLens::Bandpass),
+        _ => None,
+    }
+}
+
+/// 1-Lipschitz L4 sharpness M_4^(1/4)(p) = ||p||_4 (THM-12).
+pub fn m4_sharpness(probs: &[f64]) -> f64 {
+    if probs.is_empty() {
+        return 0.0;
+    }
+    let terms: Vec<f64> = probs
+        .iter()
+        .map(|&v| {
+            let v2 = v * v;
+            v2 * v2
+        })
+        .collect();
+    let s = fsum(&terms);
+    if s <= 0.0 {
+        0.0
+    } else {
+        s.powf(0.25)
+    }
+}
+
+/// C ABI wrapper for cdylib interop (EQ-10).
 #[no_mangle]
 pub extern "C" fn zoe_rust_token_resonance(
     surprisal: f64,
@@ -427,6 +501,222 @@ pub extern "C" fn zoe_rust_token_resonance(
     phi_voice: f64,
 ) -> f64 {
     compute_token_resonance(surprisal, h_meter, dh_sem, phi_voice)
+}
+
+/// Full 12-symbol `zoe_edge_core.h` C ABI parity exports (G-07).
+#[no_mangle]
+pub unsafe extern "C" fn zoe_fsum_f64(values: *const f64, n: usize) -> f64 {
+    if values.is_null() || n == 0 {
+        return 0.0;
+    }
+    let slice = std::slice::from_raw_parts(values, n);
+    fsum(slice)
+}
+
+#[no_mangle]
+pub extern "C" fn zoe_erf_f64(x: f64) -> f64 {
+    erf_f64(x)
+}
+
+#[no_mangle]
+pub extern "C" fn zoe_norm_cdf_f64(x: f64) -> f64 {
+    0.5 * (1.0 + erf_f64(x / std::f64::consts::SQRT_2))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn zoe_accessible_volume_f64(
+    probs: *const f64,
+    n: usize,
+    tau: f64,
+) -> i32 {
+    if probs.is_null() || n == 0 || !tau.is_finite() || !(0.0..1.0).contains(&tau) {
+        return -1;
+    }
+    let slice = std::slice::from_raw_parts(probs, n);
+    if slice.iter().any(|&p| !p.is_finite() || p < 0.0) {
+        return -1;
+    }
+    accessible_volume(slice, tau) as i32
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn zoe_normalized_accessible_volume_f64(
+    probs: *const f64,
+    n: usize,
+    tau: f64,
+) -> f64 {
+    let c = zoe_accessible_volume_f64(probs, n, tau);
+    if c < 0 || n == 0 {
+        -1.0
+    } else {
+        c as f64 / n as f64
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn zoe_adaptive_accessible_volume_f64(
+    probs: *const f64,
+    n: usize,
+    alpha: f64,
+    beta: f64,
+) -> i32 {
+    if probs.is_null()
+        || n == 0
+        || !alpha.is_finite()
+        || !beta.is_finite()
+        || alpha < 0.0
+        || beta < 0.0
+    {
+        return -1;
+    }
+    let slice = std::slice::from_raw_parts(probs, n);
+    let mut p_max = 0.0_f64;
+    for &p in slice {
+        if !p.is_finite() || p < 0.0 {
+            return -1;
+        }
+        if p > p_max {
+            p_max = p;
+        }
+    }
+    let floor_val = (alpha * p_max).max(beta);
+    slice.iter().filter(|&&p| p > floor_val).count() as i32
+}
+
+#[no_mangle]
+pub extern "C" fn zoe_edge_lens_f64(t: f64, lens_id: i32) -> f64 {
+    if !t.is_finite() {
+        return 0.0;
+    }
+    match lens_from_id(lens_id) {
+        Some(lens) => edge_lens_f64(t, lens),
+        None => clamp01(t),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn zoe_kloster_knot_f64(
+    probs: *const f64,
+    n: usize,
+    lens_id: i32,
+) -> f64 {
+    if probs.is_null() || n == 0 || n > 8192 {
+        return f64::NAN;
+    }
+    let lens = match lens_from_id(lens_id) {
+        Some(l) => l,
+        None => return f64::NAN,
+    };
+    let slice = std::slice::from_raw_parts(probs, n);
+    if slice.iter().any(|&p| !p.is_finite() || p < 0.0) {
+        return f64::NAN;
+    }
+    kloster_knot(slice, lens)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn zoe_m4_sharpness_f64(probs: *const f64, n: usize) -> f64 {
+    if probs.is_null() || n == 0 || n > 8192 {
+        return 0.0;
+    }
+    let slice = std::slice::from_raw_parts(probs, n);
+    m4_sharpness(slice)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn zoe_solve_bandpass_kkt_f64(
+    q: *const f64,
+    n: usize,
+    alpha: f64,
+    lam: f64,
+    tau_max: f64,
+    out_p: *mut f64,
+    out_mu: *mut f64,
+) -> i32 {
+    if q.is_null() || out_p.is_null() || n == 0 || n > 8192 {
+        return -1;
+    }
+    if !alpha.is_finite() || alpha <= 1.0 {
+        return -2;
+    }
+    if !lam.is_finite() || lam <= 0.0 {
+        return -3;
+    }
+    if !tau_max.is_finite() || tau_max <= 0.0 || tau_max > 1.0 {
+        return -4;
+    }
+    if (n as f64) * tau_max + 1e-12 < 1.0 {
+        return -5;
+    }
+    let slice = std::slice::from_raw_parts(q, n);
+    if slice.iter().any(|&v| !v.is_finite()) {
+        return -6;
+    }
+    let (p_star, mu_star, _res) = solve_bandpass_kkt(slice, alpha, lam, tau_max);
+    let out_slice = std::slice::from_raw_parts_mut(out_p, n);
+    out_slice.copy_from_slice(&p_star);
+    if !out_mu.is_null() {
+        *out_mu = mu_star;
+    }
+    0
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn zoe_gam1_safety_score_f64(
+    input: *const ZoeGam1Input,
+    output: *mut ZoeGam1Output,
+) -> f64 {
+    if input.is_null() {
+        return -1.0;
+    }
+    let inp = &*input;
+    let q_seg = 0.25
+        * (clamp01(inp.q_knee) + clamp01(inp.q_ankle) + clamp01(inp.q_hip) + clamp01(inp.q_arm));
+    let t_lim = if inp.torque_limit_nm > 0.0 {
+        inp.torque_limit_nm
+    } else {
+        60.0
+    };
+    let (p_rehab, g_safety) = gam1_safety_score(
+        q_seg,
+        inp.success,
+        inp.duration_s,
+        inp.t_ref_s,
+        inp.comfort_fatigue_pain,
+        inp.mtc_m,
+        inp.joint_violation != 0,
+        inp.postural_instability != 0,
+        inp.torque_nm,
+        t_lim,
+    );
+    let dt = (inp.duration_s - inp.t_ref_s).max(0.0);
+    let r_task = 0.5 * clamp01(inp.success) + 0.5 * (-dt / 6.0).exp();
+    let p_exo_gait = clamp01(0.45 * clamp01(inp.p_control) + 0.55 * p_rehab);
+    if !output.is_null() {
+        (*output) = ZoeGam1Output {
+            q_seg,
+            r_task,
+            g_safety,
+            p_rehab,
+            p_exo_gait,
+            advisory_only: 1,
+            clinical_action_authorized: 0,
+        };
+    }
+    p_rehab
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn zoe_int8_dot_i32(a: *const i8, b: *const i8, dim: usize) -> i32 {
+    if a.is_null() || b.is_null() || dim == 0 {
+        return 0;
+    }
+    let sa = std::slice::from_raw_parts(a, dim);
+    let sb = std::slice::from_raw_parts(b, dim);
+    sa.iter()
+        .zip(sb.iter())
+        .map(|(&x, &y)| (x as i32) * (y as i32))
+        .sum()
 }
 
 #[cfg(test)]
@@ -556,5 +846,86 @@ mod tests {
             gam1_safety_score(0.90, 1.0, 4.0, 5.0, 0.80, 0.03, false, false, 20.0, 60.0);
         assert!((g_ok - 1.0).abs() < 1e-15);
         assert!((score_ok - 0.91).abs() < 1e-12);
+    }
+
+    #[test]
+    fn test_14_kkt_tau_max_one_peaked_and_torque_boundaries() {
+        let (p_peak, _mu, res) = solve_bandpass_kkt(&[100.0, 0.0, 0.0], 2.0, 1.0, 1.0);
+        assert!((p_peak[0] - 1.0).abs() < 1e-12 && p_peak[1] == 0.0 && p_peak[2] == 0.0);
+        assert!(res < 1e-12, "expected KKT residual < 1e-12, got {}", res);
+
+        let (_s_eq, g_eq) =
+            gam1_safety_score(0.90, 1.0, 4.0, 5.0, 0.80, 0.03, false, false, 60.0, 60.0);
+        let (_s_neg, g_neg) =
+            gam1_safety_score(0.90, 1.0, 4.0, 5.0, 0.80, 0.03, false, false, -80.0, 60.0);
+        assert!((g_eq - 0.80).abs() < 1e-15);
+        assert!((g_neg - 0.80).abs() < 1e-15);
+    }
+
+    #[test]
+    fn test_15_n400_unambiguous_and_c_abi_12_symbols() {
+        let p = [0.45, 0.22, 0.15, 0.08, 0.05, 0.03, 0.02];
+        assert_eq!(n400_leap_at_index(&p, 2), 2);
+        assert_eq!(n400_leap_at_prob(&p, 0.15), 2);
+
+        unsafe {
+            assert!((zoe_fsum_f64(p.as_ptr(), p.len()) - 1.0).abs() < 1e-15);
+            assert!((zoe_erf_f64(1.0) - 0.8427007929497149).abs() < 1e-13);
+            assert!((zoe_norm_cdf_f64(0.0) - 0.5).abs() < 1e-15);
+            assert_eq!(zoe_accessible_volume_f64(p.as_ptr(), p.len(), 0.10), 3);
+            assert!((zoe_normalized_accessible_volume_f64(p.as_ptr(), p.len(), 0.10) - 3.0 / 7.0).abs() < 1e-15);
+            assert_eq!(zoe_adaptive_accessible_volume_f64(p.as_ptr(), p.len(), 0.25, 0.02), 3);
+            assert!((zoe_edge_lens_f64(0.5, 0) - 0.5).abs() < 1e-15);
+            assert!((zoe_kloster_knot_f64(p.as_ptr(), p.len(), 0) - 1.0).abs() < 1e-14);
+            assert!(zoe_m4_sharpness_f64(p.as_ptr(), p.len()) > 0.45);
+
+            let q = [2.5, 2.2, 1.4, 0.5, -1.0, -3.5];
+            let mut out_p = [0.0_f64; 6];
+            let mut out_mu = 0.0_f64;
+            assert_eq!(
+                zoe_solve_bandpass_kkt_f64(q.as_ptr(), 6, 1.5, 0.8, 0.35, out_p.as_mut_ptr(), &mut out_mu),
+                0
+            );
+            assert!((fsum(&out_p) - 1.0).abs() < 1e-12);
+            assert_eq!(
+                zoe_solve_bandpass_kkt_f64(q.as_ptr(), 4, 2.0, 1.0, 0.1, out_p.as_mut_ptr(), &mut out_mu),
+                -5
+            );
+
+            let gin = ZoeGam1Input {
+                q_knee: 0.9,
+                q_ankle: 0.9,
+                q_hip: 0.9,
+                q_arm: 0.9,
+                success: 1.0,
+                duration_s: 4.0,
+                t_ref_s: 5.0,
+                comfort_fatigue_pain: 0.8,
+                mtc_m: 0.03,
+                joint_violation: 0,
+                postural_instability: 0,
+                torque_nm: -80.0,
+                torque_limit_nm: 60.0,
+                p_control: 0.8,
+            };
+            let mut gout = ZoeGam1Output {
+                q_seg: 0.0,
+                r_task: 0.0,
+                g_safety: 0.0,
+                p_rehab: 0.0,
+                p_exo_gait: 0.0,
+                advisory_only: 0,
+                clinical_action_authorized: 1,
+            };
+            let pr = zoe_gam1_safety_score_f64(&gin, &mut gout);
+            assert!((gout.g_safety - 0.80).abs() < 1e-15);
+            assert!((pr - 0.91 * 0.80).abs() < 1e-12);
+            assert_eq!(gout.advisory_only, 1);
+            assert_eq!(gout.clinical_action_authorized, 0);
+
+            let a = [10_i8, -20, 30, -40];
+            let b = [2_i8, 3, -4, -5];
+            assert_eq!(zoe_int8_dot_i32(a.as_ptr(), b.as_ptr(), 4), 40);
+        }
     }
 }

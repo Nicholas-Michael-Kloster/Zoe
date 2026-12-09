@@ -1,0 +1,10 @@
+[workspace]
+resolver = "2"
+members = [
+    "edge_core/rust",
+    "poetic-resonance-engine",
+]
+exclude = [
+    "components/PALA",
+    "components/spectral",
+]

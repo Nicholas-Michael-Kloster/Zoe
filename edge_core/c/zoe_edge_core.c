@@ -548,7 +548,7 @@ double zoe_gam1_safety_score_f64(const zoe_gam1_input_t *in, zoe_gam1_output_t *
     } else {
         if (in->joint_violation)      g_safety *= 0.25;
         if (in->postural_instability) g_safety *= 0.30;
-        if (in->torque_nm > t_lim)    g_safety *= 0.80;
+        if (fabs(in->torque_nm) >= t_lim) g_safety *= 0.80;
     }
 
     double raw = (0.60 * q_seg + 0.25 * r_task + 0.15 * c_cf) * g_safety;

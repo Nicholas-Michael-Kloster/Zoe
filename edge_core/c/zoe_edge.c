@@ -20,7 +20,7 @@ static double clamp01(double t) {
     return t;
 }
 
-double zoe_fsum_f64(const double *vals, size_t n) {
+double zoe_scalar_fsum_f64(const double *vals, size_t n) {
     if (!vals || n == 0) return 0.0;
     double sum = 0.0;
     double c = 0.0;
@@ -38,7 +38,7 @@ double zoe_fsum_f64(const double *vals, size_t n) {
 }
 
 /* W. J. Cody (1969) rational Chebyshev approximation for erf(x), IEEE-754 f64. */
-double zoe_erf_f64(double x) {
+double zoe_scalar_erf_f64(double x) {
     static const double a[5] = {
         3.16112374387056560e00,
         1.13864154151050156e02,
@@ -141,31 +141,31 @@ static double gauss_cdf_antideriv(double u, double mu, double sigma) {
     double z = (u - mu) / sigma;
     double inv_sqrt2 = 0.70710678118654752440;
     double inv_sqrt2pi = 0.39894228040143267794;
-    double cdf = 0.5 * (1.0 + zoe_erf_f64(z * inv_sqrt2));
+    double cdf = 0.5 * (1.0 + zoe_scalar_erf_f64(z * inv_sqrt2));
     double pdf = exp(-0.5 * z * z) * inv_sqrt2pi;
     return (u - mu) * cdf + sigma * pdf;
 }
 
-double zoe_edge_lens_f64(double t, int32_t lens_id) {
+double zoe_scalar_edge_lens_f64(double t, int32_t lens_id) {
     double u = clamp01(t);
     switch (lens_id) {
-        case ZOE_LENS_UNIFORM:
+        case ZOE_SCALAR_LENS_UNIFORM:
             return u;
-        case ZOE_LENS_EARLY: {
+        case ZOE_SCALAR_LENS_EARLY: {
             double g0 = gauss_cdf_antideriv(0.0, 0.70, 0.10);
             double g1 = gauss_cdf_antideriv(1.0, 0.70, 0.10);
             return (gauss_cdf_antideriv(u, 0.70, 0.10) - g0) / (g1 - g0);
         }
-        case ZOE_LENS_LUXURY: {
+        case ZOE_SCALAR_LENS_LUXURY: {
             double v = (u > 0.50) ? ((u - 0.50) / 0.50) : 0.0;
             return pow(v, 2.75);
         }
-        case ZOE_LENS_LATE: {
+        case ZOE_SCALAR_LENS_LATE: {
             double g0 = gauss_cdf_antideriv(0.0, 0.85, 0.10);
             double g1 = gauss_cdf_antideriv(1.0, 0.85, 0.10);
             return (gauss_cdf_antideriv(u, 0.85, 0.10) - g0) / (g1 - g0);
         }
-        case ZOE_LENS_BANDPASS: {
+        case ZOE_SCALAR_LENS_BANDPASS: {
             if (u <= 0.55) return 0.0;
             double s = (u - 0.55) / 0.30;
             if (s > 1.0) s = 1.0;
@@ -177,7 +177,7 @@ double zoe_edge_lens_f64(double t, int32_t lens_id) {
     }
 }
 
-int32_t zoe_accessible_volume_f64(const double *probs, size_t n, double tau) {
+int32_t zoe_scalar_accessible_volume_f64(const double *probs, size_t n, double tau) {
     if (!probs || n == 0 || !isfinite(tau) || tau < 0.0 || tau > 1.0) {
         return -1;
     }
@@ -227,7 +227,7 @@ static void sort_desc_f64(double *arr, size_t n) {
     }
 }
 
-double zoe_kloster_knot_f64(const double *probs, size_t n, int32_t lens_id) {
+double zoe_scalar_kloster_knot_f64(const double *probs, size_t n, int32_t lens_id) {
     if (!probs || n == 0 || n > AUTOCON_MAX_SCORES || lens_id < 0 || lens_id > 4) {
         return -1.0;
     }
@@ -238,14 +238,14 @@ double zoe_kloster_knot_f64(const double *probs, size_t n, int32_t lens_id) {
     }
     sort_desc_f64(sorted, n);
 
-    double prev_phi = zoe_edge_lens_f64(sorted[0], lens_id);
+    double prev_phi = zoe_scalar_edge_lens_f64(sorted[0], lens_id);
     for (size_t j = 0; j < n; ++j) {
         double next_val = (j + 1 < n) ? sorted[j + 1] : 0.0;
-        double next_phi = (j + 1 < n) ? zoe_edge_lens_f64(next_val, lens_id) : 0.0;
+        double next_phi = (j + 1 < n) ? zoe_scalar_edge_lens_f64(next_val, lens_id) : 0.0;
         terms[j] = (double)(j + 1) * (prev_phi - next_phi);
         prev_phi = next_phi;
     }
-    return zoe_fsum_f64(terms, n);
+    return zoe_scalar_fsum_f64(terms, n);
 }
 
 static void eval_kkt_probs(
@@ -268,7 +268,7 @@ static void eval_kkt_probs(
     }
 }
 
-int32_t zoe_solve_bandpass_kkt_f64(
+int32_t zoe_scalar_solve_bandpass_kkt_f64(
     const double *q_scores,
     size_t n,
     double alpha,
@@ -280,6 +280,8 @@ int32_t zoe_solve_bandpass_kkt_f64(
 ) {
     if (!q_scores || !out_probs || n == 0 || n > AUTOCON_MAX_SCORES) return -1;
     if (!isfinite(alpha) || alpha <= 1.0 || !isfinite(lam) || lam <= 0.0) return -2;
+    if (!isfinite(tau_max) || tau_max <= 0.0 || tau_max > 1.0) return -4;
+    if ((double)n * tau_max + 1e-12 < 1.0) return -5;
 
     double q_max = -DBL_MAX;
     double q_min = DBL_MAX;
@@ -294,9 +296,7 @@ int32_t zoe_solve_bandpass_kkt_f64(
         qs[i] = q_scores[i] - q_max;
     }
 
-    double inv_n = 1.0 / (double)n;
     double eff_tau_max = tau_max;
-    if (eff_tau_max < inv_n) eff_tau_max = inv_n;
     if (eff_tau_max > 1.0) eff_tau_max = 1.0;
 
     double am1 = alpha - 1.0;
@@ -313,7 +313,7 @@ int32_t zoe_solve_bandpass_kkt_f64(
     for (int iter = 0; iter < 100; ++iter) {
         double mid = 0.5 * (lo + hi);
         eval_kkt_probs(qs, n, mid, scale, inv_am1, eff_tau_max, out_probs);
-        double s_mid = zoe_fsum_f64(out_probs, n);
+        double s_mid = zoe_scalar_fsum_f64(out_probs, n);
         mu_s = mid;
         if (fabs(s_mid - 1.0) <= tol || mid == lo || mid == hi) {
             break;
@@ -327,7 +327,7 @@ int32_t zoe_solve_bandpass_kkt_f64(
 
     double cand[AUTOCON_MAX_SCORES];
     for (int iter = 0; iter < 14; ++iter) {
-        double err = zoe_fsum_f64(out_probs, n) - 1.0;
+        double err = zoe_scalar_fsum_f64(out_probs, n) - 1.0;
         if (fabs(err) <= tol) break;
         double deriv = 0.0;
         int has_interior = 0;
@@ -341,7 +341,7 @@ int32_t zoe_solve_bandpass_kkt_f64(
         if (!has_interior || deriv == 0.0) break;
         double next_mu = mu_s - err / deriv;
         eval_kkt_probs(qs, n, next_mu, scale, inv_am1, eff_tau_max, cand);
-        double next_err = zoe_fsum_f64(cand, n) - 1.0;
+        double next_err = zoe_scalar_fsum_f64(cand, n) - 1.0;
         if (fabs(next_err) < fabs(err)) {
             mu_s = next_mu;
             for (size_t i = 0; i < n; ++i) out_probs[i] = cand[i];
@@ -350,7 +350,7 @@ int32_t zoe_solve_bandpass_kkt_f64(
         }
     }
 
-    double rem_err = 1.0 - zoe_fsum_f64(out_probs, n);
+    double rem_err = 1.0 - zoe_scalar_fsum_f64(out_probs, n);
     if (fabs(rem_err) > 1e-12) {
         size_t tied_count = 0;
         for (size_t i = 0; i < n; ++i) {
@@ -377,7 +377,7 @@ int32_t zoe_solve_bandpass_kkt_f64(
         if (pv <= 0.0) {
             res = qv - mu_s;
             if (res < 0.0) res = 0.0;
-        } else if (pv >= eff_tau_max - 1e-14 && eff_tau_max < 1.0 - 1e-14) {
+        } else if (pv >= eff_tau_max - 1e-14) {
             res = -(qv - mu_s - cap_delta);
             if (res < 0.0) res = 0.0;
         } else {
@@ -391,7 +391,7 @@ int32_t zoe_solve_bandpass_kkt_f64(
     return 0;
 }
 
-double zoe_gam1_safety_score_f64(
+double zoe_scalar_gam1_safety_score_f64(
     double q_seg,
     double succ,
     double elapsed_t,

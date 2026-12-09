@@ -1,8 +1,9 @@
 """
-Shim 1: Zero-Bloat C99/Rust-to-Python ctypes FFI Bridge (edge_ffi.py).
+Shim 1: Zero-Bloat Multi-Arch C99/Rust-to-Python ctypes FFI Bridge (edge_ffi.py).
 
-Loads `libzoe_edge.so` via Python stdlib `ctypes` (< 1e-12 IEEE-754 parity with
-C99 and Rust). If `libzoe_edge.so` is absent on a cold host or cannot be mapped,
+Loads architecture-matched `libzoe_edge.<machine>.so` (or `libzoe_edge.so` / Rust
+`libzoe_edge_core.<machine>.so`) via Python stdlib `ctypes` (< 1e-12 IEEE-754 parity
+with C99 and Rust). If no native shared library matches the host architecture,
 transparently falls back to pure-Python Shewchuk `math.fsum` reference kernels
 and reports `ffi_mode = "python_fsum_fallback"`.
 """
@@ -13,6 +14,7 @@ import ctypes
 import math
 import os
 from pathlib import Path
+import platform
 from typing import Any, Sequence
 
 try:
@@ -22,6 +24,15 @@ except ImportError:
         from . import kloster_calculus as _kc  # type: ignore[no-redef]
     except ImportError:
         import kloster_calculus as _kc  # type: ignore[no-redef]
+
+
+def _normalized_machine(machine: str | None = None) -> str:
+    raw = (machine or platform.machine() or "").strip().lower()
+    if raw in ("arm64", "aarch64"):
+        return "aarch64"
+    if raw in ("amd64", "x86_64"):
+        return "x86_64"
+    return raw or "unknown"
 
 
 class _Gam1InputStruct(ctypes.Structure):
@@ -55,33 +66,73 @@ class _Gam1OutputStruct(ctypes.Structure):
     ]
 
 
-def _default_lib_candidates() -> list[Path]:
+def _default_lib_candidates(
+    *,
+    prefer_backend: str = "auto",
+    machine: str | None = None,
+) -> list[Path]:
+    """Return ordered native library candidates prioritizing arch-suffixed binaries."""
+    arch = _normalized_machine(machine)
+    c99_names = [f"libzoe_edge.{arch}.so", "libzoe_edge.so"]
+    rust_names = [f"libzoe_edge_core.{arch}.so", "libzoe_edge_core.so"]
+
+    if prefer_backend == "rust":
+        ordered_names = rust_names + c99_names
+    elif prefer_backend == "c99":
+        ordered_names = c99_names
+    else:
+        ordered_names = c99_names + rust_names
+
     candidates: list[Path] = []
     env_path = (os.environ.get("ZOE_EDGE_LIB_PATH") or "").strip()
     if env_path:
         candidates.append(Path(env_path))
+
     here = Path(__file__).resolve()
-    candidates.append(here.parent / "libzoe_edge.so")
+    search_dirs: list[Path] = [here.parent, here.parent.parent]
     for parent in list(here.parents)[:6]:
-        candidates.append(parent / "edge_core" / "c" / "libzoe_edge.so")
-        candidates.append(parent / "lib" / "libzoe_edge.so")
-    candidates.append(Path.home() / ".cache" / "zoe_edge" / "libzoe_edge.so")
-    candidates.append(Path.home() / ".local" / "lib" / "libzoe_edge.so")
+        search_dirs.append(parent / "edge_core" / "c")
+        search_dirs.append(parent / "edge_core" / "rust" / "target" / "release")
+        search_dirs.append(parent / "lib")
+    search_dirs.append(Path.home() / ".cache" / "zoe_edge")
+    search_dirs.append(Path.home() / ".local" / "lib")
+
+    seen: set[Path] = set()
+    for directory in search_dirs:
+        for name in ordered_names:
+            cand = directory / name
+            if cand not in seen:
+                seen.add(cand)
+                candidates.append(cand)
     return candidates
 
 
 class EdgeFFIBridge:
-    """Zero-dependency ctypes bridge to `libzoe_edge.so` with transparent Python fallback."""
+    """Zero-dependency ctypes bridge to C99/Rust `libzoe_edge` with transparent Python fallback."""
 
-    def __init__(self, lib_path: str | Path | None = None, *, force_fallback: bool = False) -> None:
+    def __init__(
+        self,
+        lib_path: str | Path | None = None,
+        *,
+        force_fallback: bool = False,
+        prefer_backend: str = "auto",
+    ) -> None:
         self._lib: ctypes.CDLL | None = None
         self.lib_path: str | None = None
+        self.host_arch: str = _normalized_machine()
         self.ffi_mode: str = "python_fsum_fallback"
 
         if force_fallback:
             return
 
-        search_paths = [Path(lib_path)] if lib_path is not None else _default_lib_candidates()
+        if prefer_backend not in ("auto", "c99", "rust"):
+            raise ValueError(f"unsupported prefer_backend={prefer_backend!r}; expected auto, c99, or rust")
+
+        search_paths = (
+            [Path(lib_path)]
+            if lib_path is not None
+            else _default_lib_candidates(prefer_backend=prefer_backend, machine=self.host_arch)
+        )
         for cand in search_paths:
             if cand.is_file():
                 try:
@@ -89,9 +140,10 @@ class EdgeFFIBridge:
                     self._configure_signatures(lib)
                     self._lib = lib
                     self.lib_path = str(cand)
-                    self.ffi_mode = "c99_ctypes"
+                    has_rust_sym = hasattr(lib, "zoe_rust_token_resonance")
+                    self.ffi_mode = "rust_ctypes" if has_rust_sym else "c99_ctypes"
                     return
-                except OSError:
+                except (OSError, AttributeError):
                     continue
 
     @staticmethod
@@ -155,7 +207,7 @@ class EdgeFFIBridge:
             arr = (ctypes.c_double * len(vals))(*vals)
             rc = int(self._lib.zoe_accessible_volume_f64(arr, len(vals), float(tau)))
             if rc < 0:
-                raise ValueError("invalid probs or tau passed to C99 accessible_volume")
+                raise ValueError("invalid probs or tau passed to native accessible_volume")
             return rc
         return _kc.accessible_volume(vals, tau)
 
@@ -172,7 +224,7 @@ class EdgeFFIBridge:
             arr = (ctypes.c_double * len(vals))(*vals)
             res = float(self._lib.zoe_kloster_knot_f64(arr, len(vals), lens_id))
             if not math.isfinite(res):
-                raise ValueError("invalid probs passed to C99 kloster_knot")
+                raise ValueError("invalid probs passed to native kloster_knot")
             return res
         return _kc.kloster_functional_knot(vals, lens_id, family="edge")
 
@@ -202,12 +254,24 @@ class EdgeFFIBridge:
                 )
             )
             if rc != 0:
-                raise ValueError(f"C99 solve_bandpass_kkt failed with rc={rc}")
+                raise ValueError(f"native solve_bandpass_kkt failed with rc={rc}")
             p_star = [float(p_arr[i]) for i in range(n)]
             mu_star = float(mu_c.value)
+            sat_gap = (alpha * lam / (alpha - 1.0)) * (tau_max ** (alpha - 1.0))
+            kkt_res = 0.0
+            for qv, pv in zip(vals, p_star):
+                if pv <= 0.0:
+                    res = max(0.0, qv - mu_star)
+                elif pv >= tau_max - 1e-14:
+                    res = max(0.0, -(qv - mu_star - sat_gap))
+                else:
+                    res = abs(qv - mu_star - (alpha * lam / (alpha - 1.0)) * (pv ** (alpha - 1.0)))
+                if res > kkt_res:
+                    kkt_res = res
             return {
                 "p_star": p_star,
                 "mu_star": mu_star,
+                "kkt_residual": kkt_res,
                 "sum_error": abs(math.fsum(p_star) - 1.0),
                 "support_size": sum(1 for v in p_star if v > 0.0),
                 "capped_count": sum(1 for v in p_star if abs(v - tau_max) <= 1e-12),
@@ -263,5 +327,14 @@ class EdgeFFIBridge:
         return sum(int(x) * int(y) for x, y in zip(a, b))
 
 
-def load_edge_bridge(lib_path: str | Path | None = None, *, force_fallback: bool = False) -> EdgeFFIBridge:
-    return EdgeFFIBridge(lib_path=lib_path, force_fallback=force_fallback)
+def load_edge_bridge(
+    lib_path: str | Path | None = None,
+    *,
+    force_fallback: bool = False,
+    prefer_backend: str = "auto",
+) -> EdgeFFIBridge:
+    return EdgeFFIBridge(
+        lib_path=lib_path,
+        force_fallback=force_fallback,
+        prefer_backend=prefer_backend,
+    )

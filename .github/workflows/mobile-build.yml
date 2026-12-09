@@ -1,0 +1,83 @@
+name: Zoe Cross-Platform Mobile, Card & Native Desktop CI
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "mobile/**"
+      - "edge_core/**"
+      - ".github/workflows/mobile-build.yml"
+  pull_request:
+    branches: [ main ]
+    paths:
+      - "mobile/**"
+      - "edge_core/**"
+      - ".github/workflows/mobile-build.yml"
+  workflow_dispatch:
+
+jobs:
+  tiny-zoe-card:
+    name: Tiny Zoe JavaCard (14 jCardSim + 12 Host)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch SHA-256 pinned jCardSim dev JARs
+        run: bash mobile/card/fetch_jcardsim.sh
+      - name: Run 14 jCardSim APDU tests and 12 host codec tests
+        run: bash mobile/card/test.sh
+      - name: Run Trinity bridge tests
+        run: python3 -m unittest mobile/tools/test_zoe_trinity.py -v
+
+  android-gradle:
+    name: Zoe Android Gradle Unit Tests (API 36)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android API 36 platform
+        run: yes | sdkmanager "platforms;android-36" "build-tools;35.0.0" || true
+      - name: Run Android Gradle unit tests
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --no-daemon
+
+  apple-swift-core:
+    name: Zoe Apple Swift Package (ZoeCore)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Swift Package tests
+        working-directory: mobile/shared
+        run: swift test
+
+  windows-llvm-mingw:
+    name: Zoe Windows Native Cross-Compile (LLVM-MinGW)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install CMake and download LLVM-MinGW
+        run: |
+          sudo apt-get update && sudo apt-get install -y cmake ninja-build
+          LLVM_VER="20241217"
+          curl -fSL -o /tmp/llvm-mingw.tar.xz \
+            "https://github.com/mstorsjo/llvm-mingw/releases/download/${LLVM_VER}/llvm-mingw-${LLVM_VER}-ucrt-ubuntu-20.04-x86_64.tar.xz"
+          mkdir -p /tmp/llvm-mingw
+          tar -xJf /tmp/llvm-mingw.tar.xz --strip-components=1 -C /tmp/llvm-mingw
+      - name: Cross-compile ZoeTrinity Windows x86_64 binaries
+        env:
+          ZOE_MINGW_ROOT: /tmp/llvm-mingw
+          BUILD_DIR: /tmp/zoe-win-build
+          DIST_DIR: /tmp/zoe-win-dist
+        run: bash mobile/windows/build-windows.sh
