@@ -11,6 +11,7 @@ Bridges `components/Zoe-Autonomy/src/zoe_autonomy/metacognition.py` when running
 - Theorem 15 multi-agent consensus and exact Kloster-Jensen Brier disagreement `D_K = mean(M_2) - M_2(p_bar) = sum w_k ||p^(k) - p_bar||_2^2`
 - Zoe's Protection Floor (`ConstraintIntegrity` + narrow homoglyph-resistant `directive_violation` screening)
 - On-demand offline 6-check Referee Proof Packet execution (`scripts/verify_metacognition_proof_packet.py`)
+- Pure-stdlib 7-Equation Behavioral Tomography bridge (`tomography_bridge.py`) covering Eq 2 weighted `vol_mu` (`measure_weights`), Eq 3 deterministic layer composition `h_T(S)` (`layer_states`), Eq 4 `smooth_autonomy_convergence_bound`, Eq 6 5-profile `evaluate_canonical_k_phi_suite`, Eq 7 matrix-operator `compute_nmk_operator` with bipartite partial trace `Tr_z`, and `open_boundary=True` epistemic gating in `evaluate_breadth` (`nmk_config`, `layer_states`, `measure_weights`)
 
 ## Quick Start (Pure Stdlib, `dependencies = []`)
 
@@ -48,7 +49,34 @@ PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition integri
 
 # 6. Offline 6-check Referee Proof Packet
 PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition verify-proof
+
+# 7. Eq 3 deterministic internal state composition h_T(S)
+PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition layer-state \
+  --layer-states '[[0.6, 0.8], [0.8, 0.6], [1.0, 0.0]]' \
+  --determinism-max-abs-diff 0.0
+
+# 8. Eq 7 Unified NMK Behavioral Tomography operator
+PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition nmk \
+  --state-scores '[0.65, 0.25, 0.10]' \
+  --t-diff 0.25 --reg-s 0.05 --boundary-mode neumann
+
+# 9. Eq 6 canonical 5-profile Kloster K_phi(p) suite
+PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition k-phi \
+  --scores '{"plan_a": 0.60, "plan_b": 0.25, "plan_c": 0.15}' \
+  --already-probabilities --bandpass-lo 0.02 --bandpass-hi 0.35
 ```
+
+### Additional CLI & API Options (`evaluate_breadth` & `tomography_bridge.py`)
+
+- `evaluate_breadth(..., measure_weights=..., layer_states=..., nmk_config=..., open_boundary=False)`:
+  - `measure_weights`: optional nonnegative `Mapping[str, float]` or `Sequence[float]` computing Eq 2 weighted `a_of_s_weighted` (`vol_mu`).
+  - `layer_states`: optional 2D sequence attaching Eq 3 `eq3_h_t` via `tomography_bridge.evaluate_layer_composition`.
+  - `nmk_config`: optional mapping attaching Eq 7 `eq7_nmk` via `tomography_bridge.compute_nmk_operator`.
+  - `open_boundary=True`: enforces open-boundary epistemic gating on unsolved problems, forbidding `ANSWER` regardless of provenance strength/trust and emitting `GATHER_MORE` or `ABSTAIN`.
+- `tomography_bridge.py`: pure-stdlib (`dependencies = []`) 7-equation module exporting `evaluate_layer_composition`, `smooth_autonomy_convergence_bound`, `evaluate_canonical_k_phi_suite`, `partial_trace_z`, `build_filtration_laplacian` (`neumann`/`dirichlet`), `compute_nmk_operator`, `verify_nmk_reduces_to_k_phi`, and `build_transformer_bipartite_nmk`.
+- `layer-state` flags: `--layer-states` (required JSON 2D list), `--determinism-max-abs-diff`.
+- `nmk` flags: `--state-scores` (required JSON 1D/2D list), `--adjacency`, `--z-operator`, `--w-operator`, `--dim-main`, `--dim-z`, `--tau-grids`, `--t-diff`, `--reg-s`, `--boundary-mode {neumann,dirichlet}`.
+- `k-phi` flags: `--scores` (required JSON object/array), `--already-probabilities`, `--bandpass-lo`, `--bandpass-hi`.
 
 ## MCP Server (`scripts/zoe_metacognition_mcp.py`)
 
@@ -59,13 +87,13 @@ python3 scripts/zoe_metacognition_mcp.py
 ```
 
 Exposes 7 deterministic tools (all prefixed names `mcp_zoe-metacognition_meta_<tool>` stay `<= 53` chars, inside Antigravity's 64-char cap):
-1. `meta_evaluate_breadth`
+1. `meta_evaluate_breadth` (also accepts optional `measure_weights`, `layer_states`, `nmk_config`, and `open_boundary` properties)
 2. `meta_evaluate_shift`
 3. `meta_semantic_autonomy`
 4. `meta_evaluate_consensus`
 5. `meta_check_integrity`
 6. `meta_verify_proof_packet`
-7. `meta_behavioral_tomography`
+7. `meta_behavioral_tomography` (invokes `tomography_bridge.py` for matrix-operator 2D bipartite `NMK` with partial trace `Tr_z`, `neumann`/`dirichlet` Laplacian, Eq 3 `h_T(S)`, Eq 4 convergence bound, and Eq 6 5-profile `K_phi`)
 
 Portable Antigravity plugin metadata lives in `components/zoe-metacognition/plugin/` (`plugin.json`, `mcp_config.json`, `assets/logo.svg`), and the progressive-disclosure skill lives at `.agents/skills/zoe-metacognition/SKILL.md`.
 
@@ -84,12 +112,14 @@ python3 scripts/run_live_neural_metacognition.py --offline-replay
 python3 scripts/run_live_neural_metacognition.py --prompt "write a poem"
 ```
 
-Saved evidence bundle: `evidence/live-neural-metacognition/qwen25-live-metacog-scenarios.json`.
+Saved evidence bundles:
+- `evidence/live-neural-metacognition/qwen25-live-metacog-scenarios.json`
+- `evidence/progressive-math-7eq/progressive-math-7eq-report.json` (`42/42` model-problem evaluations across `Qwen/Qwen2.5-0.5B-Instruct` and `HuggingFaceTB/SmolLM2-135M-Instruct` via `scripts/run_progressive_math_7eq_eval.py --live` / `--offline-replay`, `8/8` causal-severing zero controls, `8/8` finite-diff checks, `0.0` `NMK -> K_phi` reduction error, `10/10` `OPEN_BOUNDARY` non-`ANSWER` gating)
 
 ## Verification
 
 ```bash
-python3 -m pytest -q tests/test_zoe_metacognition_mcp.py
+python3 -m pytest -q tests/test_zoe_metacognition_mcp.py tests/test_zoe_metacognition_7eq_bridge.py tests/test_progressive_math_7eq.py
 ```
 
 ## Protection Floor & Constitutional Invariants

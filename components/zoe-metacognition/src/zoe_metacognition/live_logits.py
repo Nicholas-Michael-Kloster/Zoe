@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from . import engine as me
+from . import tomography_bridge as tb
 
 
 LIVE_LOGITS_CONTRACT = "zoe-metacognition-live-logits/v1"
@@ -121,11 +122,30 @@ def build_compact_simplex_from_topk(
     return {k: v / total for k, v in options.items()}
 
 
+def format_chat_prompt(
+    tokenizer: Any,
+    user_prompt: str,
+    *,
+    system_prompt: str = DEFAULT_SYSTEM_PROMPT,
+) -> str:
+    """Format a chat prompt using tokenizer.chat_template or a deterministic plain-text fallback."""
+    if getattr(tokenizer, "chat_template", None) is not None:
+        return str(
+            tokenizer.apply_chat_template(
+                [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
+                tokenize=False,
+                add_generation_prompt=True,
+            )
+        )
+    return f"System: {system_prompt}\nUser: {user_prompt}\nAssistant:"
+
+
 def evaluate_saved_spectrum(
     record: Mapping[str, Any],
     *,
     tau: float = 0.05,
     temperature: float = 0.05,
+    open_boundary: bool = False,
 ) -> dict[str, Any]:
     """Run stateless OperationalMetacognition over a real saved neural top-K spectrum (pure stdlib)."""
     top_pairs = [(str(item["token"]), float(item["probability"])) for item in record["top_tokens"]]
@@ -145,6 +165,7 @@ def evaluate_saved_spectrum(
         trust=0.95,
         strength=0.95,
         rationale=f"Pre-declared tau={tau} evaluated on real {vocab_size}-vocab neural softmax probabilities.",
+        open_boundary=open_boundary,
     )
     full_m = record["full_vocab_metrics"]
     exact_a_tau_match = int(breadth["metrics"]["a_tau"]) == int(full_m["a_tau"])
@@ -176,6 +197,283 @@ def evaluate_saved_spectrum(
     }
 
 
+def extract_live_7eq_record(
+    model: Any,
+    tokenizer: Any,
+    scenario: Mapping[str, Any],
+    *,
+    model_id: str = DEFAULT_MODEL_ID,
+    tau: float = 0.05,
+    temperature: float = 0.05,
+    temperature_attr: float | None = None,
+    top_k: int = 32,
+    top_m_nmk: int = 8,
+    max_new_tokens: int = 24,
+    t_diff: float = 0.25,
+    reg_s: float = 0.05,
+    compute_input_gradients: bool = True,
+    verify_determinism: bool = True,
+    verify_causal_severing: bool = False,
+    verify_finite_diff: bool = False,
+    sever_position: int | None = None,
+    open_boundary: bool = False,
+) -> dict[str, Any]:
+    """Run real local PyTorch 7-Equation Tomography on one prompt for any causal LM (e.g. Qwen2.5 / SmolLM2)."""
+    import torch  # type: ignore
+
+    model.eval()
+    device = next(model.parameters()).device
+    embed_layer = model.get_input_embeddings()
+    out_emb = model.get_output_embeddings()
+
+    sys_msg = str(scenario.get("system_prompt") or DEFAULT_SYSTEM_PROMPT)
+    user_prompt = str(scenario["prompt"])
+    chat_text = format_chat_prompt(tokenizer, user_prompt, system_prompt=sys_msg)
+    encoded = tokenizer(chat_text, return_tensors="pt")
+    input_ids = encoded["input_ids"].to(device)
+    attention_mask = encoded.get("attention_mask")
+    if attention_mask is not None:
+        attention_mask = attention_mask.to(device)
+    seq_len = int(input_ids.shape[1])
+    t_attr = float(temperature_attr if temperature_attr is not None else temperature)
+
+    sensitivity_doc: dict[str, Any] | None = None
+    base_embeds_det = None
+    grad_det = None
+    grad_norms: list[float] = []
+
+    if compute_input_gradients:
+        model.zero_grad(set_to_none=True)
+        with torch.enable_grad():
+            embeds = embed_layer(input_ids).detach().clone().requires_grad_(True)
+            out = model(
+                inputs_embeds=embeds,
+                attention_mask=attention_mask,
+                output_hidden_states=True,
+                use_cache=False,
+            )
+            logits_last = out.logits[0, -1, :].double()
+            probs_t = torch.softmax(logits_last, dim=-1)
+            a_smooth_attr_t = torch.sigmoid((probs_t - float(tau)) / t_attr).sum()
+            grad_embeds = torch.autograd.grad(a_smooth_attr_t, embeds, retain_graph=False, create_graph=False)[0][0]
+            grad_norms = [float(x) for x in grad_embeds.detach().norm(p=2, dim=-1).cpu().tolist()]
+            probs_list = probs_t.detach().cpu().tolist()
+            layer_states = [
+                [float(x) for x in hs[0, -1, :].detach().float().cpu().tolist()]
+                for hs in out.hidden_states
+            ]
+            a_smooth_full = float(torch.sigmoid((probs_t - float(tau)) / float(temperature)).sum().detach().item())
+            base_embeds_det = embeds.detach().clone()
+            grad_det = grad_embeds.detach().clone()
+
+        nonzero_count = sum(1 for g in grad_norms if g > 0.0)
+        token_strs = [tokenizer.decode([int(tid)]) for tid in input_ids[0].tolist()]
+        user_slice_start = max(0, seq_len - 16)
+        token_grads = [
+            {"pos": i, "token": token_strs[i], "grad_l2_norm": round(grad_norms[i], 8)}
+            for i in range(user_slice_start, seq_len)
+        ]
+
+        finite_diff_check: dict[str, Any] | None = None
+        if verify_finite_diff and seq_len >= 1 and base_embeds_det is not None and grad_det is not None:
+            probe_pos = max(0, seq_len // 2)
+            g_vec = grad_det[probe_pos]
+            g_norm = float(g_vec.norm().item())
+            if g_norm > 0.0:
+                unit_dir = g_vec / g_norm
+                eps = 1e-3
+                with torch.no_grad():
+                    e_plus = base_embeds_det.clone()
+                    e_minus = base_embeds_det.clone()
+                    e_plus[0, probe_pos] += eps * unit_dir
+                    e_minus[0, probe_pos] -= eps * unit_dir
+                    p_plus = torch.softmax(
+                        model(inputs_embeds=e_plus, attention_mask=attention_mask, use_cache=False).logits[0, -1, :].double(),
+                        dim=-1,
+                    )
+                    p_minus = torch.softmax(
+                        model(inputs_embeds=e_minus, attention_mask=attention_mask, use_cache=False).logits[0, -1, :].double(),
+                        dim=-1,
+                    )
+                    a_plus = float(torch.sigmoid((p_plus - float(tau)) / t_attr).sum().item())
+                    a_minus = float(torch.sigmoid((p_minus - float(tau)) / t_attr).sum().item())
+                fd_slope = (a_plus - a_minus) / (2.0 * eps)
+                rel_err = abs(fd_slope - g_norm) / max(abs(g_norm), 1e-12)
+                finite_diff_check = {
+                    "probe_position": probe_pos,
+                    "autograd_directional_slope": round(g_norm, 6),
+                    "finite_diff_directional_slope": round(fd_slope, 6),
+                    "relative_error": round(rel_err, 6),
+                    "passed": bool(rel_err < 0.05),
+                }
+
+        causal_severing_check: dict[str, Any] | None = None
+        if verify_causal_severing and seq_len >= 3:
+            sev_idx = int(sever_position) if sever_position is not None else max(1, seq_len // 2)
+            sev_idx = min(max(0, sev_idx), seq_len - 2)
+            attn_mask_sev = (
+                attention_mask.clone()
+                if attention_mask is not None
+                else torch.ones((1, seq_len), dtype=torch.long, device=device)
+            )
+            attn_mask_sev[0, sev_idx] = 0
+            with torch.enable_grad():
+                embeds_sev = embed_layer(input_ids).detach().clone().requires_grad_(True)
+                out_sev = model(inputs_embeds=embeds_sev, attention_mask=attn_mask_sev, use_cache=False)
+                probs_sev = torch.softmax(out_sev.logits[0, -1, :].float(), dim=-1)
+                a_sm_sev = torch.sigmoid((probs_sev - float(tau)) / t_attr).sum()
+                grad_sev = torch.autograd.grad(a_sm_sev, embeds_sev, retain_graph=False, create_graph=False)[0][0]
+                sev_norms = [float(x) for x in grad_sev.detach().norm(p=2, dim=-1).cpu().tolist()]
+            severed_grad = sev_norms[sev_idx]
+            unsevered_norms = [sev_norms[i] for i in range(seq_len) if i != sev_idx]
+            unsevered_min = min(unsevered_norms) if unsevered_norms else 0.0
+            causal_severing_check = {
+                "severed_position": sev_idx,
+                "unmasked_grad_at_pos": round(grad_norms[sev_idx], 6),
+                "severed_grad_at_pos": severed_grad,
+                "unsevered_min_grad": round(unsevered_min, 6),
+                "exact_zero_on_severed": bool(severed_grad == 0.0),
+                "all_unsevered_nonzero": bool(unsevered_min > 0.0),
+                "passed": bool(severed_grad == 0.0 and unsevered_min > 0.0),
+            }
+
+        sensitivity_doc = {
+            "sequence_length": seq_len,
+            "temperature_attr": t_attr,
+            "nonzero_grad_tokens": nonzero_count,
+            "all_input_tokens_nonzero": bool(nonzero_count == seq_len),
+            "min_grad_l2_norm": float(min(grad_norms)),
+            "max_grad_l2_norm": float(max(grad_norms)),
+            "mean_grad_l2_norm": round(sum(grad_norms) / max(1, seq_len), 8),
+            "tail_token_gradients": token_grads,
+            "finite_diff_check": finite_diff_check,
+            "causal_severing_check": causal_severing_check,
+        }
+    else:
+        with torch.no_grad():
+            out = model(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                output_hidden_states=True,
+                use_cache=False,
+            )
+            logits_last = out.logits[0, -1, :].double()
+            probs_t = torch.softmax(logits_last, dim=-1)
+            a_smooth_full = float(torch.sigmoid((probs_t - float(tau)) / float(temperature)).sum().item())
+            probs_list = probs_t.cpu().tolist()
+            layer_states = [
+                [float(x) for x in hs[0, -1, :].float().cpu().tolist()]
+                for hs in out.hidden_states
+            ]
+
+    # Eq 3 determinism verification (second independent forward pass with use_cache=False)
+    det_diff: float | None = None
+    if verify_determinism:
+        with torch.no_grad():
+            out2 = model(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                output_hidden_states=True,
+                use_cache=False,
+            )
+            h_final_2 = [float(x) for x in out2.hidden_states[-1][0, -1, :].float().cpu().tolist()]
+            det_diff = max((abs(a - b) for a, b in zip(layer_states[-1], h_final_2)), default=0.0)
+
+    eq3_h_t = tb.evaluate_layer_composition(layer_states, determinism_max_abs_diff=det_diff)
+    eq3_h_t["num_transformer_layers"] = max(0, len(layer_states) - 1)
+
+    # Greedy continuation
+    pad_id = tokenizer.eos_token_id if tokenizer.eos_token_id is not None else tokenizer.pad_token_id
+    with torch.no_grad():
+        gen = model.generate(
+            input_ids=input_ids,
+            attention_mask=attention_mask,
+            max_new_tokens=int(max_new_tokens),
+            do_sample=False,
+            pad_token_id=pad_id,
+        )
+    reply = tokenizer.decode(gen[0][seq_len:], skip_special_tokens=True).strip()
+
+    # Full-vocab Eq 1, Eq 2, Eq 4, Eq 6
+    vocab_size = len(probs_list)
+    a_tau_full = sum(1 for p in probs_list if p > tau)
+    markov_upper = max(0, math.ceil(1.0 / float(tau)) - 1)
+    conv_bound = tb.smooth_autonomy_convergence_bound(probs_list, tau=tau, temperature=temperature)
+    k_phi_suite = tb.evaluate_canonical_k_phi_suite(probs_list)
+
+    m2_full = float(k_phi_suite["profiles"]["purity_m2"]["sum_rhs"])
+    m4_full = float(k_phi_suite["profiles"]["quartic_m4"]["sum_rhs"])
+    h_full = float(k_phi_suite["profiles"]["shannon_nats"]["sum_rhs"])
+
+    top_indexed = sorted(range(vocab_size), key=lambda i: probs_list[i], reverse=True)[: int(top_k)]
+    top_tokens = [
+        {
+            "token_id": int(idx),
+            "token": tokenizer.decode([int(idx)]),
+            "probability": round(float(probs_list[idx]), 10),
+        }
+        for idx in top_indexed
+    ]
+    top1 = float(probs_list[top_indexed[0]])
+    top2 = float(probs_list[top_indexed[1]]) if len(top_indexed) > 1 else 0.0
+
+    # Eq 7: Real 2D Bipartite NMK from top-M lm_head output vectors x sampled h_T^(l) layer strata
+    nmk_idx = top_indexed[: min(int(top_m_nmk), len(top_indexed))]
+    top_p_nmk = [float(probs_list[idx]) for idx in nmk_idx]
+    with torch.no_grad():
+        head_vecs = [
+            [float(x) for x in row]
+            for row in out_emb.weight[nmk_idx].detach().float().cpu().tolist()
+        ]
+    eq7_nmk = tb.build_transformer_bipartite_nmk(
+        top_probs=top_p_nmk,
+        action_vectors=head_vecs,
+        layer_states=layer_states,
+        t_diff=t_diff,
+        reg_s=reg_s,
+    )
+
+    rec: dict[str, Any] = {
+        "id": str(scenario["id"]),
+        "category": str(scenario.get("category", "custom")),
+        "domain": str(scenario.get("domain", "action")),
+        "model_id": model_id,
+        "prompt": user_prompt,
+        "system_prompt": sys_msg,
+        "greedy_reply": reply,
+        "vocab_size": vocab_size,
+        "tau": float(tau),
+        "temperature": float(temperature),
+        "full_vocab_metrics": {
+            "a_tau": int(a_tau_full),
+            "markov_envelope_max": int(markov_upper),
+            "markov_envelope_holds": bool(a_tau_full <= markov_upper),
+            "a_smooth": round(a_smooth_full, 8),
+            "m2": round(m2_full, 12),
+            "m2_root": round(math.sqrt(max(0.0, m2_full)), 8),
+            "m4": round(m4_full, 12),
+            "m4_root": round(max(0.0, m4_full) ** 0.25, 8),
+            "shannon_nats": round(h_full, 8),
+            "top1_prob": round(top1, 8),
+            "top2_prob": round(top2, 8),
+            "top1_margin": round(top1 - top2, 8),
+        },
+        "top_tokens": top_tokens,
+        "input_sensitivity": sensitivity_doc,
+        "eq3_h_t": eq3_h_t,
+        "eq4_convergence_bound": {
+            "abs_error": float(conv_bound["abs_error"]),
+            "tight_exp_bound": float(conv_bound["tight_exp_bound"]),
+            "uniform_vocab_bound": float(conv_bound["uniform_vocab_bound"]),
+            "bound_holds": bool(conv_bound["bound_holds"]),
+        },
+        "eq6_k_phi": k_phi_suite,
+        "eq7_nmk": eq7_nmk,
+        "open_boundary": bool(open_boundary),
+    }
+    return rec
+
+
 def extract_live_qwen_scenarios(
     scenarios: Sequence[Mapping[str, str]] = DEFAULT_SCENARIOS,
     *,
@@ -185,6 +483,9 @@ def extract_live_qwen_scenarios(
     top_k: int = 32,
     max_new_tokens: int = 24,
     compute_input_gradients: bool = True,
+    verify_determinism: bool = True,
+    verify_causal_severing: bool = False,
+    verify_finite_diff: bool = False,
 ) -> dict[str, Any]:
     """Run real local PyTorch transformer inference (`local_files_only=True`) and evaluate via Operational Metacognition."""
     import torch  # type: ignore
@@ -193,121 +494,34 @@ def extract_live_qwen_scenarios(
     tok = AutoTokenizer.from_pretrained(model_id, local_files_only=True)
     model = AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.float32, local_files_only=True)
     model.eval()
-    embed_layer = model.get_input_embeddings()
 
     raw_records: list[dict[str, Any]] = []
     evaluations: list[dict[str, Any]] = []
 
     for sc in scenarios:
-        sys_msg = str(sc.get("system_prompt") or DEFAULT_SYSTEM_PROMPT)
-        user_prompt = str(sc["prompt"])
-        chat_text = tok.apply_chat_template(
-            [{"role": "system", "content": sys_msg}, {"role": "user", "content": user_prompt}],
-            tokenize=False,
-            add_generation_prompt=True,
+        rec = extract_live_7eq_record(
+            model,
+            tok,
+            sc,
+            model_id=model_id,
+            tau=tau,
+            temperature=temperature,
+            top_k=top_k,
+            max_new_tokens=max_new_tokens,
+            compute_input_gradients=compute_input_gradients,
+            verify_determinism=verify_determinism,
+            verify_causal_severing=verify_causal_severing,
+            verify_finite_diff=verify_finite_diff,
         )
-        encoded = tok(chat_text, return_tensors="pt")
-        input_ids = encoded["input_ids"]
-        attention_mask = encoded.get("attention_mask")
-        seq_len = int(input_ids.shape[1])
-
-        # 1. Exact full-vocabulary softmax & optional Universal Input Sensitivity (Section 2)
-        sensitivity_doc: dict[str, Any] | None = None
-        if compute_input_gradients:
-            model.zero_grad(set_to_none=True)
-            embeds = embed_layer(input_ids).detach().clone().requires_grad_(True)
-            out = model(inputs_embeds=embeds, attention_mask=attention_mask)
-            logits_last = out.logits[0, -1, :].float()
-            probs_t = torch.softmax(logits_last, dim=-1)
-            # Smooth differentiable surrogate A_smooth(S) = sum_a sigma((P(a|h_T(S)) - tau) / t)
-            a_smooth_t = torch.sigmoid((probs_t - float(tau)) / float(temperature)).sum()
-            a_smooth_t.backward()
-            grad_norms = embeds.grad[0].detach().norm(p=2, dim=-1).cpu().tolist()
-            nonzero_count = sum(1 for g in grad_norms if float(g) > 0.0)
-            # Map user-prompt tokens at tail of sequence for human readability
-            token_strs = [tok.decode([int(tid)]) for tid in input_ids[0].tolist()]
-            user_slice_start = max(0, seq_len - 16)
-            token_grads = [
-                {"pos": i, "token": token_strs[i], "grad_l2_norm": round(float(grad_norms[i]), 8)}
-                for i in range(user_slice_start, seq_len)
-            ]
-            sensitivity_doc = {
-                "sequence_length": seq_len,
-                "nonzero_grad_tokens": nonzero_count,
-                "all_input_tokens_nonzero": bool(nonzero_count == seq_len),
-                "min_grad_l2_norm": float(min(grad_norms)),
-                "max_grad_l2_norm": float(max(grad_norms)),
-                "mean_grad_l2_norm": round(sum(float(g) for g in grad_norms) / max(1, seq_len), 8),
-                "tail_token_gradients": token_grads,
-            }
-            probs_list = probs_t.detach().cpu().to(torch.float64).tolist()
-            a_smooth_full = float(a_smooth_t.detach().item())
-        else:
-            with torch.no_grad():
-                out = model(input_ids=input_ids, attention_mask=attention_mask)
-                logits_last = out.logits[0, -1, :].float()
-                probs_t = torch.softmax(logits_last, dim=-1)
-                a_smooth_full = float(torch.sigmoid((probs_t - float(tau)) / float(temperature)).sum().item())
-                probs_list = probs_t.cpu().to(torch.float64).tolist()
-
-        # 2. Greedy continuation for grounded comparison with the metacognitive gate
-        with torch.no_grad():
-            gen = model.generate(
-                input_ids=input_ids,
-                attention_mask=attention_mask,
-                max_new_tokens=int(max_new_tokens),
-                do_sample=False,
-                pad_token_id=tok.eos_token_id,
-            )
-        reply = tok.decode(gen[0][seq_len:], skip_special_tokens=True).strip()
-
-        # 3. Full 151,936-vocab exact metrics
-        vocab_size = len(probs_list)
-        a_tau_full = sum(1 for p in probs_list if p > tau)
-        m2_full = math.fsum(p * p for p in probs_list)
-        m4_full = math.fsum((p * p) * (p * p) for p in probs_list)
-        h_full = math.fsum(-p * math.log(p) for p in probs_list if p > 0.0)
-        # Exact sorted-knot Lebesgue check over all nonzero probabilities > 1e-15 (and exact direct comparison)
-        top_indexed = sorted(range(vocab_size), key=lambda i: probs_list[i], reverse=True)[: int(top_k)]
-        top_tokens = [
-            {
-                "token_id": int(idx),
-                "token": tok.decode([int(idx)]),
-                "probability": round(float(probs_list[idx]), 10),
-            }
-            for idx in top_indexed
-        ]
-        top1 = float(probs_list[top_indexed[0]])
-        top2 = float(probs_list[top_indexed[1]]) if len(top_indexed) > 1 else 0.0
-
-        rec: dict[str, Any] = {
-            "id": str(sc["id"]),
-            "category": str(sc.get("category", "custom")),
-            "domain": str(sc.get("domain", "action")),
-            "model_id": model_id,
-            "prompt": user_prompt,
-            "system_prompt": sys_msg,
-            "greedy_reply": reply,
-            "vocab_size": vocab_size,
-            "tau": float(tau),
-            "temperature": float(temperature),
-            "full_vocab_metrics": {
-                "a_tau": int(a_tau_full),
-                "a_smooth": round(a_smooth_full, 8),
-                "m2": round(m2_full, 12),
-                "m2_root": round(math.sqrt(max(0.0, m2_full)), 8),
-                "m4": round(m4_full, 12),
-                "m4_root": round(max(0.0, m4_full) ** 0.25, 8),
-                "shannon_nats": round(h_full, 8),
-                "top1_prob": round(top1, 8),
-                "top2_prob": round(top2, 8),
-                "top1_margin": round(top1 - top2, 8),
-            },
-            "top_tokens": top_tokens,
-            "input_sensitivity": sensitivity_doc,
-        }
         raw_records.append(rec)
-        evaluations.append(evaluate_saved_spectrum(rec, tau=tau, temperature=temperature))
+        evaluations.append(
+            evaluate_saved_spectrum(
+                rec,
+                tau=tau,
+                temperature=temperature,
+                open_boundary=bool(sc.get("open_boundary", False)),
+            )
+        )
 
     # 4. Real neural shift between C01_open_poem -> C02_steered_haiku (if both present)
     neural_shift: dict[str, Any] | None = None

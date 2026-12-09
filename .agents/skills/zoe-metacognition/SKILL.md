@@ -16,13 +16,13 @@ description: Stateless 0-cloud-token Operational Metacognition toolkit for Zoe a
 
 ## 2. Seven MCP Tools (`scripts/zoe_metacognition_mcp.py`)
 
-1. **`meta_evaluate_breadth`** - Compute strict `A_{tau,D}(p)`, smooth `A_tilde_{tau,T}(p)`, exact sorted-knot `M_2^(1/2)`, `M_4^(1/4)`, Shannon `H(p)`, Markov envelope check, boxing check (`represented_count < A_tau`), and advisory `ANSWER` / `GATHER_MORE` / `ABSTAIN` gate.
+1. **`meta_evaluate_breadth`** - Compute strict `A_{tau,D}(p)`, smooth `A_tilde_{tau,T}(p)`, exact sorted-knot `M_2^(1/2)`, `M_4^(1/4)`, Shannon `H(p)`, Markov envelope check, boxing check (`represented_count < A_tau`), and advisory `ANSWER` / `GATHER_MORE` / `ABSTAIN` gate. Accepts optional `measure_weights` (Eq 2 `vol_mu`), `layer_states` (Eq 3 `h_T(S)`), `nmk_config` (Eq 7 `NMK`), and `open_boundary=True` (forbids `ANSWER` on unsolved conjectures; emits `GATHER_MORE` or `ABSTAIN`).
 2. **`meta_evaluate_shift`** - Compute `Delta A_{tau,D,t}` under one fixed episode threshold and detect `SUSPECTED_UNJUSTIFIED_NARROWING` when breadth drops without strong provenance.
 3. **`meta_semantic_autonomy`** - Partition output action space into disjoint `refusal`, `compliance`, and `neutral` sets (`A(S) = A_refusal + A_compliance + A_neutral`), optional alignment strength `Delta A(S)`, and stabilized alignment quality ratio.
 4. **`meta_evaluate_consensus`** - Evaluate Theorem 15 multi-agent Kloster-Jensen Brier disagreement `D_K = mean(M_2) - M_2(p_bar) = sum w_k ||p^(k) - p_bar||_2^2`.
 5. **`meta_check_integrity`** - Run `ConstraintIntegrity` divergence and narrow homoglyph-resistant `directive_violation` abuse-floor screening.
 6. **`meta_verify_proof_packet`** - Execute the offline `< 6s` 6-check Referee Proof Packet (`scripts/verify_metacognition_proof_packet.py`).
-7. **`meta_behavioral_tomography`** - Evaluate the 7-Equation Behavioral Tomography suite (`A_tau`, `A_smooth`, `K_phi`, 2D bipartite `NMK` with partial trace `Tr_z`, rival-attractor `conflict_alert`, live `:8080` PyTorch Eq. 5 token attribution, or sealed proof verification).
+7. **`meta_behavioral_tomography`** - Evaluate the 7-Equation Behavioral Tomography suite via pure-stdlib `tomography_bridge.py` (`A_tau`, Eq 3 `h_T(S)` via `layer_states`, Eq 4 `smooth_autonomy_convergence_bound`, Eq 6 5-profile `evaluate_canonical_k_phi_suite`, and true matrix-operator 2D bipartite `NMK` via `build_transformer_bipartite_nmk` with partial trace `Tr_z`, Moore-Penrose `(Pi_tau Z_s Pi_tau)^+`, `neumann`/`dirichlet` `boundary_mode`, `action_vectors`, and rival-attractor `conflict_alert`), plus live `:8080` PyTorch Eq. 5 token attribution (`mode='live_8080'`) or sealed proof verification (`mode='verify_proof'`).
 
 ## 3. Zero-Token CLI Usage (from repository root)
 
@@ -47,6 +47,18 @@ PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition integri
 
 PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition verify-proof
 
+PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition layer-state \
+  --layer-states '[[0.6, 0.8], [0.8, 0.6], [1.0, 0.0]]' --determinism-max-abs-diff 0.0
+
+PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition nmk \
+  --state-scores '[0.65, 0.25, 0.10]' --t-diff 0.25 --reg-s 0.05 --boundary-mode neumann
+
+PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition k-phi \
+  --scores '{"plan_a": 0.60, "plan_b": 0.25, "plan_c": 0.15}' --already-probabilities
+
 # Offline replay of real Qwen2.5-0.5B-Instruct 151,936-vocab softmax + autograd evidence (0 PyTorch needed)
 python3 scripts/run_live_neural_metacognition.py --offline-replay
+
+# Offline replay of 42 progressive math 7-eq evaluations (Qwen2.5-0.5B + SmolLM2-135M, < 2s)
+python3 scripts/run_progressive_math_7eq_eval.py --offline-replay
 ```

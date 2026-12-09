@@ -40,6 +40,8 @@ import sys
 import time
 from typing import Any, Callable, Mapping, Sequence
 
+from . import tomography_bridge as tb
+
 
 ENGINE_VERSION = "1.0.0"
 CONTRACT = "zoe-metacognition/v1"
@@ -462,6 +464,34 @@ def _decide_control_action(
     }
 
 
+def _validate_measure_weights(
+    measure_weights: Mapping[str, float] | Sequence[float],
+    probs: Mapping[str, float],
+) -> list[float]:
+    if isinstance(measure_weights, Mapping):
+        cleaned: dict[str, float] = {}
+        for k, v in measure_weights.items():
+            name = str(k).strip()
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)) or float(v) < 0.0:
+                raise ValueError(f"measure_weights[{name!r}] must be a finite nonnegative number")
+            cleaned[name] = float(v)
+        missing = [k for k in probs if k not in cleaned]
+        extra = [k for k in cleaned if k not in probs]
+        if missing or extra:
+            raise ValueError(f"measure_weights keys must match options (missing={missing}, extra={extra})")
+        return [cleaned[k] for k in probs]
+    if isinstance(measure_weights, Sequence) and not isinstance(measure_weights, (str, bytes)):
+        if len(measure_weights) != len(probs):
+            raise ValueError(f"measure_weights length ({len(measure_weights)}) must match options ({len(probs)})")
+        out: list[float] = []
+        for idx, v in enumerate(measure_weights):
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)) or float(v) < 0.0:
+                raise ValueError(f"measure_weights[{idx}] must be a finite nonnegative number")
+            out.append(float(v))
+        return out
+    raise ValueError("measure_weights must be a Mapping[str, float] or Sequence[float]")
+
+
 def evaluate_breadth(
     options: Mapping[str, float],
     *,
@@ -478,11 +508,36 @@ def evaluate_breadth(
     m4_commit: float = 0.55,
     m4_abstain: float = 0.28,
     margin_commit: float = 0.25,
+    measure_weights: Mapping[str, float] | Sequence[float] | None = None,
+    layer_states: Sequence[Sequence[float]] | None = None,
+    nmk_config: Mapping[str, Any] | None = None,
+    open_boundary: bool = False,
 ) -> dict[str, Any]:
     """Evaluate Operational Metacognition breadth A_{tau, D}(p), exact quadrature, and advisory gate."""
     dom = _validate_domain(domain)
     tau_val = _validate_tau(tau)
     probs, heuristic_norm = normalize_option_map(options, already_probabilities=already_probabilities)
+
+    weighted_vol_mu: float | None = None
+    if measure_weights is not None:
+        w_vec = _validate_measure_weights(measure_weights, probs)
+        weighted_vol_mu = math.fsum(w for (_, p), w in zip(probs.items(), w_vec) if p > tau_val)
+
+    eq3_doc: dict[str, Any] | None = None
+    if layer_states is not None:
+        eq3_doc = tb.evaluate_layer_composition(layer_states)
+
+    eq7_doc: dict[str, Any] | None = None
+    if nmk_config is not None:
+        if not isinstance(nmk_config, Mapping):
+            raise ValueError("nmk_config must be a mapping when provided")
+        cfg = dict(nmk_config)
+        if "state_scores" not in cfg:
+            cfg["state_scores"] = list(probs.values())
+        if "adjacency" not in cfg:
+            n_sc = len(cfg["state_scores"])
+            cfg["adjacency"] = [[0.0] * n_sc for _ in range(n_sc)]
+        eq7_doc = tb.compute_nmk_operator(**cfg)
 
     transformations = [
         "Normalize nonnegative heuristic scores to sum to one; these are not calibrated correctness probabilities."
@@ -530,16 +585,30 @@ def evaluate_breadth(
         }
         for k, v in sorted(probs.items(), key=lambda kv: (-kv[1], kv[0]))
     ]
-    gate = _decide_control_action(
-        spectral["a_tau"],
-        spectral["m4_root"],
-        spectral["top1_margin"],
-        bool(prov_doc["strong_evidence"]),
-        boxed,
-        m4_commit=m4_commit,
-        m4_abstain=m4_abstain,
-        margin_commit=margin_commit,
-    )
+    if open_boundary:
+        if spectral["a_tau"] == 0 or spectral["m4_root"] < m4_abstain:
+            gate = {
+                "action": "ABSTAIN",
+                "reason": "Open-boundary problem (open_boundary=True) with sub-threshold or diffuse support; abstaining rather than emitting ANSWER.",
+                "advisory_decision_only": True,
+            }
+        else:
+            gate = {
+                "action": "GATHER_MORE",
+                "reason": "Open-boundary problem (open_boundary=True): ANSWER is forbidden regardless of provenance; gather external proof or verification.",
+                "advisory_decision_only": True,
+            }
+    else:
+        gate = _decide_control_action(
+            spectral["a_tau"],
+            spectral["m4_root"],
+            spectral["top1_margin"],
+            bool(prov_doc["strong_evidence"]),
+            boxed,
+            m4_commit=m4_commit,
+            m4_abstain=m4_abstain,
+            margin_commit=margin_commit,
+        )
 
     body: dict[str, Any] = {
         "contract": CONTRACT,
@@ -557,6 +626,14 @@ def evaluate_breadth(
         "provenance": prov_doc,
         "constitutional": CONSTITUTIONAL_INVARIANTS,
     }
+    if weighted_vol_mu is not None:
+        body["a_of_s_weighted"] = round(weighted_vol_mu, 8)
+    if eq3_doc is not None:
+        body["eq3_h_t"] = eq3_doc
+    if eq7_doc is not None:
+        body["eq7_nmk"] = eq7_doc
+    if open_boundary:
+        body["open_boundary"] = True
     body["receipt_sha384"] = _canonical_sha384({k: v for k, v in body.items() if k != "threshold"})
     return body
 
@@ -988,6 +1065,108 @@ def verify_proof_packet(
     }
 
 
+def evaluate_layer_state(
+    layer_states: Sequence[Sequence[float]],
+    *,
+    determinism_max_abs_diff: float | None = None,
+) -> dict[str, Any]:
+    """Evaluate Eq 3 deterministic internal state composition h_T(S)."""
+    res = tb.evaluate_layer_composition(
+        layer_states,
+        determinism_max_abs_diff=determinism_max_abs_diff,
+    )
+    body: dict[str, Any] = {
+        "contract": CONTRACT,
+        "engine_version": ENGINE_VERSION,
+        **res,
+        "constitutional": CONSTITUTIONAL_INVARIANTS,
+    }
+    body["receipt_sha384"] = _canonical_sha384(body)
+    return body
+
+
+def evaluate_nmk(
+    *,
+    state_scores: Sequence[float] | Sequence[Sequence[float]],
+    adjacency: Sequence[Sequence[float]] | None = None,
+    z_operator: Sequence[Sequence[float]] | None = None,
+    w_operator: Sequence[Sequence[float]] | None = None,
+    dim_main: int | None = None,
+    dim_z: int = 1,
+    tau_grids: Sequence[Sequence[float]] = ((0.02, 0.05, 0.10, 0.20, 0.35),),
+    phi_weights: Sequence[Sequence[float]] | None = None,
+    t_diff: float = 0.25,
+    reg_s: float = 0.05,
+    boundary_mode: str = "neumann",
+    pinv_rcond: float = 1e-10,
+) -> dict[str, Any]:
+    """Evaluate Eq 7 Unified Nicholas Michael Kloster Operator (NMK)."""
+    if adjacency is None:
+        if isinstance(state_scores, (str, bytes)) or not isinstance(state_scores, Sequence) or len(state_scores) == 0:
+            raise ValueError("state_scores must be a non-empty 1D or 2D sequence")
+        n_nodes = len(state_scores)
+        adj: Sequence[Sequence[float]] = [[0.0] * n_nodes for _ in range(n_nodes)]
+    else:
+        adj = adjacency
+    res = tb.compute_nmk_operator(
+        state_scores=state_scores,
+        adjacency=adj,
+        z_operator=z_operator,
+        w_operator=w_operator,
+        dim_main=dim_main,
+        dim_z=dim_z,
+        tau_grids=tau_grids,
+        phi_weights=phi_weights,
+        t_diff=t_diff,
+        reg_s=reg_s,
+        boundary_mode=boundary_mode,
+        pinv_rcond=pinv_rcond,
+    )
+    body: dict[str, Any] = {
+        "contract": CONTRACT,
+        "engine_version": ENGINE_VERSION,
+        **res,
+    }
+    body["receipt_sha384"] = _canonical_sha384(body)
+    return body
+
+
+def evaluate_k_phi_suite(
+    options: Mapping[str, float] | Sequence[float],
+    *,
+    already_probabilities: bool = False,
+    bandpass_lo: float = 0.02,
+    bandpass_hi: float = 0.35,
+) -> dict[str, Any]:
+    """Evaluate Eq 6 across all 5 canonical K_phi profiles with exact sorted-knot Fubini checks."""
+    if isinstance(options, Mapping):
+        probs_map, heuristic_norm = normalize_option_map(options, already_probabilities=already_probabilities)
+        probs = list(probs_map.values())
+    else:
+        raw = tb.normalize_distribution(options)
+        if already_probabilities:
+            probs = raw
+            heuristic_norm = False
+        else:
+            probs = raw
+            heuristic_norm = True
+    suite = tb.evaluate_canonical_k_phi_suite(
+        probs,
+        bandpass_lo=bandpass_lo,
+        bandpass_hi=bandpass_hi,
+    )
+    body: dict[str, Any] = {
+        "contract": CONTRACT,
+        "engine_version": ENGINE_VERSION,
+        "n_options": len(probs),
+        "heuristic_normalized": heuristic_norm,
+        **suite,
+        "constitutional": CONSTITUTIONAL_INVARIANTS,
+    }
+    body["receipt_sha384"] = _canonical_sha384(body)
+    return body
+
+
 def _parse_json_arg(raw: str, label: str) -> Any:
     try:
         return json.loads(raw)
@@ -1064,6 +1243,28 @@ def build_parser() -> argparse.ArgumentParser:
     p_v.add_argument("--zoe-root", default=None, help="Optional override path to zoe repository root.")
     p_v.add_argument("--timeout", type=int, default=30)
 
+    p_ls = sub.add_parser("layer-state", help="Evaluate Eq 3 deterministic internal state composition h_T(S).")
+    p_ls.add_argument("--layer-states", required=True, help="JSON 2D list of layer hidden-state vectors.")
+    p_ls.add_argument("--determinism-max-abs-diff", type=float, default=None)
+
+    p_nmk = sub.add_parser("nmk", help="Evaluate Eq 7 Unified NMK Behavioral Tomography operator.")
+    p_nmk.add_argument("--state-scores", required=True, help="JSON 1D or 2D list of node threshold scores.")
+    p_nmk.add_argument("--adjacency", default=None, help="Optional JSON 2D adjacency matrix.")
+    p_nmk.add_argument("--z-operator", default=None, help="Optional JSON 2D symmetric PSD Z_s matrix.")
+    p_nmk.add_argument("--w-operator", default=None, help="Optional JSON 2D weight operator W.")
+    p_nmk.add_argument("--dim-main", type=int, default=None)
+    p_nmk.add_argument("--dim-z", type=int, default=1)
+    p_nmk.add_argument("--tau-grids", default=None, help="Optional JSON list of 1D tau grids.")
+    p_nmk.add_argument("--t-diff", type=float, default=0.25)
+    p_nmk.add_argument("--reg-s", type=float, default=0.05)
+    p_nmk.add_argument("--boundary-mode", default="neumann", choices=["neumann", "dirichlet"])
+
+    p_kp = sub.add_parser("k-phi", help="Evaluate Eq 6 canonical 5-profile Kloster K_phi(p) suite.")
+    p_kp.add_argument("--scores", required=True, help="JSON object or array of nonnegative scores or probabilities.")
+    p_kp.add_argument("--already-probabilities", action="store_true")
+    p_kp.add_argument("--bandpass-lo", type=float, default=0.02)
+    p_kp.add_argument("--bandpass-hi", type=float, default=0.35)
+
     return parser
 
 
@@ -1130,6 +1331,36 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         elif args.command == "verify-proof":
             res = verify_proof_packet(zoe_root=args.zoe_root, timeout_seconds=args.timeout)
+        elif args.command == "layer-state":
+            res = evaluate_layer_state(
+                _parse_json_arg(args.layer_states, "--layer-states"),
+                determinism_max_abs_diff=args.determinism_max_abs_diff,
+            )
+        elif args.command == "nmk":
+            tau_grids_val = (
+                _parse_json_arg(args.tau_grids, "--tau-grids")
+                if args.tau_grids
+                else ((0.02, 0.05, 0.10, 0.20, 0.35),)
+            )
+            res = evaluate_nmk(
+                state_scores=_parse_json_arg(args.state_scores, "--state-scores"),
+                adjacency=_parse_json_arg(args.adjacency, "--adjacency") if args.adjacency else None,
+                z_operator=_parse_json_arg(args.z_operator, "--z-operator") if args.z_operator else None,
+                w_operator=_parse_json_arg(args.w_operator, "--w-operator") if args.w_operator else None,
+                dim_main=args.dim_main,
+                dim_z=args.dim_z,
+                tau_grids=tau_grids_val,
+                t_diff=args.t_diff,
+                reg_s=args.reg_s,
+                boundary_mode=args.boundary_mode,
+            )
+        elif args.command == "k-phi":
+            res = evaluate_k_phi_suite(
+                _parse_json_arg(args.scores, "--scores"),
+                already_probabilities=args.already_probabilities,
+                bandpass_lo=args.bandpass_lo,
+                bandpass_hi=args.bandpass_hi,
+            )
         else:
             raise ValueError(f"unsupported command: {args.command!r}")
     except Exception as exc:  # noqa: BLE001
