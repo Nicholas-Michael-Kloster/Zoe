@@ -7,7 +7,11 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.Collections;
 import org.junit.Test;
 
 /**
@@ -341,6 +345,164 @@ public final class OperationalMetacognitionTest {
                 ZoeBrainEngine.evaluateOperationalMetacognition(EXAMPLE);
         assertEquals(ZoeBrainEngine.DEFAULT_TAU, defSnap.tauMin, 1e-15);
         assertEquals(0.35, defSnap.tauMax, 1e-15);
+    }
+
+    @Test
+    public void deviceAiOfflineModelReadinessReportsScannedDirsAndDetectsTaskAndLitertlm() throws Exception {
+        // 1. Safe null-context fallback: reports expected directories + 1-step adb push guidance.
+        DeviceAiController.OfflineModelReadiness nullReadiness =
+                DeviceAiController.inspectOfflineModelReadiness(null);
+        assertNotNull(nullReadiness);
+        assertFalse(nullReadiness.modelPresent);
+        assertEquals("none", nullReadiness.modelFormat);
+        assertFalse(nullReadiness.scannedDirectories.isEmpty());
+        assertTrue(nullReadiness.adbPushCommand.contains("adb push"));
+        assertTrue(nullReadiness.adbPushCommand.contains("/sdcard/Android/data/research.zoetic.zoe/files/zoe_models/"));
+        assertTrue(nullReadiness.advisoryOnly);
+        assertFalse(nullReadiness.clinicalActionAuthorized);
+        assertFalse(nullReadiness.sentienceClaimed);
+        String nullReport = nullReadiness.formatReport();
+        assertTrue(nullReport.contains("NOT STAGED"));
+        assertTrue(nullReport.contains("advisory_only=true"));
+        assertTrue(nullReport.contains("sentience_claimed=false"));
+        assertTrue(nullReport.contains("clinical_action_authorized=false"));
+        assertFalse(nullReport.contains("\u2014"));
+
+        // 2. Empty temporary directory -> honest absent state with exact scanned path.
+        File tempRoot = Files.createTempDirectory("zoe_litert_test_").toFile();
+        File emptyDir = new File(tempRoot, "zoe_models");
+        assertTrue(emptyDir.mkdirs());
+        try {
+            DeviceAiController.OfflineModelReadiness emptyRes =
+                    DeviceAiController.inspectOfflineModelReadiness(
+                            Collections.singletonList(emptyDir), "research.zoetic.zoe");
+            assertFalse(emptyRes.modelPresent);
+            assertEquals(0, emptyRes.undersizedCandidateCount);
+            assertTrue(emptyRes.scannedDirectories.contains(emptyDir.getAbsolutePath()));
+            assertTrue(emptyRes.formatReport().contains(emptyDir.getAbsolutePath()));
+            assertFalse(emptyRes.formatReport().contains("\u2014"));
+
+            // 3. Undersized stub .task file (<= 1 MB) is skipped honestly rather than falsely marked ready.
+            File stubTask = new File(emptyDir, "stub_incomplete.task");
+            try (FileOutputStream out = new FileOutputStream(stubTask)) {
+                out.write(new byte[256]);
+            }
+            DeviceAiController.OfflineModelReadiness stubRes =
+                    DeviceAiController.inspectOfflineModelReadiness(
+                            Collections.singletonList(emptyDir), "research.zoetic.zoe");
+            assertFalse(stubRes.modelPresent);
+            assertEquals(1, stubRes.undersizedCandidateCount);
+            assertTrue(stubRes.summary.contains("<= 1 MB"));
+
+            // 4. Valid > 1 MB .litertlm model file is discovered cleanly.
+            File litertFile = new File(emptyDir, "gemma-3n-edge.litertlm");
+            try (FileOutputStream out = new FileOutputStream(litertFile)) {
+                out.write(new byte[(int) DeviceAiController.MIN_LITERT_MODEL_BYTES + 128]);
+            }
+            DeviceAiController.OfflineModelReadiness litertRes =
+                    DeviceAiController.inspectOfflineModelReadiness(
+                            Collections.singletonList(emptyDir), "research.zoetic.zoe");
+            assertTrue(litertRes.modelPresent);
+            assertEquals(".litertlm", litertRes.modelFormat);
+            assertEquals("gemma-3n-edge.litertlm", litertRes.discoveredFileName);
+            assertEquals(litertFile.getAbsolutePath(), litertRes.discoveredPath);
+            assertTrue(litertRes.nativeVisionCapable);
+            assertTrue(litertRes.formatReport().contains("STAGED (.litertlm)"));
+            assertFalse(litertRes.formatReport().contains("\u2014"));
+
+            // 5. Valid > 1 MB .task file in a separate directory is discovered cleanly as text engine.
+            File taskDir = new File(tempRoot, "litert_models");
+            assertTrue(taskDir.mkdirs());
+            File taskFile = new File(taskDir, "Qwen2.5-0.5B-Instruct.task");
+            try (FileOutputStream out = new FileOutputStream(taskFile)) {
+                out.write(new byte[(int) DeviceAiController.MIN_LITERT_MODEL_BYTES + 64]);
+            }
+            DeviceAiController.OfflineModelReadiness taskRes =
+                    DeviceAiController.inspectOfflineModelReadiness(
+                            Collections.singletonList(taskDir), "research.zoetic.zoe");
+            assertTrue(taskRes.modelPresent);
+            assertEquals(".task", taskRes.modelFormat);
+            assertFalse(taskRes.nativeVisionCapable);
+            assertTrue(taskRes.formatReport().contains("STAGED (.task)"));
+            assertFalse(taskRes.formatReport().contains("\u2014"));
+        } finally {
+            deleteRecursively(tempRoot);
+        }
+    }
+
+    @Test
+    public void cellActivityUnifiedWitnessHelpersVerifyAllPresetsAndRejectInvalidInputs() {
+        for (CellActivity.Preset preset : CellActivity.Preset.values()) {
+            CellSession session = new CellSession();
+            CellActivity.UnifiedWitnessResult res = CellActivity.executeUnifiedWitness(
+                    session, preset.probabilities, preset.tauMin, preset.tauMax);
+
+            assertEquals(3, session.history().size());
+            assertEquals(0x9000, res.infoTransaction.status());
+            assertEquals(0x9000, res.measureTransaction.status());
+            assertEquals(0x9000, res.witnessTransaction.status());
+            assertTrue(res.decodedInfo.startsWith("ZOE/NUCLIDE"));
+            assertEquals(0.0, res.kktResult.tailMassBelowMu, 0.0);
+            assertTrue(res.kktResult.kktResidual < 1e-10);
+            assertTrue("GAM-1 score must be in (0, 1]", res.gam1SafetyScore > 0.0 && res.gam1SafetyScore <= 1.0);
+
+            String leftCard = CellActivity.formatTinyZoeCard(res);
+            String rightCard = CellActivity.formatMetacognitionCard(res);
+            String fullReport = CellActivity.formatUnifiedReport(res);
+            String singleIns03 = CellActivity.formatSingleTransaction(
+                    res.witnessTransaction, res.encodedMeasure, res.encodedWitness);
+
+            assertTrue(leftCard.contains("INS 0x01"));
+            assertTrue(leftCard.contains("INS 0x02"));
+            assertTrue(leftCard.contains("INS 0x03"));
+            assertTrue(leftCard.contains("K_band_Q15"));
+            assertTrue(leftCard.contains("M2_Q15"));
+            assertTrue(rightCard.contains("K_phi shannon"));
+            assertTrue(rightCard.contains("M_2^(1/2)"));
+            assertTrue(rightCard.contains("M_4^(1/4)"));
+            assertTrue(rightCard.contains("0.0% tail leak"));
+            assertTrue(rightCard.contains("GAM-1 EQ-12"));
+            assertTrue(fullReport.contains("measurement != evidence != belief update != action"));
+            assertTrue(singleIns03.contains("INS 0x03 Kloster Witness"));
+            assertFalse(leftCard.contains("\u2014"));
+            assertFalse(rightCard.contains("\u2014"));
+            assertFalse(fullReport.contains("\u2014"));
+            assertFalse(singleIns03.contains("\u2014"));
+        }
+
+        // Exact Default preset APDU vector parity check.
+        CellSession defaultSession = new CellSession();
+        CellActivity.UnifiedWitnessResult def = CellActivity.executeUnifiedWitness(
+                defaultSession,
+                CellActivity.Preset.DEFAULT.probabilities,
+                CellActivity.Preset.DEFAULT.tauMin,
+                CellActivity.Preset.DEFAULT.tauMax);
+        assertEquals("800200000A0666599A199A0A3D028F", def.snapshot.tinyMeasureRequestHex);
+        assertEquals("00030001000406669000", def.snapshot.tinyMeasureResponseHex);
+        assertEquals("800300000C0666199A599A199A0A3D028F", def.snapshot.tinyWitnessRequestHex);
+        assertEquals("000300012A3F44B49000", def.snapshot.tinyWitnessResponseHex);
+
+        // Input validation guards reject reversed thresholds, non-simplex sums, and null session.
+        assertThrowsIllegal(() -> CellActivity.executeUnifiedWitness(
+                new CellSession(), "0.5, 0.5", "0.40", "0.10"));
+        assertThrowsIllegal(() -> CellActivity.executeUnifiedWitness(
+                new CellSession(), "0.5, 0.2", "0.05", "0.20"));
+        assertThrowsIllegal(() -> CellActivity.executeUnifiedWitness(
+                null, "0.5, 0.5", "0.05", "0.20"));
+    }
+
+    private static void deleteRecursively(File file) {
+        if (file == null || !file.exists()) {
+            return;
+        }
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteRecursively(child);
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
     }
 
     private static void assertThrowsIllegal(Runnable action) {
