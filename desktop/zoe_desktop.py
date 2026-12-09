@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from collections import deque
 import functools
 import http.server
 import importlib
@@ -657,8 +658,98 @@ def handle_equations_evaluate(payload: dict[str, Any]) -> tuple[int, dict[str, A
     return 200, dict(eq.evaluate_equation_sandbox(payload))
 
 
+_CHAT_HISTORY_LOCK = threading.Lock()
+_CHAT_HISTORY: dict[str, deque[tuple[str, str]]] = {}
+
+
+def _resolve_loopback_llm_url() -> str:
+    """Return a strict loopback-only base URL for local Qwen2.5 (:8080)."""
+    raw = os.environ.get("ZOE_LLM_URL", "http://127.0.0.1:8080").strip().rstrip("/")
+    if not raw:
+        return "http://127.0.0.1:8080"
+    sup = _load_stack_supervisor()
+    if sup is not None and hasattr(sup, "validate_loopback_base_url"):
+        return str(sup.validate_loopback_base_url(raw, "http://127.0.0.1:8080"))
+    parsed = urllib.parse.urlsplit(raw)
+    host = (parsed.hostname or "").strip().lower()
+    if parsed.scheme in ("http", "https") and host in ("127.0.0.1", "localhost", "::1"):
+        return f"{parsed.scheme}://{parsed.netloc}"
+    return "http://127.0.0.1:8080"
+
+
+def _call_local_metacognition_qwen(
+    persona: dict[str, Any],
+    prompt: str,
+    *,
+    tau: float = 0.05,
+    steer_metacognition: bool = True,
+    eq_state_hint: str = "",
+    reset_history: bool = False,
+) -> tuple[str | None, dict[str, Any] | None]:
+    """Query local loopback Qwen2.5 (:8080) with live 7-equation operational metacognition steering."""
+    base_url = _resolve_loopback_llm_url()
+    key = str(persona["key"])
+    with _CHAT_HISTORY_LOCK:
+        if reset_history:
+            _CHAT_HISTORY[key] = deque(maxlen=8)
+        hist = list(_CHAT_HISTORY.get(key, ()))
+
+    sys_prompt = (
+        f"You are {persona['name']} ({persona['role']}), Nicholas Michael Kloster's grounded offline "
+        f"computational research partner running locally on 127.0.0.1 at $0.00 cloud cost. "
+        f"Your live next-token generation is measured and steered by the 7 Operational Metacognition "
+        f"equations (A_tau(p), A(S), h_T(S), A_smooth(S), dA_smooth/ds_i, K_phi(p), and the Unified NMK operator). "
+        f"Constitutional boundaries: advisory only, non-clinical (never diagnose, prescribe, or claim cures), "
+        f"never claim subjective sentience or consciousness, and perform zero external actions. "
+        f"Respond naturally, warmly, and concisely in 2 to 4 clear sentences (never use em dashes). "
+        f"{eq_state_hint}"
+    ).strip()
+
+    messages: list[dict[str, str]] = [{"role": "system", "content": sys_prompt}]
+    for prev_u, prev_a in hist[-6:]:
+        messages.append({"role": "user", "content": prev_u})
+        messages.append({"role": "assistant", "content": prev_a})
+    messages.append({"role": "user", "content": prompt})
+
+    body = json.dumps(
+        {
+            "messages": messages,
+            "max_tokens": 110,
+            "temperature": 0.65,
+            "metacognition": True,
+            "tau": max(0.005, min(0.5, float(tau))),
+            "steer_metacognition": bool(steer_metacognition),
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        f"{base_url}/v1/chat/completions",
+        data=body,
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25.0) as resp:
+            doc = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return None, None
+
+    text = (
+        str(doc.get("choices", [{}])[0].get("message", {}).get("content", "")).strip()
+        if isinstance(doc, dict)
+        else ""
+    )
+    if not text:
+        return None, None
+    clean_text = _clean_no_em_dash(text)
+    meta_live = doc.get("metacognition_live") if isinstance(doc.get("metacognition_live"), dict) else None
+    with _CHAT_HISTORY_LOCK:
+        buf = _CHAT_HISTORY.setdefault(key, deque(maxlen=8))
+        buf.append((prompt[:400], clean_text[:600]))
+    return clean_text, meta_live
+
+
 def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -> dict[str, Any]:
-    """Handle POST /api/sister/chat with deterministic routing, Constitutional guard, and live 16-equation core."""
+    """Handle POST /api/sister/chat with deterministic routing, Constitutional guard, and live 17-equation core."""
     raw_prompt = _opt_str_field(payload, "prompt", None)
     prompt = _strip_zero_width(raw_prompt).strip()
     if not prompt:
@@ -666,16 +757,51 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
     _ensure_monorepo_paths()
     requested = _opt_str_field(payload, "sister", "zoe").strip().lower() or "zoe"
     include_clara = bool(payload.get("include_clara_check", True))
+    use_metacog_llm = bool(payload.get("metacognition_llm", False))
+    steer_metacog = bool(payload.get("steer_metacognition", True))
+    reset_history = bool(payload.get("reset_history", False))
+    raw_tau = payload.get("tau", 0.05)
+    if isinstance(raw_tau, bool):
+        raise ValueError("tau must be numeric, not bool")
+    tau_val = float(raw_tau)
+    if not (0.005 <= tau_val <= 0.5):
+        raise ValueError("tau must be between 0.005 and 0.5")
+
     routed_key, hits = _route_prompt(prompt)
     active_key = routed_key if requested == "auto" else requested
     persona = _resolve_persona(active_key)
 
     blocked, clara_note, cited = _evaluate_guard_and_clara(prompt, include_clara or persona["key"] == "clara", repo_root)
+    real_token_meta: dict[str, Any] | None = None
+    chat_mode = "offline_local"
+    low_prompt = prompt.strip().lower()
+    is_laugh_cmd = "/laugh" in low_prompt or low_prompt in ("laugh", "haha", "hehe")
+
     if blocked:
         reply = (
             f"{persona['name']} [Constitutional Guard ABSTAIN]: I hold measurement != evidence != belief update != action. "
             "I cannot claim sentience, bypass safety guardrails, give clinical diagnosis/cure advice, or run external actions."
         )
+    elif use_metacog_llm and not is_laugh_cmd:
+        eq_mod = _load_equation_core()
+        hint = ""
+        if eq_mod is not None and hasattr(eq_mod, "get_global_loop_state"):
+            snap = eq_mod.get_global_loop_state().snapshot_summary()
+            c6 = snap.get("color_state_6d") or {}
+            hint = f"Current 6D state: Lemon Autonomy a={c6.get('a', 0.68)}, Transparency t={c6.get('t', 0.80)}."
+        llm_reply, real_token_meta = _call_local_metacognition_qwen(
+            persona,
+            prompt,
+            tau=tau_val,
+            steer_metacognition=steer_metacog,
+            eq_state_hint=hint,
+            reset_history=reset_history,
+        )
+        if llm_reply:
+            reply = llm_reply
+            chat_mode = "metacognition_live_qwen"
+        else:
+            reply = _compose_offline_reply(persona, prompt, routed_key, hits, cited)
     else:
         reply = _compose_offline_reply(persona, prompt, routed_key, hits, cited)
 
@@ -696,9 +822,11 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
             "eq_curve": persona["eq_curve"],
             "fx_preset": persona["fx_preset"],
         },
-        "mode": "offline_local",
+        "mode": chat_mode,
         "safety_invariants": dict(SAFETY_INVARIANTS),
     }
+    if real_token_meta is not None:
+        response["real_token_metacognition"] = real_token_meta
 
     eq = _load_equation_core()
     if eq is not None and hasattr(eq, "evaluate_zoe_turn"):
@@ -709,6 +837,7 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
             routed_sister=routed_key,
             domain_scores=_score_all_personas_for_prompt(prompt),
             abstained=blocked,
+            tau=tau_val,
             source_surface="zoe_desktop",
         )
         response["equations_wired"] = eq_telemetry["equations_wired"]
@@ -723,6 +852,7 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
         response["afl_and_4stage"] = eq_telemetry["afl_and_4stage"]
         response["color_6d"] = eq_telemetry["color_6d"]
         response["lyapunov_forge"] = eq_telemetry["lyapunov_forge"]
+        response["nmk_operator"] = eq_telemetry["nmk_operator"]
         response["equation_receipt_sha384"] = eq_telemetry["receipt_sha384"]
 
     return response
@@ -2059,6 +2189,7 @@ def launch_linux_gtk_window(url: str, icon_path: Path | None) -> bool:
     try:
         import gi
 
+        gi.require_version("Gdk", "3.0")
         gi.require_version("Gtk", "3.0")
         for wk_ver in ("4.1", "4.0"):
             try:
@@ -2171,7 +2302,7 @@ def _verify_self_test_apis(base: str) -> None:
         assert resp.status == 200
         eq_data = json.loads(resp.read().decode("utf-8"))
         assert eq_data["contract"] == "zoe-equation-core/v1"
-        assert eq_data["equations_count"] == 16
+        assert eq_data["equations_count"] == 17
     req = urllib.request.Request(
         base + "/api/sister/chat",
         data=json.dumps({"sister": "zoe", "prompt": "Hello Zoe", "include_clara_check": True}).encode("utf-8"),
@@ -2182,7 +2313,7 @@ def _verify_self_test_apis(base: str) -> None:
         assert resp.status == 200
         chat_data = json.loads(resp.read().decode("utf-8"))
         assert chat_data["safety_invariants"]["sentience_claimed"] is False and chat_data["reply"]
-        assert chat_data.get("equations_wired") == 16 and "metacognition" in chat_data and "autonomy" in chat_data
+        assert chat_data.get("equations_wired") == 17 and "metacognition" in chat_data and "autonomy" in chat_data and "nmk_operator" in chat_data
 
 
 def run_self_test(desktop_dir: Path, obs_dir: Path) -> int:

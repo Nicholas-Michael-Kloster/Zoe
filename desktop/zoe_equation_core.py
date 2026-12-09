@@ -221,6 +221,13 @@ EQUATION_REGISTRY: tuple[dict[str, str], ...] = (
         "formula": "V(s_t) = sum w_j * defect_j(s_t) >= 0; w_s <- w_s * exp(-eta * (p_hat_s - y_s)^2)",
         "source": "zoe-swellmark-forge/scripts/forge_engine.py",
     },
+    {
+        "id": "eq17",
+        "family": "tomography",
+        "name": "Unified Nicholas Michael Kloster Operator (NMK), h_T(S) Sensitivity & Alignment Delta_A",
+        "formula": "NMK(rho|G) = E[int Tr_z((Pi_tau Z_s Pi_tau)^+ W e^(-t Delta_tau^F) Pi_tau) dPhi(tau)]; dA_smooth(S)/ds_i != 0; Delta_A = A_pre - A_post",
+        "source": "Operational Metacognition & Behavioral Tomography (7-Equation Core + Qwen2.5 Autograd)",
+    },
 )
 
 _TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*")
@@ -1061,6 +1068,98 @@ def compute_color_6d_state(
     }
 
 
+def _mat_mul(a: list[list[float]], b: list[list[float]]) -> list[list[float]]:
+    r = len(a)
+    return [
+        [math.fsum(a[i][k] * b[k][j] for k in range(r)) for j in range(r)]
+        for i in range(r)
+    ]
+
+
+def _mat_exp_neg(lap: list[list[float]], t_diff: float) -> list[list[float]]:
+    """Compute matrix exponential exp(-t_diff * lap) via scaling-and-squaring Taylor series."""
+    r = len(lap)
+    if r == 0:
+        return []
+    scaled = [[-t_diff * lap[i][j] for j in range(r)] for i in range(r)]
+    norm_inf = max(math.fsum(abs(x) for x in row) for row in scaled)
+    squarings = max(0, math.ceil(math.log2(max(1.0, norm_inf / 0.25))))
+    factor = 2.0 ** squarings
+    mat = [[scaled[i][j] / factor for j in range(r)] for i in range(r)]
+
+    # 12-term Taylor expansion I + M + M^2/2! + ... + M^12/12!
+    acc = [[1.0 if i == j else 0.0 for j in range(r)] for i in range(r)]
+    term = [[1.0 if i == j else 0.0 for j in range(r)] for i in range(r)]
+    for k in range(1, 13):
+        term = _mat_mul(term, mat)
+        inv_k = 1.0 / float(k)
+        for i in range(r):
+            for j in range(r):
+                term[i][j] *= inv_k
+                acc[i][j] += term[i][j]
+    for _ in range(squarings):
+        acc = _mat_mul(acc, acc)
+    return acc
+
+
+def compute_nmk_operator(
+    probs: Sequence[float],
+    *,
+    t_diff: float = 0.25,
+    reg_s: float = 0.05,
+    tau_grid: Sequence[float] = (0.02, 0.05, 0.10, 0.20, 0.35),
+) -> dict[str, Any]:
+    """Eq 17: Unified Nicholas Michael Kloster Operator NMK(rho | G) across threshold space."""
+    p_all = sorted(normalize_simplex(probs), reverse=True)[:8]
+    m = len(p_all)
+    p_sum = math.fsum(p_all)
+    p_norm = [x / p_sum for x in p_all] if p_sum > 0.0 else [1.0 / m] * m
+
+    # Symmetric affinity graph G over ranked coupled subsystem states (decaying spectral coupling)
+    adj = [
+        [0.0 if i == j else math.exp(-0.5 * abs(i - j)) * math.sqrt(p_norm[i] * p_norm[j]) for j in range(m)]
+        for i in range(m)
+    ]
+    profile: list[float] = []
+    grid = [float(tk) for tk in tau_grid]
+    for tk in grid:
+        active = [i for i in range(m) if p_all[i] > tk]
+        r = len(active)
+        if r == 0:
+            profile.append(0.0)
+            continue
+        # Subspace Laplacian Delta_tau = Pi_tau (D - A) Pi_tau
+        lap_sub = [[0.0] * r for _ in range(r)]
+        for a_i, gi in enumerate(active):
+            row_sum = 0.0
+            for a_j, gj in enumerate(active):
+                if a_i != a_j:
+                    w = adj[gi][gj]
+                    lap_sub[a_i][a_j] = -w
+                    row_sum += w
+            lap_sub[a_i][a_i] = row_sum
+        diff_op = _mat_exp_neg(lap_sub, float(t_diff))
+        # Exact Moore-Penrose pseudoinverse on diagonal active Z_s = diag(p_norm) + s*I
+        tr_val = math.fsum(
+            (p_all[active[a_i]] / (p_norm[active[a_i]] + float(reg_s))) * diff_op[a_i][a_i]
+            for a_i in range(r)
+        )
+        profile.append(round(tr_val, 5))
+
+    nmk_val = math.fsum(
+        0.5 * (profile[i] + profile[i + 1]) * (grid[i + 1] - grid[i])
+        for i in range(len(grid) - 1)
+    )
+    return {
+        "nmk_value": round(nmk_val, 6),
+        "tau_grid": grid,
+        "trace_profile": profile,
+        "diffusion_t": float(t_diff),
+        "regularization_s": float(reg_s),
+        "subsystem_rank": m,
+    }
+
+
 def compute_lyapunov_energy(
     *,
     a_tau: int,
@@ -1253,7 +1352,8 @@ class ZoeCognitiveLoopState:
             # 11. Eq 14: AFL Cascade Risk & 4-Stage Epistemic Separation Envelope
             afl = compute_afl_and_4stage(prompt=prompt, abstained=abstained, spectral=spectral, super_eq=super_eq)
 
-            # 12. Eq 16: Swellmark Forge Lyapunov Energy & Brier-Hedge Multiplicative Weights Update
+            # 12. Eq 16 & Eq 17: Swellmark Forge Lyapunov Energy, Brier-Hedge & Unified NMK Operator
+            nmk_op = compute_nmk_operator(p_curr)
             em_dashes = (reply or "").count("\u2014")
             lyapunov = compute_lyapunov_energy(
                 a_tau=spectral["a_tau"],
@@ -1305,6 +1405,7 @@ class ZoeCognitiveLoopState:
                     "hedge_top_sister": max(next_hedge_weights.items(), key=lambda kv: kv[1])[0],
                     "hedge_weights": {k: round(v, 4) for k, v in next_hedge_weights.items()},
                 },
+                "nmk_operator": nmk_op,
                 "previous_receipt_sha384": prev_receipt,
                 "safety_invariants": dict(SAFETY_INVARIANTS),
             }
@@ -1335,6 +1436,7 @@ class ZoeCognitiveLoopState:
                 "word_uniqueness_uk": language["word_uniqueness_uk"],
                 "resonance_100": language["resonance_100"],
                 "lyapunov_v": lyapunov["v_energy"],
+                "nmk_value": nmk_op["nmk_value"],
                 "receipt_sha384": receipt[:24],
             }
             self._history.append(
@@ -1438,6 +1540,7 @@ def evaluate_equation_sandbox(payload: Mapping[str, Any]) -> dict[str, Any]:
         abstain_and_widen=bandpass["abstain_and_widen"],
         em_dash_hits=text.count("\u2014"),
     )
+    nmk_op = compute_nmk_operator(probs)
     doc = {
         "contract": CONTRACT,
         "equations_evaluated": len(EQUATION_REGISTRY),
@@ -1452,6 +1555,7 @@ def evaluate_equation_sandbox(payload: Mapping[str, Any]) -> dict[str, Any]:
         "afl_and_4stage": afl,
         "color_6d": color_6d,
         "lyapunov_forge": lyapunov,
+        "nmk_operator": nmk_op,
         "safety_invariants": dict(SAFETY_INVARIANTS),
     }
     doc["receipt_sha384"] = _sha384_hex(doc)

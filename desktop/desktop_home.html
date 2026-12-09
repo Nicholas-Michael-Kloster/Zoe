@@ -675,6 +675,74 @@
     border-color: var(--gold);
     color: var(--gold);
   }
+  .metacog-card {
+    margin-top: 8px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: rgba(7, 11, 18, 0.82);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.74rem;
+  }
+  .metacog-summary {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #7ce8ff;
+    line-height: 1.45;
+  }
+  .metacog-row-label {
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+  .metacog-ribbon {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+  .tok-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.7rem;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+  }
+  .tok-chip.sharp {
+    border-color: rgba(52, 211, 153, 0.55);
+    background: rgba(16, 185, 129, 0.14);
+  }
+  .tok-chip.band {
+    border-color: rgba(56, 189, 248, 0.5);
+    background: rgba(56, 189, 248, 0.12);
+  }
+  .tok-chip.diffuse {
+    border-color: rgba(251, 191, 36, 0.65);
+    background: rgba(245, 158, 11, 0.16);
+  }
+  .tok-chip.steered {
+    box-shadow: 0 0 0 1px rgba(245, 208, 120, 0.85);
+  }
+  .tok-chip.grad-hi {
+    border-color: rgba(243, 86, 112, 0.65);
+    background: rgba(243, 86, 112, 0.16);
+    color: #ffd5de;
+  }
+  .tau-select {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 0.78rem;
+  }
 
   /* Unified All-in-One Left Rail + Workspace Stage */
   .zoe-app-frame {
@@ -1185,8 +1253,8 @@
     <div class="rail-group">
       <div class="rail-group-label">Labs &amp; Docs</div>
       <button type="button" class="rail-btn" id="navBtnEquations" data-pane-btn="equations">
-        <span>Equations (16 Live)</span>
-        <span class="rail-btn-meta"><span class="dot" id="railDotEq"></span><span id="railEqMini">16/16</span></span>
+        <span>Equations (17 Live)</span>
+        <span class="rail-btn-meta"><span class="dot" id="railDotEq"></span><span id="railEqMini">17/17</span></span>
       </button>
       <button type="button" class="rail-btn" id="navBtnLabs" data-pane-btn="labs">
         <span>Research Labs</span>
@@ -1298,6 +1366,8 @@
 
     <div class="studio-controls">
       <div class="toggle-group">
+        <label><input type="checkbox" id="metacogLlmToggle" checked/> Metacognition Equation Live Mind (A_tau + h_T + dA/ds + NMK)</label>
+        <label>tau <select id="metacogTauSelect" class="tau-select" aria-label="Metacognition threshold tau"><option value="0.02">0.02</option><option value="0.05" selected>0.05</option><option value="0.08">0.08</option><option value="0.12">0.12</option></select></label>
         <label><input type="checkbox" id="autoRouteToggle"/> Auto-Route by Domain</label>
         <label><input type="checkbox" id="claraCheckToggle" checked/> Clara L1-L5 Epistemic Check</label>
         <label><input type="checkbox" id="autoSpeakToggle" checked/> Auto-Speak Replies</label>
@@ -1306,13 +1376,13 @@
     </div>
 
     <div class="eq-live-strip" id="liveEqStrip" aria-label="Live Operational Metacognition and Autonomy Telemetry">
-      <div class="eq-chip">Metacognition A_tau / M4^1/4<strong id="liveEqAtau">--</strong></div>
-      <div class="eq-chip">Control Verdict<strong id="liveEqVerdict">READY</strong></div>
-      <div class="eq-chip">Autonomy P_tau,delta<strong id="liveEqAutonomy">--</strong></div>
-      <div class="eq-chip">J_Zoe Goal / Stem<strong id="liveEqGoal">--</strong></div>
+      <div class="eq-chip">A(S) / A_tau / M4^1/4<strong id="liveEqAtau">--</strong></div>
+      <div class="eq-chip">h_T(S) / A_smooth<strong id="liveEqVerdict">READY</strong></div>
+      <div class="eq-chip">dA_smooth/ds_i / NMK<strong id="liveEqAutonomy">--</strong></div>
+      <div class="eq-chip">J_Zoe Goal / Autonomy<strong id="liveEqGoal">--</strong></div>
       <div class="eq-chip">6D Coherence / Lemon (a)<strong id="liveEqColor6d">--</strong></div>
       <div class="eq-chip">Word Uniqueness U_K / R<strong id="liveEqUk">--</strong></div>
-      <div class="eq-chip">Lyapunov V / Wired<strong id="liveEqLyap">16/16 Live</strong></div>
+      <div class="eq-chip">Lyapunov V / Wired<strong id="liveEqLyap">17/17 Live</strong></div>
     </div>
 
     <div class="chat-feed" id="sisterChatFeed" role="log" aria-live="polite"></div>
@@ -2382,6 +2452,70 @@
         box.appendChild(brainLink);
       }
 
+      if (extra.real_token_metacognition) {
+        const rtm = extra.real_token_metacognition;
+        const sev = rtm.seven_equations || {};
+        const card = document.createElement('div');
+        card.className = 'metacog-card';
+
+        const sumLine = document.createElement('div');
+        sumLine.className = 'metacog-summary';
+        const ht = sev.eq3_h_t_of_s || {};
+        const sens = sev.eq5_universal_input_sensitivity || {};
+        const nmk = sev.eq7_nmk_operator || {};
+        sumLine.textContent = noEmDash(
+          '7-EQ LIVE: A(S)=' + String(sev.eq2_a_of_s !== undefined ? sev.eq2_a_of_s : rtm.mean_a_tau) +
+          ' | mean A_tau=' + Number(rtm.mean_a_tau || 0).toFixed(2) +
+          ' | h_T(S): L=' + String(ht.layers_l || 24) + ', ||h_T||=' + Number(ht.h_t_l2_norm || 0).toFixed(1) +
+          ' | A_smooth=' + Number(sev.eq4_a_smooth || 0).toFixed(3) +
+          ' | dA/ds!=0: ' + String(sens.nonzero_tokens || 0) + '/' + String(sens.total_tokens || 0) +
+          ' | M4^1/4=' + Number(rtm.mean_m4_root || 0).toFixed(3) +
+          ' | NMK=' + Number(nmk.nmk_value || 0).toFixed(4) +
+          ' | steered=' + String(rtm.steered_steps || 0) +
+          ' (' + String(rtm.verdict || 'ANSWER') + ')'
+        );
+        card.appendChild(sumLine);
+
+        if (Array.isArray(sens.user_tokens) && sens.user_tokens.length) {
+          const inLbl = document.createElement('div');
+          inLbl.className = 'metacog-row-label';
+          inLbl.textContent = 'Eq 5 Universal Input Sensitivity (dA_smooth(S)/ds_i on your message):';
+          card.appendChild(inLbl);
+          const inRib = document.createElement('div');
+          inRib.className = 'metacog-ribbon';
+          sens.user_tokens.slice(0, 18).forEach(function (ut) {
+            const chip = document.createElement('span');
+            chip.className = 'tok-chip' + (Number(ut.rel || 0) >= 0.65 ? ' grad-hi' : '');
+            const cleanTok = String(ut.token || '').trim() || '_';
+            chip.textContent = cleanTok + ' · ' + Number(ut.grad_norm || 0).toFixed(1);
+            inRib.appendChild(chip);
+          });
+          card.appendChild(inRib);
+        }
+
+        if (Array.isArray(rtm.trace) && rtm.trace.length) {
+          const outLbl = document.createElement('div');
+          outLbl.className = 'metacog-row-label';
+          outLbl.textContent = 'Live Token A_tau(p_t) Trajectory (green<=2, cyan=3..5, amber>=6, gold=steered):';
+          card.appendChild(outLbl);
+          const outRib = document.createElement('div');
+          outRib.className = 'metacog-ribbon';
+          rtm.trace.slice(0, 24).forEach(function (tr) {
+            const chip = document.createElement('span');
+            const at = Number(tr.a_tau || 0);
+            let cls = 'tok-chip ' + (at <= 2 ? 'sharp' : (at <= 5 ? 'band' : 'diffuse'));
+            if (tr.steering && tr.steering !== 'in_band') cls += ' steered';
+            chip.className = cls;
+            const tokStr = String(tr.token || '').replace(/\s+/g, ' ').trim() || '_';
+            chip.textContent = tokStr + '[' + String(at) + ']';
+            chip.title = 'p=' + Number(tr.p || 0).toFixed(3) + ' | A_tau=' + String(at) + ' | M4^1/4=' + Number(tr.m4_root || 0).toFixed(3) + ' | ' + String(tr.steering || 'in_band');
+            outRib.appendChild(chip);
+          });
+          card.appendChild(outRib);
+        }
+        box.appendChild(card);
+      }
+
       if (extra.clara_note) {
         const note = document.createElement('div');
         note.className = 'clara-note';
@@ -2399,21 +2533,39 @@
       appendMessage('user', byKey(selectedKey), prompt, {});
       const targetSister = autoRouteEl.checked ? 'auto' : selectedKey;
       const includeClara = Boolean(claraToggleEl.checked);
+      const metacogToggleEl = document.getElementById('metacogLlmToggle');
+      const metacogTauEl = document.getElementById('metacogTauSelect');
+      const useMetacogLlm = Boolean(metacogToggleEl && metacogToggleEl.checked);
+      const tauVal = parseFloat(String((metacogTauEl && metacogTauEl.value) || '0.05')) || 0.05;
       let res = null;
 
       if (serverOnline) {
+        if (useMetacogLlm && micHint) {
+          micHint.textContent = 'Running 7-equation Operational Metacognition (A_tau, h_T(S), dA_smooth/ds_i, NMK) on local Qwen2.5...';
+        }
         try {
           const ctrl = new AbortController();
-          const timer = setTimeout(function () { ctrl.abort(); }, 2500);
+          const timeoutMs = useMetacogLlm ? 28000 : 2500;
+          const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
           const resp = await fetch('/api/sister/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sister: targetSister, prompt: prompt, include_clara_check: includeClara }),
+            body: JSON.stringify({
+              sister: targetSister,
+              prompt: prompt,
+              include_clara_check: includeClara,
+              metacognition_llm: useMetacogLlm,
+              tau: tauVal,
+              steer_metacognition: true
+            }),
             signal: ctrl.signal
           });
           clearTimeout(timer);
           if (resp.ok) res = await resp.json();
         } catch (e) {}
+      }
+      if (micHint) {
+        micHint.textContent = 'Ready for live text or voice ($0.00 offline baseline).';
       }
       if (!res) {
         res = offlineSisterChatJS(selectedKey, prompt, includeClara, autoRouteEl.checked);
@@ -2425,6 +2577,7 @@
       const voiceBadge = appendMessage('assistant', persona, res.reply, {
         mode: res.mode,
         clara_note: res.clara_note,
+        real_token_metacognition: res.real_token_metacognition || null,
         prompt: prompt
       });
       renderLiveEquationTelemetry(res);
@@ -3716,22 +3869,44 @@
       const ly = doc.lyapunov_forge || {};
       const th15 = doc.consensus_theorem15 || {};
       const kkt = doc.bandpass_kkt || {};
-      const wired = Number(doc.equations_wired || doc.equations_evaluated || 16);
+      const wired = Number(doc.equations_wired || doc.equations_evaluated || 17);
+      const rtm = doc.real_token_metacognition || null;
+      const sev = (rtm && rtm.seven_equations) || null;
+      const nmkDoc = (sev && sev.eq7_nmk_operator) || doc.nmk_operator || {};
 
       const elAtau = document.getElementById('liveEqAtau');
-      if (elAtau) elAtau.textContent = 'A=' + String(mc.a_tau !== undefined ? mc.a_tau : '--') + ' / M4=' + (mc.m4_root_sharpness !== undefined ? Number(mc.m4_root_sharpness).toFixed(3) : '--');
+      if (elAtau) {
+        if (rtm && sev) {
+          elAtau.textContent = 'A(S)=' + String(sev.eq2_a_of_s) + ' / A=' + Number(rtm.mean_a_tau || 0).toFixed(2) + ' / M4=' + Number(rtm.mean_m4_root || 0).toFixed(3);
+        } else {
+          elAtau.textContent = 'A=' + String(mc.a_tau !== undefined ? mc.a_tau : '--') + ' / M4=' + (mc.m4_root_sharpness !== undefined ? Number(mc.m4_root_sharpness).toFixed(3) : '--');
+        }
+      }
       const elVerdict = document.getElementById('liveEqVerdict');
-      if (elVerdict) elVerdict.textContent = String(mc.control_verdict || 'READY');
+      if (elVerdict) {
+        if (sev && sev.eq3_h_t_of_s) {
+          elVerdict.textContent = 'L=' + String(sev.eq3_h_t_of_s.layers_l) + ' ||h||=' + Number(sev.eq3_h_t_of_s.h_t_l2_norm || 0).toFixed(0) + ' / As=' + Number(sev.eq4_a_smooth || 0).toFixed(2);
+        } else {
+          elVerdict.textContent = String(mc.control_verdict || 'READY');
+        }
+      }
       const elAuto = document.getElementById('liveEqAutonomy');
-      if (elAuto) elAuto.textContent = 'P=' + String(au.effective_perception_count !== undefined ? au.effective_perception_count : '--') + ' (' + (au.deliberative_coverage_geometric_mean !== undefined ? Number(au.deliberative_coverage_geometric_mean).toFixed(2) : '--') + ')';
+      if (elAuto) {
+        if (sev && sev.eq5_universal_input_sensitivity) {
+          const sn = sev.eq5_universal_input_sensitivity;
+          elAuto.textContent = (sn.all_nonzero ? 'ALL!=0 ' : '') + '(' + String(sn.nonzero_tokens) + '/' + String(sn.total_tokens) + ') NMK=' + Number(nmkDoc.nmk_value || 0).toFixed(3);
+        } else {
+          elAuto.textContent = 'P=' + String(au.effective_perception_count !== undefined ? au.effective_perception_count : '--') + ' / NMK=' + (nmkDoc.nmk_value !== undefined ? Number(nmkDoc.nmk_value).toFixed(3) : '--');
+        }
+      }
       const elGoal = document.getElementById('liveEqGoal');
-      if (elGoal) elGoal.textContent = String(se.goal_tag || '--');
+      if (elGoal) elGoal.textContent = String(se.goal_tag || '--') + ' / P=' + String(au.effective_perception_count !== undefined ? au.effective_perception_count : '--');
       const elC6 = document.getElementById('liveEqColor6d');
       if (elC6) elC6.textContent = (c6.coherence !== undefined ? Number(c6.coherence).toFixed(2) : '--') + ' / a=' + (c6.lemon_autonomy !== undefined ? Number(c6.lemon_autonomy).toFixed(2) : '--');
       const elUk = document.getElementById('liveEqUk');
       if (elUk) elUk.textContent = (lr.word_uniqueness_uk !== undefined ? Number(lr.word_uniqueness_uk).toFixed(1) : '--') + ' / R=' + (lr.resonance_100 !== undefined ? Number(lr.resonance_100).toFixed(1) : '--');
       const elLy = document.getElementById('liveEqLyap');
-      if (elLy) elLy.textContent = 'V=' + (ly.v_energy !== undefined ? Number(ly.v_energy).toFixed(2) : '0.00') + ' (' + wired + '/16)';
+      if (elLy) elLy.textContent = 'V=' + (ly.v_energy !== undefined ? Number(ly.v_energy).toFixed(2) : '0.00') + ' (' + wired + '/17)';
 
       const metaVal = document.getElementById('eqMetaVal');
       if (metaVal) metaVal.textContent = 'A=' + String(mc.a_tau) + ' | M4=' + (mc.m4_root_sharpness !== undefined ? Number(mc.m4_root_sharpness).toFixed(4) : '--') + ' | ' + String(mc.control_verdict || '');
@@ -3755,9 +3930,9 @@
       if (!doc) return;
       const count = Number(doc.equations_count || 0);
       const badge = document.getElementById('eqStatusBadge');
-      if (badge) badge.textContent = count + '/16 wired';
+      if (badge) badge.textContent = count + '/17 wired';
       const mini = document.getElementById('railEqMini');
-      if (mini) mini.textContent = count + '/16';
+      if (mini) mini.textContent = count + '/17';
       const ls = doc.live_state || {};
       const turnVal = document.getElementById('eqTurnVal');
       if (turnVal) turnVal.textContent = String(ls.turn_count || 0) + ' / ' + String(count);
@@ -3845,8 +4020,9 @@
             renderLiveEquationTelemetry(data);
             if (outEl) {
               outEl.textContent = noEmDash(
-                '16/16 evaluated | A_tau=' + String(data.metacognition.a_tau) +
+                String(data.equations_evaluated || 17) + '/17 evaluated | A_tau=' + String(data.metacognition.a_tau) +
                 ' | M4^1/4=' + Number(data.metacognition.m4_root_sharpness).toFixed(4) +
+                ' | NMK=' + Number((data.nmk_operator && data.nmk_operator.nmk_value) || 0).toFixed(4) +
                 ' | verdict=' + String(data.metacognition.control_verdict) +
                 ' | autonomy=' + String(data.autonomy.classification) +
                 ' (P_eff=' + String(data.autonomy.effective_perception_count) + ')' +
