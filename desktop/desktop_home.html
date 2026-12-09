@@ -1847,8 +1847,10 @@
             <label><input type="checkbox" id="autoSpeakToggle" checked/> Auto-Speak</label>
           </div>
           <button type="button" class="btn-mini" id="refreshModelsBtn">Refresh Models</button>
+          <button type="button" class="btn-mini" id="openModelWizardBtn">Model Wizard</button>
           <button type="button" class="btn-mini" id="stopVoiceBtn">Stop Speech</button>
         </div>
+        <div class="mg-summary" id="modelWizardPanel" style="display:none;margin-bottom:10px;white-space:pre-wrap;font-family:monospace;font-size:12px;" aria-live="polite"></div>
 
         <div class="eq-live-strip" id="liveEqStrip" aria-label="Live Operational Metacognition and Autonomy Telemetry">
           <div class="eq-chip">A(S) / A_tau / M4^1/4<strong id="liveEqAtau">--</strong></div>
@@ -2370,7 +2372,7 @@
       <div class="mg-kv">03 NextOS &amp; Aza<strong id="ecoNextosVal">com.zoe.aza.terminal (&lt;=45 MiB)</strong></div>
       <div class="mg-kv">Pixel 7 (2A111FDH200CZY)<strong id="ecoPixelVal">unprobed (read-only ADB)</strong></div>
       <div class="mg-kv">APDU Hex (8002...9000)<strong id="ecoApduVal">--</strong></div>
-      <div class="mg-kv">Pixel Bridges<strong id="ecoBridgesVal">:8774/phone · :8778 · :8765/fieldglass</strong></div>
+      <div class="mg-kv">Pixel Bridges<strong id="ecoBridgesVal">:8774/phone · :8778 · :8779/nextos</strong></div>
     </div>
 
     <label class="mg-field" for="ecoWitnessProbsInput">
@@ -2380,7 +2382,9 @@
 
     <div class="mg-actions">
       <button type="button" class="mg-primary" id="ecoRunWitnessBtn">Run Q0.15 Witness</button>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#d6d0c4;"><input type="checkbox" id="ecoHardwareApduToggle"/> Try PC/SC Card (opt-in)</label>
       <button type="button" class="mg-glioma" id="ecoProbePixelBtn">Probe Pixel 7 ADB</button>
+      <button type="button" class="mg-glioma" id="ecoSetupForwardBtn">Setup ADB Forward</button>
       <button type="button" id="ecoRefreshBtn">Refresh Trinity Status</button>
       <a class="mg-link-btn" href="http://127.0.0.1:8774/phone" target="_blank" rel="noopener noreferrer">Phone :8774</a>
       <a class="mg-link-btn" href="http://127.0.0.1:8765/fieldglass" target="_blank" rel="noopener noreferrer">Fieldglass :8765</a>
@@ -2388,6 +2392,30 @@
     </div>
 
     <div class="mg-summary" id="ecoSummaryOut" aria-live="polite">Simulated Q0.15 Java Card protocol witness (no physical PC/SC reader or carrier eUICC provisioned; measurement != evidence != action). NextOS CLI: nextos hud | ablate | bench vs | demo | cage.</div>
+  </section>
+
+  <section class="workspace-lab" id="visionEmbedTdcCard" aria-label="Guided Vision Loupe, Soroban Embed, and TxGemma TDC Advisory">
+    <div class="studio-header">
+      <div>
+        <h2 class="studio-title">Guided Vision (64 -&gt; 256) · Soroban Embed · TxGemma Preclinical</h2>
+        <div class="studio-sub">Theorem 14 focus sharpness + EMA hazard FPS · EmbeddingGemma 2 INT8 recall · Flora TxGemma-2B TDC advisory ($0.00 offline)</div>
+      </div>
+      <span class="badge" id="vetStatusBadge">LOW_64 standby</span>
+    </div>
+
+    <div class="mg-kv-grid">
+      <div class="mg-kv">Guided Vision Mode<strong id="vetVisionVal">LOW_64 (64 tok · 1.0 Hz)</strong></div>
+      <div class="mg-kv">Soroban INT8 Recall<strong id="vetEmbedVal">ready (64-dim)</strong></div>
+      <div class="mg-kv">TxGemma-2B TDC<strong id="vetTdcVal">advisory standby</strong></div>
+    </div>
+
+    <div class="mg-actions">
+      <button type="button" class="mg-primary" id="vetVisionStepBtn">Step Vision Loupe (Sharp)</button>
+      <button type="button" class="mg-glioma" id="vetEmbedRunBtn">Embed &amp; Soroban Recall</button>
+      <button type="button" id="vetTdcRunBtn">Screen Sample SMILES (Advisory)</button>
+    </div>
+
+    <div class="mg-summary" id="vetSummaryOut" aria-live="polite">Non-clinical computational research tools only (advisory_only=True, clinical_action_authorized=False, wet_lab_validation_required=True).</div>
   </section>
   </div>
 
@@ -5170,10 +5198,42 @@
     const modelDrop = document.getElementById('modelSelectDropdown');
     const cloudEscChk = document.getElementById('cloudEscalationToggle');
     const refreshModelsBtn = document.getElementById('refreshModelsBtn');
+    const openWizardBtn = document.getElementById('openModelWizardBtn');
+    const wizardPanel = document.getElementById('modelWizardPanel');
     const enableCloudBtn = document.getElementById('modelBannerEnableCloudBtn');
     if (modelDrop) modelDrop.addEventListener('change', updateModelAvailabilityBanner);
     if (cloudEscChk) cloudEscChk.addEventListener('change', updateModelAvailabilityBanner);
     if (refreshModelsBtn) refreshModelsBtn.addEventListener('click', function () { refreshModelsCatalog(true); });
+    if (openWizardBtn && wizardPanel) {
+      openWizardBtn.addEventListener('click', async function () {
+        if (wizardPanel.style.display === 'block' && wizardPanel.textContent) {
+          wizardPanel.style.display = 'none';
+          return;
+        }
+        wizardPanel.style.display = 'block';
+        wizardPanel.textContent = 'Checking model readiness ($0.00 local probe)...';
+        try {
+          const resp = await fetch('/api/models/wizard?probe=1');
+          const wiz = await resp.json();
+          if (!resp.ok) {
+            wizardPanel.textContent = 'Wizard error: ' + String((wiz && wiz.error) || resp.status);
+            return;
+          }
+          const recs = Array.isArray(wiz.recommended_first_pulls) ? wiz.recommended_first_pulls : [];
+          const lines = [
+            'Ready: ' + String(wiz.ready_count || 0) + '/' + String(wiz.total_models || 0) + ' ($0.00 default) | CLI: zoe-app wizard',
+            'Recommended offline pulls:'
+          ];
+          recs.forEach(function (r) {
+            const cmd = (Array.isArray(r.commands) && r.commands[0]) ? r.commands[0] : '';
+            lines.push('  ' + String(r.id) + ': ' + String(cmd));
+          });
+          wizardPanel.textContent = noEmDash(lines.join('\n'));
+        } catch (err) {
+          wizardPanel.textContent = 'Wizard fetch error: ' + String(err);
+        }
+      });
+    }
     if (enableCloudBtn && cloudEscChk) {
       enableCloudBtn.addEventListener('click', function () {
         cloudEscChk.checked = true;
@@ -5205,8 +5265,11 @@
       }
       const elPix = document.getElementById('ecoPixelVal');
       if (elPix) {
+        const pkgNote = px.zoe_beta_installed || px.aza_terminal_installed
+          ? (' [zoe=' + String(Boolean(px.zoe_beta_installed)) + ', aza=' + String(Boolean(px.aza_terminal_installed)) + ']')
+          : '';
         elPix.textContent = px.connected
-          ? ('connected: ' + String(px.target_serial || '2A111FDH200CZY'))
+          ? ('connected: ' + String(px.target_serial || '2A111FDH200CZY') + pkgNote)
           : (String(px.target_serial || '2A111FDH200CZY') + ' (' + (px.probed ? 'offline' : 'unprobed') + ')');
       }
       const elApdu = document.getElementById('ecoApduVal');
@@ -5215,7 +5278,10 @@
       }
       const elBr = document.getElementById('ecoBridgesVal');
       if (elBr && br.phone) {
-        elBr.textContent = ':8774/phone · :8778 · :8765/fieldglass';
+        const fwdCnt = Array.isArray(px.adb_forwards) ? px.adb_forwards.length : 0;
+        const revCnt = Array.isArray(px.adb_reverses) ? px.adb_reverses.length : 0;
+        const nh = (px.nextos_health && px.nextos_health.reachable) ? 'NextOS UP' : 'NextOS standby';
+        elBr.textContent = ':8774 · :8778 · :8779 (' + nh + ', fwd=' + String(fwdCnt) + ', rev=' + String(revCnt) + ')';
       }
       const out = document.getElementById('ecoSummaryOut');
       if (out && planes['01_tiny_zoe']) {
@@ -5240,9 +5306,38 @@
     function initEcosystemTrinityCard() {
       const runBtn = document.getElementById('ecoRunWitnessBtn');
       const probeBtn = document.getElementById('ecoProbePixelBtn');
+      const fwdBtn = document.getElementById('ecoSetupForwardBtn');
+      const hwChk = document.getElementById('ecoHardwareApduToggle');
       const refBtn = document.getElementById('ecoRefreshBtn');
       if (refBtn) {
         refBtn.addEventListener('click', function () { refreshEcosystemStatus(false); });
+      }
+      if (fwdBtn) {
+        fwdBtn.addEventListener('click', async function () {
+          const out = document.getElementById('ecoSummaryOut');
+          if (out) out.textContent = 'Setting up allowlisted Pixel 7 ADB loopback tunnels (KevlarToolGate guarded)...';
+          try {
+            const resp = await fetch('/api/zoe/devices/action', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'setup_pixel_forward', dry_run: false })
+            });
+            const data = await resp.json();
+            if (resp.ok && data && data.ecosystem) {
+              renderEcosystemStatus(data.ecosystem);
+              const fr = data.forward_result || {};
+              if (out) {
+                out.textContent = noEmDash(
+                  'ADB forward complete (all_ok=' + String(Boolean(fr.all_ok)) + ', ws=' + String(fr.ws_ablate_url || 'ws://127.0.0.1:8779/ws/ablate') + ').'
+                );
+              }
+            } else if (out) {
+              out.textContent = 'ADB forward status: ' + String((data && data.error) || resp.status);
+            }
+          } catch (err) {
+            if (out) out.textContent = 'ADB forward error: ' + String(err);
+          }
+        });
       }
       if (probeBtn) {
         probeBtn.addEventListener('click', async function () {
@@ -5266,12 +5361,13 @@
           const out = document.getElementById('ecoSummaryOut');
           const raw = String((document.getElementById('ecoWitnessProbsInput') || {}).value || '0.70, 0.20, 0.08, 0.02');
           const probs = raw.split(',').map(function (s) { return parseFloat(s.trim()); }).filter(function (v) { return !isNaN(v) && v >= 0; });
+          const tryHw = Boolean(hwChk && hwChk.checked);
           if (out) out.textContent = 'Running Tiny Zoe Q0.15 APDU witness (AID F24E75636C6964655A6F6501)...';
           try {
             const resp = await fetch('/api/zoe/tiny-zoe/witness', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ probabilities: probs, tau: 0.05, source: 'laptop' })
+              body: JSON.stringify({ probabilities: probs, tau: 0.05, source: 'laptop', hardware_apdu: tryHw })
             });
             const data = await resp.json();
             if (!resp.ok) {
@@ -5286,6 +5382,7 @@
             if (out) {
               out.textContent = noEmDash(
                 'AID ' + String(w.aid || 'F24E75636C6964655A6F6501') +
+                ' | mode=' + String(w.transport_mode || 'simulated_q015') +
                 ' | Q0.15 A_tau=' + String(w.accessible) + ' (float64=' + String(w.float64_accessible) + ', quant_changed=' + String(Boolean(w.quantization_changed)) + ')' +
                 ' | APDU ' + String(w.apdu_request_hex || '') + ' -> ' + String(w.apdu_response_hex || '') +
                 ' | ' + String(w.honest_boundary || '')
@@ -5298,9 +5395,77 @@
       }
     }
 
+    function initVisionEmbedTdcCard() {
+      const visBtn = document.getElementById('vetVisionStepBtn');
+      const embBtn = document.getElementById('vetEmbedRunBtn');
+      const tdcBtn = document.getElementById('vetTdcRunBtn');
+      const out = document.getElementById('vetSummaryOut');
+      const badge = document.getElementById('vetStatusBadge');
+      if (visBtn) {
+        visBtn.addEventListener('click', async function () {
+          try {
+            const resp = await fetch('/api/zoe/vision/step', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ center: [0.5, 0.5], sharpness_m2: 0.78, hazard_score: 0.65 })
+            });
+            const d = await resp.json();
+            const el = document.getElementById('vetVisionVal');
+            if (el) el.textContent = String(d.mode || 'LOW_64') + ' (' + String(d.token_budget || 64) + ' tok · ' + String(d.fps_hz || 1.0) + ' Hz)';
+            if (badge) badge.textContent = String(d.mode || 'LOW_64') + ' active';
+            if (out) out.textContent = noEmDash('Guided Vision: mode=' + String(d.mode) + ' | M2=' + String(d.sharpness_m2) + ' | fps=' + String(d.fps_hz) + ' Hz | idle=' + String(d.idle_elapsed_sec) + 's/' + String(d.idle_timeout_sec) + 's.');
+          } catch (err) {
+            if (out) out.textContent = 'Vision step error: ' + String(err);
+          }
+        });
+      }
+      if (embBtn) {
+        embBtn.addEventListener('click', async function () {
+          try {
+            const resp = await fetch('/api/models/embed', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                texts: ['Operational metacognition accessible volume A_tau', 'Glioblastoma botanical screening lane'],
+                dim: 64,
+                store_soroban: true,
+                query_text: 'accessible volume metacognition'
+              })
+            });
+            const d = await resp.json();
+            const el = document.getElementById('vetEmbedVal');
+            const top = (Array.isArray(d.soroban_matches) && d.soroban_matches[0]) ? d.soroban_matches[0] : null;
+            if (el) el.textContent = String(d.dim || 64) + '-dim · stored=' + String(d.soroban_stored || 0) + (top ? (' · cos=' + String(top.cosine_sim)) : '');
+            if (out) out.textContent = noEmDash(String(d.note || 'Soroban embed complete.') + (top ? (' Top recall: ' + String(top.key) + ' (' + String(top.cosine_sim) + ')') : ''));
+          } catch (err) {
+            if (out) out.textContent = 'Embed error: ' + String(err);
+          }
+        });
+      }
+      if (tdcBtn) {
+        tdcBtn.addEventListener('click', async function () {
+          try {
+            const resp = await fetch('/api/models/tdc-predict', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ smiles: 'CC(=O)Oc1ccccc1C(=O)O', task: 'bbb_martins' })
+            });
+            const d = await resp.json();
+            const el = document.getElementById('vetTdcVal');
+            const desc = d.descriptors || {};
+            if (el) el.textContent = String(d.status || 'weights_missing') + ' · atoms=' + String(desc.heavy_atom_count || 0);
+            if (out) out.textContent = noEmDash(String(d.note || 'TxGemma advisory complete.'));
+          } catch (err) {
+            if (out) out.textContent = 'TDC error: ' + String(err);
+          }
+        });
+      }
+    }
+
     initUnifiedShell();
     initEquationsLab();
     initEcosystemTrinityCard();
+    initVisionEmbedTdcCard();
     probeBackend();
     refreshEcosystemStatus(false);
   })();

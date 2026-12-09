@@ -696,6 +696,7 @@ _ECOSYSTEM_ALLOWED_ACTIONS = frozenset(
         "status",
         "refresh_ecosystem",
         "probe_pixel_adb",
+        "setup_pixel_forward",
         "open_phone_bridge",
         "open_fieldglass_pixel",
         "open_trinity_plane",
@@ -704,6 +705,8 @@ _ECOSYSTEM_ALLOWED_ACTIONS = frozenset(
 _ECOSYSTEM_BRIDGES: dict[str, str] = {
     "phone": "http://127.0.0.1:8774/phone",
     "aza_ws": "http://127.0.0.1:8778",
+    "nextos_health": "http://127.0.0.1:8779/api/health",
+    "nextos_ws": "ws://127.0.0.1:8779/ws/ablate",
     "fieldglass": "http://127.0.0.1:8765/fieldglass",
     "trinity": "http://127.0.0.1:8767",
 }
@@ -844,6 +847,16 @@ def _probe_pixel_adb(
                 devices.append({"serial": serial, "state": state, "detail": " ".join(parts[2:])[:120]})
                 if serial == _PIXEL_SERIAL_DEFAULT and state == "device":
                     pixel_connected = True
+        extra_pixel: dict[str, Any] = {}
+        gb = _load_gap_bridges()
+        if pixel_connected and gb is not None and hasattr(gb, "inspect_pixel_packages_and_tunnels"):
+            extra_pixel = gb.inspect_pixel_packages_and_tunnels(
+                adb_bin,
+                _PIXEL_SERIAL_DEFAULT,
+                timeout_s=min(1.5, max(0.2, float(timeout_s))),
+            )
+        elif gb is not None and hasattr(gb, "probe_nextos_and_ablation_health"):
+            extra_pixel = gb.probe_nextos_and_ablation_health(timeout_s=0.35)
         return {
             "probed": True,
             "connected": pixel_connected,
@@ -851,6 +864,7 @@ def _probe_pixel_adb(
             "devices": devices,
             "adb_available": True,
             "kevlar_tool_gate": gate_res,
+            **extra_pixel,
             "note": (
                 f"Pixel 7 ({_PIXEL_SERIAL_DEFAULT}) attached via read-only ADB."
                 if pixel_connected
@@ -971,10 +985,21 @@ def handle_tiny_zoe_witness(payload: dict[str, Any], repo_root: Path | None = No
     source = _opt_str_field(payload, "source", "laptop").strip().lower() or "laptop"
     if source not in ("laptop", "android", "apple"):
         raise ValueError("source must be 'laptop', 'android', or 'apple'")
+    hardware_apdu = _opt_bool_field(payload, "hardware_apdu", False)
+    raw_reader_idx = payload.get("reader_index", 0)
+    if isinstance(raw_reader_idx, bool) or not isinstance(raw_reader_idx, int) or raw_reader_idx < 0:
+        raise ValueError("reader_index must be a non-negative integer")
 
     ub = _load_unified_brain()
     if ub is not None and hasattr(ub, "run_tiny_zoe_witness"):
-        witness = ub.run_tiny_zoe_witness(probs, tau=tau_val, source=source, repo_root=repo_root)
+        witness = ub.run_tiny_zoe_witness(
+            probs,
+            tau=tau_val,
+            source=source,
+            repo_root=repo_root,
+            hardware_apdu=hardware_apdu,
+            reader_index=raw_reader_idx,
+        )
     else:
         acc = sum(1 for v in probs if v > tau_val)
         boundary_msg = "Simulated Q0.15 Java Card protocol witness (no physical PC/SC reader provisioned)."
@@ -1034,8 +1059,24 @@ def handle_devices_action(payload: dict[str, Any], repo_root: Path | None = None
         "open_trinity_plane": _ECOSYSTEM_BRIDGES["trinity"],
     }
     bridge_url = bridge_map.get(action)
-    probe_flag = action == "probe_pixel_adb" and not effective_dry_run
+    probe_flag = action in ("probe_pixel_adb", "setup_pixel_forward") and not effective_dry_run
+    forward_result: dict[str, Any] | None = None
     try:
+        if action == "setup_pixel_forward":
+            gb = _load_gap_bridges()
+            if gb is None or not hasattr(gb, "setup_pixel_adb_forwards"):
+                raise ValueError("zoe_gap_bridges module unavailable")
+            raw_setup = gb.setup_pixel_adb_forwards
+            guarded_setup = (
+                ub.kevlar_tool_gate(domain="action", reversible=True)(raw_setup)
+                if (ub is not None and hasattr(ub, "kevlar_tool_gate"))
+                else raw_setup
+            )
+            forward_result = guarded_setup(
+                serial=_PIXEL_SERIAL_DEFAULT,
+                dry_run=effective_dry_run,
+                **gate_kwargs,
+            )
         _, eco = handle_ecosystem_status({"probe": ["0"]}, repo_root=repo_root)
         if probe_flag:
             eco["pixel_7"] = _probe_pixel_adb(
@@ -1060,6 +1101,7 @@ def handle_devices_action(payload: dict[str, Any], repo_root: Path | None = None
         "action": action,
         "dry_run": effective_dry_run,
         "bridge_url": bridge_url,
+        "forward_result": forward_result,
         "kevlar_tool_gate": gate_res,
         "ecosystem": eco,
         "safety_invariants": dict(SAFETY_INVARIANTS),
@@ -1133,6 +1175,17 @@ def _load_model_router() -> Any | None:
         sys.path.insert(0, str(here))
     try:
         return importlib.import_module("zoe_model_router")
+    except Exception:
+        return None
+
+
+def _load_gap_bridges() -> Any | None:
+    """Load sibling zoe_gap_bridges module from desktop_dir cleanly."""
+    here = Path(__file__).resolve().parent
+    if str(here) not in sys.path:
+        sys.path.insert(0, str(here))
+    try:
+        return importlib.import_module("zoe_gap_bridges")
     except Exception:
         return None
 
@@ -1997,6 +2050,56 @@ def handle_models_health(payload: dict[str, Any] | None = None) -> tuple[int, di
     doc = dict(zmr.discover_model_catalog(probe_loopback=probe))
     doc["safety_invariants"] = dict(SAFETY_INVARIANTS)
     return 200, doc
+
+
+def handle_models_wizard(query_params: dict[str, list[str]] | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/models/wizard returning actionable $0.00 provisioning guidance."""
+    qs = query_params or {}
+    probe = False
+    if "probe" in qs:
+        probe = _parse_strict_query_bool(qs["probe"][0], "probe")
+    only_missing = True
+    if "all" in qs:
+        only_missing = not _parse_strict_query_bool(qs["all"][0], "all")
+    zmr = _load_model_router()
+    gb = _load_gap_bridges()
+    if zmr is None or gb is None:
+        return 503, {"error": "model wizard modules unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    catalog_doc = zmr.discover_model_catalog(probe_loopback=probe)
+    plan = gb.build_model_wizard_plan(catalog_doc, only_missing=only_missing)
+    return 200, plan
+
+
+def handle_models_embed(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/models/embed for embeddinggemma-2 Matryoshka vectors + Soroban INT8 recall."""
+    gb = _load_gap_bridges()
+    if gb is None:
+        return 503, {"error": "zoe_gap_bridges unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    zmr = _load_model_router()
+    ub = _load_unified_brain()
+    router = zmr.ModelRouter() if (zmr is not None and hasattr(zmr, "ModelRouter")) else None
+    soroban_cls = getattr(ub, "SorobanInt8RingBuffer", None) if ub is not None else None
+    return 200, gb.run_embedding_request(payload, router=router, soroban_cls=soroban_cls)
+
+
+def handle_models_tdc_predict(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/models/tdc-predict for TxGemma-2B preclinical advisory screening."""
+    gb = _load_gap_bridges()
+    if gb is None:
+        return 503, {"error": "zoe_gap_bridges unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    zmr = _load_model_router()
+    router = zmr.ModelRouter() if (zmr is not None and hasattr(zmr, "ModelRouter")) else None
+    return 200, gb.run_tdc_predict_request(payload, router=router)
+
+
+def handle_vision_step(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/vision/step for 64 -> 256 Guided Vision loupe & EMA hazard FPS."""
+    gb = _load_gap_bridges()
+    if gb is None:
+        return 503, {"error": "zoe_gap_bridges unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    zmr = _load_model_router()
+    replay_cls = getattr(zmr, "OfflineEdgeReplayModel", None) if zmr is not None else None
+    return 200, gb.get_guided_vision_controller().step(payload, replay_model_cls=replay_cls)
 
 
 def handle_constellation_status(query_params: dict[str, list[str]] | None = None) -> tuple[int, dict[str, Any]]:
@@ -3015,6 +3118,15 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
             return
+        if path == "/api/models/wizard":
+            if not self._check_loopback_headers():
+                return
+            try:
+                status, payload = handle_models_wizard(urllib.parse.parse_qs(parsed.query, keep_blank_values=True))
+                self._send_json(status, payload)
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc), "safety_invariants": dict(SAFETY_INVARIANTS)})
+            return
         if path == "/api/zoe/core/status":
             if not self._check_loopback_headers():
                 return
@@ -3124,6 +3236,9 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             "/api/sister/chat",
             "/api/sister/speak",
             "/api/models/health",
+            "/api/models/embed",
+            "/api/models/tdc-predict",
+            "/api/zoe/vision/step",
             "/api/zoe/mic/start",
             "/api/zoe/mic/stop",
             "/api/zoe/transcribe",
@@ -3145,18 +3260,27 @@ class RangeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             max_bytes = 4_194_304
         elif path == "/api/workspace/validate":
             max_bytes = _WORKSPACE_MAX_BYTES
-        elif path in ("/api/models/health", "/api/stack/action", "/api/equations/evaluate", "/api/zoe/mic/start", "/api/zoe/mic/stop", "/api/zoe/tiny-zoe/witness", "/api/zoe/devices/action"):
+        elif path in ("/api/models/health", "/api/models/tdc-predict", "/api/stack/action", "/api/equations/evaluate", "/api/zoe/mic/start", "/api/zoe/mic/stop", "/api/zoe/tiny-zoe/witness", "/api/zoe/devices/action"):
             max_bytes = 65_536
         else:
             max_bytes = 262_144
         try:
             content_len = int(self.headers.get("Content-Length") or "0")
-            if path in ("/api/models/health", "/api/sima-facetime/check", "/api/zoe/mic/start", "/api/zoe/mic/stop", "/api/zoe/tiny-zoe/witness") and content_len == 0:
+            if path in ("/api/models/health", "/api/sima-facetime/check", "/api/zoe/mic/start", "/api/zoe/mic/stop", "/api/zoe/tiny-zoe/witness", "/api/zoe/vision/step") and content_len == 0:
                 body = {}
             else:
                 body = self._read_json_body(max_bytes=max_bytes)
             if path == "/api/models/health":
                 status, result = handle_models_health(body)
+                self._send_json(status, result)
+            elif path == "/api/models/embed":
+                status, result = handle_models_embed(body)
+                self._send_json(status, result)
+            elif path == "/api/models/tdc-predict":
+                status, result = handle_models_tdc_predict(body)
+                self._send_json(status, result)
+            elif path == "/api/zoe/vision/step":
+                status, result = handle_vision_step(body)
                 self._send_json(status, result)
             elif path == "/api/zoe/tiny-zoe/witness":
                 status, result = handle_tiny_zoe_witness(body, repo_root=self.repo_root)
@@ -3445,13 +3569,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--status", action="store_true", help="Print unified Zoe local stack & wake-word status and exit")
     parser.add_argument("--start-stack", action="store_true", help="Ensure all core local Zoe services are running and exit")
     parser.add_argument("--wake", choices=("on", "off", "toggle", "status"), help="Control or inspect hands-free wake-word daemon and exit")
+    parser.add_argument("--model-wizard", action="store_true", help="Print actionable $0.00 provisioning guide for unprovisioned models and exit")
     parser.add_argument("--no-autostart", action="store_true", help="Keep optional external companion daemons stopped on launch (default in unified single-process mode)")
     parser.add_argument("--autostart-companions", action="store_true", help="Also auto-start optional external companion services (:8769 Video, :8774 Rome, etc.) on launch")
-    parser.add_argument("--json", action="store_true", help="Emit JSON output for --status, --start-stack, or --wake")
+    parser.add_argument("--json", action="store_true", help="Emit JSON output for --status, --start-stack, --wake, or --model-wizard")
     args = parser.parse_args(argv)
 
     desktop_dir, obs_dir = resolve_roots()
     repo_root = _ensure_monorepo_paths(desktop_dir)
+
+    if args.model_wizard:
+        _, plan = handle_models_wizard({"probe": ["1"]})
+        if args.json:
+            print(json.dumps(plan, indent=2))
+        else:
+            gb = _load_gap_bridges()
+            print(gb.format_model_wizard_text(plan) if gb is not None else json.dumps(plan, indent=2))
+        return 0
 
     if args.status:
         _, doc = handle_stack_status(repo_root=repo_root)

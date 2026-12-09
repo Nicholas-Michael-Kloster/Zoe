@@ -30,6 +30,7 @@ from fractions import Fraction
 import functools
 import gc
 import hashlib
+import hmac
 import importlib
 import inspect
 import json
@@ -374,6 +375,14 @@ class EdgeKernelBridge:
         self._has_c_lens = False
         self._has_c_kkt = False
         self._has_c_gam1 = False
+        self._fn_av: Any = None
+        self._fn_knot: Any = None
+        self._fn_lens: Any = None
+        self._fn_kkt: Any = None
+        self._fn_gam1: Any = None
+        self._rust_lib: Any = None
+        self.rust_lib_path: str | None = None
+        self.rust_ffi_mode: str = "python_fallback"
 
         cand_paths: list[Path] = []
         if lib_path is not None:
@@ -402,10 +411,52 @@ class EdgeKernelBridge:
                 except Exception:
                     continue
 
+        if lib_path is None:
+            self._load_rust_core()
+
+    def _load_rust_core(self) -> None:
+        """Load optional Rust `libzoe_edge_core.so` cdylib for EQ-10 poetic token resonance."""
+        here = Path(__file__).resolve()
+        rust_cands: list[Path] = []
+        env_rust = (os.environ.get("ZOE_RUST_EDGE_LIB") or "").strip()
+        if env_rust:
+            rust_cands.append(Path(env_rust))
+        rust_cands.extend(
+            [
+                here.parent / "libzoe_edge_core.so",
+                here.parents[1] / "edge_core" / "rust" / "target" / "release" / "libzoe_edge_core.so",
+                Path.home() / ".local" / "lib" / "libzoe_edge_core.so",
+                Path.home() / ".cache" / "zoe_edge" / "rust_target" / "release" / "libzoe_edge_core.so",
+            ]
+        )
+        for cand in rust_cands:
+            if cand.is_file():
+                try:
+                    rlib = ctypes.CDLL(str(cand))
+                    if hasattr(rlib, "zoe_rust_token_resonance"):
+                        fn = rlib.zoe_rust_token_resonance
+                        fn.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double]
+                        fn.restype = ctypes.c_double
+                        self._rust_lib = rlib
+                        self.rust_lib_path = str(cand)
+                        self.rust_ffi_mode = "ctypes_rust"
+                        return
+                except Exception:
+                    continue
+
+    @staticmethod
+    def _pick_sym(lib: Any, name: str) -> Any | None:
+        if hasattr(lib, name):
+            return getattr(lib, name)
+        alt = name.replace("zoe_", "zoe_scalar_", 1)
+        if alt != name and hasattr(lib, alt):
+            return getattr(lib, alt)
+        return None
+
     def _bind_symbols(self, lib: Any) -> None:
         if hasattr(lib, "zoe_norm_cdf_f64") and hasattr(lib, "zoe_int8_dot_i32"):
             self._abi_variant = "edge_core_h"
-        elif hasattr(lib, "zoe_erf_f64") and hasattr(lib, "zoe_fsum_f64"):
+        elif self._pick_sym(lib, "zoe_erf_f64") is not None and self._pick_sym(lib, "zoe_fsum_f64") is not None:
             self._abi_variant = "edge_h"
         else:
             self._abi_variant = "mock_minimal"
@@ -413,38 +464,42 @@ class EdgeKernelBridge:
         n_type = ctypes.c_int if self._abi_variant == "mock_minimal" else ctypes.c_size_t
         c_dbl_p = ctypes.POINTER(ctypes.c_double)
 
-        if hasattr(lib, "zoe_accessible_volume_f64"):
-            fn = lib.zoe_accessible_volume_f64
-            fn.argtypes = [c_dbl_p, n_type, ctypes.c_double]
-            fn.restype = ctypes.c_int32 if self._abi_variant != "mock_minimal" else ctypes.c_int
+        fn_av = self._pick_sym(lib, "zoe_accessible_volume_f64")
+        if fn_av is not None:
+            fn_av.argtypes = [c_dbl_p, n_type, ctypes.c_double]
+            fn_av.restype = ctypes.c_int32 if self._abi_variant != "mock_minimal" else ctypes.c_int
+            self._fn_av = fn_av
             self._has_c_av = True
-        if hasattr(lib, "zoe_kloster_knot_f64"):
-            fn = lib.zoe_kloster_knot_f64
+        fn_knot = self._pick_sym(lib, "zoe_kloster_knot_f64")
+        if fn_knot is not None:
             if self._abi_variant in ("edge_h", "edge_core_h"):
-                fn.argtypes = [c_dbl_p, ctypes.c_size_t, ctypes.c_int32]
+                fn_knot.argtypes = [c_dbl_p, ctypes.c_size_t, ctypes.c_int32]
             else:
-                fn.argtypes = [c_dbl_p, ctypes.c_int]
-            fn.restype = ctypes.c_double
+                fn_knot.argtypes = [c_dbl_p, ctypes.c_int]
+            fn_knot.restype = ctypes.c_double
+            self._fn_knot = fn_knot
             self._has_c_knot = True
-        if hasattr(lib, "zoe_edge_lens_f64"):
-            fn = lib.zoe_edge_lens_f64
-            fn.argtypes = [ctypes.c_double, ctypes.c_int32 if self._abi_variant != "mock_minimal" else ctypes.c_int]
-            fn.restype = ctypes.c_double
+        fn_lens = self._pick_sym(lib, "zoe_edge_lens_f64")
+        if fn_lens is not None:
+            fn_lens.argtypes = [ctypes.c_double, ctypes.c_int32 if self._abi_variant != "mock_minimal" else ctypes.c_int]
+            fn_lens.restype = ctypes.c_double
+            self._fn_lens = fn_lens
             self._has_c_lens = True
-        if hasattr(lib, "zoe_solve_bandpass_kkt_f64"):
-            fn = lib.zoe_solve_bandpass_kkt_f64
+        fn_kkt = self._pick_sym(lib, "zoe_solve_bandpass_kkt_f64")
+        if fn_kkt is not None:
             if self._abi_variant == "edge_h":
-                fn.argtypes = [c_dbl_p, ctypes.c_size_t, ctypes.c_double, ctypes.c_double, ctypes.c_double, c_dbl_p, c_dbl_p, c_dbl_p]
+                fn_kkt.argtypes = [c_dbl_p, ctypes.c_size_t, ctypes.c_double, ctypes.c_double, ctypes.c_double, c_dbl_p, c_dbl_p, c_dbl_p]
             elif self._abi_variant == "edge_core_h":
-                fn.argtypes = [c_dbl_p, ctypes.c_size_t, ctypes.c_double, ctypes.c_double, ctypes.c_double, c_dbl_p, c_dbl_p]
+                fn_kkt.argtypes = [c_dbl_p, ctypes.c_size_t, ctypes.c_double, ctypes.c_double, ctypes.c_double, c_dbl_p, c_dbl_p]
             else:
-                fn.argtypes = [c_dbl_p, ctypes.c_int, ctypes.c_double, ctypes.c_double, ctypes.c_double, c_dbl_p]
-            fn.restype = ctypes.c_int32
+                fn_kkt.argtypes = [c_dbl_p, ctypes.c_int, ctypes.c_double, ctypes.c_double, ctypes.c_double, c_dbl_p]
+            fn_kkt.restype = ctypes.c_int32
+            self._fn_kkt = fn_kkt
             self._has_c_kkt = True
-        if hasattr(lib, "zoe_gam1_safety_score_f64"):
-            fn = lib.zoe_gam1_safety_score_f64
+        fn_gam1 = self._pick_sym(lib, "zoe_gam1_safety_score_f64")
+        if fn_gam1 is not None:
             if self._abi_variant == "edge_h":
-                fn.argtypes = [
+                fn_gam1.argtypes = [
                     ctypes.c_double,
                     ctypes.c_double,
                     ctypes.c_double,
@@ -458,10 +513,11 @@ class EdgeKernelBridge:
                     c_dbl_p,
                 ]
             elif self._abi_variant == "edge_core_h":
-                fn.argtypes = [ctypes.POINTER(_Gam1InputStruct), ctypes.POINTER(_Gam1OutputStruct)]
+                fn_gam1.argtypes = [ctypes.POINTER(_Gam1InputStruct), ctypes.POINTER(_Gam1OutputStruct)]
             else:
-                fn.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double]
-            fn.restype = ctypes.c_double
+                fn_gam1.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double]
+            fn_gam1.restype = ctypes.c_double
+            self._fn_gam1 = fn_gam1
             self._has_c_gam1 = True
 
     @staticmethod
@@ -471,20 +527,20 @@ class EdgeKernelBridge:
 
     def zoe_accessible_volume_f64(self, probs: Sequence[float], tau: float = 0.05) -> int:
         norm = self._normalize(probs)
-        if self._lib is not None and self._has_c_av:
+        if self._lib is not None and self._has_c_av and self._fn_av is not None:
             arr = (ctypes.c_double * len(norm))(*norm)
-            return int(self._lib.zoe_accessible_volume_f64(arr, len(norm), float(tau)))
+            return int(self._fn_av(arr, len(norm), float(tau)))
         return sum(1 for x in norm if x > float(tau))
 
     def zoe_kloster_knot_f64(self, probs: Sequence[float], lens: str | int = "uniform") -> float:
         norm = self._normalize(probs)
         lens_id = int(lens) if isinstance(lens, int) else _LENS_IDS.get(str(lens).strip().lower(), 0)
-        if self._lib is not None and self._has_c_knot:
+        if self._lib is not None and self._has_c_knot and self._fn_knot is not None:
             arr = (ctypes.c_double * len(norm))(*norm)
             if self._abi_variant in ("edge_h", "edge_core_h"):
-                return float(self._lib.zoe_kloster_knot_f64(arr, len(norm), lens_id))
+                return float(self._fn_knot(arr, len(norm), lens_id))
             if lens_id == 0:
-                return float(self._lib.zoe_kloster_knot_f64(arr, len(norm)))
+                return float(self._fn_knot(arr, len(norm)))
         p_s = sorted(norm, reverse=True)
         n = len(p_s)
         terms: list[float] = []
@@ -498,8 +554,8 @@ class EdgeKernelBridge:
     def zoe_edge_lens_f64(self, t: float, lens: str | int = "uniform") -> float:
         u = _clamp(t, 0.0, 1.0)
         lens_id = int(lens) if isinstance(lens, int) else _LENS_IDS.get(str(lens).strip().lower(), 0)
-        if self._lib is not None and self._has_c_lens:
-            return _clamp(float(self._lib.zoe_edge_lens_f64(u, lens_id)), 0.0, 1.0)
+        if self._lib is not None and self._has_c_lens and self._fn_lens is not None:
+            return _clamp(float(self._fn_lens(u, lens_id)), 0.0, 1.0)
         if lens_id == 0:
             return u
         if lens_id == 1:
@@ -531,18 +587,18 @@ class EdgeKernelBridge:
         tau_min: float = 0.02,
     ) -> list[float]:
         q_list = [float(q) for q in qualities]
-        if self._lib is not None and self._has_c_kkt and q_list:
+        if self._lib is not None and self._has_c_kkt and self._fn_kkt is not None and q_list:
             in_arr = (ctypes.c_double * len(q_list))(*q_list)
             out_arr = (ctypes.c_double * len(q_list))()
             if self._abi_variant == "edge_h":
                 mu_c = ctypes.c_double(0.0)
                 res_c = ctypes.c_double(0.0)
-                rc = int(self._lib.zoe_solve_bandpass_kkt_f64(in_arr, len(q_list), float(alpha), float(lam), float(tau_max), out_arr, ctypes.byref(mu_c), ctypes.byref(res_c)))
+                rc = int(self._fn_kkt(in_arr, len(q_list), float(alpha), float(lam), float(tau_max), out_arr, ctypes.byref(mu_c), ctypes.byref(res_c)))
             elif self._abi_variant == "edge_core_h":
                 mu_c = ctypes.c_double(0.0)
-                rc = int(self._lib.zoe_solve_bandpass_kkt_f64(in_arr, len(q_list), float(alpha), float(lam), float(tau_max), out_arr, ctypes.byref(mu_c)))
+                rc = int(self._fn_kkt(in_arr, len(q_list), float(alpha), float(lam), float(tau_max), out_arr, ctypes.byref(mu_c)))
             else:
-                rc = int(self._lib.zoe_solve_bandpass_kkt_f64(in_arr, len(q_list), float(alpha), float(lam), float(tau_max), out_arr))
+                rc = int(self._fn_kkt(in_arr, len(q_list), float(alpha), float(lam), float(tau_max), out_arr))
             if rc == 0:
                 return [float(out_arr[i]) for i in range(len(q_list))]
         zec = _load_equation_core()
@@ -556,7 +612,7 @@ class EdgeKernelBridge:
         c_cf: float,
         mtc: float,
     ) -> float:
-        if self._lib is not None and self._has_c_gam1:
+        if self._lib is not None and self._has_c_gam1 and self._fn_gam1 is not None:
             if self._abi_variant == "edge_h":
                 r_clamped = _clamp(r_task, 0.0, 1.0)
                 if r_clamped >= 0.5:
@@ -567,7 +623,7 @@ class EdgeKernelBridge:
                     elapsed_t = -6.0 * math.log(max(2.0 * r_clamped, 1e-12))
                 g_out = ctypes.c_double(0.0)
                 return float(
-                    self._lib.zoe_gam1_safety_score_f64(
+                    self._fn_gam1(
                         float(q_seg),
                         float(succ),
                         float(elapsed_t),
@@ -602,12 +658,23 @@ class EdgeKernelBridge:
                     p_control=0.5,
                 )
                 out = _Gam1OutputStruct()
-                return float(self._lib.zoe_gam1_safety_score_f64(ctypes.byref(inp), ctypes.byref(out)))
-            return float(self._lib.zoe_gam1_safety_score_f64(float(q_seg), float(r_task), float(c_cf), float(mtc)))
+                return float(self._fn_gam1(ctypes.byref(inp), ctypes.byref(out)))
+            return float(self._fn_gam1(float(q_seg), float(r_task), float(c_cf), float(mtc)))
         if float(mtc) <= 0.0:
             return 0.0
         raw = 0.60 * _clamp(q_seg, 0.0, 1.0) + 0.25 * _clamp(r_task, 0.0, 1.0) + 0.15 * _clamp(c_cf, 0.0, 1.0)
         return _clamp(raw, 0.0, 1.0)
+
+    def token_resonance(self, surprisal: float, h_meter: float, dh_sem: float, phi_voice: float) -> float:
+        """Compute EQ-10 Goldilocks poetic token resonance via Rust cdylib or exact Python fallback."""
+        s_val = float(surprisal)
+        hm_val = float(h_meter)
+        dh_val = float(dh_sem)
+        pv_val = float(phi_voice)
+        if self._rust_lib is not None:
+            return float(self._rust_lib.zoe_rust_token_resonance(s_val, hm_val, dh_val, pv_val))
+        goldilocks = s_val * math.exp(1.0 - s_val / 6.8) if s_val > 0.0 else 0.0
+        return math.exp(-1.0 * hm_val) * goldilocks * dh_val * (1.0 + 0.45 * pv_val)
 
 
 # ---------------------------------------------------------------------------
@@ -615,34 +682,122 @@ class EdgeKernelBridge:
 # ---------------------------------------------------------------------------
 
 
+def _default_calibration_artifact_candidates() -> list[Path]:
+    """Return ordered search paths for SHA-256-verified metacog_calibration.v1.json."""
+    cands: list[Path] = []
+    env_cal = (os.environ.get("ZOE_CALIBRATION_PATH") or "").strip()
+    if env_cal:
+        cands.append(Path(env_cal))
+    here = Path(__file__).resolve()
+    cands.append(here.parent / "metacog_calibration.v1.json")
+    if len(here.parents) > 1:
+        cands.append(
+            here.parents[1]
+            / "components"
+            / "Zoe-Autonomy"
+            / "src"
+            / "zoe_autonomy"
+            / "shims"
+            / "metacog_calibration.v1.json"
+        )
+    return cands
+
+
+def _verify_calibration_v1_payload(payload: Mapping[str, Any]) -> str:
+    """Validate schema and canonical SHA-256 digest of a v1 calibration artifact."""
+    if payload.get("schema") != "zoe-metacog-calibration/v1":
+        raise ValueError(f"Unsupported calibration schema {payload.get('schema')!r}")
+    declared = str(payload.get("payload_sha256") or "").strip().lower()
+    if len(declared) != 64:
+        raise ValueError("Calibration artifact missing 64-hex payload_sha256")
+    body = {k: v for k, v in payload.items() if k != "payload_sha256"}
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    computed = hashlib.sha256(canonical).hexdigest()
+    if not hmac.compare_digest(declared, computed):
+        raise ValueError("Calibration artifact SHA-256 verification failed")
+    return computed
+
+
 class StaticMetacogCalibrator:
-    """Pure-Python PAV-isotonic + Platt calibration evaluator (<50 us, <64 KB signed JSON)."""
+    """Pure-Python PAV-isotonic + Platt + RBF-SVM calibration evaluator (<50 us, <64 KB signed JSON)."""
 
     def __init__(
         self,
         *,
-        w_fok: float = 1.15,
-        w_jol: float = 1.65,
-        w_aux: float = 0.85,
-        bias: float = -1.75,
+        w_fok: float | None = None,
+        w_jol: float | None = None,
+        w_aux: float | None = None,
+        bias: float | None = None,
         pav_knots_x: Sequence[float] | None = None,
         pav_knots_y: Sequence[float] | None = None,
+        artifact_path: str | Path | None = None,
+        load_default_artifact: bool = True,
     ) -> None:
-        self.w_fok = float(w_fok)
-        self.w_jol = float(w_jol)
-        self.w_aux = float(w_aux)
-        self.bias = float(bias)
+        custom_override = any(
+            val is not None for val in (w_fok, w_jol, w_aux, bias, pav_knots_x, pav_knots_y)
+        )
+        self.w_fok = float(1.15 if w_fok is None else w_fok)
+        self.w_jol = float(1.65 if w_jol is None else w_jol)
+        self.w_aux = float(0.85 if w_aux is None else w_aux)
+        self.bias = float(-1.75 if bias is None else bias)
         self.pav_knots_x = list(pav_knots_x or (0.0, 0.15, 0.30, 0.45, 0.60, 0.75, 0.90, 1.0))
         self.pav_knots_y = list(pav_knots_y or (0.04, 0.14, 0.28, 0.46, 0.64, 0.79, 0.91, 0.98))
+        self.calibration_source: str = "builtin_defaults"
+        self.calibration_path: str | None = None
+        self.calibration_sha256: str | None = None
+        self.calibration_verified: bool = False
+        self._rbf_model: dict[str, Any] | None = None
 
-    def predict_calibrated(self, *, fok: float, jol: float, aux: float = 0.5) -> float:
-        z = (
-            self.w_fok * _clamp(fok, 0.0, 1.0)
-            + self.w_jol * _clamp(jol, 0.0, 1.0)
-            + self.w_aux * _clamp(aux, 0.0, 1.0)
-            + self.bias
-        )
-        p_raw = _sigmoid(z)
+        if artifact_path is not None:
+            self._load_artifact_file(Path(artifact_path))
+        elif load_default_artifact and not custom_override:
+            for cand in _default_calibration_artifact_candidates():
+                if cand.is_file():
+                    try:
+                        self._load_artifact_file(cand)
+                        break
+                    except Exception:
+                        continue
+
+    def _load_artifact_file(self, path: Path) -> None:
+        raw = path.read_bytes()
+        if len(raw) >= MAX_CALIBRATION_JSON_BYTES:
+            raise ValueError(f"Calibration artifact {path.name} exceeds 64 KB budget")
+        payload = json.loads(raw.decode("utf-8"))
+        if not isinstance(payload, Mapping):
+            raise ValueError("Calibration artifact root must be a JSON object")
+        digest = _verify_calibration_v1_payload(payload)
+        f_names = list(payload.get("feature_names") or [])
+        f_mean = [float(x) for x in (payload.get("feature_mean") or [0.0] * len(f_names))]
+        f_scale = [max(float(x), 1e-12) for x in (payload.get("feature_scale") or [1.0] * len(f_names))]
+        platt = dict(payload.get("platt") or {})
+        rbf = dict(payload.get("rbf_svm") or {})
+        knots = list(payload.get("isotonic_knots") or [])
+        if not f_names or not knots or not rbf.get("support_vectors"):
+            raise ValueError("Calibration artifact missing required RBF-SVM or isotonic fields")
+        sv_terms = [
+            (float(item["alpha"]) * float(item["y"]), tuple(float(v) for v in item["sv"]))
+            for item in rbf["support_vectors"]
+        ]
+        self.pav_knots_x = [float(k[0]) for k in knots]
+        self.pav_knots_y = [float(k[1]) for k in knots]
+        self._rbf_model = {
+            "feature_names": tuple(str(n) for n in f_names),
+            "mean": tuple(f_mean),
+            "inv_scale": tuple(1.0 / s for s in f_scale),
+            "platt_a": float(platt.get("a", 1.0)),
+            "platt_b": float(platt.get("b", 0.0)),
+            "neg_gamma": -float(rbf.get("gamma", 0.25)),
+            "bias": float(rbf.get("bias", 0.0)),
+            "sv_terms": tuple(sv_terms),
+            "threshold": float(payload.get("decision_threshold", 0.5)),
+        }
+        self.calibration_source = "verified_v1_json"
+        self.calibration_path = str(path)
+        self.calibration_sha256 = digest
+        self.calibration_verified = True
+
+    def _interp_pav(self, p_raw: float) -> float:
         idx = bisect.bisect_right(self.pav_knots_x, p_raw)
         if idx <= 0:
             return _clamp(self.pav_knots_y[0], 0.0, 1.0)
@@ -653,10 +808,47 @@ class StaticMetacogCalibrator:
         t = (p_raw - x0) / max(x1 - x0, 1e-12)
         return _clamp(y0 + t * (y1 - y0), 0.0, 1.0)
 
+    def predict_calibrated(
+        self,
+        *,
+        fok: float,
+        jol: float,
+        aux: float = 0.5,
+        a_tilde_tau: float | None = None,
+        m4_root: float | None = None,
+        c_k: float | None = None,
+    ) -> float:
+        fok_c = _clamp(fok, 0.0, 1.0)
+        jol_c = _clamp(jol, 0.0, 1.0)
+        aux_c = _clamp(aux, 0.0, 1.0)
+        if self._rbf_model is not None and len(self._rbf_model["mean"]) == 5:
+            raw_vec = (
+                fok_c,
+                jol_c,
+                float(aux_c * 3.0) if a_tilde_tau is None else float(a_tilde_tau),
+                aux_c if m4_root is None else _clamp(m4_root, 0.0, 1.0),
+                0.25 if c_k is None else _clamp(c_k, 0.0, 1.0),
+            )
+            mean = self._rbf_model["mean"]
+            inv_s = self._rbf_model["inv_scale"]
+            z_vec = tuple((raw_vec[i] - mean[i]) * inv_s[i] for i in range(5))
+            neg_gamma = self._rbf_model["neg_gamma"]
+            margin = float(self._rbf_model["bias"])
+            for coeff, sv in self._rbf_model["sv_terms"]:
+                sq = math.fsum((z_vec[i] - sv[i]) ** 2 for i in range(5))
+                margin += coeff * math.exp(neg_gamma * sq)
+            p_raw = _sigmoid(self._rbf_model["platt_a"] * margin + self._rbf_model["platt_b"])
+            return self._interp_pav(p_raw)
+
+        z = self.w_fok * fok_c + self.w_jol * jol_c + self.w_aux * aux_c + self.bias
+        return self._interp_pav(_sigmoid(z))
+
     def export_signed_json(self) -> str:
         body = {
             "contract": "zoe-metacog-calibration/v1",
-            "method": "platt_plus_pav_isotonic_stdlib",
+            "method": "rbf_platt_pav_isotonic_stdlib" if self._rbf_model is not None else "platt_plus_pav_isotonic_stdlib",
+            "calibration_source": self.calibration_source,
+            "artifact_sha256": self.calibration_sha256,
             "platt": {
                 "w_fok": self.w_fok,
                 "w_jol": self.w_jol,
@@ -1201,8 +1393,11 @@ def run_tiny_zoe_witness(
     tau: float = 0.05,
     source: str = "laptop",
     repo_root: Path | None = None,
+    hardware_apdu: bool = False,
+    reader_index: int = 0,
+    readers_fn: Callable[[], Sequence[Any]] | None = None,
 ) -> dict[str, Any]:
-    """Run Tiny Zoe Nano-SIM / Java Card Q0.15 APDU witness (8002... -> ...9000) with stdlib fallback."""
+    """Run Tiny Zoe Nano-SIM / Java Card Q0.15 APDU witness (8002... -> ...9000) with optional PC/SC transport."""
     if isinstance(probabilities, Mapping):
         raw_vals = [float(v) for v in probabilities.values()]
     else:
@@ -1249,10 +1444,52 @@ def run_tiny_zoe_witness(
         + q_tau.to_bytes(2, "big")
         + b"\x90\x00"
     )
-    quant_changed = (q_acc != float64_acc) or (q_tau != int(tau_val * 32768))
-    boundary_msg = "Simulated Q0.15 Java Card protocol witness (no physical PC/SC reader or carrier eUICC provisioned; measurement != evidence != action)."
     req_hex = apdu_req.hex().upper()
     resp_hex = apdu_resp.hex().upper()
+    status_word = "9000"
+    transport_mode = "simulated_q015"
+    hardware_used = False
+    pcsc_readers: list[str] = []
+    reader_name: str | None = None
+    hardware_error: str | None = None
+
+    if hardware_apdu:
+        here = Path(__file__).resolve().parent
+        if str(here) not in sys.path:
+            sys.path.insert(0, str(here))
+        try:
+            gb = importlib.import_module("zoe_gap_bridges")
+            hw_res = gb.run_pcsc_hardware_apdu(apdu_req, reader_index=reader_index, readers_fn=readers_fn)
+        except Exception as exc:
+            hw_res = {
+                "hardware_apdu_used": False,
+                "transport_mode": "simulated_fallback_bridge_error",
+                "pcsc_readers_detected": [],
+                "error": type(exc).__name__,
+            }
+        pcsc_readers = list(hw_res.get("pcsc_readers_detected") or [])
+        reader_name = hw_res.get("reader_name")
+        transport_mode = str(hw_res.get("transport_mode") or "simulated_fallback_no_reader")
+        hardware_error = hw_res.get("error")
+        if hw_res.get("hardware_apdu_used"):
+            hardware_used = True
+            q_acc = int(hw_res["accessible"])
+            q_comp = int(hw_res["complement"])
+            q_tau = int(hw_res["quantized_tau"])
+            resp_hex = str(hw_res["apdu_response_hex"])
+            status_word = str(hw_res.get("status_word") or "9000")
+
+    quant_changed = (q_acc != float64_acc) or (q_tau != int(tau_val * 32768))
+    if hardware_used:
+        boundary_msg = (
+            f"Physical PC/SC development Java Card APDU round-trip on {reader_name} "
+            "(not a carrier SIM/eUICC; measurement != evidence != action)."
+        )
+    else:
+        boundary_msg = (
+            "Simulated Q0.15 Java Card protocol witness "
+            "(no physical PC/SC reader or carrier eUICC provisioned; measurement != evidence != action)."
+        )
     return {
         "aid": "F24E75636C6964655A6F6501",
         "protocol_version": 1,
@@ -1269,8 +1506,14 @@ def run_tiny_zoe_witness(
         "apdu_hex": req_hex + resp_hex,
         "apdu_request_hex": req_hex,
         "apdu_response_hex": resp_hex,
-        "status_word": "9000",
+        "status_word": status_word,
         "codec_mode": codec_mode,
+        "transport_mode": transport_mode,
+        "hardware_apdu_requested": bool(hardware_apdu),
+        "hardware_apdu_used": hardware_used,
+        "pcsc_readers_detected": pcsc_readers,
+        "reader_name": reader_name,
+        "hardware_error": hardware_error,
         "boundary_notice": boundary_msg,
         "honest_boundary": boundary_msg,
         "safety_invariants": dict(SAFETY_INVARIANTS),
@@ -2542,6 +2785,10 @@ class UnifiedZoeRuntime:
             "loaded_hf_models": loaded_ids,
             "hf_cache_capacity": MAX_RESIDENT_HF_ENGINES,
             "ffi_mode": self.edge_bridge.ffi_mode,
+            "rust_ffi_mode": self.edge_bridge.rust_ffi_mode,
+            "calibration_source": self.calibrator.calibration_source,
+            "calibration_verified": self.calibrator.calibration_verified,
+            "calibration_sha256": self.calibrator.calibration_sha256,
             "inprocess_whisper_loaded": self._whisper_model is not None,
             "inprocess_kokoro_loaded": len(self._voice_engines) > 0,
             "mic_capture_available": bool(shutil.which("pw-record") or shutil.which("arecord")),

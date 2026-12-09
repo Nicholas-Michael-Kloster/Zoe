@@ -62,16 +62,51 @@ def add_dir_to_zip(zf: zipfile.ZipFile, src_dir: Path, prefix: str) -> None:
             zf.writestr(zi, fh.read())
 
 
+def _copy_shared_desktop_modules(root: Path, dest_dir: Path, *, include_linux_libs: bool = False) -> None:
+    """Copy unified desktop runtime modules, SHA-256 calibration table, and optional Linux FFI libs."""
+    for mod in (
+        "zoe_desktop.py",
+        "zoe_stack_supervisor.py",
+        "zoe_equation_core.py",
+        "zoe_model_router.py",
+        "zoe_unified_brain.py",
+        "zoe_gap_bridges.py",
+        "desktop_home.html",
+    ):
+        shutil.copy2(root / "desktop" / mod, dest_dir / mod)
+
+    cal_src = root / "components" / "Zoe-Autonomy" / "src" / "zoe_autonomy" / "shims" / "metacog_calibration.v1.json"
+    if cal_src.is_file():
+        shutil.copy2(cal_src, dest_dir / "metacog_calibration.v1.json")
+
+    if include_linux_libs:
+        for lib_name, cands in (
+            (
+                "libzoe_edge.so",
+                (
+                    root / "edge_core" / "c" / "libzoe_edge.so",
+                    Path.home() / ".local" / "lib" / "libzoe_edge.so",
+                ),
+            ),
+            (
+                "libzoe_edge_core.so",
+                (
+                    root / "edge_core" / "rust" / "target" / "release" / "libzoe_edge_core.so",
+                    Path.home() / ".local" / "lib" / "libzoe_edge_core.so",
+                ),
+            ),
+        ):
+            for cand in cands:
+                if cand.is_file():
+                    shutil.copy2(cand, dest_dir / lib_name)
+                    break
+
+
 def build_linux_package(root: Path, staging: Path, out_dir: Path) -> Path:
     pkg = staging / "ZoeDesktop-Linux"
     pkg.mkdir(parents=True)
     copy_public_observatory(root, pkg / "dorothy_brain_observatory")
-    shutil.copy2(root / "desktop" / "zoe_desktop.py", pkg / "zoe_desktop.py")
-    shutil.copy2(root / "desktop" / "zoe_stack_supervisor.py", pkg / "zoe_stack_supervisor.py")
-    shutil.copy2(root / "desktop" / "zoe_equation_core.py", pkg / "zoe_equation_core.py")
-    shutil.copy2(root / "desktop" / "zoe_model_router.py", pkg / "zoe_model_router.py")
-    shutil.copy2(root / "desktop" / "zoe_unified_brain.py", pkg / "zoe_unified_brain.py")
-    shutil.copy2(root / "desktop" / "desktop_home.html", pkg / "desktop_home.html")
+    _copy_shared_desktop_modules(root, pkg, include_linux_libs=True)
     shutil.copy2(root / "desktop" / "README.md", pkg / "README.md")
     shutil.copy2(root / "assets" / "branding" / "zoe-gem.png", pkg / "icon.png")
     shutil.copy2(root / "desktop" / "linux" / "zoe-desktop", pkg / "zoe-desktop")
@@ -89,12 +124,7 @@ def build_windows_package(root: Path, staging: Path, out_dir: Path) -> Path:
     pkg = staging / "ZoeDesktop-Windows"
     pkg.mkdir(parents=True)
     copy_public_observatory(root, pkg / "dorothy_brain_observatory")
-    shutil.copy2(root / "desktop" / "desktop_home.html", pkg / "desktop_home.html")
-    shutil.copy2(root / "desktop" / "zoe_desktop.py", pkg / "zoe_desktop.py")
-    shutil.copy2(root / "desktop" / "zoe_stack_supervisor.py", pkg / "zoe_stack_supervisor.py")
-    shutil.copy2(root / "desktop" / "zoe_equation_core.py", pkg / "zoe_equation_core.py")
-    shutil.copy2(root / "desktop" / "zoe_model_router.py", pkg / "zoe_model_router.py")
-    shutil.copy2(root / "desktop" / "zoe_unified_brain.py", pkg / "zoe_unified_brain.py")
+    _copy_shared_desktop_modules(root, pkg, include_linux_libs=False)
     shutil.copy2(root / "desktop" / "README.md", pkg / "README.md")
     shutil.copy2(root / "assets" / "branding" / "zoe-gem.png", pkg / "icon.png")
     shutil.copy2(root / "desktop" / "windows" / "Launch Zoe.bat", pkg / "Launch Zoe.bat")
@@ -124,12 +154,7 @@ def build_macos_package(root: Path, staging: Path, out_dir: Path) -> Path:
     shutil.copy2(root / "desktop" / "macos" / "launch_macos.sh", launcher)
     launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
-    shutil.copy2(root / "desktop" / "zoe_desktop.py", res_desk / "zoe_desktop.py")
-    shutil.copy2(root / "desktop" / "zoe_stack_supervisor.py", res_desk / "zoe_stack_supervisor.py")
-    shutil.copy2(root / "desktop" / "zoe_equation_core.py", res_desk / "zoe_equation_core.py")
-    shutil.copy2(root / "desktop" / "zoe_model_router.py", res_desk / "zoe_model_router.py")
-    shutil.copy2(root / "desktop" / "zoe_unified_brain.py", res_desk / "zoe_unified_brain.py")
-    shutil.copy2(root / "desktop" / "desktop_home.html", res_desk / "desktop_home.html")
+    _copy_shared_desktop_modules(root, res_desk, include_linux_libs=False)
     shutil.copy2(root / "assets" / "branding" / "zoe-gem.png", res_desk / "icon.png")
     shutil.copy2(root / "desktop" / "macos" / "ZoeMacApp.swift", pkg / "ZoeMacApp.swift")
     shutil.copy2(root / "desktop" / "README.md", pkg / "README.md")
