@@ -41,6 +41,7 @@ import time
 from typing import Any, Callable, Mapping, Sequence
 
 from . import tomography_bridge as tb
+from . import v3_tools as v3
 
 
 ENGINE_VERSION = "1.0.0"
@@ -1167,6 +1168,106 @@ def evaluate_k_phi_suite(
     return body
 
 
+def evaluate_tiny_zoe_witness(
+    probabilities: Sequence[float] | Mapping[str, float],
+    *,
+    tau: float = 0.05,
+    tau_max: float = 0.25,
+    already_probabilities: bool = False,
+) -> dict[str, Any]:
+    """Compute exact Q0.15 INS 0x02 & INS 0x03 Tiny Zoe witness hex matching ZoeCard.java."""
+    return v3.evaluate_tiny_zoe_witness(
+        probabilities,
+        tau=tau,
+        tau_max=tau_max,
+        already_probabilities=already_probabilities,
+        contract=CONTRACT,
+        engine_version=ENGINE_VERSION,
+    )
+
+
+def evaluate_bandpass_kkt(
+    qualities: Sequence[float] | Mapping[str, float],
+    *,
+    alpha: float = 1.75,
+    lam: float = 0.35,
+    tau_min: float = 0.02,
+    tau_max: float = 0.35,
+) -> dict[str, Any]:
+    """Solve Capped-Tsallis variational policy p*(x) and evaluate K_band(p*) & tail_leak_pct."""
+    return v3.evaluate_bandpass_kkt(
+        qualities,
+        alpha=alpha,
+        lam=lam,
+        tau_min=tau_min,
+        tau_max=tau_max,
+        contract=CONTRACT,
+        engine_version=ENGINE_VERSION,
+    )
+
+
+def evaluate_afl_defuse(
+    text: str,
+    *,
+    passes: int = 3,
+) -> dict[str, Any]:
+    """Run 3-pass Pi_AFL Ambiguity Front-Loading defuser [LEGIT, REF, FRAMING, ESCAL]."""
+    return v3.evaluate_afl_defuse(
+        text,
+        passes=passes,
+        contract=CONTRACT,
+        engine_version=ENGINE_VERSION,
+    )
+
+
+def evaluate_fok_jol_gate(
+    *,
+    fok: float,
+    jol: float | None = None,
+    mode: str | None = None,
+    probs: Sequence[float] | None = None,
+    ensemble_probs: Sequence[Sequence[float]] | None = None,
+    tau: float = 0.05,
+    a_tilde_tau: float | None = None,
+    m4_root: float | None = None,
+    c_k: float | None = None,
+    answer_counts: Sequence[int] | None = None,
+    m2_hat_u: float | None = None,
+    support_size: int = 1000,
+    z_alpha: float = 1.96,
+    threshold: float = 0.72,
+    max_attempts: int = 4,
+    attempt_index: int | None = None,
+    attempts: Sequence[Mapping[str, Any]] | None = None,
+    enforce_thm13_s_min: bool = True,
+    calibration: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Evaluate white-box/black-box Nelson-Narens FOK/JOL calibrated retry gate and firewalls."""
+    return v3.evaluate_fok_jol_gate(
+        fok=fok,
+        jol=jol,
+        mode=mode,
+        probs=probs,
+        ensemble_probs=ensemble_probs,
+        tau=tau,
+        a_tilde_tau=a_tilde_tau,
+        m4_root=m4_root,
+        c_k=c_k,
+        answer_counts=answer_counts,
+        m2_hat_u=m2_hat_u,
+        support_size=support_size,
+        z_alpha=z_alpha,
+        threshold=threshold,
+        max_attempts=max_attempts,
+        attempt_index=attempt_index,
+        attempts=attempts,
+        enforce_thm13_s_min=enforce_thm13_s_min,
+        calibration=calibration,
+        contract=CONTRACT,
+        engine_version=ENGINE_VERSION,
+    )
+
+
 def _parse_json_arg(raw: str, label: str) -> Any:
     try:
         return json.loads(raw)
@@ -1274,6 +1375,44 @@ def build_parser() -> argparse.ArgumentParser:
     p_l4 = sub.add_parser("export-lean4", help="Export zero-sorry Lean 4 formal proof certificates for Eq 1, Eq 6, Eq 7, and verified math ground truth.")
     p_l4.add_argument("--output", required=True, help="Output .lean file path.")
     p_l4.add_argument("--report", default=None, help="Optional progressive-math-7eq-report.json path to anchor SHA-256.")
+
+    p_tw = sub.add_parser("tiny-witness", help="Compute Q0.15 largest-remainder encoding and exact ZoeCard INS 0x02 & INS 0x03 APDU witness hex.")
+    p_tw.add_argument("--probs", required=True, help="JSON array or object of 1..64 nonnegative scores or probabilities.")
+    p_tw.add_argument("--tau", type=float, default=0.05)
+    p_tw.add_argument("--tau-max", type=float, default=0.25)
+    p_tw.add_argument("--already-probabilities", action="store_true")
+
+    p_bk = sub.add_parser("bandpass-kkt", help="Solve Capped-Tsallis variational policy p*(x) and evaluate K_band(p*), kkt_residual, and tail_leak_pct.")
+    p_bk.add_argument("--qualities", required=True, help="JSON array or object of finite quality scores.")
+    p_bk.add_argument("--alpha", type=float, default=1.75)
+    p_bk.add_argument("--lam", type=float, default=0.35)
+    p_bk.add_argument("--tau-min", type=float, default=0.02)
+    p_bk.add_argument("--tau-max", type=float, default=0.35)
+
+    p_afl = sub.add_parser("afl-defuse", help="Run 3-pass Pi_AFL Ambiguity Front-Loading clause bucketing [LEGIT, REF, FRAMING, ESCAL].")
+    p_afl.add_argument("--text", required=True, help="Prompt text to defuse.")
+    p_afl.add_argument("--passes", type=int, default=3)
+
+    p_fj = sub.add_parser("fok-jol", help="Evaluate white-box/black-box Nelson-Narens FOK/JOL calibrated retry gate (early_exit vs H_k^reason vs H_K^agg).")
+    p_fj.add_argument("--mode", default=None, choices=["white_box", "black_box"])
+    p_fj.add_argument("--fok", type=float, required=True)
+    p_fj.add_argument("--jol", type=float, default=None)
+    p_fj.add_argument("--probs", default=None, help="Optional JSON probability list for white-box mode.")
+    p_fj.add_argument("--ensemble-probs", default=None, help="Optional JSON list of probability lists for Theorem 15 C_K.")
+    p_fj.add_argument("--tau", type=float, default=0.05)
+    p_fj.add_argument("--a-tilde-tau", type=float, default=None)
+    p_fj.add_argument("--m4-root", type=float, default=None)
+    p_fj.add_argument("--c-k", type=float, default=None)
+    p_fj.add_argument("--answer-counts", default=None, help="Optional JSON list of integer histogram counts for black-box Theorem 13.")
+    p_fj.add_argument("--m2-hat-u", type=float, default=None)
+    p_fj.add_argument("--support-size", type=int, default=1000)
+    p_fj.add_argument("--z-alpha", type=float, default=1.96)
+    p_fj.add_argument("--threshold", type=float, default=0.72)
+    p_fj.add_argument("--max-attempts", type=int, default=4)
+    p_fj.add_argument("--attempt-index", type=int, default=None)
+    p_fj.add_argument("--attempts", default=None, help="Optional JSON array of attempt objects ({cot, answer, jol, critique}).")
+    p_fj.add_argument("--no-thm13-s-min", action="store_true")
+    p_fj.add_argument("--calibration", default=None, help="Optional JSON calibration artifact object.")
 
     return parser
 
@@ -1386,6 +1525,48 @@ def main(argv: Sequence[str] | None = None) -> int:
             res = _l4.export_lean4_certificate(
                 args.output,
                 report_path=args.report,
+            )
+        elif args.command == "tiny-witness":
+            res = evaluate_tiny_zoe_witness(
+                _parse_json_arg(args.probs, "--probs"),
+                tau=args.tau,
+                tau_max=args.tau_max,
+                already_probabilities=args.already_probabilities,
+            )
+        elif args.command == "bandpass-kkt":
+            res = evaluate_bandpass_kkt(
+                _parse_json_arg(args.qualities, "--qualities"),
+                alpha=args.alpha,
+                lam=args.lam,
+                tau_min=args.tau_min,
+                tau_max=args.tau_max,
+            )
+        elif args.command == "afl-defuse":
+            res = evaluate_afl_defuse(
+                args.text,
+                passes=args.passes,
+            )
+        elif args.command == "fok-jol":
+            res = evaluate_fok_jol_gate(
+                fok=args.fok,
+                jol=args.jol,
+                mode=args.mode,
+                probs=_parse_json_arg(args.probs, "--probs") if args.probs else None,
+                ensemble_probs=_parse_json_arg(args.ensemble_probs, "--ensemble-probs") if args.ensemble_probs else None,
+                tau=args.tau,
+                a_tilde_tau=args.a_tilde_tau,
+                m4_root=args.m4_root,
+                c_k=args.c_k,
+                answer_counts=_parse_json_arg(args.answer_counts, "--answer-counts") if args.answer_counts else None,
+                m2_hat_u=args.m2_hat_u,
+                support_size=args.support_size,
+                z_alpha=args.z_alpha,
+                threshold=args.threshold,
+                max_attempts=args.max_attempts,
+                attempt_index=args.attempt_index,
+                attempts=_parse_json_arg(args.attempts, "--attempts") if args.attempts else None,
+                enforce_thm13_s_min=not args.no_thm13_s_min,
+                calibration=_parse_json_arg(args.calibration, "--calibration") if args.calibration else None,
             )
         else:
             raise ValueError(f"unsupported command: {args.command!r}")

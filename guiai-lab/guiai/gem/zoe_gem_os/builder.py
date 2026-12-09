@@ -870,13 +870,25 @@ def _bundle_python_and_zoe(rootfs: Path, zoe_root: Path, include_wifi_tools: boo
     _copy_zoe_closure(rootfs, zoe_root)
 
 
+def _zoe_gem_fb_compile_cmd(fb_c: Path, fb_bin: Path, *, static: bool = True) -> list[str]:
+    cmd = ["gcc", "-O2", "-Wall", "-Wextra", "-Werror"]
+    if static:
+        cmd.append("-static")
+    edge_dir = fb_c.resolve().parents[4] / "edge_core" / "c"
+    edge_c = edge_dir / "zoe_edge_core.c"
+    edge_h = edge_dir / "zoe_edge_core.h"
+    if edge_c.is_file() and edge_h.is_file():
+        cmd.extend(["-DZOE_EDGE_CORE_LINKED=1", f"-I{edge_dir}", str(fb_c), str(edge_c)])
+    else:
+        cmd.append(str(fb_c))
+    cmd.extend(["-lm", "-o", str(fb_bin)])
+    return cmd
+
+
 def _compile_zoe_gem_fb(rootfs: Path) -> None:
     fb_c = Path(__file__).resolve().parent / "zoe_gem_fb.c"
     fb_bin = rootfs / "bin" / "zoe_gem_fb"
-    subprocess.run(
-        ["gcc", "-O2", "-Wall", "-Wextra", "-Werror", "-static", str(fb_c), "-lm", "-o", str(fb_bin)],
-        check=True,
-    )
+    subprocess.run(_zoe_gem_fb_compile_cmd(fb_c, fb_bin, static=True), check=True)
     os.chmod(fb_bin, 0o755)
 
 

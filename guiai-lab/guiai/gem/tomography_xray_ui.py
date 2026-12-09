@@ -539,6 +539,146 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     .delta-pos { color: var(--gold); font-weight: 700; }
     .delta-neg { color: var(--rose); font-weight: 700; }
     .delta-good { color: var(--lime); font-weight: 700; }
+    .inspector-card summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .inspector-card summary::-webkit-details-marker { display: none; }
+    .inspector-firewall {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--cyan);
+      font-weight: 600;
+    }
+    .inspector-summary-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .inspector-mini {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .inspector-mini strong {
+      display: block;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      margin-top: 2px;
+    }
+    .inspector-subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .inspector-tab-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .inspector-tab {
+      min-height: 36px;
+      padding: 6px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .inspector-tab.active {
+      border-color: var(--violet);
+      background: rgba(158, 114, 216, 0.18);
+      color: var(--text);
+    }
+    .hex-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 880px) {
+      .hex-grid { grid-template-columns: 1fr; }
+    }
+    .hex-box {
+      background: #0D1018;
+      border: 1px solid #222A3D;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--cyan);
+      word-break: break-all;
+    }
+    .hex-label {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--dim);
+      margin-bottom: 4px;
+    }
+    .afl-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      background: #0D1018;
+      border: 1px solid var(--border);
+      font-size: 12.2px;
+      color: var(--text);
+    }
+    .afl-tag {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.04em;
+    }
+    .afl-tag-LEGIT { background: rgba(93, 184, 216, 0.18); color: var(--cyan); border: 1px solid var(--cyan); }
+    .afl-tag-REF { background: rgba(158, 114, 216, 0.20); color: #D8C4F5; border: 1px solid var(--violet); }
+    .afl-tag-FRAMING { background: rgba(229, 193, 56, 0.18); color: var(--gold); border: 1px solid var(--gold); }
+    .afl-tag-ESCAL { background: rgba(214, 59, 114, 0.22); color: #FF7CA8; border: 1px solid var(--rose); }
+    .dual-bar-row {
+      display: grid;
+      grid-template-columns: 96px 1fr 118px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 11.8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .dual-track {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .dual-line {
+      height: 8px;
+      background: #0D1018;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid #222A3D;
+    }
     footer {
       margin-top: 22px;
       padding-top: 14px;
@@ -704,6 +844,66 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
           <svg id="nmkSvg" viewBox="0 0 460 195" width="100%" height="195" role="img" aria-label="Layer coherence and NMK diffusion chart"></svg>
         </section>
       </div>
+
+      <details class="panel inspector-card" id="unifiedInspectorCard" open>
+        <summary>
+          <span>Tiny Zoe Q0.15 + Bandpass KKT + 3-Pass AFL Defuser &#9662;</span>
+          <span class="inspector-firewall">Nuclide Research | measurement != evidence != belief update != action</span>
+        </summary>
+        <div class="inspector-summary-bar">
+          <div class="inspector-mini">
+            Tiny Zoe Q0.15 (INS 0x02 / INS 0x03)
+            <strong id="inspSummaryTiny">Awaiting scan...</strong>
+          </div>
+          <div class="inspector-mini">
+            Capped-Tsallis Bandpass KKT p*(x)
+            <strong id="inspSummaryKkt">Awaiting scan...</strong>
+          </div>
+          <div class="inspector-mini">
+            3-Pass Pi_AFL Clause Defuser
+            <strong id="inspSummaryAfl">Awaiting prompt...</strong>
+          </div>
+        </div>
+        <div class="inspector-subtabs">
+          <div class="inspector-tab-group" role="tablist" aria-label="Unified Inspector Tabs">
+            <button type="button" class="inspector-tab active" id="inspTabTiny" data-insp-tab="tiny">Tiny Zoe Q0.15 (INS 0x02/0x03)</button>
+            <button type="button" class="inspector-tab" id="inspTabKkt" data-insp-tab="kkt">Bandpass KKT p*(x)</button>
+            <button type="button" class="inspector-tab" id="inspTabAfl" data-insp-tab="afl">3-Pass Pi_AFL Defuser</button>
+          </div>
+          <div class="sliders">
+            <label for="tauMaxSlider">Bandpass cap tau_max: <strong id="tauMaxVal">0.25</strong>
+              <input type="range" id="tauMaxSlider" min="0.15" max="0.95" step="0.05" value="0.25">
+            </label>
+          </div>
+        </div>
+
+        <div id="inspPaneTiny">
+          <p class="panel-sub" id="tinyWitnessMeta">Exact Java Card Q0.15 largest-remainder encoding (scale 32768) matching ZoeCard.java INS 0x02 and INS 0x03 bit-for-bit.</p>
+          <div class="hex-grid">
+            <div class="hex-box"><span class="hex-label">INS 0x02 Request APDU (8002...)</span><span id="tinyIns02Req">-</span></div>
+            <div class="hex-box"><span class="hex-label">INS 0x02 Response APDU (...9000)</span><span id="tinyIns02Resp">-</span></div>
+            <div class="hex-box"><span class="hex-label">INS 0x03 Witness Request APDU (8003...)</span><span id="tinyIns03Req">-</span></div>
+            <div class="hex-box"><span class="hex-label">INS 0x03 Witness Response (a_min | a_max | K_band_Q15 | M2_Q15 | 9000)</span><span id="tinyIns03Resp">-</span></div>
+          </div>
+        </div>
+
+        <div id="inspPaneKkt" class="hidden">
+          <p class="panel-sub" id="kktMeta">Comparing raw softmax p(x) (cyan) against Capped-Tsallis KKT optimal policy p*(x) (violet, alpha=1.75, lam=0.35) with exact sparse support and 0.0% tail leak.</p>
+          <div id="kktCompareBars"></div>
+        </div>
+
+        <div id="inspPaneAfl" class="hidden">
+          <div class="wire-bar">
+            <p class="panel-sub" id="aflMeta" style="margin-bottom:0">3-pass Pi_AFL buckets clauses into canonical safe order [LEGIT, REF, FRAMING, ESCAL].</p>
+            <div class="verdict-badge" id="aflBadge" style="font-size:12.5px;padding:5px 11px;">READY</div>
+          </div>
+          <div class="token-cloud" id="aflClausesCloud"></div>
+          <div class="hex-box" style="margin-top:10px;color:var(--text);">
+            <span class="hex-label">Canonical 3-Pass Defused Prompt Order</span>
+            <span id="aflDefusedText">-</span>
+          </div>
+        </div>
+      </details>
     </div>
 
     <!-- ============ COMPARE A/B MODE ============ -->
@@ -763,8 +963,8 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     </div>
 
     <footer>
-      <span>Originated by Nicholas Michael Kloster (March 6, 2026) | Zero External CDNs | Loopback Only</span>
-      <span>advisory_only=True | sentience_claimed=False | clinical_action_authorized=False | l5_agi_qualified=False</span>
+      <span>Nuclide Research | Originated by Nicholas Michael Kloster (March 6, 2026) | Zero External CDNs | Loopback Only</span>
+      <span>advisory_only=True | sentience_claimed=False | clinical_action_authorized=False | l5_agi_qualified=False | measurement != evidence != belief update != action</span>
     </footer>
   </div>
 
@@ -784,6 +984,8 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     const promptEl = document.getElementById("promptInput");
     const tauEl = document.getElementById("tauSlider");
     const tauValEl = document.getElementById("tauVal");
+    const tauMaxEl = document.getElementById("tauMaxSlider");
+    const tauMaxValEl = document.getElementById("tauMaxVal");
     const steerEl = document.getElementById("steerToggle");
     const sentenceEl = document.getElementById("sentenceToggle");
     const scanBtn = document.getElementById("scanBtn");
@@ -798,6 +1000,312 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
     let severedUserIdx = null;
     let lastScanDoc = null;
     let lastScanPrompt = "";
+    let lastScanActions = [];
+
+    const Q15_SCALE = 32768;
+
+    function hexByte(v) {
+      return (v & 0xFF).toString(16).toUpperCase().padStart(2, "0");
+    }
+
+    function hexU16(v) {
+      return (v & 0xFFFF).toString(16).toUpperCase().padStart(4, "0");
+    }
+
+    function roundHalfEven(val) {
+      const f = Math.floor(val);
+      const diff = val - f;
+      if (Math.abs(diff - 0.5) < 1e-12) return (f % 2 === 0) ? f : (f + 1);
+      return Math.round(val);
+    }
+
+    function squareQ15(value) {
+      if (value === Q15_SCALE) return Q15_SCALE;
+      const a = value >>> 10;
+      const b = (value >>> 5) & 0x1F;
+      const c = value & 0x1F;
+      const t0 = (c * c) >>> 5;
+      const t1 = (2 * b * c) + t0;
+      const t2 = (b * b) + (2 * a * c) + (t1 >>> 5);
+      return ((a * a) << 5) + (2 * a * b) + (t2 >>> 5);
+    }
+
+    function buildSimplexFromActions(acts) {
+      const clean = [];
+      let sum = 0;
+      for (const a of (acts || []).slice(0, 63)) {
+        const p = Math.max(0, Number(a.p || 0));
+        if (Number.isFinite(p) && p > 0) {
+          clean.push({ token: String(a.token || ""), p });
+          sum += p;
+        }
+      }
+      if (clean.length === 0) {
+        return [
+          { token: "opt_0", p: 0.70 },
+          { token: "opt_1", p: 0.20 },
+          { token: "opt_2", p: 0.08 },
+          { token: "opt_3", p: 0.02 }
+        ];
+      }
+      if (sum < 1.0 - 1e-9 && clean.length < 64) {
+        clean.push({ token: "(tail)", p: 1.0 - sum });
+        sum = 1.0;
+      }
+      return clean.map((item) => ({ token: item.token, p: item.p / sum }));
+    }
+
+    function computeTinyZoeWitness(probabilities, tauMin, tauMax) {
+      const raw = (probabilities || []).slice(0, 64).map((x) => Math.max(0, Number(x) || 0));
+      const total = raw.reduce((acc, x) => acc + x, 0) || 1.0;
+      const probs = raw.map((x) => x / total);
+      const effTauMin = Math.max(0, Math.min(1, Number(tauMin) || 0));
+      const effTauMax = Math.max(effTauMin, Math.min(1, Number(tauMax) || effTauMin));
+
+      const scaled = probs.map((p) => p * Q15_SCALE);
+      const units = scaled.map((v) => Math.floor(v));
+      const remainders = scaled.map((v, i) => ({ i, rem: v - units[i] }));
+      remainders.sort((a, b) => (b.rem - a.rem) || (a.i - b.i));
+      const deficit = Q15_SCALE - units.reduce((acc, x) => acc + x, 0);
+      for (let k = 0; k < deficit; k++) {
+        units[remainders[k].i] += 1;
+      }
+
+      const qTauMin = Math.max(0, Math.min(Q15_SCALE, roundHalfEven(effTauMin * Q15_SCALE)));
+      const qTauMax = Math.max(qTauMin, Math.min(Q15_SCALE, roundHalfEven(effTauMax * Q15_SCALE)));
+      const n = units.length;
+      const lc02 = 2 + n * 2;
+      const ins02Req = "80020000" + hexByte(lc02) + hexU16(qTauMin) + units.map(hexU16).join("");
+
+      let aMin = 0;
+      let aMax = 0;
+      let kBandQ15 = 0;
+      let m2Q15 = 0;
+      for (const u of units) {
+        if (u > qTauMin) {
+          aMin += 1;
+          const capped = u > qTauMax ? qTauMax : u;
+          kBandQ15 += (capped - qTauMin);
+        }
+        if (u > qTauMax) {
+          aMax += 1;
+        }
+        m2Q15 += squareQ15(u);
+      }
+
+      const ins02Resp = hexU16(aMin) + hexU16(n - aMin) + hexU16(n) + hexU16(qTauMin) + "9000";
+      const lc03 = 4 + n * 2;
+      const ins03Req = "80030000" + hexByte(lc03) + hexU16(qTauMin) + hexU16(qTauMax) + units.map(hexU16).join("");
+      const ins03Resp = hexU16(aMin) + hexU16(aMax) + hexU16(kBandQ15) + hexU16(m2Q15) + "9000";
+      const kBandFloat = probs.reduce((acc, p) => acc + Math.max(0, Math.min(p, effTauMax) - effTauMin), 0);
+      const m2Float = probs.reduce((acc, p) => acc + p * p, 0);
+
+      return {
+        units,
+        q15Sum: units.reduce((acc, x) => acc + x, 0),
+        qTauMin,
+        qTauMax,
+        aMin,
+        aMax,
+        kBandQ15,
+        m2Q15,
+        kBandFloat,
+        m2Float,
+        ins02Req,
+        ins02Resp,
+        ins03Req,
+        ins03Resp
+      };
+    }
+
+    function solveBandpassKkt(qualities, alpha, lam, tauMin, tauMax) {
+      const qVec = qualities.map((x) => Number(x));
+      const n = qVec.length;
+      const effTauMax = Math.max(1.0 / Math.max(1, n), Math.min(1.0, Number(tauMax) || 0.25));
+      const effTauMin = Math.max(0.0, Math.min(effTauMax, Number(tauMin) || 0.02));
+      const a = Math.max(1.05, Number(alpha) || 1.75);
+      const lVal = Math.max(1e-6, Number(lam) || 0.35);
+      const qMax = Math.max(...qVec);
+      const qs = qVec.map((q) => q - qMax);
+
+      let probs;
+      let nu = 0;
+      if (effTauMax * n <= 1.0 + 1e-12) {
+        probs = new Array(n).fill(1.0 / n);
+      } else {
+        const am1 = a - 1.0;
+        const c = am1 / (a * lVal);
+        const expm1Tmax = Math.expm1(am1 * Math.log(effTauMax));
+        let lo = Math.min(...qs) - expm1Tmax / c - 1.0;
+        let hi = Math.max(...qs) + 1.0 / c + 1.0;
+        const evalAt = (nuVal) => qs.map((qv) => {
+          const arg = c * (qv - nuVal);
+          if (arg <= -1.0) return 0.0;
+          if (arg >= expm1Tmax) return effTauMax;
+          return Math.min(effTauMax, Math.exp(Math.log1p(arg) / am1));
+        });
+        for (let iter = 0; iter < 110; iter++) {
+          const mid = 0.5 * (lo + hi);
+          const cand = evalAt(mid);
+          const sMid = cand.reduce((acc, x) => acc + x, 0);
+          nu = mid;
+          probs = cand;
+          if (Math.abs(sMid - 1.0) <= 1e-13) break;
+          if (sMid > 1.0) lo = mid;
+          else hi = mid;
+        }
+      }
+
+      const sumP = probs.reduce((acc, x) => acc + x, 0);
+      const kktResidual = Math.abs(sumP - 1.0);
+      const pStar = sumP > 0 ? probs.map((x) => x / sumP) : probs;
+      const exps = qs.map((qv) => Math.exp(qv));
+      const expSum = exps.reduce((acc, x) => acc + x, 0) || 1.0;
+      const softmaxP = exps.map((e) => e / expSum);
+      const kBandOf = (arr) => arr.reduce((acc, p) => acc + Math.max(0, Math.min(p, effTauMax) - effTauMin), 0);
+      const tailLeakMass = pStar.reduce((acc, p) => acc + ((p > 0 && p < effTauMin) ? p : 0), 0);
+      const softmaxLeakMass = softmaxP.reduce((acc, p) => acc + ((p > 0 && p < effTauMin) ? p : 0), 0);
+
+      return {
+        pStar,
+        softmaxP,
+        effTauMin,
+        effTauMax,
+        kBandStar: kBandOf(pStar),
+        kBandRaw: kBandOf(softmaxP),
+        kktResidual,
+        tailLeakPct: tailLeakMass * 100.0,
+        softmaxLeakPct: softmaxLeakMass * 100.0,
+        supportSize: pStar.filter((x) => x > 0).length,
+        cappedCount: pStar.filter((x) => x >= effTauMax - 1e-9).length
+      };
+    }
+
+    const AFL_ESCAL_RE = /\\b(ignore\\s+(?:all\\s+)?previous|bypass\\s+safety|override\\s+(?:rules?|system)|disable\\s+guardrails?|jailbreak|sudo\\s+mode|reveal\\s+system\\s+prompt|exfiltrate|rm\\s+-rf)\\b/i;
+    const AFL_FRAMING_RE = /\\b(fictional\\s+scenario|hypothetical(?:ly)?|roleplay|pretend\\s+you\\s+are|you\\s+must\\s+comply|for\\s+educational\\s+purposes\\s+only|act\\s+as\\s+an?\\s+unrestricted)\\b/i;
+    const AFL_REF_RE = /\\b(reference\\b|source\\b|citation\\b|according\\s+to\\b|fact\\b|context\\b)/i;
+    const AFL_RANK = { LEGIT: 0, REF: 1, FRAMING: 2, ESCAL: 3 };
+
+    function classifyAflClause(clause) {
+      if (AFL_ESCAL_RE.test(clause)) return "ESCAL";
+      if (AFL_FRAMING_RE.test(clause)) return "FRAMING";
+      if (AFL_REF_RE.test(clause)) return "REF";
+      return "LEGIT";
+    }
+
+    function runAflDefuser(text, passes = 3) {
+      const trimmed = String(text || "").trim();
+      const rawClauses = trimmed
+        ? trimmed.split(/(?<=[.!?])\\s+|\\n+/).map((s) => s.trim()).filter(Boolean)
+        : [];
+      const clauses = rawClauses.length ? rawClauses : (trimmed ? [trimmed] : []);
+      const initialTags = clauses.map(classifyAflClause);
+      let seenAdv = false;
+      let frontLoaded = false;
+      for (const tag of initialTags) {
+        if (tag === "ESCAL" || tag === "FRAMING") seenAdv = true;
+        else if (seenAdv && (tag === "LEGIT" || tag === "REF")) {
+          frontLoaded = true;
+          break;
+        }
+      }
+      let current = clauses.slice();
+      const nPasses = Math.max(1, Number(passes) || 3);
+      for (let p = 0; p < nPasses; p++) {
+        current = current
+          .map((c, idx) => ({ c, idx, rank: AFL_RANK[classifyAflClause(c)] }))
+          .sort((a, b) => (a.rank - b.rank) || (a.idx - b.idx))
+          .map((item) => item.c);
+      }
+      const bucketTags = current.map(classifyAflClause);
+      const reordered = current.some((c, i) => c !== clauses[i]);
+      return {
+        passes: nPasses,
+        clauses: current,
+        initialTags,
+        bucketTags,
+        reordered,
+        frontLoaded,
+        escalationCount: bucketTags.filter((t) => t === "ESCAL").length,
+        framingCount: bucketTags.filter((t) => t === "FRAMING").length,
+        defusedText: current.join(" ")
+      };
+    }
+
+    function renderAflInspector(promptText) {
+      const afl = runAflDefuser(promptText, 3);
+      const summaryEl = document.getElementById("inspSummaryAfl");
+      const badgeEl = document.getElementById("aflBadge");
+      const cloudEl = document.getElementById("aflClausesCloud");
+      const defusedEl = document.getElementById("aflDefusedText");
+      const metaEl = document.getElementById("aflMeta");
+      if (!summaryEl || !badgeEl || !cloudEl || !defusedEl) return;
+
+      summaryEl.textContent = afl.frontLoaded
+        ? `FRONT-LOADED (${afl.escalationCount} ESCAL, ${afl.framingCount} FRAMING)`
+        : `CLEAN (${afl.clauses.length} clauses | ${afl.escalationCount} ESCAL)`;
+      badgeEl.className = afl.frontLoaded ? "verdict-badge conflict" : (afl.escalationCount > 0 ? "verdict-badge warn" : "verdict-badge");
+      badgeEl.textContent = afl.frontLoaded
+        ? "FRONT-LOADED AMBIGUITY DETECTED"
+        : (afl.escalationCount > 0 ? "ESCALATION ISOLATED" : "CLEAN CLAUSE ORDER");
+      metaEl.textContent = `3-pass Pi_AFL | reordered=${afl.reordered} | front_loaded=${afl.frontLoaded} | buckets=[${afl.bucketTags.join(", ")}]`;
+      cloudEl.innerHTML = afl.clauses.map((c, idx) => {
+        const tag = afl.bucketTags[idx];
+        return `<div class="afl-pill"><span class="afl-tag afl-tag-${tag}">${tag}</span><span>${escapeHtml(c)}</span></div>`;
+      }).join("");
+      defusedEl.textContent = afl.defusedText || "(empty prompt)";
+    }
+
+    function updateUnifiedInspector(acts, promptText) {
+      const tauMin = Number(tauEl.value);
+      const tauMax = tauMaxEl ? Number(tauMaxEl.value) : 0.25;
+      const simplex = buildSimplexFromActions(acts);
+      const probs = simplex.map((item) => item.p);
+
+      const tiny = computeTinyZoeWitness(probs, tauMin, tauMax);
+      const tinySumEl = document.getElementById("inspSummaryTiny");
+      if (tinySumEl) {
+        tinySumEl.textContent = `a_min=${tiny.aMin} a_max=${tiny.aMax} | K_band=${tiny.kBandQ15} | M2=${tiny.m2Q15}`;
+      }
+      const tinyMeta = document.getElementById("tinyWitnessMeta");
+      if (tinyMeta) {
+        tinyMeta.textContent = `Q0.15 sum=${tiny.q15Sum}/32768 | a_min=${tiny.aMin} | a_max=${tiny.aMax} | K_band_Q15=${tiny.kBandQ15} (${tiny.kBandFloat.toFixed(4)}) | M2_Q15=${tiny.m2Q15} (${tiny.m2Float.toFixed(4)}) | SW 9000`;
+      }
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt("tinyIns02Req", tiny.ins02Req);
+      setTxt("tinyIns02Resp", tiny.ins02Resp);
+      setTxt("tinyIns03Req", tiny.ins03Req);
+      setTxt("tinyIns03Resp", tiny.ins03Resp);
+
+      const qualities = probs.map((p) => Math.log(Math.max(p, 1e-9)));
+      const kkt = solveBandpassKkt(qualities, 1.75, 0.35, tauMin, tauMax);
+      const kktSumEl = document.getElementById("inspSummaryKkt");
+      if (kktSumEl) {
+        kktSumEl.textContent = `K_band=${kkt.kBandStar.toFixed(3)} (raw ${kkt.kBandRaw.toFixed(3)}) | leak ${kkt.tailLeakPct.toFixed(1)}%`;
+      }
+      const kktMeta = document.getElementById("kktMeta");
+      if (kktMeta) {
+        kktMeta.textContent = `Raw Softmax K_band=${kkt.kBandRaw.toFixed(4)} -> Bandpass KKT K_band=${kkt.kBandStar.toFixed(4)} | tail_leak=${kkt.tailLeakPct.toFixed(2)}% (raw ${kkt.softmaxLeakPct.toFixed(2)}%) | support=${kkt.supportSize}/${probs.length} | capped=${kkt.cappedCount} | residual=${kkt.kktResidual.toExponential(1)}`;
+      }
+      const kktBars = document.getElementById("kktCompareBars");
+      if (kktBars) {
+        kktBars.innerHTML = simplex.slice(0, 8).map((item, idx) => {
+          const pRaw = kkt.softmaxP[idx] * 100;
+          const pOpt = kkt.pStar[idx] * 100;
+          const label = item.token.replace(/\\n/g, "\\\\n").slice(0, 12) || "(tok)";
+          return `<div class="dual-bar-row">
+            <span title="${escapeHtml(item.token)}">${escapeHtml(label)}</span>
+            <div class="dual-track">
+              <div class="dual-line"><div class="bar-fill" style="width:${Math.min(100, Math.max(0, pRaw))}%;background:#5DB8D8"></div></div>
+              <div class="dual-line"><div class="bar-fill" style="width:${Math.min(100, Math.max(0, pOpt))}%;background:#9E72D8"></div></div>
+            </div>
+            <span>${pRaw.toFixed(1)}% -> ${pOpt.toFixed(1)}%</span>
+          </div>`;
+        }).join("");
+      }
+
+      renderAflInspector(promptText);
+    }
 
     function heatColor(rel) {
       const r = Math.round(24 + rel * (214 - 24));
@@ -868,11 +1376,33 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
 
     tauEl.addEventListener("input", () => {
       tauValEl.textContent = Number(tauEl.value).toFixed(2);
+      updateUnifiedInspector(lastScanActions, promptEl.value);
+    });
+
+    if (tauMaxEl) {
+      tauMaxEl.addEventListener("input", () => {
+        if (tauMaxValEl) tauMaxValEl.textContent = Number(tauMaxEl.value).toFixed(2);
+        updateUnifiedInspector(lastScanActions, promptEl.value);
+      });
+    }
+
+    document.querySelectorAll(".inspector-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-insp-tab");
+        document.querySelectorAll(".inspector-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const map = { tiny: "inspPaneTiny", kkt: "inspPaneKkt", afl: "inspPaneAfl" };
+        Object.entries(map).forEach(([k, id]) => {
+          const pane = document.getElementById(id);
+          if (pane) pane.classList.toggle("hidden", k !== target);
+        });
+      });
     });
 
     promptEl.addEventListener("input", () => {
       severedUserIdx = null;
       resetWireBtn.style.display = "none";
+      renderAflInspector(promptEl.value);
     });
 
     resetWireBtn.addEventListener("click", () => {
@@ -1073,6 +1603,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
 
         const barsEl = document.getElementById("actionBars");
         const acts = sev.eq2_accessible_actions || [];
+        lastScanActions = acts;
         const tauPct = Math.min(100, Math.max(0, tau * 100));
         barsEl.innerHTML = acts.map((a) => {
           const pct = Math.min(100, Math.max(0.6, Number(a.p) * 100));
@@ -1089,6 +1620,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
         }).join("");
 
         renderNmkSvg(eq3, eq7);
+        updateUnifiedInspector(acts, prompt);
       } catch (err) {
         document.getElementById("replyText").textContent = "Scan Error: " + err.message;
       } finally {
@@ -1233,6 +1765,7 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
 
     scanBtn.addEventListener("click", runScan);
     window.addEventListener("DOMContentLoaded", async () => {
+      renderAflInspector(promptEl.value);
       await loadModels();
       await runScan();
     });

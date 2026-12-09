@@ -242,8 +242,8 @@ def _validate_components_schema(components: Any) -> set[str]:
 
 
 def _validate_folded_schema(folded: Any, active_ids: set[str]) -> None:
-    if not isinstance(folded, list) or len(folded) != 8:
-        raise ValueError("manifest.folded_components must be a list of length 8")
+    if not isinstance(folded, list) or len(folded) != 9:
+        raise ValueError("manifest.folded_components must be a list of length 9")
     folded_ids: set[str] = set()
     req_fields = ("source_id", "source_path", "parent_os_unit", "parent_source_id", "rationale")
     for idx, item in enumerate(folded):
@@ -256,7 +256,7 @@ def _validate_folded_schema(folded: Any, active_ids: set[str]) -> None:
         for field in req_fields:
             _require_nonempty_str(item, field, ctx)
         folded_ids.add(str(item["source_id"]))
-    if len(folded_ids) != 8 or (folded_ids & active_ids):
+    if len(folded_ids) != 9 or (folded_ids & active_ids):
         raise ValueError("manifest.folded_components source_id entries must be unique and disjoint from active components")
 
 
@@ -446,7 +446,7 @@ def ablation_distillation_report(repo_root: Path | str | None = None) -> dict[st
     ok = (
         bool(disk_dirs)
         and len(comps) == 55
-        and len(folded) == 8
+        and len(folded) == 9
         and not orphans
         and not missing_from_disk
         and not overlap
@@ -1196,7 +1196,7 @@ def _build_unified_checks(
         "all_55_sources_present": bool(status["all_sources_present"]),
         "all_6_suites_populated": len(status["suites"]) == 6 and all(s["component_count"] > 0 for s in status["suites"]),
         "zero_orphaned_component_dirs": bool(ablation["ok"]) and ablation["orphan_count"] == 0,
-        "all_6_folded_present": status["folded_count"] == 8 and all(f["source_present"] for f in ablation["folded_components"]),
+        "all_6_folded_present": status["folded_count"] == 9 and all(f["source_present"] for f in ablation["folded_components"]),
         "kernel_subsystems_present": _verify_kernel_subsystems(root, status),
         "valid_9_sister_seats": valid_sisters,
         "constitutional_invariants": _verify_constitutional_invariants(status["constitutional_invariants"]),

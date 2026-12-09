@@ -14,8 +14,15 @@ namespace trinity {
 inline constexpr int scale = 32768;
 inline constexpr int max_probabilities = 64;
 inline constexpr int max_events = 24;
+inline constexpr double default_tau_max = 0.25;
+inline constexpr unsigned char cla = 0x80;
+inline constexpr unsigned char ins_info = 0x01;
+inline constexpr unsigned char ins_measure = 0x02;
+inline constexpr unsigned char ins_kloster_witness = 0x03;
 inline constexpr const char* creator = "Nicholas Michael Kloster alone, March 6, 2026";
+inline constexpr const char* organization = "Nuclide Research";
 inline constexpr const char* equation = "A_tau(S) = sum 1[P(a | h_T(S)) > tau]";
+inline constexpr const char* epistemic_firewall = "measurement != evidence != belief update != action";
 
 struct Counts {
     int accessible = 0;
@@ -32,11 +39,27 @@ struct Tiny {
     std::string response;
 };
 
+struct Kloster {
+    double tau_min = 0;
+    double tau_max = default_tau_max;
+    double k_band = 0;
+    double m2 = 0;
+    double m2_sqrt = 0;
+    double m4_quartic = 0;
+    int a_min = 0;
+    int a_max = 0;
+    int k_band_q15 = 0;
+    int m2_q15 = 0;
+    std::string witness_request;
+    std::string witness_response;
+};
+
 struct Measurement {
     std::vector<double> probabilities;
     double tau = 0;
     Counts zoe;
     Tiny tiny;
+    Kloster kloster;
     bool quantization_changed = false;
 };
 
@@ -46,7 +69,9 @@ struct Event {
     Measurement measurement;
 };
 
-Measurement measure(const std::vector<double>& probabilities, double tau);
+int square_q15(int value);
+Json constitutional_json();
+Measurement measure(const std::vector<double>& probabilities, double tau, double tau_max = default_tau_max);
 Json measurement_json(const Measurement& value);
 Measurement measurement_from_json(const Json& value);
 std::vector<double> probabilities_from_json(const Json& value);
@@ -76,7 +101,8 @@ class State {
 public:
     explicit State(Journal* journal = nullptr);
     Json snapshot() const;
-    Json measure(const std::string& source, const std::vector<double>& probabilities, double tau);
+    Json measure(const std::string& source, const std::vector<double>& probabilities, double tau,
+                 double tau_max = default_tau_max);
     Json reset(const std::string& source);
     int revision() const;
 

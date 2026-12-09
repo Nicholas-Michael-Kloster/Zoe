@@ -230,7 +230,14 @@ void HttpServer::client(std::uintptr_t raw_socket) {
     try {
         const auto request = read_request(socket);
         if (request.method == "GET" && request.path == "/api/health") {
-            response(socket, 200, Json::Object{{"protocol", 1}, {"name", "Zoe Trinity"}, {"scope", "native-windows-local"}});
+            response(socket, 200, Json::Object{
+                {"protocol", 1},
+                {"name", "Zoe Trinity"},
+                {"organization", organization},
+                {"scope", "native-windows-local"},
+                {"epistemicFirewall", epistemic_firewall},
+                {"constitutional", constitutional_json()},
+            });
             closesocket(socket);
             --clients_;
             return;
@@ -242,7 +249,7 @@ void HttpServer::client(std::uintptr_t raw_socket) {
             return;
         }
         const bool mutation = request.method == "POST";
-        if (host_ == "127.0.0.1" && !local_authority(request.headers.at("host"))) {
+        if (host_ == "127.0.0.1" && (!request.headers.count("host") || !local_authority(request.headers.at("host")))) {
             response(socket, 403, Json::Object{{"error", "loopback Host header required"}});
             closesocket(socket);
             --clients_;
@@ -275,14 +282,23 @@ void HttpServer::client(std::uintptr_t raw_socket) {
         if (request.method == "GET" && request.path == "/api/state") {
             response(socket, 200, state_.snapshot());
         } else if (request.method == "POST" && (request.path == "/api/measure" || request.path == "/api/reset")) {
-            if (lower(request.headers.at("content-type")).find("application/json") != 0) {
+            if (!request.headers.count("content-type")
+                || lower(request.headers.at("content-type")).find("application/json") != 0) {
                 response(socket, 415, Json::Object{{"error", "application/json required"}});
             } else {
                 const auto body = Json::parse(request.body);
                 const auto source = body.at("source").string();
+                double tau_max = default_tau_max;
+                if (request.path == "/api/measure") {
+                    if (body.contains("tauMax") && !std::holds_alternative<std::nullptr_t>(body.at("tauMax").get())) {
+                        tau_max = body.at("tauMax").number();
+                    } else if (body.contains("tau_max") && !std::holds_alternative<std::nullptr_t>(body.at("tau_max").get())) {
+                        tau_max = body.at("tau_max").number();
+                    }
+                }
                 const auto result = request.path == "/api/reset"
                     ? state_.reset(source)
-                    : state_.measure(source, probabilities_from_json(body.at("probabilities")), body.at("tau").number());
+                    : state_.measure(source, probabilities_from_json(body.at("probabilities")), body.at("tau").number(), tau_max);
                 response(socket, 200, result);
                 if (on_update_) on_update_();
             }

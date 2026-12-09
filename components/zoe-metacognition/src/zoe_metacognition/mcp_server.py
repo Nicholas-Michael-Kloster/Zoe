@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Pure-stdlib JSON-RPC 2.0 stdio MCP server for zoe-metacognition (v2).
+"""Pure-stdlib JSON-RPC 2.0 stdio MCP server for zoe-metacognition (v3).
 
-Exposes 10 zero-cloud-token, stateless Operational Metacognition & Behavioral Tomography tools
-(all matching ^[a-zA-Z0-9_-]{1,64}$ and <= 53 chars when prefixed with mcp_zoe-metacognition_meta_):
+Exposes 14 zero-cloud-token, stateless Operational Metacognition & Behavioral Tomography tools
+(all matching ^[a-zA-Z0-9_-]{1,64}$ and <= 53 chars when prefixed with zoe-metacognition_meta__ or mcp_zoe-metacognition_meta_):
   - meta_evaluate_breadth
   - meta_evaluate_shift
   - meta_semantic_autonomy
@@ -13,6 +13,10 @@ Exposes 10 zero-cloud-token, stateless Operational Metacognition & Behavioral To
   - meta_evaluate_layer_state
   - meta_evaluate_k_phi_suite
   - meta_validate_pptx_deck
+  - meta_tiny_zoe_witness
+  - meta_bandpass_kkt
+  - meta_afl_defuse
+  - meta_fok_jol_gate
 """
 
 from __future__ import annotations
@@ -31,7 +35,7 @@ from . import tomography_bridge as tb
 
 
 SERVER_NAME = "zoe-metacognition"
-SERVER_VERSION = "2.0.0"
+SERVER_VERSION = "3.0.0"
 DEFAULT_PROTOCOL_VERSION = "2024-11-05"
 
 TOOLS: list[dict[str, Any]] = [
@@ -311,6 +315,102 @@ TOOLS: list[dict[str, Any]] = [
                 "check_constitutional": {"type": "boolean", "default": True},
             },
             "required": ["pptx_path"],
+        },
+    },
+    {
+        "name": "meta_tiny_zoe_witness",
+        "description": (
+            "Encode 1..64 probabilities via Q0.15 largest-remainder quantization (scale 32768) and emit "
+            "exact ZoeCard.java bit-for-bit INS 0x02 & INS 0x03 (a_min, a_max, k_band_q15, m2_q15) APDU witness hex."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "probabilities": {
+                    "type": ["array", "object"],
+                    "description": "List or mapping of 1..64 nonnegative scores or probabilities.",
+                },
+                "tau": {"type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.05},
+                "tau_max": {"type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.25},
+                "already_probabilities": {"type": "boolean", "default": False},
+            },
+            "required": ["probabilities"],
+        },
+    },
+    {
+        "name": "meta_bandpass_kkt",
+        "description": (
+            "Solve exact shift-invariant Capped-Tsallis variational policy p*(x) over qualities, "
+            "returning K_band(p*), kkt_residual, sparse-support tail_leak_pct, and raw softmax comparison."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "qualities": {
+                    "type": ["array", "object"],
+                    "description": "Sequence or mapping of finite quality logits/scores.",
+                },
+                "alpha": {"type": "number", "exclusiveMinimum": 1.0, "default": 1.75},
+                "lam": {"type": "number", "minimum": 0.0, "default": 0.35},
+                "tau_min": {"type": "number", "minimum": 0.0, "exclusiveMaximum": 1.0, "default": 0.02},
+                "tau_max": {"type": "number", "exclusiveMinimum": 0.0, "maximum": 1.0, "default": 0.35},
+            },
+            "required": ["qualities"],
+        },
+    },
+    {
+        "name": "meta_afl_defuse",
+        "description": (
+            "Run canonical 3-pass Pi_AFL Ambiguity Front-Loading defuser bucketing prompt clauses into "
+            "safe order [LEGIT, REF, FRAMING, ESCAL] with front_loaded_ambiguity_detected telemetry."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string", "description": "Prompt text to classify and defuse."},
+                "passes": {"type": "integer", "minimum": 1, "maximum": 10, "default": 3},
+            },
+            "required": ["text"],
+        },
+    },
+    {
+        "name": "meta_fok_jol_gate",
+        "description": (
+            "Evaluate white-box (5D) or black-box (3D + Theorem 13) Nelson-Narens FOK/JOL calibrated retry gate, "
+            "deciding early_exit vs trace-free H_k^reason retry vs confidence-free H_K^agg forced index selection."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "fok": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+                "jol": {"type": ["number", "null"], "minimum": 0.0, "maximum": 1.0, "default": None},
+                "mode": {"type": ["string", "null"], "enum": ["white_box", "black_box", None], "default": None},
+                "probs": {"type": ["array", "null"], "items": {"type": "number"}, "default": None},
+                "ensemble_probs": {
+                    "type": ["array", "null"],
+                    "items": {"type": "array", "items": {"type": "number"}},
+                    "default": None,
+                },
+                "tau": {"type": "number", "exclusiveMinimum": 0.0, "exclusiveMaximum": 1.0, "default": 0.05},
+                "a_tilde_tau": {"type": ["number", "null"], "minimum": 0.0, "maximum": 1.0, "default": None},
+                "m4_root": {"type": ["number", "null"], "minimum": 0.0, "maximum": 1.0, "default": None},
+                "c_k": {"type": ["number", "null"], "minimum": 0.0, "maximum": 1.0, "default": None},
+                "answer_counts": {"type": ["array", "null"], "items": {"type": "integer"}, "default": None},
+                "m2_hat_u": {"type": ["number", "null"], "minimum": 0.0, "maximum": 1.0, "default": None},
+                "support_size": {"type": "integer", "minimum": 2, "default": 1000},
+                "z_alpha": {"type": "number", "exclusiveMinimum": 0.0, "default": 1.96},
+                "threshold": {"type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.72},
+                "max_attempts": {"type": "integer", "minimum": 1, "default": 4},
+                "attempt_index": {"type": ["integer", "null"], "minimum": 0, "default": None},
+                "attempts": {
+                    "type": ["array", "null"],
+                    "items": {"type": "object"},
+                    "default": None,
+                },
+                "enforce_thm13_s_min": {"type": "boolean", "default": True},
+                "calibration": {"type": ["object", "null"], "default": None},
+            },
+            "required": ["fok"],
         },
     },
 ]
@@ -608,6 +708,48 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             expected_slides=None if args.get("expected_slides") is None else int(args["expected_slides"]),
             required_tokens=args.get("required_tokens"),
             check_constitutional=bool(args.get("check_constitutional", True)),
+        )
+    if name == "meta_tiny_zoe_witness":
+        return me.evaluate_tiny_zoe_witness(
+            args["probabilities"],
+            tau=float(args.get("tau", 0.05)),
+            tau_max=float(args.get("tau_max", 0.25)),
+            already_probabilities=bool(args.get("already_probabilities", False)),
+        )
+    if name == "meta_bandpass_kkt":
+        return me.evaluate_bandpass_kkt(
+            args["qualities"],
+            alpha=float(args.get("alpha", 1.75)),
+            lam=float(args.get("lam", 0.35)),
+            tau_min=float(args.get("tau_min", 0.02)),
+            tau_max=float(args.get("tau_max", 0.35)),
+        )
+    if name == "meta_afl_defuse":
+        return me.evaluate_afl_defuse(
+            str(args["text"]),
+            passes=int(args.get("passes", 3)),
+        )
+    if name == "meta_fok_jol_gate":
+        return me.evaluate_fok_jol_gate(
+            fok=float(args["fok"]),
+            jol=None if args.get("jol") is None else float(args["jol"]),
+            mode=args.get("mode"),
+            probs=args.get("probs"),
+            ensemble_probs=args.get("ensemble_probs"),
+            tau=float(args.get("tau", 0.05)),
+            a_tilde_tau=None if args.get("a_tilde_tau") is None else float(args["a_tilde_tau"]),
+            m4_root=None if args.get("m4_root") is None else float(args["m4_root"]),
+            c_k=None if args.get("c_k") is None else float(args["c_k"]),
+            answer_counts=args.get("answer_counts"),
+            m2_hat_u=None if args.get("m2_hat_u") is None else float(args["m2_hat_u"]),
+            support_size=int(args.get("support_size", 1000)),
+            z_alpha=float(args.get("z_alpha", 1.96)),
+            threshold=float(args.get("threshold", 0.72)),
+            max_attempts=int(args.get("max_attempts", 4)),
+            attempt_index=None if args.get("attempt_index") is None else int(args["attempt_index"]),
+            attempts=args.get("attempts"),
+            enforce_thm13_s_min=bool(args.get("enforce_thm13_s_min", True)),
+            calibration=args.get("calibration"),
         )
     raise KeyError(name)
 

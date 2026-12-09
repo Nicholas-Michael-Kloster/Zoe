@@ -1,14 +1,30 @@
 #!/usr/bin/env python3
+import errno
 import http.client
+import io
 import json
+import socket
 import tempfile
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from trinity_memory import Journal, JournalError
-from zoe_trinity import Handler, SOURCES, TrinityServer, TrinityState, measurement
+import zoe_trinity
+from zoe_trinity import (
+    FALLBACK_PORT,
+    Handler,
+    PORT,
+    SOURCES,
+    TrinityServer,
+    TrinityState,
+    bind_trinity_server,
+    measurement,
+    resolve_port,
+)
 
 
 class TrinityApiTest(unittest.TestCase):
@@ -237,6 +253,82 @@ class TrinityJournalTest(unittest.TestCase):
             self.assertEqual(1.0, snap["active"]["kloster"]["tauMax"])
             self.assertEqual(32768, snap["active"]["kloster"]["kBandQ15"])
             reloaded_journal.close()
+
+
+class TrinityPortConfigTest(unittest.TestCase):
+    def test_port_default_env_and_cli_precedence(self):
+        self.assertEqual(8767, PORT)
+        self.assertEqual(18767, FALLBACK_PORT)
+        self.assertEqual(8767, resolve_port(None, env={}))
+        self.assertEqual(18767, resolve_port(None, env={"ZOE_TRINITY_PORT": "18767"}))
+        self.assertEqual(19001, resolve_port(19001, env={"ZOE_TRINITY_PORT": "18767"}))
+        for bad in (-1, 65536, "not-a-port", True):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    resolve_port(bad, env={})
+        with self.assertRaises(ValueError):
+            resolve_port(None, env={"ZOE_TRINITY_PORT": "99999"})
+
+    def test_port_collision_guidance_and_auto_port_fallback(self):
+        blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        blocker.bind(("127.0.0.1", 0))
+        blocker.listen(1)
+        busy_port = blocker.getsockname()[1]
+        try:
+            with self.assertRaises(OSError) as ctx:
+                bind_trinity_server("127.0.0.1", busy_port, auto_port=False)
+            self.assertEqual(errno.EADDRINUSE, ctx.exception.errno)
+            self.assertIn("--port 18767", str(ctx.exception))
+            self.assertIn("ZOE_TRINITY_PORT=18767", str(ctx.exception))
+            self.assertIn("--auto-port", str(ctx.exception))
+
+            # Explicit 8767 collision mentions zoe-voice recommendation cleanly
+            with mock.patch.object(
+                zoe_trinity,
+                "TrinityServer",
+                side_effect=OSError(errno.EADDRINUSE, "Address already in use"),
+            ):
+                with self.assertRaises(OSError) as ctx8767:
+                    bind_trinity_server("127.0.0.1", PORT, auto_port=False)
+                self.assertEqual(errno.EADDRINUSE, ctx8767.exception.errno)
+                self.assertIn("zoe-voice", str(ctx8767.exception))
+                self.assertIn("--port 18767", str(ctx8767.exception))
+
+            # --auto-port pivots cleanly to an open port
+            server, bound_port, notice = bind_trinity_server(
+                "127.0.0.1",
+                busy_port,
+                auto_port=True,
+                fallback_port=0,
+            )
+            try:
+                self.assertNotEqual(busy_port, bound_port)
+                self.assertGreater(bound_port, 0)
+                self.assertIsNotNone(notice)
+                self.assertIn(str(bound_port), notice)
+            finally:
+                server.server_close()
+
+            # main() reports clean JSON collision guidance to stderr and exits 2
+            err_buf = io.StringIO()
+            with redirect_stderr(err_buf):
+                with self.assertRaises(SystemExit) as sys_exit:
+                    zoe_trinity.main(["--port", str(busy_port)])
+            self.assertEqual(2, sys_exit.exception.code)
+            err_doc = json.loads(err_buf.getvalue())
+            self.assertEqual(18767, err_doc["recommended_port"])
+            self.assertIn("--port 18767", err_doc["error"])
+        finally:
+            blocker.close()
+
+    def test_main_honors_explicit_port_flag(self):
+        out_buf = io.StringIO()
+        with redirect_stdout(out_buf):
+            zoe_trinity.main(["--port", "0", "--duration", "0.05"])
+        banner = json.loads(out_buf.getvalue().strip())
+        self.assertGreater(banner["port"], 0)
+        self.assertEqual(f"http://127.0.0.1:{banner['port']}", banner["deck"])
+        self.assertIn(f"adb reverse tcp:{banner['port']} tcp:{banner['port']}", banner["android"])
 
 
 if __name__ == "__main__":

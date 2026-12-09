@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 import argparse
 import copy
+import errno
 import ipaddress
 import json
 import math
 import os
 import secrets
 import signal
+import sys
 import threading
 import webbrowser
 from decimal import Decimal, ROUND_HALF_EVEN
@@ -18,6 +20,8 @@ from trinity_memory import Journal
 
 PROTOCOL = 1
 PORT = 8767
+FALLBACK_PORT = 18767
+PORT_ENV_VAR = "ZOE_TRINITY_PORT"
 SCALE = 1 << 15
 MAX_PROBABILITIES = 64
 MAX_EVENTS = 24
@@ -394,13 +398,91 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {"error": str(error)})
 
 
-def main():
+def resolve_port(cli_port=None, env=None):
+    """Resolve Trinity bind port from --port, ZOE_TRINITY_PORT, or default PORT (8767)."""
+    if cli_port is not None:
+        raw = cli_port
+        source = "--port"
+    else:
+        environ = os.environ if env is None else env
+        env_raw = environ.get(PORT_ENV_VAR, "").strip()
+        if not env_raw:
+            return PORT
+        raw = env_raw
+        source = PORT_ENV_VAR
+    if isinstance(raw, bool):
+        raise ValueError(f"{source} must be an integer between 0 and 65535")
+    try:
+        port = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{source} must be an integer between 0 and 65535") from exc
+    if not 0 <= port <= 65535:
+        raise ValueError(f"{source} must be an integer between 0 and 65535")
+    return port
+
+
+def _port_collision_message(host, port, fallback_port=FALLBACK_PORT):
+    if port == PORT:
+        return (
+            f"Port {host}:{port} is already in use (127.0.0.1:8767 is commonly occupied by "
+            f"zoe-voice). Retry with --port {fallback_port}, {PORT_ENV_VAR}={fallback_port}, "
+            "or --auto-port."
+        )
+    return (
+        f"Port {host}:{port} is already in use. Retry with --port {fallback_port}, "
+        f"{PORT_ENV_VAR}={fallback_port}, or --auto-port."
+    )
+
+
+def bind_trinity_server(host, port, *, auto_port=False, fallback_port=FALLBACK_PORT):
+    """Bind TrinityServer with clear EADDRINUSE guidance or automatic fallback port selection."""
+    try:
+        server = TrinityServer((host, port), Handler)
+        return server, int(server.server_address[1]), None
+    except OSError as exc:
+        if exc.errno != errno.EADDRINUSE:
+            raise
+        if not auto_port:
+            raise OSError(errno.EADDRINUSE, _port_collision_message(host, port, fallback_port)) from exc
+
+    candidates = []
+    for candidate in [fallback_port, *(fallback_port + offset for offset in range(1, 17)), 0]:
+        if candidate != port and 0 <= candidate <= 65535 and candidate not in candidates:
+            candidates.append(candidate)
+
+    last_err = None
+    for candidate in candidates:
+        try:
+            server = TrinityServer((host, candidate), Handler)
+            bound_port = int(server.server_address[1])
+            reason = " (commonly occupied by zoe-voice)" if port == PORT else ""
+            notice = f"Port {host}:{port} was already in use{reason}; auto-bound to {host}:{bound_port}."
+            return server, bound_port, notice
+        except OSError as exc:
+            if exc.errno != errno.EADDRINUSE:
+                raise
+            last_err = exc
+    raise OSError(errno.EADDRINUSE, _port_collision_message(host, port, fallback_port)) from last_err
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Three-plane localhost Zoe Trinity companion")
     parser.add_argument("--lan", help="explicit private laptop IP for Apple/trusted-Wi-Fi pairing")
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help=f"TCP port to bind (default: {PORT_ENV_VAR} or {PORT}; use {FALLBACK_PORT} if zoe-voice holds 8767)",
+    )
+    parser.add_argument(
+        "--auto-port",
+        action="store_true",
+        help=f"automatically pivot to {FALLBACK_PORT} (or next free port) if the requested port is in use",
+    )
     parser.add_argument("--memory", help="optional append-only hash-verified JSONL journal")
     parser.add_argument("--open-browser", action="store_true")
     parser.add_argument("--duration", type=float, default=0, help="optional automatic shutdown in seconds")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     host = "127.0.0.1"
     pair_code = None
     if args.lan:
@@ -411,10 +493,30 @@ def main():
         if len(pair_code) < 16:
             raise ValueError("LAN mode requires ZOE_TRINITY_PAIR with at least 16 characters")
         host = args.lan
+    requested_port = resolve_port(args.port)
     journal = Journal(args.memory) if args.memory else None
     try:
         state = TrinityState(journal)
-        server = TrinityServer((host, PORT), Handler)
+        server, bound_port, collision_notice = bind_trinity_server(
+            host,
+            requested_port,
+            auto_port=args.auto_port,
+        )
+    except OSError as exc:
+        if journal is not None:
+            journal.close()
+        if exc.errno == errno.EADDRINUSE:
+            print(
+                json.dumps({
+                    "error": exc.strerror or str(exc),
+                    "requested_port": requested_port,
+                    "recommended_port": FALLBACK_PORT,
+                }),
+                file=sys.stderr,
+                flush=True,
+            )
+            raise SystemExit(2) from exc
+        raise
     except Exception:
         if journal is not None:
             journal.close()
@@ -423,15 +525,20 @@ def main():
     server.pair_code = pair_code
     if args.duration > 0:
         threading.Timer(args.duration, server.shutdown).start()
-    signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=server.shutdown).start())
-    url = f"http://{host}:{PORT}"
-    print(json.dumps({
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=server.shutdown).start())
+    url = f"http://{host}:{bound_port}"
+    banner = {
         "deck": url,
-        "android": "adb reverse tcp:8767 tcp:8767, then open Trinity in Zoe",
+        "port": bound_port,
+        "android": f"adb reverse tcp:{bound_port} tcp:{bound_port}, then open Trinity in Zoe",
         "apple": f"open {url} in Zoe Trinity and enter the pairing code" if args.lan else "requires explicit --lan pairing",
         "memory": "append-only hash-verified journal" if journal else "memory only",
         "cameras_or_microphones": False,
-    }), flush=True)
+    }
+    if collision_notice:
+        banner["port_collision_notice"] = collision_notice
+    print(json.dumps(banner), flush=True)
     if args.open_browser:
         webbrowser.open(url)
     try:

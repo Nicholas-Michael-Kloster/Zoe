@@ -79,8 +79,12 @@ PYTHONPATH=components/zoe-metacognition/src python3 -m zoe_metacognition k-phi \
 - `k-phi` flags: `--scores` (required JSON object/array), `--already-probabilities`, `--bandpass-lo`, `--bandpass-hi`.
 - `validate-pptx` flags: `--pptx` (required path), `--expected-slides`, `--required-token` (repeatable), `--no-constitutional-check` (`pptx_validator.py`, pure stdlib OOXML `zipfile` + `xml.etree.ElementTree`).
 - `export-lean4` flags: `--output` (required `.lean` path), `--report` (optional `progressive-math-7eq-report.json` anchor; `lean4_export.py`, `Init`-only Lean 4, zero `sorry`).
+- `tiny-witness` flags: `--probs` (required JSON array/object of 1..64 scores/probabilities), `--tau`, `--tau-max`, `--already-probabilities` (`v3_tools.py`, exact `ZoeCard.java` Q0.15 `INS 0x02` & `INS 0x03`).
+- `bandpass-kkt` flags: `--qualities` (required JSON array/object), `--alpha`, `--lam`, `--tau-min`, `--tau-max` (`v3_tools.py`, shift-invariant Capped-Tsallis KKT `p*(x)`).
+- `afl-defuse` flags: `--text` (required prompt text), `--passes` (default `3`, canonical `[LEGIT, REF, FRAMING, ESCAL]` bucketing).
+- `fok-jol` flags: `--fok` (required), `--jol`, `--mode {white_box,black_box}`, `--probs`, `--ensemble-probs`, `--tau`, `--a-tilde-tau`, `--m4-root`, `--c-k`, `--answer-counts`, `--m2-hat-u`, `--support-size`, `--z-alpha`, `--threshold`, `--max-attempts`, `--attempt-index`, `--attempts`, `--no-thm13-s-min`, `--calibration`.
 
-## MCP v2 Server (`scripts/zoe_metacognition_mcp.py`)
+## MCP v3 Server (`scripts/zoe_metacognition_mcp.py`)
 
 Run the pure-stdlib newline-delimited JSON-RPC 2.0 stdio MCP server directly:
 
@@ -88,7 +92,7 @@ Run the pure-stdlib newline-delimited JSON-RPC 2.0 stdio MCP server directly:
 python3 scripts/zoe_metacognition_mcp.py
 ```
 
-Exposes 10 deterministic tools (all prefixed names `mcp_zoe-metacognition_meta_<tool>` stay `<= 53` chars, inside Antigravity's 64-char cap):
+Exposes 14 deterministic tools (all prefixed names `mcp_zoe-metacognition_meta_<tool>` and `zoe-metacognition_meta__<tool>` stay `<= 53` chars, inside Antigravity's 64-char cap):
 1. `meta_evaluate_breadth` (also accepts optional `measure_weights`, `layer_states`, `nmk_config`, and `open_boundary` properties)
 2. `meta_evaluate_shift`
 3. `meta_semantic_autonomy`
@@ -99,6 +103,10 @@ Exposes 10 deterministic tools (all prefixed names `mcp_zoe-metacognition_meta_<
 8. `meta_evaluate_layer_state` (dedicated Eq 3 `h_T(S)` layer composition & determinism)
 9. `meta_evaluate_k_phi_suite` (dedicated Eq 6 5-profile exact sorted-knot Fubini suite)
 10. `meta_validate_pptx_deck` (pure-stdlib OOXML `.pptx` structural, em-dash, constitutional, and metric-grounding auditor)
+11. `meta_tiny_zoe_witness` (Q0.15 largest-remainder encoding + exact `ZoeCard.java` bit-for-bit `INS 0x02` & `INS 0x03` APDU witness hex)
+12. `meta_bandpass_kkt` (Capped-Tsallis variational policy `p*(x)`, `K_band(p*)`, exact `kkt_residual`, and sparse-support `tail_leak_pct`)
+13. `meta_afl_defuse` (3-pass `Pi_AFL` Ambiguity Front-Loading defuser bucketing clauses into `[LEGIT, REF, FRAMING, ESCAL]`)
+14. `meta_fok_jol_gate` (white-box 5D / black-box 3D + Theorem 13 Nelson-Narens FOK/JOL calibrated retry gate with strict `H_k^reason` and `H_K^agg` firewalls)
 
 Portable Antigravity plugin metadata lives in `components/zoe-metacognition/plugin/` (`plugin.json`, `mcp_config.json`, `assets/logo.svg`), and the progressive-disclosure skill lives at `.agents/skills/zoe-metacognition/SKILL.md`.
 

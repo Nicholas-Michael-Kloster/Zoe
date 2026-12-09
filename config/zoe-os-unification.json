@@ -1359,6 +1359,14 @@
       "parent_source_id": "Zoe-Autonomy",
       "suite": 4,
       "rationale": "Mindful FaceTime, Guided Vision 64->256 token lock, and SIMA-Genie 4 loopback studio folded cleanly under AUTONOMY.SYS (Suite 4) while keeping 55 active OS units."
+    },
+    {
+      "source_id": "zoe-metacognition",
+      "source_path": "components/zoe-metacognition",
+      "parent_os_unit": "VOLUME.SYS",
+      "parent_source_id": "constraint-is-freedom",
+      "suite": 4,
+      "rationale": "Stateless 0-cloud-token Operational Metacognition & 7-equation tomography MCP package folded cleanly under VOLUME.SYS (Suite 4) while keeping 55 active OS units."
     }
   ],
   "system": "Zoe-GEM OS (GEMZ)",

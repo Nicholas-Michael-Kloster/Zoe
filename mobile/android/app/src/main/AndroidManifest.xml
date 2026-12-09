@@ -127,6 +127,11 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:label="Ablation RE" />
         <activity
+            android:name=".CellActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:label="Tiny Zoe" />
+        <activity
             android:name=".FieldglassActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"

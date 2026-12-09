@@ -1,24 +1,42 @@
 CC ?= gcc
+ARM64_CC ?= aarch64-linux-gnu-gcc
 CFLAGS ?= -O3 -std=c99 -Wall -Wextra -Werror
 SAN_FLAGS ?= -fsanitize=address,undefined
 LDFLAGS ?= -lm
+TMP_BUILD ?= /tmp/zoe_edge_c_build
+CACHE_DIR ?= $(HOME)/.cache/zoe_edge
 PREFIX ?= $(HOME)/.local/lib
 
-.PHONY: all shared test clean
+# Canonical ABI: zoe_edge_core.{c,h} (used by Shim 1 zoe_autonomy.shims.edge_ffi)
+# Reference suite: zoe_edge.{c,h} (companion 36-case zero-heap C99 verification core)
+CANONICAL_SRC := zoe_edge_core.c
+CANONICAL_TEST := test_zoe_edge_core.c
+REFERENCE_SRC := zoe_edge.c
+REFERENCE_TEST := test_zoe_edge.c
+
+.PHONY: all shared test arm64 clean
 
 all: shared
 
 shared:
-	mkdir -p $(PREFIX)
-	$(CC) $(CFLAGS) -fPIC -shared zoe_edge_core.c $(LDFLAGS) -o $(PREFIX)/libzoe_edge.so
+	mkdir -p $(TMP_BUILD) $(CACHE_DIR) $(PREFIX)
+	$(CC) $(CFLAGS) -fPIC -shared $(CANONICAL_SRC) $(LDFLAGS) -o $(TMP_BUILD)/libzoe_edge.so
+	cp $(TMP_BUILD)/libzoe_edge.so $(CACHE_DIR)/libzoe_edge.so
+	cp $(TMP_BUILD)/libzoe_edge.so $(PREFIX)/libzoe_edge.so
 
 test:
-	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(SAN_FLAGS) test_zoe_edge.c zoe_edge.c $(LDFLAGS) -o /tmp/test_zoe_edge
-	/tmp/test_zoe_edge
-	rm -f /tmp/test_zoe_edge
-	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(SAN_FLAGS) test_zoe_edge_core.c zoe_edge_core.c $(LDFLAGS) -o /tmp/test_zoe_edge_core
-	/tmp/test_zoe_edge_core
-	rm -f /tmp/test_zoe_edge_core
+	mkdir -p $(TMP_BUILD)
+	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(SAN_FLAGS) -I. $(CANONICAL_TEST) $(CANONICAL_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_zoe_edge_core
+	$(TMP_BUILD)/test_zoe_edge_core
+	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(SAN_FLAGS) -I. $(REFERENCE_TEST) $(REFERENCE_SRC) $(CANONICAL_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_zoe_edge
+	$(TMP_BUILD)/test_zoe_edge
+	rm -f $(TMP_BUILD)/test_zoe_edge_core $(TMP_BUILD)/test_zoe_edge
+
+arm64:
+	mkdir -p $(TMP_BUILD)
+	$(ARM64_CC) $(CFLAGS) -fPIC -shared $(CANONICAL_SRC) $(LDFLAGS) -o $(TMP_BUILD)/libzoe_edge_aarch64.so
+	@if command -v file >/dev/null 2>&1; then file $(TMP_BUILD)/libzoe_edge_aarch64.so; fi
 
 clean:
-	rm -f /tmp/test_zoe_edge /tmp/test_zoe_edge_core $(PREFIX)/libzoe_edge.so
+	rm -rf $(TMP_BUILD)
+	rm -f $(CACHE_DIR)/libzoe_edge.so $(PREFIX)/libzoe_edge.so

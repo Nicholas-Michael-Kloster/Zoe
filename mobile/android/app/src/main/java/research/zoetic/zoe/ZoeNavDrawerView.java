@@ -1,6 +1,7 @@
 package research.zoetic.zoe;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
@@ -36,6 +37,13 @@ final class ZoeNavDrawerView extends FrameLayout {
         default void onOpenAblation() {}
         default void onOpenFieldglass() {}
         void onRunKlosterLab();
+        default void onOpenTinyZoe(Context context) {
+            Intent intent = new Intent(context, CellActivity.class);
+            if (!(context instanceof android.app.Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(intent);
+        }
         void onOpenTeachZoe();
         default void onOpenHomeShell() {}
         void onSelectThread(ChatHistoryStore.ChatThread thread);
@@ -110,7 +118,7 @@ final class ZoeNavDrawerView extends FrameLayout {
         brand.setPadding(0, 0, 0, 0);
         titleCol.addView(brand);
 
-        TextView sub = Ui.text(context, "Creative Intelligence · v1.0.0", 11f, tealAccent);
+        TextView sub = Ui.text(context, "Creative Intelligence · v1.1.1", 11f, tealAccent);
         sub.setPadding(0, 0, 0, 0);
         titleCol.addView(sub);
         topBar.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -193,6 +201,10 @@ final class ZoeNavDrawerView extends FrameLayout {
         body.addView(capabilityRow(context, "∑", tealAccent, "Kloster A_tau(p) Lab", "Metacognition confidence gate", dark, () -> {
             close();
             listener.onRunKlosterLab();
+        }));
+        body.addView(capabilityRow(context, "⧗", goldAccent, "Tiny Zoe · Metacognition", "Q0.15 APDU witness & Kloster K_band", dark, () -> {
+            close();
+            listener.onOpenTinyZoe(context);
         }));
         body.addView(capabilityRow(context, "✦", emeraldAccent, "Teach Zoe Object", "Save custom visual prior", dark, () -> {
             close();

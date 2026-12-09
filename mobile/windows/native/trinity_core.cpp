@@ -125,19 +125,79 @@ void validate_counts(const Json& value, const Counts& counts) {
     }
 }
 
+int quantize_threshold(double value) {
+    const auto dec = decimal(value);
+    auto threshold = split(dec);
+    int quantized = threshold.first;
+    const auto threshold_scale = dec.scale;
+    if (threshold_scale > 0) {
+        std::string half = "5";
+        half.append(static_cast<std::size_t>(threshold_scale - 1), '0');
+        const auto comparison = compare_fraction(threshold, threshold_scale, {0, half}, threshold_scale);
+        if (comparison > 0 || (comparison == 0 && (quantized & 1))) ++quantized;
+    }
+    return quantized;
+}
+
+double compensated_sum(const std::vector<double>& values) {
+    double sum = 0.0;
+    double compensation = 0.0;
+    for (const double value : values) {
+        const double total = sum + value;
+        if (std::abs(sum) >= std::abs(value)) {
+            compensation += (sum - total) + value;
+        } else {
+            compensation += (value - total) + sum;
+        }
+        sum = total;
+    }
+    return sum + compensation;
+}
+
 }  // namespace
 
+Json constitutional_json() {
+    return Json::Object{
+        {"operational_metacognition_verified", true},
+        {"advisory_only", true},
+        {"clinical_action_authorized", false},
+        {"cure_claim", false},
+        {"wet_lab_validation_required", true},
+        {"sentience_claimed", false},
+        {"zoe_clone_claimed", false},
+        {"l5_agi_qualified", false},
+    };
+}
+
+int square_q15(int value) {
+    if (value < 0 || value > scale) {
+        throw std::runtime_error("Q0.15 value must be between 0 and 32768");
+    }
+    if (value == scale) return scale;
+    const int a = value >> 10;
+    const int b = (value >> 5) & 0x1f;
+    const int c = value & 0x1f;
+    const int t0 = (c * c) >> 5;
+    const int t1 = (2 * b * c) + t0;
+    const int t2 = (b * b) + (2 * a * c) + (t1 >> 5);
+    return ((a * a) << 5) + (2 * a * b) + (t2 >> 5);
+}
+
 void validate_source(const std::string& source) {
-    if (source != "android" && source != "apple" && source != "laptop") {
-        throw std::runtime_error("source must be android, apple, or laptop");
+    if (source != "android" && source != "apple" && source != "laptop"
+        && source != "nextos" && source != "aza") {
+        throw std::runtime_error("source must be android, apple, laptop, nextos, or aza");
     }
 }
 
-Measurement measure(const std::vector<double>& probabilities, double tau) {
+Measurement measure(const std::vector<double>& probabilities, double tau, double tau_max) {
     if (probabilities.empty() || probabilities.size() > max_probabilities) {
         throw std::runtime_error("distribution must contain 1 to 64 probabilities");
     }
     if (!std::isfinite(tau) || tau < 0 || tau > 1) throw std::runtime_error("tau must be between zero and one");
+    if (!std::isfinite(tau_max) || tau_max < 0 || tau_max > 1) {
+        throw std::runtime_error("tau_max must be between zero and one");
+    }
     double total = 0;
     std::vector<Decimal> decimals;
     decimals.reserve(probabilities.size());
@@ -171,15 +231,10 @@ Measurement measure(const std::vector<double>& probabilities, double tau) {
     });
     for (int index = 0; index < remaining; ++index) ++units[order[index]];
 
-    auto threshold = split(decimal(tau));
-    int tiny_tau = threshold.first;
-    const auto threshold_scale = decimal(tau).scale;
-    if (threshold_scale > 0) {
-        std::string half = "5";
-        half.append(static_cast<std::size_t>(threshold_scale - 1), '0');
-        const auto comparison = compare_fraction(threshold, threshold_scale, {0, half}, threshold_scale);
-        if (comparison > 0 || (comparison == 0 && (tiny_tau & 1))) ++tiny_tau;
-    }
+    const int tiny_tau = quantize_threshold(tau);
+    const double eff_tau_max = std::max(tau, tau_max);
+    int q_tau_max = quantize_threshold(eff_tau_max);
+    if (q_tau_max < tiny_tau) q_tau_max = tiny_tau;
 
     Measurement result;
     result.probabilities = probabilities;
@@ -194,7 +249,7 @@ Measurement measure(const std::vector<double>& probabilities, double tau) {
     for (const int unit : units) if (unit > tiny_tau) ++result.tiny.counts.accessible;
     result.tiny.counts.complement = result.tiny.counts.vocabulary_size - result.tiny.counts.accessible;
     result.tiny.counts.normalized = static_cast<double>(result.tiny.counts.accessible) / units.size();
-    std::vector<unsigned> request = {0x80, 0x02, 0, 0, static_cast<unsigned>(2 + units.size() * 2)};
+    std::vector<unsigned> request = {cla, ins_measure, 0, 0, static_cast<unsigned>(2 + units.size() * 2)};
     append_short(request, tiny_tau);
     for (const int unit : units) append_short(request, unit);
     result.tiny.request = hex(request);
@@ -206,6 +261,63 @@ Measurement measure(const std::vector<double>& probabilities, double tau) {
     response.push_back(0x90);
     response.push_back(0x00);
     result.tiny.response = hex(response);
+
+    std::vector<double> k_band_terms;
+    std::vector<double> m2_terms;
+    std::vector<double> m4_terms;
+    k_band_terms.reserve(probabilities.size());
+    m2_terms.reserve(probabilities.size());
+    m4_terms.reserve(probabilities.size());
+    for (const double probability : probabilities) {
+        k_band_terms.push_back(std::max(0.0, std::min(probability, eff_tau_max) - tau));
+        const double p2 = probability * probability;
+        m2_terms.push_back(p2);
+        m4_terms.push_back(p2 * p2);
+    }
+    result.kloster.tau_min = tau;
+    result.kloster.tau_max = eff_tau_max;
+    result.kloster.k_band = compensated_sum(k_band_terms);
+    result.kloster.m2 = compensated_sum(m2_terms);
+    result.kloster.m2_sqrt = std::sqrt(result.kloster.m2);
+    result.kloster.m4_quartic = std::pow(compensated_sum(m4_terms), 0.25);
+
+    int a_min = 0;
+    int a_max = 0;
+    int k_band_q15 = 0;
+    int m2_q15 = 0;
+    for (const int unit : units) {
+        if (unit > tiny_tau) {
+            ++a_min;
+            const int capped = unit > q_tau_max ? q_tau_max : unit;
+            k_band_q15 += capped - tiny_tau;
+        }
+        if (unit > q_tau_max) {
+            ++a_max;
+        }
+        m2_q15 += square_q15(unit);
+    }
+    result.kloster.a_min = a_min;
+    result.kloster.a_max = a_max;
+    result.kloster.k_band_q15 = k_band_q15;
+    result.kloster.m2_q15 = m2_q15;
+
+    std::vector<unsigned> witness_request = {
+        cla, ins_kloster_witness, 0, 0, static_cast<unsigned>(4 + units.size() * 2)
+    };
+    append_short(witness_request, tiny_tau);
+    append_short(witness_request, q_tau_max);
+    for (const int unit : units) append_short(witness_request, unit);
+    result.kloster.witness_request = hex(witness_request);
+
+    std::vector<unsigned> witness_response;
+    append_short(witness_response, a_min);
+    append_short(witness_response, a_max);
+    append_short(witness_response, k_band_q15);
+    append_short(witness_response, m2_q15);
+    witness_response.push_back(0x90);
+    witness_response.push_back(0x00);
+    result.kloster.witness_response = hex(witness_response);
+
     result.quantization_changed = result.zoe.accessible != result.tiny.counts.accessible
         || tiny_tau != static_cast<int>(tau * scale);
     return result;
@@ -230,6 +342,22 @@ Json measurement_json(const Measurement& value) {
             {"request", value.tiny.request},
             {"response", value.tiny.response},
         }},
+        {"kloster", Json::Object{
+            {"tauMin", value.kloster.tau_min},
+            {"tauMax", value.kloster.tau_max},
+            {"kBand", value.kloster.k_band},
+            {"m2", value.kloster.m2},
+            {"m2Sqrt", value.kloster.m2_sqrt},
+            {"m4Quartic", value.kloster.m4_quartic},
+            {"aMin", value.kloster.a_min},
+            {"aMax", value.kloster.a_max},
+            {"kBandQ15", value.kloster.k_band_q15},
+            {"m2Q15", value.kloster.m2_q15},
+            {"witnessRequest", value.kloster.witness_request},
+            {"witnessResponse", value.kloster.witness_response},
+            {"epistemicFirewall", epistemic_firewall},
+            {"constitutional", constitutional_json()},
+        }},
         {"quantizationChanged", value.quantization_changed},
     };
 }
@@ -244,7 +372,14 @@ std::vector<double> probabilities_from_json(const Json& value) {
 }
 
 Measurement measurement_from_json(const Json& value) {
-    auto result = measure(probabilities_from_json(value.at("probabilities")), value.at("tau").number());
+    double tau_max = default_tau_max;
+    if (value.contains("kloster")) {
+        const auto& kloster = value.at("kloster");
+        if (kloster.contains("tauMax")) {
+            tau_max = kloster.at("tauMax").number();
+        }
+    }
+    auto result = measure(probabilities_from_json(value.at("probabilities")), value.at("tau").number(), tau_max);
     validate_counts(value.at("zoe"), result.zoe);
     const auto& tiny = value.at("tiny");
     if (probabilities_from_json(tiny.at("probabilities")).size() != result.tiny.probabilities.size()) {
@@ -261,6 +396,51 @@ Measurement measurement_from_json(const Json& value) {
         throw std::runtime_error("stored Tiny witness differs");
     }
     validate_counts(tiny, result.tiny.counts);
+    if (value.contains("kloster")) {
+        const auto& kloster = value.at("kloster");
+        if (kloster.contains("tauMin") && std::abs(kloster.at("tauMin").number() - result.kloster.tau_min) > 1e-12) {
+            throw std::runtime_error("stored Kloster tauMin differs");
+        }
+        if (kloster.contains("tauMax") && std::abs(kloster.at("tauMax").number() - result.kloster.tau_max) > 1e-12) {
+            throw std::runtime_error("stored Kloster tauMax differs");
+        }
+        if (kloster.contains("kBand") && std::abs(kloster.at("kBand").number() - result.kloster.k_band) > 1e-12) {
+            throw std::runtime_error("stored Kloster kBand differs");
+        }
+        if (kloster.contains("K_band") && std::abs(kloster.at("K_band").number() - result.kloster.k_band) > 1e-12) {
+            throw std::runtime_error("stored Kloster K_band differs");
+        }
+        if (kloster.contains("m2") && std::abs(kloster.at("m2").number() - result.kloster.m2) > 1e-12) {
+            throw std::runtime_error("stored Kloster m2 differs");
+        }
+        if (kloster.contains("M_2") && std::abs(kloster.at("M_2").number() - result.kloster.m2) > 1e-12) {
+            throw std::runtime_error("stored Kloster M_2 differs");
+        }
+        if (kloster.contains("m2Sqrt") && std::abs(kloster.at("m2Sqrt").number() - result.kloster.m2_sqrt) > 1e-12) {
+            throw std::runtime_error("stored Kloster m2Sqrt differs");
+        }
+        if (kloster.contains("M_2_sqrt") && std::abs(kloster.at("M_2_sqrt").number() - result.kloster.m2_sqrt) > 1e-12) {
+            throw std::runtime_error("stored Kloster M_2_sqrt differs");
+        }
+        if (kloster.contains("m4Quartic") && std::abs(kloster.at("m4Quartic").number() - result.kloster.m4_quartic) > 1e-12) {
+            throw std::runtime_error("stored Kloster m4Quartic differs");
+        }
+        if (kloster.contains("M_4_quartic") && std::abs(kloster.at("M_4_quartic").number() - result.kloster.m4_quartic) > 1e-12) {
+            throw std::runtime_error("stored Kloster M_4_quartic differs");
+        }
+        if (kloster.contains("aMin") && kloster.at("aMin").integer() != result.kloster.a_min) {
+            throw std::runtime_error("stored Kloster aMin differs");
+        }
+        if (kloster.contains("aMax") && kloster.at("aMax").integer() != result.kloster.a_max) {
+            throw std::runtime_error("stored Kloster aMax differs");
+        }
+        if (kloster.at("kBandQ15").integer() != result.kloster.k_band_q15
+            || kloster.at("m2Q15").integer() != result.kloster.m2_q15
+            || kloster.at("witnessRequest").string() != result.kloster.witness_request
+            || kloster.at("witnessResponse").string() != result.kloster.witness_response) {
+            throw std::runtime_error("stored Kloster witness differs");
+        }
+    }
     return result;
 }
 
@@ -388,9 +568,11 @@ Json State::snapshot_unlocked() const {
         events.emplace_back(item);
     }
     return Json::Object{
-        {"protocol", 1}, {"name", "Zoe Trinity"}, {"revision", revision_},
+        {"protocol", 1}, {"name", "Zoe Trinity"}, {"organization", organization}, {"revision", revision_},
         {"active", measurement_json(active_)}, {"events", events},
         {"creator", creator}, {"equation", equation},
+        {"epistemicFirewall", epistemic_firewall},
+        {"constitutional", constitutional_json()},
         {"memory", Json::Object{
             {"enabled", journal_ != nullptr},
             {"records", static_cast<int>(journal_ ? journal_->size() : 0)},
@@ -409,9 +591,9 @@ int State::revision() const {
     return revision_;
 }
 
-Json State::measure(const std::string& source, const std::vector<double>& probabilities, double tau) {
+Json State::measure(const std::string& source, const std::vector<double>& probabilities, double tau, double tau_max) {
     validate_source(source);
-    auto result = trinity::measure(probabilities, tau);
+    auto result = trinity::measure(probabilities, tau, tau_max);
     std::lock_guard lock(mutex_);
     Event event{revision_ + 1, source, result};
     if (journal_) journal_->append("measure", source, result, event);

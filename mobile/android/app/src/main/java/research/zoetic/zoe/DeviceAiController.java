@@ -23,6 +23,11 @@ import com.google.mlkit.genai.imagedescription.ImageDescriptionRequest;
 import com.google.mlkit.genai.imagedescription.ImageDescriptionResult;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -46,7 +51,77 @@ final class DeviceAiController {
     private static final String ACTION_ON_DEVICE_INTELLIGENCE = "android.service.ondeviceintelligence.OnDeviceIntelligenceService";
     private static final String FEATURE_AICORE_GMS_ONBOARDED = "com.google.android.feature.AICORE_GMS_ONBOARDED";
     private static final int MAX_DESCRIBE_BITMAP_SIDE_PX = 1024;
+    static final long MIN_LITERT_MODEL_BYTES = 1_000_000L;
+    private static final String DEFAULT_PACKAGE_NAME = "research.zoetic.zoe";
+    private static final String ZOE_MODELS_SUBDIR = "zoe_models";
+    private static final String LITERT_MODELS_SUBDIR = "litert_models";
     private static final Executor DIRECT_EXECUTOR = Runnable::run;
+
+    static final class OfflineModelReadiness {
+        final boolean modelPresent;
+        final String discoveredPath;
+        final String discoveredFileName;
+        final long discoveredBytes;
+        final String modelFormat;
+        final boolean nativeVisionCapable;
+        final int undersizedCandidateCount;
+        final List<String> scannedDirectories;
+        final String recommendedPushDir;
+        final String adbPushCommand;
+        final String summary;
+        final boolean advisoryOnly = OperationalMetacognition.ADVISORY_ONLY;
+        final boolean clinicalActionAuthorized = OperationalMetacognition.CLINICAL_ACTION_AUTHORIZED;
+        final boolean sentienceClaimed = OperationalMetacognition.SENTIENCE_CLAIMED;
+
+        OfflineModelReadiness(
+                boolean modelPresent,
+                String discoveredPath,
+                String discoveredFileName,
+                long discoveredBytes,
+                String modelFormat,
+                boolean nativeVisionCapable,
+                int undersizedCandidateCount,
+                List<String> scannedDirectories,
+                String recommendedPushDir,
+                String adbPushCommand,
+                String summary) {
+            this.modelPresent = modelPresent;
+            this.discoveredPath = discoveredPath == null ? "" : discoveredPath;
+            this.discoveredFileName = discoveredFileName == null ? "" : discoveredFileName;
+            this.discoveredBytes = Math.max(0L, discoveredBytes);
+            this.modelFormat = modelFormat == null ? "none" : modelFormat;
+            this.nativeVisionCapable = nativeVisionCapable;
+            this.undersizedCandidateCount = Math.max(0, undersizedCandidateCount);
+            this.scannedDirectories = scannedDirectories == null
+                    ? Collections.emptyList()
+                    : Collections.unmodifiableList(new ArrayList<>(scannedDirectories));
+            this.recommendedPushDir = recommendedPushDir == null ? "" : recommendedPushDir;
+            this.adbPushCommand = adbPushCommand == null ? "" : adbPushCommand;
+            this.summary = summary == null ? "" : summary;
+        }
+
+        String formatReport() {
+            StringBuilder sb = new StringBuilder();
+            sb.append("Status: ")
+                    .append(modelPresent
+                            ? "STAGED (" + modelFormat + ")"
+                            : "NOT STAGED (deterministic offline mode)");
+            sb.append('\n').append(summary);
+            if (modelPresent) {
+                sb.append("\nModel path: ").append(discoveredPath);
+            } else {
+                sb.append("\n1-step stage: ").append(adbPushCommand);
+            }
+            sb.append("\nScanned directories (").append(scannedDirectories.size()).append("):");
+            for (String dir : scannedDirectories) {
+                sb.append("\n  - ").append(dir);
+            }
+            sb.append("\nFlags: advisory_only=").append(advisoryOnly)
+                    .append(" · sentience_claimed=").append(sentienceClaimed)
+                    .append(" · clinical_action_authorized=").append(clinicalActionAuthorized);
+            return sb.toString();
+        }
+    }
 
     enum AiCoreStatus {
         READY,
@@ -418,6 +493,162 @@ final class DeviceAiController {
                 localLlmLabel,
                 model,
                 apiLevel);
+    }
+
+    /**
+     * Strictly read-only LiteRT `.task` / `.litertlm` discovery diagnostics.
+     * Inspects app-private and app-external model directories without downloading weights,
+     * mutating storage, or touching network APIs.
+     */
+    static OfflineModelReadiness inspectOfflineModelReadiness(Context context) {
+        String packageName = DEFAULT_PACKAGE_NAME;
+        List<File> directories = new ArrayList<>();
+        if (context != null) {
+            try {
+                String pkg = context.getPackageName();
+                if (pkg != null && !pkg.trim().isEmpty()) {
+                    packageName = pkg.trim();
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                File filesDir = context.getFilesDir();
+                if (filesDir != null) {
+                    directories.add(new File(filesDir, ZOE_MODELS_SUBDIR));
+                    directories.add(new File(filesDir, LITERT_MODELS_SUBDIR));
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                File extZoe = context.getExternalFilesDir(ZOE_MODELS_SUBDIR);
+                if (extZoe != null) {
+                    directories.add(extZoe);
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                File extLiteRt = context.getExternalFilesDir(LITERT_MODELS_SUBDIR);
+                if (extLiteRt != null) {
+                    directories.add(extLiteRt);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return inspectOfflineModelReadiness(directories, packageName);
+    }
+
+    static OfflineModelReadiness inspectOfflineModelReadiness(List<File> directories, String packageName) {
+        String safePkg = (packageName == null || packageName.trim().isEmpty())
+                ? DEFAULT_PACKAGE_NAME
+                : packageName.trim();
+        String pushDir = "/sdcard/Android/data/" + safePkg + "/files/" + ZOE_MODELS_SUBDIR + "/";
+        String adbCmd = "adb push <model.task> " + pushDir;
+
+        LinkedHashSet<String> scannedSet = new LinkedHashSet<>();
+        List<File> uniqueDirs = new ArrayList<>();
+        if (directories != null) {
+            for (File dir : directories) {
+                if (dir == null) {
+                    continue;
+                }
+                String path = dir.getAbsolutePath();
+                if (scannedSet.add(path)) {
+                    uniqueDirs.add(dir);
+                }
+            }
+        }
+        if (scannedSet.isEmpty()) {
+            scannedSet.add("<app-internal>/files/" + ZOE_MODELS_SUBDIR);
+            scannedSet.add(pushDir);
+        }
+
+        File discovered = null;
+        String format = "none";
+        int undersized = 0;
+
+        for (File dir : uniqueDirs) {
+            if (!dir.isDirectory()) {
+                continue;
+            }
+            File[] children = dir.listFiles();
+            if (children == null || children.length == 0) {
+                continue;
+            }
+            Arrays.sort(children, Comparator.comparing(File::getName));
+            for (File child : children) {
+                if (child == null || !child.isFile()) {
+                    continue;
+                }
+                String ext = liteRtModelExtension(child.getName());
+                if (ext == null) {
+                    continue;
+                }
+                if (child.length() > MIN_LITERT_MODEL_BYTES) {
+                    if (discovered == null) {
+                        discovered = child;
+                        format = ext;
+                    }
+                } else {
+                    undersized++;
+                }
+            }
+        }
+
+        List<String> scannedList = new ArrayList<>(scannedSet);
+        if (discovered != null) {
+            boolean vision = OnDeviceLlmEngine.supportsNativeVision(discovered);
+            double mb = discovered.length() / (1024.0 * 1024.0);
+            String summary = String.format(
+                    Locale.US,
+                    "Offline LiteRT bundle staged: %s (%s, %.1f MB, %s). Ready for local inference with zero downloads.",
+                    discovered.getName(),
+                    format,
+                    mb,
+                    vision ? "multimodal vision" : "local text");
+            return new OfflineModelReadiness(
+                    true,
+                    discovered.getAbsolutePath(),
+                    discovered.getName(),
+                    discovered.length(),
+                    format,
+                    vision,
+                    undersized,
+                    scannedList,
+                    pushDir,
+                    adbCmd,
+                    summary);
+        }
+
+        String summary = undersized > 0
+                ? "No valid offline .task or .litertlm bundle ready (" + undersized
+                        + " file(s) <= 1 MB skipped). Deterministic Tiny Zoe Q0.15 and Kloster calculus stay active offline."
+                : "No local .task or .litertlm weights staged on device. Deterministic Tiny Zoe Q0.15 and Kloster calculus stay active offline.";
+        return new OfflineModelReadiness(
+                false,
+                "",
+                "",
+                0L,
+                "none",
+                false,
+                undersized,
+                scannedList,
+                pushDir,
+                adbCmd,
+                summary);
+    }
+
+    private static String liteRtModelExtension(String fileName) {
+        if (fileName == null) {
+            return null;
+        }
+        String lower = fileName.toLowerCase(Locale.US);
+        if (lower.endsWith(".task")) {
+            return ".task";
+        }
+        if (lower.endsWith(".litertlm")) {
+            return ".litertlm";
+        }
+        return null;
     }
 
     static String runtimeDiagnostic(Context context) {

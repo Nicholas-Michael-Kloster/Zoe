@@ -53,10 +53,11 @@ Use JDK 17 or newer and these development-only dependencies:
 - JUnit 4.13.2 and Hamcrest 1.3.
 
 ```bash
-JCARD_SIM=/path/to/jcardsim-3.0.5.9.jar \
-JUNIT_JAR=/path/to/junit-4.13.2.jar \
-HAMCREST_JAR=/path/to/hamcrest-core-1.3.jar \
-mobile/card/test.sh
+# Fetch SHA-256 verified development JARs into gitignored mobile/card/.deps/
+bash mobile/card/fetch_jcardsim.sh
+
+# Run all 14 jCardSim APDU tests + 12 host codec tests + manifest generator (auto-discovers .deps/)
+bash mobile/card/test.sh
 ```
 
 And to run the pure-stdlib host codec, `TinyZoeSimulator`, and manifest suite without needing a JVM:
@@ -68,6 +69,25 @@ python3 -m unittest discover -s mobile/card/host -v
 The test suites verify **14 jCardSim APDU tests** (all 8 original `INS 0x01`/`0x02` tests plus 6 `INS 0x03` witness and exhaustive 32,769-value `squareQ15` tests) and **12 host-codec/simulator/manifest tests**. The simulator does not emulate a particular card's remaining memory, timing, electrical behavior, firewall, or security certification. Host JVM class size is not a CAP size or an on-card footprint.
 
 Oracle documents compact CAP files as containing one package and a method component of at most 64 KiB; the card vendor decides how much persistent and transient memory remains after the OS and other applications. See the [Java Card Development Kit Tools guide](https://docs.oracle.com/en/java/javacard/3.2/jctug/java-card-development-kit-tools-user-guide.pdf). The compact format's limit is not a promise of installable space. There is no universal SIM/eSIM free-space number; obtain the exact development-card data sheet and authorized loader.
+
+## CAP build pipeline & read-only PC/SC probe
+
+`mobile/card/build_cap.sh` provides a safe, deterministic CAP build and local tooling probe without ever flashing or writing to a physical smart card:
+
+```bash
+# Read-only tooling and PC/SC reader check (safe with no reader attached; always exits 0)
+bash mobile/card/build_cap.sh --probe
+
+# Host -source 8 -target 8 class verification when Oracle JC_HOME is not installed
+bash mobile/card/build_cap.sh --build --allow-missing-sdk
+
+# Full Oracle Java Card CAP conversion when Oracle Java Card SDK 3.0.4/3.2 is installed
+JC_HOME=/path/to/jc_kit bash mobile/card/build_cap.sh --build
+```
+
+- `--probe` checks `javac`, `java`, `pcsc_scan`, `opensc-tool`, `JC_HOME` (`lib/api_classic*.jar` and `bin/converter.sh`), and `GP_JAR`/`gp`, and runs a read-only `opensc-tool --list-readers` scan that reports `"no physical reader / no dev card detected"` cleanly when no reader is present.
+- `--build` compiles `ZoeCard.java` (`-source 8 -target 8`), prints the exact `ZoeCard.class` byte size and SHA-256, and invokes Oracle's `converter` (package AID `F24E75636C6964655A6F65`, applet AID `F24E75636C6964655A6F6501`, version `1.0`) to emit `build/cap/ZoeCard.cap` and `build/cap/ZoeCard.cap.sha256` whenever `JC_HOME` is configured. When `JC_HOME` is absent, `--build` reports the missing Oracle SDK prerequisite honestly and exits non-zero (`2`) by default so CI sees the missing SDK requirement (pass `--allow-missing-sdk` to exit `0` after host class verification).
+- `build_cap.sh` never invokes GlobalPlatform installation or writes to any smart card, carrier SIM/eUICC, or CAC.
 
 ## Physical boundary
 

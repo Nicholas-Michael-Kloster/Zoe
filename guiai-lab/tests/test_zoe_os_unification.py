@@ -42,16 +42,16 @@ def test_unified_os_v2_manifest_covers_55_active_and_5_folded_zero_orphans() -> 
     status = report["status"]
     assert status["total_components"] == 55
     assert status["sources_present"] == 55
-    assert status["folded_count"] == 8
+    assert status["folded_count"] == 9
     assert status["suite_count"] == 6
     assert status["canonical_repository"] == "https://github.com/Nicholas-Michael-Kloster/Zoe"
     assert [s["component_count"] for s in status["suites"]] == [10, 9, 8, 13, 11, 4]
 
     ablation = report["ablation"]
     assert ablation["ok"] is True
-    assert ablation["components_dir_total"] == 59
+    assert ablation["components_dir_total"] == 60
     assert ablation["active_component_dirs"] == 51
-    assert ablation["folded_component_dirs"] == 8
+    assert ablation["folded_component_dirs"] == 9
     assert ablation["module_backed_units"] == 4
     assert ablation["orphan_count"] == 0
     assert ablation["coverage_percent"] == 100.0
@@ -134,6 +134,7 @@ def test_filtering_by_suite_sister_kind_and_folded_registry() -> None:
         "zoe-guided-vision",
         "zoe-swellmark",
         "zoe-sima-facetime",
+        "zoe-metacognition",
     }
     assert all(f["source_present"] for f in folded)
 
@@ -239,7 +240,7 @@ def test_gemos_cli_unified_v2_and_catalog_subcommands(capsys, tmp_path: Path) ->
     assert gemos_view.main(["status", "--json"]) == 0
     st = json.loads(capsys.readouterr().out)
     assert st["unified_components"] == 55
-    assert st["folded_components"] == 8
+    assert st["folded_components"] == 9
     assert st["os_suites"] == 6
     assert st["unified_os_units"] == 40
     assert st["unified_source_components"] == 42

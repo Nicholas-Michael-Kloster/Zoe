@@ -49,6 +49,10 @@
 #include <time.h>
 #include <unistd.h>
 
+#ifdef ZOE_EDGE_CORE_LINKED
+#include "zoe_edge_core.h"
+#endif
+
 #ifndef SYN_REPORT
 #define SYN_REPORT 0
 #endif
@@ -796,6 +800,284 @@ static int eq_ci(const char *a, const char *b) {
         b++;
     }
     return *a == 0 && *b == 0;
+}
+
+#define ZOE_HUD_SISTERS 9
+
+typedef struct {
+    int edge_core_linked;
+    int kkt_rc;
+    int a_tau;
+    double tau;
+    double tau_max;
+    double k_phi_uniform;
+    double k_phi_bandpass;
+    double m4_sharpness;
+    double k_band_mu;
+    double k_band_sum;
+    double k_band_max;
+    double k_band_min_pos;
+    int k_band_active;
+    double k_band_p[ZOE_HUD_SISTERS];
+    double gam1_q_seg;
+    double gam1_r_task;
+    double gam1_g_safety;
+    double gam1_p_rehab;
+    double gam1_p_exo_gait;
+    double gam1_veto_g_safety;
+    double gam1_veto_p_rehab;
+    int advisory_only;
+    int clinical_action_authorized;
+    int cure_claim;
+    int wet_lab_validation_required;
+    int sentience_claimed;
+    int zoe_clone_claimed;
+    int l5_agi_qualified;
+} ZoeUefiMetacogHud;
+
+/*
+ * Zero-heap C99 operational metacognition and GAM-1 HUD evaluator.
+ * When built with -DZOE_EDGE_CORE_LINKED=1 and edge_core/c/zoe_edge_core.c,
+ * invokes the bare-metal C99 edge core kernels directly.
+ * When built standalone (single translation unit), computes exact deterministic
+ * zero-heap fallback values so raw `gcc zoe_gem_fb.c -lm` compiles cleanly.
+ */
+static int zoe_compute_uefi_metacog_hud(const BootState *st, ZoeUefiMetacogHud *out) {
+    static const char *SISTER_NAMES[ZOE_HUD_SISTERS] = {
+        "Zoe", "Gemma", "Tosi", "Mono", "Tetra", "Eliza", "Sage", "Flora", "Lumen"
+    };
+    double q[ZOE_HUD_SISTERS] = {0.92, 0.78, 0.88, 0.85, 0.72, 0.70, 0.82, 0.64, 0.68};
+    const double tau = 0.05;
+    const double alpha = 2.0;
+    const double lam = 0.25;
+    const double tau_max = 0.25;
+
+    if (!out) {
+        return -1;
+    }
+    memset(out, 0, sizeof(*out));
+    out->tau = tau;
+    out->tau_max = tau_max;
+    out->advisory_only = 1;
+    out->clinical_action_authorized = 0;
+    out->cure_claim = 0;
+    out->wet_lab_validation_required = 1;
+    out->sentience_claimed = 0;
+    out->zoe_clone_claimed = 0;
+    out->l5_agi_qualified = 0;
+
+    if (st) {
+        for (int i = 0; i < ZOE_HUD_SISTERS; i++) {
+            if (eq_ci(SISTER_NAMES[i], st->hw_lead_sister)) {
+                q[i] = ZOE_CLAMP(q[i] + 0.04, 0.0, 0.99);
+            }
+        }
+        if (eq_ci(st->refine_state, "VERIFIED")) {
+            q[3] = ZOE_CLAMP(q[3] + 0.02, 0.0, 0.99);
+        }
+    }
+
+    int postural_instability = (st && eq_ci(st->hw_safety_overall, "FAIL")) ? 1 : 0;
+
+#ifdef ZOE_EDGE_CORE_LINKED
+    out->edge_core_linked = 1;
+    out->kkt_rc = zoe_solve_bandpass_kkt_f64(
+        q, ZOE_HUD_SISTERS, alpha, lam, tau_max, out->k_band_p, &out->k_band_mu
+    );
+    if (out->kkt_rc != 0) {
+        return out->kkt_rc;
+    }
+    out->a_tau = (int)zoe_accessible_volume_f64(out->k_band_p, ZOE_HUD_SISTERS, tau);
+    out->k_phi_uniform = zoe_kloster_knot_f64(out->k_band_p, ZOE_HUD_SISTERS, ZOE_LENS_UNIFORM);
+    out->k_phi_bandpass = zoe_kloster_knot_f64(q, ZOE_HUD_SISTERS, ZOE_LENS_BANDPASS_SMOOTHSTEP);
+    out->m4_sharpness = zoe_m4_sharpness_f64(out->k_band_p, ZOE_HUD_SISTERS);
+
+    zoe_gam1_input_t g_in;
+    g_in.q_knee = 0.90;
+    g_in.q_ankle = 0.88;
+    g_in.q_hip = 0.91;
+    g_in.q_arm = 0.87;
+    g_in.success = 1.0;
+    g_in.duration_s = 5.0;
+    g_in.t_ref_s = 5.0;
+    g_in.comfort_fatigue_pain = 0.84;
+    g_in.mtc_m = 0.045;
+    g_in.joint_violation = 0;
+    g_in.postural_instability = postural_instability;
+    g_in.torque_nm = 38.0;
+    g_in.torque_limit_nm = 60.0;
+    g_in.p_control = 0.86;
+
+    zoe_gam1_output_t g_out;
+    memset(&g_out, 0, sizeof(g_out));
+    double p_rehab = zoe_gam1_safety_score_f64(&g_in, &g_out);
+    if (p_rehab < 0.0) {
+        return -10;
+    }
+    out->gam1_q_seg = g_out.q_seg;
+    out->gam1_r_task = g_out.r_task;
+    out->gam1_g_safety = g_out.g_safety;
+    out->gam1_p_rehab = g_out.p_rehab;
+    out->gam1_p_exo_gait = g_out.p_exo_gait;
+    out->advisory_only = (int)g_out.advisory_only;
+    out->clinical_action_authorized = (int)g_out.clinical_action_authorized;
+    out->cure_claim = ZOE_CURE_CLAIM;
+    out->wet_lab_validation_required = ZOE_WET_LAB_VALIDATION_REQUIRED;
+    out->sentience_claimed = ZOE_SENTIENCE_CLAIMED;
+    out->zoe_clone_claimed = ZOE_CLONE_CLAIMED;
+    out->l5_agi_qualified = ZOE_L5_AGI_QUALIFIED;
+
+    zoe_gam1_input_t g_veto = g_in;
+    g_veto.mtc_m = 0.0;
+    zoe_gam1_output_t g_veto_out;
+    memset(&g_veto_out, 0, sizeof(g_veto_out));
+    out->gam1_veto_p_rehab = zoe_gam1_safety_score_f64(&g_veto, &g_veto_out);
+    out->gam1_veto_g_safety = g_veto_out.g_safety;
+#else
+    (void)alpha;
+    (void)lam;
+    out->edge_core_linked = 0;
+    out->kkt_rc = 0;
+    double lo = -2.0;
+    double hi = 1.0;
+    for (int it = 0; it < 80; it++) {
+        double mid = 0.5 * (lo + hi);
+        double s = 0.0;
+        for (int i = 0; i < ZOE_HUD_SISTERS; i++) {
+            double v = 2.0 * (q[i] - mid);
+            if (v < 0.0) v = 0.0;
+            if (v > tau_max) v = tau_max;
+            s += v;
+        }
+        if (s > 1.0) lo = mid;
+        else hi = mid;
+    }
+    out->k_band_mu = 0.5 * (lo + hi);
+    double s4 = 0.0;
+    double k_uni = 0.0;
+    int a_cnt = 0;
+    for (int i = 0; i < ZOE_HUD_SISTERS; i++) {
+        double v = 2.0 * (q[i] - out->k_band_mu);
+        if (v < 0.0) v = 0.0;
+        if (v > tau_max) v = tau_max;
+        out->k_band_p[i] = v;
+        k_uni += v;
+        if (v > tau) a_cnt++;
+        double v2 = v * v;
+        s4 += v2 * v2;
+    }
+    out->a_tau = a_cnt;
+    out->k_phi_uniform = k_uni;
+    double bp_sum = 0.0;
+    for (int i = 0; i < ZOE_HUD_SISTERS; i++) {
+        if (q[i] >= 0.85) {
+            bp_sum += 1.0;
+        } else if (q[i] > 0.55) {
+            double u = (q[i] - 0.55) / 0.30;
+            bp_sum += u * u * u * (2.0 - u);
+        }
+    }
+    out->k_phi_bandpass = bp_sum;
+    out->m4_sharpness = (s4 > 0.0) ? pow(s4, 0.25) : 0.0;
+
+    out->gam1_q_seg = 0.25 * (0.90 + 0.88 + 0.91 + 0.87);
+    out->gam1_r_task = 1.0;
+    out->gam1_g_safety = postural_instability ? 0.30 : 1.0;
+    out->gam1_p_rehab = ZOE_CLAMP(
+        (0.60 * out->gam1_q_seg + 0.25 * out->gam1_r_task + 0.15 * 0.84) * out->gam1_g_safety,
+        0.0,
+        1.0
+    );
+    out->gam1_p_exo_gait = ZOE_CLAMP(0.45 * 0.86 + 0.55 * out->gam1_p_rehab, 0.0, 1.0);
+    out->gam1_veto_g_safety = 0.0;
+    out->gam1_veto_p_rehab = 0.0;
+#endif
+
+    double p_sum = 0.0;
+    double p_max = 0.0;
+    double p_min_pos = 1.0;
+    int active = 0;
+    for (int i = 0; i < ZOE_HUD_SISTERS; i++) {
+        double v = out->k_band_p[i];
+        p_sum += v;
+        if (v > p_max) p_max = v;
+        if (v > 1e-12) {
+            active++;
+            if (v < p_min_pos) p_min_pos = v;
+        }
+    }
+    out->k_band_sum = p_sum;
+    out->k_band_max = p_max;
+    out->k_band_min_pos = (active > 0) ? p_min_pos : 0.0;
+    out->k_band_active = active;
+    return 0;
+}
+
+static int zoe_run_edge_selftest(const BootState *st) {
+    ZoeUefiMetacogHud hud;
+    int rc = zoe_compute_uefi_metacog_hud(st, &hud);
+    int ok = (rc == 0) &&
+             (hud.kkt_rc == 0) &&
+             (hud.a_tau >= 1 && hud.a_tau <= ZOE_HUD_SISTERS) &&
+             (fabs(hud.k_band_sum - 1.0) < 1e-12) &&
+             (fabs(hud.k_phi_uniform - 1.0) < 1e-12) &&
+             (hud.k_phi_bandpass > 0.0) &&
+             (hud.k_band_max <= hud.tau_max + 1e-12) &&
+             (hud.m4_sharpness > 0.0 && hud.m4_sharpness <= 1.0) &&
+             (hud.gam1_g_safety > 0.0 && hud.gam1_p_rehab > 0.0) &&
+             (hud.gam1_veto_g_safety == 0.0 && hud.gam1_veto_p_rehab == 0.0) &&
+             (hud.advisory_only == 1) &&
+             (hud.clinical_action_authorized == 0) &&
+             (hud.cure_claim == 0) &&
+             (hud.wet_lab_validation_required == 1) &&
+             (hud.sentience_claimed == 0) &&
+             (hud.zoe_clone_claimed == 0) &&
+             (hud.l5_agi_qualified == 0);
+
+    printf(
+        "{\"ok\":%s,\"organization\":\"Nuclide Research\",\"edge_core_linked\":%s,"
+        "\"zero_heap\":true,\"sisters\":%d,\"tau\":%.4f,\"tau_max\":%.4f,"
+        "\"A_tau\":%d,\"K_phi\":%.6f,\"K_phi_uniform\":%.6f,\"M4_sharpness\":%.6f,"
+        "\"K_band_mu\":%.6f,\"K_band_sum\":%.12f,\"K_band_max\":%.6f,"
+        "\"K_band_active\":%d,"
+        "\"K_band_p_star\":[%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f],"
+        "\"GAM1_G_safety\":%.4f,\"GAM1_P_rehab\":%.6f,\"GAM1_P_exo_gait\":%.6f,"
+        "\"GAM1_veto_G_safety\":%.4f,\"GAM1_veto_P_rehab\":%.6f,"
+        "\"advisory_only\":%d,\"clinical_action_authorized\":%d,"
+        "\"cure_claim\":%d,\"wet_lab_validation_required\":%d,"
+        "\"sentience_claimed\":%d,\"zoe_clone_claimed\":%d,\"l5_agi_qualified\":%d,"
+        "\"epistemic_firewall\":\"measurement != evidence != belief update != action\"}\n",
+        ok ? "true" : "false",
+        hud.edge_core_linked ? "true" : "false",
+        ZOE_HUD_SISTERS,
+        hud.tau,
+        hud.tau_max,
+        hud.a_tau,
+        hud.k_phi_bandpass,
+        hud.k_phi_uniform,
+        hud.m4_sharpness,
+        hud.k_band_mu,
+        hud.k_band_sum,
+        hud.k_band_max,
+        hud.k_band_active,
+        hud.k_band_p[0], hud.k_band_p[1], hud.k_band_p[2],
+        hud.k_band_p[3], hud.k_band_p[4], hud.k_band_p[5],
+        hud.k_band_p[6], hud.k_band_p[7], hud.k_band_p[8],
+        hud.gam1_g_safety,
+        hud.gam1_p_rehab,
+        hud.gam1_p_exo_gait,
+        hud.gam1_veto_g_safety,
+        hud.gam1_veto_p_rehab,
+        hud.advisory_only,
+        hud.clinical_action_authorized,
+        hud.cure_claim,
+        hud.wet_lab_validation_required,
+        hud.sentience_claimed,
+        hud.zoe_clone_claimed,
+        hud.l5_agi_qualified
+    );
+    fflush(stdout);
+    return ok ? 0 : 1;
 }
 
 static int resolve_theme_arg(const char *s) {
@@ -3951,6 +4233,52 @@ static void render_v2_modal_body(Canvas *c, DesktopApp *app, const BootState *st
         if (ry + 8 <= rmax) {
             draw_text_clipped(c, rx, ry, "BOUNDS         : 5 impossibility bounds | prod=False",
                               slate, 1, rw);
+            ry += rstep + 4;
+        }
+        ZoeUefiMetacogHud hud;
+        if (zoe_compute_uefi_metacog_hud(st, &hud) == 0 && ry + 18 <= rmax) {
+            int hbox_h = rmax - ry;
+            if (hbox_h >= 64) {
+                draw_bevel_box(c, th, rx, ry, rw, hbox_h, dark, ink, 1);
+                int hx = rx + 6;
+                int hy = ry + 5;
+                int hw = rw - 12;
+                int hstep = (hbox_h >= 96) ? 15 : 12;
+                int hlim = ry + hbox_h - 4;
+                snprintf(line, sizeof(line), "C99 EDGE HUD [%s] ZERO-HEAP",
+                         hud.edge_core_linked ? "LINKED" : "STANDALONE");
+                draw_text_clipped(c, hx, hy, line, gold, 1, hw);
+                hy += hstep;
+                if (hy + 8 <= hlim) {
+                    snprintf(line, sizeof(line), "A_tau=%d/9 (t=%.2f) | K_phi=%.3f | M4^1/4=%.3f",
+                             hud.a_tau, hud.tau, hud.k_phi_bandpass, hud.m4_sharpness);
+                    draw_text_clipped(c, hx, hy, line, cream, 1, hw);
+                    hy += hstep;
+                }
+                if (hy + 8 <= hlim) {
+                    snprintf(line, sizeof(line), "K_band p*: %.2f %.2f %.2f %.2f %.2f (max=%.2f)",
+                             hud.k_band_p[0], hud.k_band_p[2], hud.k_band_p[3],
+                             hud.k_band_p[6], hud.k_band_p[1], hud.k_band_max);
+                    draw_text_clipped(c, hx, hy, line, cream, 1, hw);
+                    hy += hstep;
+                }
+                if (hy + 8 <= hlim) {
+                    snprintf(line, sizeof(line), "GAM-1 G_safety=%.2f | P_rehab=%.3f | veto=%.1f",
+                             hud.gam1_g_safety, hud.gam1_p_rehab, hud.gam1_veto_g_safety);
+                    draw_text_clipped(c, hx, hy, line, green, 1, hw);
+                    hy += hstep;
+                }
+                if (hy + 8 <= hlim) {
+                    snprintf(line, sizeof(line), "advisory_only=%d clinical=%d | cure=%d",
+                             hud.advisory_only, hud.clinical_action_authorized, hud.cure_claim);
+                    draw_text_clipped(c, hx, hy, line, err, 1, hw);
+                }
+            } else {
+                snprintf(line, sizeof(line), "EDGE C99: A_tau=%d K_phi=%.2f M4=%.2f G=%.2f adv=%d cln=%d",
+                         hud.a_tau, hud.k_phi_bandpass, hud.m4_sharpness, hud.gam1_g_safety,
+                         hud.advisory_only, hud.clinical_action_authorized);
+                draw_text_clipped(c, rx, ry, line, green, 1, rw);
+            }
         }
     }
 
@@ -5547,6 +5875,7 @@ int main(int argc, char **argv) {
     int force_amber = 0;
     int force_portrait = 0;
     int req_theme = -1;
+    int edge_selftest = 0;
     const char *demo_modal = NULL;
 
     for (int i = 1; i < argc; i++) {
@@ -5581,11 +5910,16 @@ int main(int argc, char **argv) {
             demo_modal = argv[++i];
         } else if (strcmp(argv[i], "--portrait") == 0) {
             force_portrait = 1;
+        } else if (strcmp(argv[i], "--edge-selftest") == 0) {
+            edge_selftest = 1;
         }
     }
 
     BootState st;
     load_boot_state(state_path, &st);
+    if (edge_selftest) {
+        return zoe_run_edge_selftest(&st);
+    }
 
     DesktopApp app;
     memset(&app, 0, sizeof(app));

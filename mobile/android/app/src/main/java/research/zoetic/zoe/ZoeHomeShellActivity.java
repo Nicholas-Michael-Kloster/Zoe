@@ -217,6 +217,17 @@ public final class ZoeHomeShellActivity extends ComponentActivity {
         addWeighted(ablationRow, fieldglassBtn, 0);
         root.addView(ablationRow, abLp);
 
+        LinearLayout tinyZoeRow = new LinearLayout(this);
+        tinyZoeRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams tzLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tzLp.setMargins(0, 0, 0, Ui.dp(this, 14));
+        Button tinyZoeBtn = buildPillButton("Tiny Zoe · Metacognition", Color.parseColor("#15616D"), Color.WHITE, v ->
+                startActivity(new Intent(this, CellActivity.class)));
+        tinyZoeBtn.setContentDescription("Open Tiny Zoe Unified Metacognition");
+        addWeighted(tinyZoeRow, tinyZoeBtn, 0);
+        root.addView(tinyZoeRow, tzLp);
+
         // 4. Unified Control Deck Card (Presets + Every Setting Unified Across All Screens)
         LinearLayout deckCard = buildCard(cardBg, borderCol);
         TextView deckTitle = Ui.text(this, "UNIFIED CONTROL DECK · APPLIES EVERYWHERE", 11.5f, gold);

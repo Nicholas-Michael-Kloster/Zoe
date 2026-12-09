@@ -218,6 +218,42 @@ SERVICE_SPECS: tuple[dict[str, Any], ...] = (
 
 SERVICE_SPEC_BY_KEY: dict[str, dict[str, Any]] = {spec["key"]: spec for spec in SERVICE_SPECS}
 
+EXTENDED_BRIDGE_SPECS: tuple[dict[str, Any], ...] = (
+    {
+        "key": "aza_terminal",
+        "label": "Zoe AZA Terminal Bridge",
+        "short_label": "AZA :18765",
+        "role": "Read-only loopback probe for Zoe AZA terminal and unified metacognition bridge",
+        "category": "bridge",
+        "port": 18765,
+        "env_var": "ZOE_AZA_URL",
+        "default_base": "http://127.0.0.1:18765",
+        "probe_path": "/api/health",
+        "embed_path": "/",
+        "core": False,
+        "read_only": True,
+        "systemd_unit": None,
+    },
+    {
+        "key": "zoe_trinity",
+        "label": "Zoe Trinity Companion",
+        "short_label": "Trinity :18767",
+        "role": "Read-only loopback probe for three-plane Tiny Zoe Q0.15 bridge (alt port avoiding zoe-voice :8767)",
+        "category": "bridge",
+        "port": 18767,
+        "env_var": "ZOE_TRINITY_URL",
+        "default_base": "http://127.0.0.1:18767",
+        "probe_path": "/api/health",
+        "embed_path": "/",
+        "core": False,
+        "read_only": True,
+        "collides_with_default_port": 8767,
+        "systemd_unit": None,
+    },
+)
+
+EXTENDED_BRIDGE_BY_KEY: dict[str, dict[str, Any]] = {spec["key"]: spec for spec in EXTENDED_BRIDGE_SPECS}
+
 COMPANION_SPECS: tuple[dict[str, Any], ...] = (
     {
         "key": "ears_mouth_sign",
@@ -503,12 +539,79 @@ def get_companions_status(home: Path | None = None) -> list[dict[str, Any]]:
     return items
 
 
+def probe_extended_bridges(timeout: float = 0.35) -> list[dict[str, Any]]:
+    """Read-only parallel loopback probes for extended ecosystem bridges (AZA :18765, Trinity :18767)."""
+    probe_timeout = max(0.05, min(5.0, float(timeout)))
+
+    def _probe_bridge(spec: dict[str, Any]) -> dict[str, Any]:
+        base_url = resolve_service_base_url(spec)
+        probe_url = base_url + str(spec["probe_path"])
+        probe = _probe_http_url(probe_url, timeout=probe_timeout)
+        embed_path = spec.get("embed_path")
+        return {
+            "key": spec["key"],
+            "label": spec["label"],
+            "short_label": spec["short_label"],
+            "role": spec["role"],
+            "category": spec["category"],
+            "port": int(spec["port"]),
+            "base_url": base_url,
+            "probe_url": probe_url,
+            "embed_url": (base_url + str(embed_path)) if embed_path else None,
+            "read_only": True,
+            "reachable": bool(probe["reachable"]),
+            "status_code": probe["status_code"],
+            "latency_ms": probe["latency_ms"],
+            "error": probe["error"],
+        }
+
+    with ThreadPoolExecutor(max_workers=max(1, len(EXTENDED_BRIDGE_SPECS))) as pool:
+        return list(pool.map(_probe_bridge, EXTENDED_BRIDGE_SPECS))
+
+
+def ecosystem_ports(
+    timeout: float = 0.35,
+    *,
+    home: Path | None = None,
+    repo_root: Path | None = None,
+) -> dict[str, Any]:
+    """Return a combined read-only loopback snapshot of the 10 core services plus extended bridges."""
+    core_doc = probe_all_services(
+        timeout=timeout,
+        home=home,
+        repo_root=repo_root,
+        include_system_checks=False,
+        include_extended_bridges=True,
+    )
+    whisper_up = bool(core_doc["endpoints"].get("whisper", {}).get("reachable"))
+    port_advisories: list[dict[str, Any]] = []
+    if whisper_up:
+        port_advisories.append(
+            {
+                "port": 8767,
+                "holder": "whisper (zoe-voice Talk Bridge)",
+                "affected": "zoe_trinity",
+                "recommended_port": 18767,
+                "guidance": "127.0.0.1:8767 is occupied by zoe-voice; launch zoe_trinity.py with --port 18767 or --auto-port.",
+            }
+        )
+    return {
+        "contract": CONTRACT,
+        "core_services": core_doc["services"],
+        "extended_bridges": core_doc["extended_bridges"],
+        "port_advisories": port_advisories,
+        **CONSTITUTIONAL_FIELDS,
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
 def probe_all_services(
     timeout: float = 0.35,
     *,
     home: Path | None = None,
     repo_root: Path | None = None,
     include_system_checks: bool = True,
+    include_extended_bridges: bool = True,
 ) -> dict[str, Any]:
     """Probe all unified Zoe loopback services in parallel and build a complete stack snapshot."""
     resolved_home = home or Path.home()
@@ -546,12 +649,14 @@ def probe_all_services(
 
     services: list[dict[str, Any]] = []
     endpoints: dict[str, dict[str, Any]] = {}
-    with ThreadPoolExecutor(max_workers=min(12, len(SERVICE_SPECS) + 2)) as pool:
+    with ThreadPoolExecutor(max_workers=min(14, len(SERVICE_SPECS) + 4)) as pool:
         wake_fut = pool.submit(get_wake_word_status, resolved_home) if include_system_checks else None
         comp_fut = pool.submit(get_companions_status, resolved_home) if include_system_checks else None
+        ext_fut = pool.submit(probe_extended_bridges, probe_timeout) if include_extended_bridges else None
         results = list(pool.map(_probe_spec, SERVICE_SPECS))
         wake_status = wake_fut.result() if wake_fut is not None else None
         companions_status = comp_fut.result() if comp_fut is not None else []
+        extended_bridges = ext_fut.result() if ext_fut is not None else []
     for row, probe in results:
         services.append(row)
         endpoints[row["key"]] = probe
@@ -574,6 +679,8 @@ def probe_all_services(
         **CONSTITUTIONAL_FIELDS,
         "safety_invariants": dict(SAFETY_INVARIANTS),
     }
+    if include_extended_bridges:
+        doc["extended_bridges"] = extended_bridges
     if wake_status is not None:
         doc["wake_word"] = wake_status
     if include_system_checks:
