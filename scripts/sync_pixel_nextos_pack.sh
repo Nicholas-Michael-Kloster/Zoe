@@ -90,6 +90,7 @@ REQUIRED_FILES=(
   "multihorizon.py"
   "tiktok_cognitive_funnel.py"
   "fok_jol_harness.py"
+  "multimodal_live.py"
   "multimodal_safety.py"
   "nextos_metacog_bridge.py"
   "shims/__init__.py"

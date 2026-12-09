@@ -1,0 +1,10 @@
+[package]
+name = "poetic-resonance-engine"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "Clean-room Rust Poetic Resonance R(w), R_tau(w), N400 Leap, Fast-Map Crossover, and Bandpass KKT Diverge-to-Crystallize engine."
+
+[lib]
+name = "poetic_resonance_engine"
+crate-type = ["rlib", "cdylib"]

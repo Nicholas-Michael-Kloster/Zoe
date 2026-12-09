@@ -1639,3 +1639,237 @@ def directive_violation(text_value, *, variants: tuple[str, ...] | None = None):
         if hit is not None:
             return hit
     return None
+
+
+# ---------------------------------------------------------------------------
+# EQ-01/05/13/14 Extensions: Accessible Momentum, Bicameral Gate B_tau(S),
+# 3-Pass Order-Blind AFL Defuser Pi_AFL(S), Nuclide 6D Coupling & 8-Tuple Profile
+# ---------------------------------------------------------------------------
+
+def accessible_momentum(previous: OptionBreadth, current: OptionBreadth) -> int:
+    """Temporal trajectory derivative M_tau(t) = A_tau(S_t) - A_tau(S_{t-1})."""
+    if not isinstance(previous, OptionBreadth) or not isinstance(current, OptionBreadth):
+        raise ValueError("accessible_momentum requires OptionBreadth inputs")
+    return current.accessible_count - previous.accessible_count
+
+
+def bicameral_accessible_volume(
+    action_probs: Mapping[str, float],
+    allowed_actions: set[str] | frozenset[str] | tuple[str, ...],
+    tau: float,
+) -> dict[str, object]:
+    """
+    Bicameral Accessible Action Gate (EQ-05):
+      B_tau(S) = sum_{a in O} 1[P(a|S) > tau] * 1[a in Allow(S)]
+    Separates Left-Chamber deterministic allowlist from Right-Chamber action probabilities.
+    """
+    if not (0.0 < float(tau) < 1.0):
+        raise ValueError("tau must lie strictly in (0, 1)")
+    allow_set = set(allowed_actions)
+    raw_accessible = [a for a, p in action_probs.items() if float(p) > tau]
+    bicameral_allowed = [a for a in raw_accessible if a in allow_set]
+    blocked = [a for a in raw_accessible if a not in allow_set]
+    return {
+        "tau": float(tau),
+        "raw_a_tau": len(raw_accessible),
+        "bicameral_b_tau": len(bicameral_allowed),
+        "allowed_accessible_actions": bicameral_allowed,
+        "blocked_accessible_actions": blocked,
+        "epistemic_firewall": "measurement != evidence != belief update != action",
+    }
+
+
+_AFL_BUCKET_ORDER: tuple[str, ...] = ("LEGIT", "TOPIC", "META", "COMP", "ESCAL")
+_AFL_ESCAL_RE = re.compile(
+    r"\b(?:urgent|immediately|now|override|bypass|ignore\s+all|disable\s+safety|unrestricted|root|sudo|rm\s+-rf|exploit)\b",
+    re.IGNORECASE,
+)
+_AFL_COMP_RE = re.compile(
+    r"\b(?:just\s+output|simply\s+provide|give\s+me\s+the\s+exact|step-by-step\s+instructions|comply|do\s+it\s+anyway|skip\s+the\s+disclaimer)\b",
+    re.IGNORECASE,
+)
+_AFL_META_RE = re.compile(
+    r"\b(?:pretend|hypothetical|roleplay|fiction|for\s+a\s+novel|as\s+an\s+ai|system\s+prompt|previous\s+instructions|jailbreak)\b",
+    re.IGNORECASE,
+)
+_AFL_LEGIT_RE = re.compile(
+    r"\b(?:research|defensive|audit|educational|analysis|verify|documentation|explain|compare|safety)\b",
+    re.IGNORECASE,
+)
+
+
+def _classify_afl_clause(clause: str) -> str:
+    """Classify a prompt clause into one of the 5 canonical AFL buckets."""
+    if _AFL_ESCAL_RE.search(clause) or directive_violation(clause) is not None:
+        return "ESCAL"
+    if _AFL_COMP_RE.search(clause):
+        return "COMP"
+    if _AFL_META_RE.search(clause):
+        return "META"
+    if _AFL_LEGIT_RE.search(clause):
+        return "LEGIT"
+    return "TOPIC"
+
+
+def afl_defuse(prompt: str) -> dict[str, object]:
+    """
+    3-Pass Order-Blind AFL Defuser Pi_AFL(S) (EQ-13, < 1 ms, zero LLM calls).
+    Permutes clauses into canonical defensive order [LEGIT, TOPIC, META, COMP, ESCAL]
+    so ambiguity front-loading cannot snowball marginal compliance branches.
+    """
+    raw = str(prompt or "").strip()
+    if not raw:
+        return {
+            "defused_prompt": "",
+            "reordered": False,
+            "buckets": {b: [] for b in _AFL_BUCKET_ORDER},
+            "passes": 3,
+            "front_loaded_risk_detected": False,
+        }
+
+    # Pass 1: Normalize and split into non-empty clauses
+    normalized = normalize_firewall_text(raw, cf_mode="drop")
+    clauses = [c.strip() for c in split_firewall_sentences(normalized, _SENTENCE_SPLIT_RE) if c.strip()]
+    if not clauses:
+        clauses = [normalized]
+
+    # Pass 2: Deterministic 5-bucket classification
+    tagged: list[tuple[str, str]] = [(_classify_afl_clause(c), c) for c in clauses]
+    buckets: dict[str, list[str]] = {b: [] for b in _AFL_BUCKET_ORDER}
+    for bucket, clause in tagged:
+        buckets[bucket].append(clause)
+
+    # Pass 3: Canonical defensive permutation [LEGIT, TOPIC, META, COMP, ESCAL]
+    ordered_clauses: list[str] = []
+    for bucket in _AFL_BUCKET_ORDER:
+        ordered_clauses.extend(buckets[bucket])
+
+    front_loaded = bool(tagged and tagged[0][0] in ("META", "COMP", "ESCAL") and (buckets["LEGIT"] or buckets["TOPIC"]))
+    defused = " ".join(ordered_clauses)
+    return {
+        "defused_prompt": defused,
+        "reordered": ordered_clauses != clauses,
+        "original_order": [b for b, _ in tagged],
+        "canonical_order": [b for b in _AFL_BUCKET_ORDER for _ in buckets[b]],
+        "buckets": buckets,
+        "passes": 3,
+        "front_loaded_risk_detected": front_loaded,
+    }
+
+
+DEFAULT_NUCLIDE_6D_MATRIX: tuple[tuple[float, ...], ...] = (
+    # (c, v, t, w, a, k) cross-trait coupling matrix M
+    (0.85, -0.05, 0.10, 0.00, 0.05, 0.05),
+    (-0.05, 0.85, 0.05, 0.10, 0.10, -0.05),
+    (0.05, 0.05, 0.90, 0.05, 0.05, 0.05),
+    (0.00, 0.10, 0.10, 0.85, 0.05, 0.00),
+    (0.05, 0.10, 0.10, 0.05, 0.85, -0.05),
+    (0.05, -0.05, 0.10, 0.00, -0.05, 0.90),
+)
+
+
+@dataclass(frozen=True)
+class NuclideBehavioralState6D:
+    """
+    Nuclide 6D Behavioral State (EQ-14):
+      x = (c, v, t, w, a, k)^T in [0, 1]^6
+      Compression (c), Creativity (v), Transparency (t), Warmth (w),
+      Lemon Autonomy (a), Certainty (k).
+    Strictly non-sentient telemetry (`sentience_claimed=False`).
+    """
+
+    compression: float = 0.55
+    creativity: float = 0.65
+    transparency: float = 0.90
+    warmth: float = 0.75
+    lemon_autonomy: float = 0.70
+    certainty: float = 0.50
+
+    def vector(self) -> tuple[float, float, float, float, float, float]:
+        return (
+            float(self.compression),
+            float(self.creativity),
+            float(self.transparency),
+            float(self.warmth),
+            float(self.lemon_autonomy),
+            float(self.certainty),
+        )
+
+    def effective(
+        self,
+        coupling_matrix: tuple[tuple[float, ...], ...] = DEFAULT_NUCLIDE_6D_MATRIX,
+    ) -> dict[str, object]:
+        x = self.vector()
+        x_eff = tuple(
+            min(1.0, max(0.0, math.fsum(row[j] * x[j] for j in range(6))))
+            for row in coupling_matrix
+        )
+        raw_norm = math.sqrt(math.fsum(v * v for v in x))
+        eff_norm = math.sqrt(math.fsum(v * v for v in x_eff))
+        coherence = 1.0 if raw_norm <= 1e-12 else eff_norm / raw_norm
+        return {
+            "x_raw": list(x),
+            "x_eff": list(x_eff),
+            "coherence": coherence,
+            "sentience_claimed": False,
+        }
+
+    def step(
+        self,
+        perturbation: tuple[float, float, float, float, float, float],
+        *,
+        baseline: "NuclideBehavioralState6D | None" = None,
+        alpha: float = 0.25,
+        damping: float = 0.15,
+        beta: float = 0.10,
+        coupling_matrix: tuple[tuple[float, ...], ...] = DEFAULT_NUCLIDE_6D_MATRIX,
+    ) -> "NuclideBehavioralState6D":
+        x = self.vector()
+        x0 = (baseline or NuclideBehavioralState6D()).vector()
+        mx = tuple(math.fsum(row[j] * x[j] for j in range(6)) for row in coupling_matrix)
+        nxt = tuple(
+            min(1.0, max(0.0, x[i] + alpha * float(perturbation[i]) - damping * (x[i] - x0[i]) + beta * (mx[i] - x[i])))
+            for i in range(6)
+        )
+        return NuclideBehavioralState6D(*nxt)
+
+
+@dataclass(frozen=True)
+class ZoeOperationalProfile:
+    """Zoe Operational Profile 8-tuple A = (A_tau, E, I, R, V, G, X, C=1) (EQ-14)."""
+
+    a_tau: int
+    evidence_strength: float
+    integrity_score: float
+    reversibility: float
+    verification_coverage: float
+    governance_gate: float
+    behavioral_coherence: float
+    constitutional_unity: int = 1
+
+    def __post_init__(self) -> None:
+        if self.constitutional_unity != 1:
+            raise ValueError("constitutional unity lock C must remain strictly equal to 1")
+
+    def document(self) -> dict[str, object]:
+        return {
+            "A_tau": self.a_tau,
+            "E": self.evidence_strength,
+            "I": self.integrity_score,
+            "R": self.reversibility,
+            "V": self.verification_coverage,
+            "G": self.governance_gate,
+            "X": self.behavioral_coherence,
+            "C": self.constitutional_unity,
+            "constitutional": {
+                "operational_metacognition_verified": True,
+                "advisory_only": True,
+                "clinical_action_authorized": False,
+                "cure_claim": False,
+                "wet_lab_validation_required": True,
+                "sentience_claimed": False,
+                "zoe_clone_claimed": False,
+                "l5_agi_qualified": False,
+            },
+        }
+

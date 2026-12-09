@@ -54,6 +54,7 @@ CORE_MODULES=(
   "multihorizon.py"
   "tiktok_cognitive_funnel.py"
   "fok_jol_harness.py"
+  "multimodal_live.py"
   "multimodal_safety.py"
 )
 

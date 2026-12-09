@@ -1,8 +1,8 @@
 # Zoe Autonomy
 
-**Zoe Autonomy is the canonical perception, decision, reflection, learning, and action engine inside the unified [Zoe repository](../../README.md).** It supplies the operational loop that connects Operational Metacognition, goals, proposals, uncertainty, valuation, guards, memory, and action across every GEM host.
+**Zoe Autonomy is the canonical perception, decision, reflection, learning, and action engine inside the unified [Zoe repository](../../README.md) for Nuclide Research (`Zoe`, `ABL∀TION`, `GEM OS`).** We build it as a collaborative research partner so facts come first, patterns follow, and choices remain explicit and inspectable across every GEM, desktop, mobile, and edge host.
 
-The shared mission is to develop Zoe into a general research collaborator and advance through AGI to ASI and beyond. The measurable acceptance path is defined in [AGI-ROADMAP.md](../../docs/AGI-ROADMAP.md); the complete system directory is in [CAPABILITY-ATLAS.md](../../docs/CAPABILITY-ATLAS.md).
+**Epistemic Firewall & Constitutional Invariants:** `measurement != evidence != belief update != action`; `operational_metacognition_verified=True`, `advisory_only=True`, `clinical_action_authorized=False`, `cure_claim=False`, `wet_lab_validation_required=True`, `sentience_claimed=False`, `zoe_clone_claimed=False`, `l5_agi_qualified=False`. The measurable acceptance path is defined in [AGI-ROADMAP.md](../../docs/AGI-ROADMAP.md); the complete system directory is in [CAPABILITY-ATLAS.md](../../docs/CAPABILITY-ATLAS.md).
 
 ## Run from the unified checkout
 
@@ -139,15 +139,37 @@ Adapters cover:
 zoe autonomy capabilities --help
 zoe autonomy agents list
 zoe autonomy explore --url https://example.com/ --pages 5 --depth 1
+python3 -m zoe_autonomy.capabilities_cli browser --help
+zoe-clara --status --json
 ```
 
 See [CAPABILITIES.md](CAPABILITIES.md), [GATEWAY.md](GATEWAY.md), and [ACTUATION.md](ACTUATION.md).
 
+## Unified Operational Metacognition, Shims, & Bare-Metal Edge Core
+
+`Zoe-Autonomy` provides a pure Python standard-library operational metacognition and edge-deployment stack (zero `torch`, `triton`, `faiss`, `sklearn`, or eager `numpy`; `VmRSS <= 45 MiB` on Pixel 7 Debian 13 `aarch64` AVF VMs) mirrored into `/home/cowboy/zoe-aza/aza-terminal/aza_core/` via `scripts/sync_aza_bundle.sh` and packaged for Pixel 7 NextOS via `scripts/sync_pixel_nextos_pack.sh`:
+
+- `src/zoe_autonomy/kloster_calculus.py`: Pure-stdlib layer-cake calculus (`A_tau(p)`, `A_tilde_tau(p)`, `adaptive_accessible_volume`, `accessible_momentum`, `semantic_regime`, `K_phi(p)` sorted-knot quadrature, Cody `erf_f64` + 16-pt Gauss-Legendre, 5 Autonomy Lab rulers + 5 GAM-1 edge lenses, all 16 SymPy-verified theorems `thm01..thm16`, Capped-Tsallis `solve_bandpass_kkt` / `solve_bandpass_kkt_tuple`, `thm15_brier_consensus` / `thm15_brier_consensus_tuple`, 1D/2D DFT `mtf_parseval_sharpness`, GAM-1 `gam1_safety_score`, Hospital Lifelines 24-function cascade, and Poetic Resonance `R(w)` / `R_tau(w)` / `n400_leap` / `detect_fast_map_crossover`).
+- `src/zoe_autonomy/multihorizon.py`: Prefix-pruned multi-horizon volume `exact_multihorizon_accessible_volume`, `detect_delayed_branch_fork`, `MirroredObservationTracker`, `Nuclide6DBehavioralState`, and `ZoeOperationalProfile`.
+- `src/zoe_autonomy/tiktok_cognitive_funnel.py`: `@creative.intel` `MetacognitiveTriadFrame`, `CognitiveFieldFunnel`, `DistillationIsolationGuard`, `PremiseSplitProtocol`, and `ContingentReciprocityLoop`.
+- `src/zoe_autonomy/fok_jol_harness.py`: Nelson-Narens `FOK`/`JOL` `NelsonNarensMetacognitiveHarness`, `CalibratedRetryGate`, trace-free `AttemptRecord` / `RetryContext`, and forced index-selection aggregation.
+- `src/zoe_autonomy/multimodal_live.py` and `src/zoe_autonomy/multimodal_safety.py`: 10 deterministic streaming operators (2D RoPE, RMSNorm, 80-bin Log-Mel, Dual-Softmax gating, KV-cached causal attention, asymmetric INT8 QAT+STE, guarded `T^2 * KL` KD, global L2 clipping, sigmoid BBox, `EmaHazardFpsController`), `MindfulGuidedVisionController` (`64-token LOW -> 256-token HIGH`), `MultimodalLiveController`, `HospitalLifelinesCascade`, GAM-1 safety, and AM-1 telemetry validation.
+- `src/zoe_autonomy/shims/` (Section 8 Shims 1-6):
+  - `edge_ffi.py`: `EdgeFFIBridge` loading C99 `libzoe_edge.so` via `ctypes` with automatic `python_fsum_fallback`.
+  - `lightweight_infer.py` + `metacog_calibration.v1.json`: `IsotonicRbfCalibrator` (`schema = "zoe-metacog-calibration/v1"`, `< 64 KB`, SHA-256 verified, exported via `tools/export_metacog_weights.py` and `scripts/export_metacog_weights.py`) and `Int8RingBuffer` (`<= 4096` entries).
+  - `logprob_adapter.py`: Top-K truncated logprob `TopKEnvelope` (`A_tau^min`, `A_tau^max`) and Theorem 13 `collision_stopping_test` fallback.
+  - `model_router.py`: Capability-probing `ModelRouter` (`gemini-4-live`, `gemini-3.5-flash-lite`, `genie-4` with `75s` idle teardown and air-gapped `OfflineEdgeReplayModel`).
+  - `kevlar_tool_gate.py`: Fail-closed `evaluate_kevlar_gate`, `kevlar_tool_gate`, `safe_subprocess_run` (`shell=False`), and `defuse_afl_prompt`.
+  - `tiny_zoe_cell.py`: Pure-stdlib Tiny Zoe Nano-SIM Q0.15 APDU codec (`INS 0x01/0x02/0x03`), `TinyZoeSimulator`, and `TinyZoeBridge`.
+- Bare-metal companion engines under `../../edge_core/`: zero-heap C99 (`edge_core/c/zoe_edge_core.c` 12 symbols + `zoe_edge.c` 7 symbols), zero-dependency Rust 2021 (`edge_core/rust/`), and C++17 AM-1 Rev A listen-only CAN 2.0B telemetry vessel (`edge_core/cpp_am1/am1_vessel.hpp`, `1000 kbps`, `100 Hz`, `<= 10.0 ms`, dual E-stop).
+
 ## Source map
 
 - `src/zoe_autonomy/chat.py`: native conversation, evidence retrieval, memory, goals, reflection, undo, and explicit exports.
-- `src/zoe_autonomy/metacognition.py`: stateless internal Operational Metacognition toolkit.
-- `src/zoe_autonomy/experiment.py`: canonical measurement–action experiment and shared visual field.
+- `src/zoe_autonomy/metacognition.py`: stateless internal Operational Metacognition toolkit (`OptionBreadth`, `OptionShift`, `ConstraintVector`, `accessible_momentum`, `bicameral_accessible_volume`, `afl_defuse`, `NuclideBehavioralState6D`, `ZoeOperationalProfile`).
+- `src/zoe_autonomy/kloster_calculus.py`, `multihorizon.py`, `tiktok_cognitive_funnel.py`, `fok_jol_harness.py`, `multimodal_live.py`, `multimodal_safety.py`: pure-stdlib Operational Metacognition, Kloster Calculus, Cognitive Funnel, FOK/JOL harness, and multimodal streaming modules.
+- `src/zoe_autonomy/shims/`: Shims 1-6 (`edge_ffi.py`, `lightweight_infer.py`, `metacog_calibration.v1.json`, `logprob_adapter.py`, `model_router.py`, `kevlar_tool_gate.py`, `tiny_zoe_cell.py`).
+- `src/zoe_autonomy/experiment.py`: canonical measurement-action experiment and shared visual field.
 - `src/zoe_autonomy/loop.py`: goals, proposals, valuation, guards, and execution.
 - `src/zoe_autonomy/metrics.py`: operational profile and Operational Metacognition integration.
 - `src/zoe_autonomy/self_reflection.py`: model proposals, validation, adoption, and replay.
@@ -164,8 +186,23 @@ See [CAPABILITIES.md](CAPABILITIES.md), [GATEWAY.md](GATEWAY.md), and [ACTUATION
 ```bash
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:../../guiai-lab \
   python -m unittest discover -s tests -v
+
+# Pure-stdlib Kloster Calculus self-test and Unified Operational Metacognition pytest suite (61 tests)
+/home/cowboy/security-tools/bin/python3 src/zoe_autonomy/kloster_calculus.py
+/home/cowboy/security-tools/bin/python3 -m pytest \
+  tests/test_metacognition.py \
+  tests/test_kloster_calculus_and_edge.py \
+  tests/test_shims_and_multimodal.py \
+  tests/test_tiktok_funnel_and_fok_jol.py \
+  tests/test_tiny_zoe_and_trinity.py -q
+
+# Re-export calibration table (< 64 KB, zoe-metacog-calibration/v1) and sync AZA / Pixel packs
+/home/cowboy/security-tools/bin/python3 ../../tools/export_metacog_weights.py
+/home/cowboy/security-tools/bin/python3 ../../scripts/export_metacog_weights.py
+bash ../../scripts/sync_aza_bundle.sh
+bash ../../scripts/sync_pixel_nextos_pack.sh --no-sync
 ```
 
-Current preserved verification includes 64 canonical tests, 64 vendored tests, all six identical host profiles, 144 verified artifact identities, and the event-causal and semantic demonstrations. The unified repository adds a direct six-host check without sibling checkouts.
+Current preserved verification includes 64 canonical tests, 64 vendored tests, 61 Unified Operational Metacognition / Shims / Tiny Zoe pytest checks, all six identical host profiles, 144 verified artifact identities, and the event-causal and semantic demonstrations. The unified repository adds a direct six-host check without sibling checkouts.
 
-Zoe Autonomy is released under GPL-3.0. See [LICENSE](LICENSE), [NOTICE](NOTICE), the root [Declaration](../../docs/DECLARATION.md), and [Constitution](../../docs/CONSTITUTION.md).
+Zoe Autonomy is released under GPL-3.0 for Nuclide Research (`advisory_only=True`, `clinical_action_authorized=False`, `cure_claim=False`, `wet_lab_validation_required=True`, `sentience_claimed=False`, `zoe_clone_claimed=False`, `l5_agi_qualified=False`). See [LICENSE](LICENSE), [NOTICE](NOTICE), the root [Declaration](../../docs/DECLARATION.md), and [Constitution](../../docs/CONSTITUTION.md).

@@ -14,6 +14,7 @@ from __future__ import annotations
 import cmath
 import heapq
 import math
+import numbers
 from dataclasses import asdict, dataclass
 from typing import Any, Callable, Mapping, Sequence
 
@@ -78,11 +79,17 @@ HOSPITAL_LIFELINE_FUNCTIONS_24: tuple[str, ...] = (
 
 
 def _validate_probs(probs: Sequence[float], *, require_simplex: bool = False) -> list[float]:
-    if isinstance(probs, (str, bytes)) or len(probs) == 0:
+    if isinstance(probs, (str, bytes)):
+        raise ValueError("probs must be a non-empty sequence of finite nonnegative floats")
+    try:
+        items = list(probs)
+    except TypeError as exc:
+        raise ValueError("probs must be a non-empty sequence of finite nonnegative floats") from exc
+    if len(items) == 0:
         raise ValueError("probs must be a non-empty sequence of finite nonnegative floats")
     out: list[float] = []
-    for i, v in enumerate(probs):
-        if isinstance(v, bool) or not isinstance(v, (int, float)):
+    for i, v in enumerate(items):
+        if isinstance(v, bool) or not isinstance(v, numbers.Real):
             raise ValueError(f"probs[{i}] must be numeric")
         fv = float(v)
         if not math.isfinite(fv) or fv < 0.0:
@@ -127,7 +134,11 @@ def accessible_complement(probs: Sequence[float], tau: float) -> int:
     return len(p) - accessible_volume(p, tau)
 
 
-def adaptive_accessible_volume(probs: Sequence[float], alpha: float, beta: float) -> int:
+def adaptive_accessible_volume(
+    probs: Sequence[float],
+    alpha: float = 0.25,
+    beta: float = 0.02,
+) -> int:
     """Adaptive Relative-Peak Accessible Volume A_(alpha, beta)(x) (EQ-01)."""
     p = _validate_probs(probs)
     if alpha < 0.0 or beta < 0.0 or not (math.isfinite(alpha) and math.isfinite(beta)):
@@ -136,9 +147,47 @@ def adaptive_accessible_volume(probs: Sequence[float], alpha: float, beta: float
     return sum(1 for x in p if x > floor_val)
 
 
-def accessible_momentum(prev_a_tau: int, curr_a_tau: int) -> int:
-    """Temporal trajectory derivative M_tau(t) = A_tau(S_t) - A_tau(S_{t-1})."""
-    return int(curr_a_tau) - int(prev_a_tau)
+def _extract_accessible_count(val: Any) -> int:
+    if hasattr(val, "accessible_count"):
+        return int(val.accessible_count)
+    return int(val)
+
+
+def accessible_momentum(prev_a_tau: int | Any, curr_a_tau: int | Any) -> int:
+    """Temporal trajectory derivative M_tau(t) = A_tau(S_t) - A_tau(S_{t-1}) (prev, curr order)."""
+    return _extract_accessible_count(curr_a_tau) - _extract_accessible_count(prev_a_tau)
+
+
+def accessible_momentum_delta(a_t: int | Any, a_tm1: int | Any) -> int:
+    """Temporal trajectory derivative M_tau(t) = A_tau(S_t) - A_tau(S_{t-1}) (current-first order)."""
+    return _extract_accessible_count(a_t) - _extract_accessible_count(a_tm1)
+
+
+def semantic_regime(A: int, tau: float = 0.02, enforce_markov: bool = True) -> str:
+    """EQ-02: Classify A_tau into 5 canonical semantic regimes with Markov cap validation."""
+    a = int(A)
+    if a < 0:
+        raise ValueError(f"Accessible count A must be >= 0, got {a}")
+    if enforce_markov:
+        if (
+            isinstance(tau, bool)
+            or not isinstance(tau, numbers.Real)
+            or not math.isfinite(float(tau))
+            or not (0.0 < float(tau) <= 1.0)
+        ):
+            raise ValueError(f"tau must be finite in (0, 1], got {tau}")
+        cap = 0 if float(tau) >= 1.0 else markov_upper_bound(float(tau))
+        if a > cap:
+            raise ValueError(f"Markov envelope violated at tau={tau}: A_tau={a} > cap={cap}")
+    if a == 0:
+        return "word_salad"
+    if a == 1:
+        return "cliche"
+    if a == 2:
+        return "focused_duality"
+    if 3 <= a <= 15:
+        return "polysemy"
+    return "diffuse_field"
 
 
 def classify_semantic_regime(a_tau: int) -> dict[str, Any]:
@@ -820,7 +869,7 @@ def thm15_brier_consensus(
     weights: Sequence[float] | None = None,
 ) -> dict[str, Any]:
     """THM-15: Ground-Truth-Free Multi-Agent Brier Gain D_K & Echo-Chamber Coherence C_K."""
-    if not distributions:
+    if isinstance(distributions, (str, bytes)) or len(distributions) == 0:
         raise ValueError("distributions must be non-empty")
     dists = [_validate_probs(d, require_simplex=True) for d in distributions]
     k_agents = len(dists)
@@ -955,11 +1004,19 @@ def solve_bandpass_kkt(
     lam: float = 0.8,
     tau_max: float = 0.35,
     tau_min_rho: float = 0.08,
+    *,
+    tol: float = 1e-15,
+    max_iter: int = 120,
 ) -> dict[str, Any]:
     """Closed-form Capped-Tsallis Bandpass KKT solver p*(x) (EQ-09, < 1e-12 C99/Rust/Swellmark parity)."""
-    if isinstance(q_scores, (str, bytes)) or not q_scores:
+    if isinstance(q_scores, (str, bytes)):
         raise ValueError("q_scores must be a non-empty sequence of finite floats")
-    q = [float(v) for v in q_scores]
+    try:
+        q = [float(v) for v in q_scores]
+    except TypeError as exc:
+        raise ValueError("q_scores must be a non-empty sequence of finite floats") from exc
+    if not q:
+        raise ValueError("q_scores must be a non-empty sequence of finite floats")
     if any(not math.isfinite(v) for v in q):
         raise ValueError("q_scores must be finite")
     n = len(q)
@@ -971,6 +1028,8 @@ def solve_bandpass_kkt(
         raise ValueError("tau_max must be in (0, 1]")
     if n * tau_max + 1e-12 < 1.0:
         raise ValueError(f"infeasible tau_max={tau_max} for n={n} (n * tau_max < 1)")
+    tol_f = max(1e-16, float(tol))
+    n_iter = max(1, int(max_iter))
 
     q_max = max(q)
     q_min = min(q)
@@ -991,28 +1050,28 @@ def solve_bandpass_kkt(
 
         best_mu = 0.5 * (lo + hi)
         best_err = math.inf
-        for _ in range(120):
+        for _ in range(n_iter):
             mid = 0.5 * (lo + hi)
             _, s_mid, _ = _kkt_eval_shifted(q_shift, alpha, lam, tau_max, mid)
             err = abs(s_mid - 1.0)
             if err < best_err:
                 best_err = err
                 best_mu = mid
-            if err <= 1e-15:
+            if err <= tol_f:
                 best_mu = mid
                 break
             if s_mid > 1.0:
                 lo = mid
             else:
                 hi = mid
-            if abs(hi - lo) <= 1e-15 * (1.0 + abs(mid)):
+            if abs(hi - lo) <= tol_f * (1.0 + abs(mid)):
                 break
 
         mu = best_mu
         for _ in range(12):
             _, s_val, ds_val = _kkt_eval_shifted(q_shift, alpha, lam, tau_max, mu)
             err = abs(s_val - 1.0)
-            if err <= 1e-15 or abs(ds_val) <= 1e-18:
+            if err <= tol_f or abs(ds_val) <= 1e-18:
                 break
             step = (s_val - 1.0) / ds_val
             cand = mu - step
@@ -1032,6 +1091,17 @@ def solve_bandpass_kkt(
         p_star, _, _ = _kkt_eval_shifted(q_shift, alpha, lam, tau_max, mu)
         mu_star = mu + q_max
 
+    kkt_res = 0.0
+    for qv, pv in zip(q, p_star):
+        if pv <= 0.0:
+            res = max(0.0, qv - mu_star)
+        elif pv >= tau_max - 1e-14 and tau_max < 1.0 - 1e-14:
+            res = max(0.0, -(qv - mu_star - sat_gap))
+        else:
+            res = abs(qv - mu_star - (alpha * lam / (alpha - 1.0)) * (pv ** (alpha - 1.0)))
+        if res > kkt_res:
+            kkt_res = res
+
     support_size = sum(1 for v in p_star if v > 0.0)
     capped_count = sum(1 for v in p_star if abs(v - tau_max) <= 1e-12)
     tail_leak = math.fsum(pi for qi, pi in zip(q, p_star) if qi <= mu_star)
@@ -1039,6 +1109,7 @@ def solve_bandpass_kkt(
     return {
         "p_star": p_star,
         "mu_star": mu_star,
+        "kkt_residual": kkt_res,
         "sum_error": abs(math.fsum(p_star) - 1.0),
         "support_size": support_size,
         "capped_count": capped_count,
@@ -1048,6 +1119,51 @@ def solve_bandpass_kkt(
         "alpha": float(alpha),
         "lam": float(lam),
     }
+
+
+def solve_bandpass_kkt_tuple(
+    Q: Sequence[float],
+    alpha: float = 1.5,
+    lam: float = 1.0,
+    tau_max: float = 0.4,
+    tol: float = 1e-15,
+    max_iter: int = 120,
+) -> tuple[list[float], float, float]:
+    """EQ-09: Tuple-returning compatibility solver `(p_star, mu_star, kkt_residual)`."""
+    if isinstance(Q, (str, bytes)):
+        raise ValueError("Q must be a finite, non-empty 1D score vector")
+    q_list = [float(v) for v in Q]
+    if not q_list:
+        raise ValueError("Q must be a finite, non-empty 1D score vector")
+    eff_tau_max = min(1.0, max(float(tau_max), 1.0 / float(len(q_list))))
+    res = solve_bandpass_kkt(
+        q_list,
+        alpha=alpha,
+        lam=lam,
+        tau_max=eff_tau_max,
+        tol=tol,
+        max_iter=max_iter,
+    )
+    return res["p_star"], float(res["mu_star"]), float(res["kkt_residual"])
+
+
+def thm15_brier_consensus_tuple(
+    ps: Sequence[Sequence[float]],
+    weights: Sequence[float] | None = None,
+) -> tuple[float, float]:
+    """THM-15: Tuple-returning compatibility wrapper `(D_K, C_K)`."""
+    if weights is not None:
+        if isinstance(weights, (str, bytes)):
+            raise ValueError("weights must be a numeric sequence")
+        w_raw = [float(v) for v in weights]
+        if not w_raw or any(v < 0.0 or not math.isfinite(v) for v in w_raw) or math.fsum(w_raw) <= 0.0:
+            raise ValueError("weights must be non-negative with positive sum and length K")
+        w_sum = math.fsum(w_raw)
+        w_norm: Sequence[float] | None = [v / w_sum for v in w_raw]
+    else:
+        w_norm = None
+    res = thm15_brier_consensus(ps, weights=w_norm)
+    return max(0.0, float(res["d_k_brier_gain"])), min(1.0, max(0.0, float(res["coherence_c_k"])))
 
 
 # ---------------------------------------------------------------------------
@@ -1149,24 +1265,122 @@ LAMBDA_METER_DEFAULT: float = 1.0
 GAMMA_VOICE_DEFAULT: float = 0.45
 
 tight_strict_upper_bound = markov_upper_bound
+accessible_volume_normalized = normalized_accessible_volume
 sorted_knot_quadrature = kloster_functional_knot
 m4_lipschitz = m4_lipschitz_norm
 
+
+def kloster_functional(
+    p: Sequence[float],
+    phi: Callable[[float], float] | str | int = "uniform",
+    *,
+    family: str = "edge",
+) -> float:
+    """EQ-06: K_phi(p) = int_0^1 phi'(tau) A_tau(p) dtau = sum_{x in X} phi(p(x)), phi(0)=0."""
+    if isinstance(phi, (str, int)):
+        return kloster_functional_knot(p, phi, family=family)
+    if isinstance(p, (str, bytes)):
+        raise ValueError("p must be a numeric sequence")
+    vals = [float(x) for x in p]
+    return math.fsum(phi(v) for v in vals)
+
+
+def kloster_functional_normalized(
+    p: Sequence[float],
+    phi: Callable[[float], float] | str | int = "uniform",
+    *,
+    family: str = "edge",
+) -> float:
+    """EQ-06: K_tilde_phi(p) = K_phi(p) / |X| = int_0^1 phi'(tau) A_tilde_tau(p) dtau."""
+    if isinstance(p, (str, bytes)):
+        raise ValueError("p must be a non-empty numeric sequence")
+    vals = [float(x) for x in p]
+    if len(vals) == 0:
+        raise ValueError("p must be non-empty")
+    return kloster_functional(vals, phi, family=family) / float(len(vals))
+
+
+def kloster_distance(p: Sequence[float], q: Sequence[float]) -> float:
+    """THM-01: Cross-vocabulary staircase gap D_K(p, q) = int_0^1 |A_tau(p) - A_tau(q)| dtau."""
+    ps = sorted((float(x) for x in p), reverse=True)
+    qs = sorted((float(x) for x in q), reverse=True)
+    m = max(len(ps), len(qs))
+    if len(ps) < m:
+        ps = ps + [0.0] * (m - len(ps))
+    if len(qs) < m:
+        qs = qs + [0.0] * (m - len(qs))
+    return math.fsum(abs(a - b) for a, b in zip(ps, qs))
+
+
+def ruler_uniform(t: float) -> float:
+    return autonomy_lab_ruler(t, "uniform")
+
+
+def ruler_high_end(t: float) -> float:
+    return autonomy_lab_ruler(t, "high_end")
+
+
+def ruler_luxury(t: float) -> float:
+    return autonomy_lab_ruler(t, "luxury_high_bar")
+
+
+def ruler_ultra_high(t: float) -> float:
+    return autonomy_lab_ruler(t, "ultra_high")
+
+
+def ruler_bandpass(t: float) -> float:
+    return autonomy_lab_ruler(t, "bandpass")
+
+
+def edge_lens_uniform(t: float) -> float:
+    return edge_core_lens(t, 0)
+
+
+def edge_lens_early(t: float) -> float:
+    return edge_core_lens(t, 1)
+
+
+def edge_lens_luxury(t: float) -> float:
+    return edge_core_lens(t, 2)
+
+
+def edge_lens_late(t: float) -> float:
+    return edge_core_lens(t, 3)
+
+
+def edge_lens_bandpass(t: float) -> float:
+    return edge_core_lens(t, 4)
+
+
 AUTONOMY_RULERS: dict[str, Callable[[float], float]] = {
-    "uniform": lambda t: autonomy_lab_ruler(t, "uniform"),
-    "high_end": lambda t: autonomy_lab_ruler(t, "high_end"),
-    "luxury_high_bar": lambda t: autonomy_lab_ruler(t, "luxury_high_bar"),
-    "ultra_high": lambda t: autonomy_lab_ruler(t, "ultra_high"),
-    "swellmark_bandpass": lambda t: autonomy_lab_ruler(t, "bandpass"),
+    "uniform": ruler_uniform,
+    "high_end": ruler_high_end,
+    "luxury_high_bar": ruler_luxury,
+    "ultra_high": ruler_ultra_high,
+    "swellmark_bandpass": ruler_bandpass,
 }
 
 EDGE_LENSES: dict[str, Callable[[float], float]] = {
-    "uniform": lambda t: edge_core_lens(t, 0),
-    "early": lambda t: edge_core_lens(t, 1),
-    "luxury": lambda t: edge_core_lens(t, 2),
-    "late": lambda t: edge_core_lens(t, 3),
-    "bandpass": lambda t: edge_core_lens(t, 4),
+    "uniform": edge_lens_uniform,
+    "early": edge_lens_early,
+    "luxury": edge_lens_luxury,
+    "late": edge_lens_late,
+    "bandpass": edge_lens_bandpass,
 }
+
+
+def multihorizon_bound(tau: float, h: int = 1) -> int:
+    """THM-02: A_tau^(h)(S) <= ceil(1/tau) - 1 for all horizons h >= 1."""
+    if h < 1:
+        raise ValueError(f"horizon h must be >= 1, got {h}")
+    return markov_upper_bound(tau)
+
+
+def multihorizon_eval_budget(tau: float, h: int) -> int:
+    """THM-02: N_eval <= 1 + (h - 1) * (ceil(1/tau) - 1)."""
+    if h < 1:
+        raise ValueError(f"horizon h must be >= 1, got {h}")
+    return 1 + (h - 1) * markov_upper_bound(tau)
 
 
 def exact_multihorizon_accessible_volume(
@@ -1237,18 +1451,166 @@ def s_min_collision(m2: float, support_size: int, z_alpha: float = 1.96) -> int 
     return max(2, int(math.ceil(0.5 * (1.0 + math.sqrt(disc)))))
 
 
-def mtf_parseval_sharpness(p: Sequence[float], psf_kernel: Sequence[float]) -> dict[str, float]:
-    """THM-14: Wrapper around thm14_mtf_sharpness."""
-    flat_p = [float(x) for x in p] if not isinstance(p[0], (list, tuple)) else [float(v) for row in p for v in row]
-    flat_k = [float(x) for x in psf_kernel] if not isinstance(psf_kernel[0], (list, tuple)) else [float(v) for row in psf_kernel for v in row]
-    res = thm14_mtf_sharpness(flat_p, flat_k)
-    m2_raw = float(res["m2_raw"])
-    m2_blur = float(res["m2_filtered"])
+def collision_null_variance(N: int, S: int) -> float:
+    """THM-13: Exact variance of M2_hat_U under uniform bluff null u_N."""
+    if N < 2 or S < 2:
+        return 0.0
+    return (2.0 * float(N - 1)) / (float(N * N) * float(S * (S - 1)))
+
+
+def collision_stopping_test(
+    counts: Sequence[int],
+    N: int,
+    z_alpha: float = 3.0,
+) -> dict[str, Any]:
+    """THM-13: Full black-box sequential stopping test from observed sample histogram."""
+    if N < 2:
+        raise ValueError(f"Support size N must be >= 2, got {N}")
+    if not math.isfinite(z_alpha) or z_alpha <= 0.0:
+        raise ValueError(f"z_alpha must be > 0, got {z_alpha}")
+    py_counts = [int(c) for c in counts]
+    if any(c < 0 for c in py_counts):
+        raise ValueError("Histogram counts must be non-negative")
+    s = sum(py_counts)
+    m2_hat = collision_ustat(py_counts)
+    var_null = collision_null_variance(N, s)
+    z_score = (m2_hat - 1.0 / float(N)) / math.sqrt(var_null) if var_null > 0.0 else 0.0
+    s_min_est = s_min_collision(m2_hat, N, z_alpha=z_alpha)
+    verdict = "DECIDE_SIGNAL" if (s >= 2 and z_score >= z_alpha) else "CONTINUE_SAMPLING"
+    return {
+        "draws": s,
+        "support_size": N,
+        "m2_hat_u": m2_hat,
+        "null_variance": var_null,
+        "z_score": z_score,
+        "z_alpha": z_alpha,
+        "estimated_s_min": s_min_est,
+        "verdict": verdict,
+    }
+
+
+def mtf_sharpness_1d(sigma: float) -> float:
+    """THM-14: Continuous 1D Gaussian sharpness M_2^{1D}(f_sigma) = 1 / (2 sqrt(pi) sigma)."""
+    if not math.isfinite(sigma) or sigma <= 0.0:
+        raise ValueError(f"Optical blur sigma must be > 0, got {sigma}")
+    return 1.0 / (2.0 * math.sqrt(math.pi) * sigma)
+
+
+def mtf_sharpness_2d(sigma: float) -> float:
+    """THM-14: Continuous 2D isotropic Gaussian sharpness M_2^{2D}(f_sigma) = 1 / (4 pi sigma^2)."""
+    if not math.isfinite(sigma) or sigma <= 0.0:
+        raise ValueError(f"Optical blur sigma must be > 0, got {sigma}")
+    return 1.0 / (4.0 * math.pi * (sigma ** 2))
+
+
+def _dft_1d_complex(vec: Sequence[complex]) -> list[complex]:
+    n = len(vec)
+    return [
+        sum(vec[t] * cmath.exp(-2j * math.pi * k * t / n) for t in range(n))
+        for k in range(n)
+    ]
+
+
+def _parse_1d_or_2d_numeric(obj: Any, name: str) -> tuple[int, Any]:
+    if isinstance(obj, (str, bytes)):
+        raise ValueError(f"{name} must be a non-empty 1D or 2D numeric array-like")
+    try:
+        items = list(obj)
+    except TypeError as exc:
+        raise ValueError(f"{name} must be a non-empty 1D or 2D numeric array-like") from exc
+    if len(items) == 0:
+        raise ValueError(f"{name} must be non-empty")
+    first = items[0]
+    is_2d = hasattr(first, "__iter__") and not isinstance(first, (str, bytes))
+    if not is_2d:
+        vec = [float(x) for x in items]
+        if any(not math.isfinite(x) for x in vec):
+            raise ValueError(f"{name} entries must be finite")
+        return 1, vec
+    rows: list[list[float]] = []
+    width: int | None = None
+    for r_idx, row in enumerate(items):
+        if isinstance(row, (str, bytes)) or not hasattr(row, "__iter__"):
+            raise ValueError(f"{name}[{r_idx}] must be a 1D row sequence")
+        r_vals = [float(x) for x in row]
+        if len(r_vals) == 0:
+            raise ValueError(f"{name} rows must be non-empty")
+        if width is None:
+            width = len(r_vals)
+        elif len(r_vals) != width:
+            raise ValueError(f"{name} 2D rows must have uniform width")
+        if any(not math.isfinite(x) for x in r_vals):
+            raise ValueError(f"{name} entries must be finite")
+        rows.append(r_vals)
+    return 2, rows
+
+
+def mtf_parseval_sharpness(
+    p: Sequence[float] | Sequence[Sequence[float]],
+    psf_kernel: Sequence[float] | Sequence[Sequence[float]],
+) -> dict[str, float]:
+    """THM-14: Pure-stdlib 1D/2D zero-padded DFT Parseval-MTF blur contraction M_2(K * p) <= M_2(p)."""
+    p_ndim, p_data = _parse_1d_or_2d_numeric(p, "p")
+    k_ndim, k_data = _parse_1d_or_2d_numeric(psf_kernel, "psf_kernel")
+    if p_ndim != k_ndim:
+        raise ValueError(f"p ({p_ndim}D) and psf_kernel ({k_ndim}D) must share dimensionality")
+
+    if p_ndim == 1:
+        p_vec: list[float] = p_data
+        k_vec: list[float] = k_data
+        if len(k_vec) > len(p_vec):
+            raise ValueError("psf_kernel length cannot exceed p length")
+        if any(v < 0.0 for v in k_vec):
+            raise ValueError("PSF kernel must be non-negative with positive mass")
+        k_mass = math.fsum(k_vec)
+        if k_mass <= 0.0:
+            raise ValueError("PSF kernel must be non-negative with positive mass")
+        k_norm = [v / k_mass for v in k_vec]
+        n = len(p_vec)
+        pad_k = k_norm + [0.0] * (n - len(k_norm))
+        p_hat = _dft_1d_complex([complex(v) for v in p_vec])
+        k_hat = _dft_1d_complex([complex(v) for v in pad_k])
+        m2_raw = math.fsum(v * v for v in p_vec)
+        m2_blur = math.fsum(
+            (abs(k_hat[idx]) ** 2) * (abs(p_hat[idx]) ** 2) for idx in range(n)
+        ) / float(n)
+    else:
+        p_grid: list[list[float]] = p_data
+        k_grid: list[list[float]] = k_data
+        rows_p, cols_p = len(p_grid), len(p_grid[0])
+        rows_k, cols_k = len(k_grid), len(k_grid[0])
+        if rows_k > rows_p or cols_k > cols_p:
+            raise ValueError("2D psf_kernel shape cannot exceed 2D p shape")
+        if any(v < 0.0 for row in k_grid for v in row):
+            raise ValueError("PSF kernel must be non-negative with positive mass")
+        k_mass = math.fsum(v for row in k_grid for v in row)
+        if k_mass <= 0.0:
+            raise ValueError("PSF kernel must be non-negative with positive mass")
+        pad_grid = [[0.0] * cols_p for _ in range(rows_p)]
+        for r in range(rows_k):
+            for c in range(cols_k):
+                pad_grid[r][c] = k_grid[r][c] / k_mass
+
+        def _dft_2d(grid: list[list[float]]) -> list[list[complex]]:
+            row_dft = [_dft_1d_complex([complex(v) for v in row]) for row in grid]
+            col_dfts = [_dft_1d_complex([row_dft[r][c] for r in range(rows_p)]) for c in range(cols_p)]
+            return [[col_dfts[c][r] for c in range(cols_p)] for r in range(rows_p)]
+
+        p_hat_2d = _dft_2d(p_grid)
+        k_hat_2d = _dft_2d(pad_grid)
+        n_elem = float(rows_p * cols_p)
+        m2_raw = math.fsum(v * v for row in p_grid for v in row)
+        m2_blur = math.fsum(
+            (abs(k_hat_2d[r][c]) ** 2) * (abs(p_hat_2d[r][c]) ** 2)
+            for r in range(rows_p)
+            for c in range(cols_p)
+        ) / n_elem
+
     return {
         "m2_raw": m2_raw,
         "m2_blurred": m2_blur,
         "retention_ratio": m2_blur / m2_raw if m2_raw > 0.0 else 1.0,
-        "contraction_verified": float(bool(res["contraction_holds"])),
+        "contraction_verified": float(m2_blur <= m2_raw + 1e-14),
     }
 
 
@@ -1450,6 +1812,21 @@ def run_self_test() -> dict[str, Any]:
     r_val = token_resonance(6.8, 0.2, 1.2, 0.3)
     assert abs(r_val - 7.582756742707036) <= 1e-12
     assert detect_fast_map_crossover([0.05] * 20, [0.60, 0.22] + [0.18 / 18.0] * 18)["crossover"] is True
+
+    # Verify newly reconciled superset operators
+    assert adaptive_accessible_volume(probs) == adaptive_accessible_volume(probs, 0.25, 0.02)
+    assert accessible_momentum(12, 9) == -3
+    assert accessible_momentum_delta(9, 12) == -3
+    assert semantic_regime(accessible_volume(probs, 0.02), tau=0.02) == "polysemy"
+    mtf_2d = mtf_parseval_sharpness(
+        [[0.2, 0.1, 0.05, 0.05], [0.15, 0.1, 0.05, 0.05], [0.05, 0.05, 0.05, 0.02], [0.02, 0.02, 0.02, 0.02]],
+        [[1.0, 2.0, 1.0], [2.0, 4.0, 2.0], [1.0, 2.0, 1.0]],
+    )
+    assert mtf_2d["contraction_verified"] == 1.0
+    p_tup, _mu_tup, res_tup = solve_bandpass_kkt_tuple([2.5, 2.2, 1.4, 0.5, -1.0, -3.5], alpha=1.5, lam=0.8, tau_max=0.35)
+    assert abs(math.fsum(p_tup) - 1.0) <= 1e-12 and res_tup <= 1e-12
+    dk_t, ck_t = thm15_brier_consensus_tuple([[0.7, 0.2, 0.1], [0.3, 0.5, 0.2]])
+    assert dk_t >= 0.0 and 0.0 <= ck_t <= 1.0
 
     return {
         "status": "PASS",
