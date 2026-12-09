@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "meta": {
+      "command": "python3",
+      "args": [
+        "scripts/zoe_metacognition_mcp.py"
+      ],
+      "env": {}
+    }
+  }
+}

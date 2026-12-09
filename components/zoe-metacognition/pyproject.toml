@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zoe-metacognition"
+version = "1.0.0"
+description = "Stateless 0-cloud-token Operational Metacognition engine, CLI, and JSON-RPC 2.0 MCP server for Zoe and Antigravity rooms"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "GPL-3.0-only"}
+authors = [{name = "Nicholas Michael Kloster"}]
+dependencies = []
+
+[project.scripts]
+zoe-metacog = "zoe_metacognition.engine:main"
+zoe-metacog-mcp = "zoe_metacognition.mcp_server:serve_stdio"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
