@@ -5,9 +5,9 @@
 ## Everything Included in One Program
 
 - **Talk to Zoe First (Default View):** 9 Sisters + Clara Live Voice & Text Studio, one-click toggle to the offline Whisper microphone bridge (`:8767`), live **Hands-Free Wake-Word (`"Hi Zoe, it's Nick"`)** ON/OFF toggle, and 3-tier spoken synthesis (Kokoro -> local `zoe_voice` WAV -> Web Speech).
-- **Unified Left Navigation Rail (11 Workspaces):**
+- **Unified Left Navigation Rail (12 Workspaces):**
   - **Talk:** `Talk to Zoe`, `Voice Studio` (`:8767` Whisper + `:8766` Kokoro MIDI Synth), `Video Call` (`:8769` hands-free webcam/mic + animated avatar)
-  - **Workspaces:** `ELIZA Atelier` (`:8765` with Orbit/Proof/Artline/Forge/Botanical/Optics quick routes), `Dual-Peer Clara` (`:8768`), `Dorothy 3D Brain` (`240,376` stereotaxic triangles + inline WebGL2 viewer + `Ask Zoe: Brain`), `GEM / Rome OS` (`:8774`), `Frontier OS` (`:8780`)
+  - **Workspaces:** `ELIZA Atelier` (`:8765` with Orbit/Proof/Artline/Forge/Botanical/Optics quick routes), `Fieldglass Video` (`:8765/fieldglass` streaming MP4/MOV/WebM/MKV/AVI upload, sharpest frame, archival plate, SVG, Braille, Causal Chiasm, and Zoe recall; launch via `--start fieldglass`), `Dual-Peer Clara` (`:8768`), `Dorothy 3D Brain` (`240,376` stereotaxic triangles + inline WebGL2 viewer + `Ask Zoe: Brain`), `GEM / Rome OS` (`:8774`), `Frontier OS` (`:8780`)
   - **Labs & Docs:** `Equations (16 Live)` (`GET /api/equations`, `POST /api/equations/evaluate`, live 6D Behavioral Color bars, 7-dimension bounded autonomy profile, and all 16 Google Drive + GitHub equations running on every turn), `Research Labs` (MedGemma 2 x Amazon Ergo, 9-Sister Constellation & Flora Orchid/ESM-2, Mindful FaceTime dry check, Workspace Bridge), `Docs Encyclopedia` (`/docs-encyclopedia`)
   - **System:** `Stack & Launchers` (built-in supervisor for all 10 local loopback services, 1-click **Start All Core Services**, Wake-Word toggle, and native launchers for **Zoe Ears + Mouth + Sign Language** and **Zoe-GEM OS v2.0 UEFI KVM**).
 - **Loopback Media & Security Hardening:** Native GTK 3 + WebKit2GTK enables loopback-only microphone/webcam permissions (`127.0.0.1`/`localhost`) for Voice Talk and Video Call while denying external origins and enforcing strict Host/Origin guards on `GET /api/stack/status`, `POST /api/stack/action`, `GET /api/equations`, and `POST /api/equations/evaluate`.

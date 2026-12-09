@@ -22,4 +22,15 @@
             android:targetPackage="research.zoetic.zoe"
             android:targetClass="research.zoetic.zoe.AblationActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="fieldglass_video"
+        android:enabled="true"
+        android:icon="@drawable/ic_zoe_vision"
+        android:shortcutShortLabel="@string/shortcut_fieldglass_short"
+        android:shortcutLongLabel="@string/shortcut_fieldglass_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="research.zoetic.zoe"
+            android:targetClass="research.zoetic.zoe.FieldglassActivity" />
+    </shortcut>
 </shortcuts>

@@ -44,17 +44,41 @@ import java.util.concurrent.TimeUnit;
 final class MediaChatHelper {
     static final class MediaAttachment {
         final String kind;          // "photo" or "video"
-        final String label;         // short display badge e.g. "Photo (800×600)" or "Video (12s · 3 frames)"
+        final String label;         // short display badge e.g. "Photo (800×600)" or "Video (12s · 5 frames)"
         final Bitmap thumbnail;
         final byte[] jpegBytes;
         final String offlineReport; // rich text description for Zoe Local 1.5B / Zoe Stem / Cloud prompt
+        final Uri sourceUri;
+        final String displayName;
+        final long sizeBytes;
+        final double sharpnessScore;
+        final int klosterATau;
 
         MediaAttachment(String kind, String label, Bitmap thumbnail, byte[] jpegBytes, String offlineReport) {
+            this(kind, label, thumbnail, jpegBytes, offlineReport, null, "", -1L, 0.0, 0);
+        }
+
+        MediaAttachment(
+                String kind,
+                String label,
+                Bitmap thumbnail,
+                byte[] jpegBytes,
+                String offlineReport,
+                Uri sourceUri,
+                String displayName,
+                long sizeBytes,
+                double sharpnessScore,
+                int klosterATau) {
             this.kind = kind;
             this.label = label;
             this.thumbnail = thumbnail;
             this.jpegBytes = jpegBytes;
             this.offlineReport = offlineReport == null ? "" : offlineReport;
+            this.sourceUri = sourceUri;
+            this.displayName = displayName == null ? "" : displayName;
+            this.sizeBytes = sizeBytes;
+            this.sharpnessScore = sharpnessScore;
+            this.klosterATau = klosterATau;
         }
     }
 
@@ -170,6 +194,7 @@ final class MediaChatHelper {
     }
 
     static MediaAttachment analyzeVideoUri(Context ctx, Uri uri) throws IOException {
+        FieldglassClient.VideoMetadata meta = FieldglassClient.queryVideoMetadata(ctx, uri);
         MediaMetadataRetriever mmr = new MediaMetadataRetriever();
         try {
             mmr.setDataSource(ctx, uri);
@@ -182,27 +207,48 @@ final class MediaChatHelper {
                 }
             }
             long[] sampleUs = durMs > 1000L
-                    ? new long[]{(long) (durMs * 150L), (long) (durMs * 500L), (long) (durMs * 850L)}
+                    ? new long[]{
+                            (long) (durMs * 100L),
+                            (long) (durMs * 300L),
+                            (long) (durMs * 500L),
+                            (long) (durMs * 700L),
+                            (long) (durMs * 900L)
+                    }
                     : new long[]{0L};
 
             StringBuilder timeline = new StringBuilder();
-            timeline.append("Attached video (duration ").append(formatDurationMs(durMs))
-                    .append(", ").append(sampleUs.length).append(" sampled keyframes).\n");
+            timeline.append("Attached video ").append(meta.displayName);
+            if (meta.sizeBytes > 0L) {
+                timeline.append(" (").append(FieldglassClient.formatMegabytes(meta.sizeBytes)).append(")");
+            }
+            timeline.append(", duration ").append(formatDurationMs(durMs))
+                    .append(", ").append(sampleUs.length).append(" sampled keyframes.\n");
+
             Bitmap heroFrame = null;
+            double bestSharpness = -1.0;
+            int bestKlosterATau = 0;
+            int decodedFrames = 0;
+
             for (int i = 0; i < sampleUs.length; i++) {
                 Bitmap frame = mmr.getFrameAtTime(sampleUs[i], MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
                 if (frame == null) {
                     continue;
                 }
+                decodedFrames++;
                 Bitmap small = scaleDown(frame, 640);
+                double sharpness = computeFrameSharpness(small);
+                int aTau = computeFrameKlosterATau(small, 0.08);
                 String obs = inspectFrameOffline(small);
-                timeline.append("Frame ").append(i + 1).append(" [").append(formatDurationMs(sampleUs[i] / 1000L))
-                        .append("]: ").append(obs).append("\n");
-                if (heroFrame == null || i == 1) {
+                timeline.append(String.format(Locale.US,
+                        "Frame %d [%s | sharp=%.1f | A_0.08=%d]: %s\n",
+                        i + 1, formatDurationMs(sampleUs[i] / 1000L), sharpness, aTau, obs));
+                if (heroFrame == null || sharpness > bestSharpness) {
                     if (heroFrame != null && heroFrame != small && !heroFrame.isRecycled()) {
                         heroFrame.recycle();
                     }
                     heroFrame = small;
+                    bestSharpness = sharpness;
+                    bestKlosterATau = aTau;
                 } else if (!small.isRecycled()) {
                     small.recycle();
                 }
@@ -217,14 +263,125 @@ final class MediaChatHelper {
             if (heroFrame != thumb && !heroFrame.isRecycled()) {
                 heroFrame.recycle();
             }
-            String badge = "Video (" + formatDurationMs(durMs) + " · " + sampleUs.length + " frames)";
-            return new MediaAttachment("video", badge, thumb, jpeg, timeline.toString().trim());
+            String badge = "Video (" + formatDurationMs(durMs) + " · " + Math.max(1, decodedFrames) + " frames)";
+            return new MediaAttachment(
+                    "video",
+                    badge,
+                    thumb,
+                    jpeg,
+                    timeline.toString().trim(),
+                    uri,
+                    meta.displayName,
+                    meta.sizeBytes,
+                    Math.max(0.0, bestSharpness),
+                    bestKlosterATau);
         } finally {
             try {
                 mmr.release();
             } catch (Exception ignored) {
             }
         }
+    }
+
+    static double computeFrameSharpness(Bitmap bmp) {
+        if (bmp == null || bmp.isRecycled()) {
+            return 0.0;
+        }
+        int w = bmp.getWidth();
+        int h = bmp.getHeight();
+        if (w < 3 || h < 3) {
+            return 0.0;
+        }
+        int[] pixels = new int[w * h];
+        bmp.getPixels(pixels, 0, w, 0, 0, w, h);
+        return computeLumaSharpness(pixels, w, h);
+    }
+
+    static int computeFrameKlosterATau(Bitmap bmp, double tau) {
+        if (bmp == null || bmp.isRecycled()) {
+            return 0;
+        }
+        int w = bmp.getWidth();
+        int h = bmp.getHeight();
+        if (w <= 0 || h <= 0) {
+            return 0;
+        }
+        int[] pixels = new int[w * h];
+        bmp.getPixels(pixels, 0, w, 0, 0, w, h);
+        return computeKlosterATauFromPixels(pixels, w, h, tau);
+    }
+
+    /**
+     * Deterministic pure-Java discrete 4-neighbor Laplacian sharpness score over pixel luminance.
+     */
+    static double computeLumaSharpness(int[] argb, int width, int height) {
+        if (argb == null || width < 3 || height < 3 || argb.length < width * height) {
+            return 0.0;
+        }
+        int stepX = Math.max(1, width / 160);
+        int stepY = Math.max(1, height / 160);
+        double sumSq = 0.0;
+        long count = 0L;
+        for (int y = stepY; y < height - stepY; y += stepY) {
+            int row = y * width;
+            int rowUp = (y - stepY) * width;
+            int rowDown = (y + stepY) * width;
+            for (int x = stepX; x < width - stepX; x += stepX) {
+                double c = luma(argb[row + x]);
+                double lap = 4.0 * c
+                        - luma(argb[row + x - stepX])
+                        - luma(argb[row + x + stepX])
+                        - luma(argb[rowUp + x])
+                        - luma(argb[rowDown + x]);
+                sumSq += lap * lap;
+                count++;
+            }
+        }
+        if (count == 0L) {
+            return 0.0;
+        }
+        return Math.sqrt(sumSq / count);
+    }
+
+    /**
+     * Deterministic pure-Java Kloster A_tau(p) tonal breadth over 8 luminance bins.
+     */
+    static int computeKlosterATauFromPixels(int[] argb, int width, int height, double tau) {
+        if (argb == null || width <= 0 || height <= 0 || argb.length < width * height) {
+            return 0;
+        }
+        int[] bins = new int[8];
+        int stepX = Math.max(1, width / 128);
+        int stepY = Math.max(1, height / 128);
+        long total = 0L;
+        for (int y = 0; y < height; y += stepY) {
+            int row = y * width;
+            for (int x = 0; x < width; x += stepX) {
+                int lum = (int) Math.max(0, Math.min(255, Math.round(luma(argb[row + x]))));
+                int b = Math.min(7, lum / 32);
+                bins[b]++;
+                total++;
+            }
+        }
+        if (total == 0L) {
+            return 0;
+        }
+        double threshold = tau > 0.0 ? tau : 0.08;
+        int aTau = 0;
+        for (int c : bins) {
+            double p = (double) c / (double) total;
+            if (p > threshold) {
+                aTau++;
+            }
+        }
+        return aTau;
+    }
+
+    private static double luma(int argb) {
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = argb & 0xFF;
+        return 0.299 * r + 0.587 * g + 0.114 * b;
     }
 
     /**

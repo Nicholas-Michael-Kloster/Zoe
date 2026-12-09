@@ -207,11 +207,14 @@ public final class ZoeHomeShellActivity extends ComponentActivity {
         LinearLayout.LayoutParams abLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         abLp.setMargins(0, 0, 0, Ui.dp(this, 14));
-        Button ablationBtn = buildPillButton("Ablation RE Lab · Offline Binary & APK Inspector", ruby, Color.WHITE, v ->
+        Button ablationBtn = buildPillButton("Ablation RE Lab", ruby, Color.WHITE, v ->
                 startActivity(new Intent(this, AblationActivity.class)));
         ablationBtn.setId(R.id.home_open_ablation_btn);
-        ablationRow.addView(ablationBtn, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48)));
+        Button fieldglassBtn = buildPillButton("Fieldglass Video", Color.parseColor("#0F766E"), Color.WHITE, v ->
+                startActivity(new Intent(this, FieldglassActivity.class)));
+        fieldglassBtn.setId(R.id.home_open_fieldglass_btn);
+        addWeighted(ablationRow, ablationBtn, 6);
+        addWeighted(ablationRow, fieldglassBtn, 0);
         root.addView(ablationRow, abLp);
 
         // 4. Unified Control Deck Card (Presets + Every Setting Unified Across All Screens)

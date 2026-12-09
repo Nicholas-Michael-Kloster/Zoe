@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# ONE-STEP Google Pixel <-> Zoe Fieldglass Video Upload Launcher (127.0.0.1:8765)
+# 1. Ensures local loopback Zoe Eliza-GEM + Fieldglass server (127.0.0.1:8765) is running
+# 2. Tunnels USB loopback (adb reverse tcp:8765 tcp:8765)
+# 3. Opens FieldglassActivity directly on your connected Google Pixel
+set -euo pipefail
+
+ZOE_BIN="${ZOE_BIN:-/home/cowboy/security-tools/bin/zoe}"
+
+if ! curl -fsS http://127.0.0.1:8765/api/fieldglass/videos >/dev/null 2>&1; then
+  if [ -x "$ZOE_BIN" ]; then
+    nohup "$ZOE_BIN" eliza serve --host 127.0.0.1 --port 8765 --no-open >/tmp/zoe_eliza_8765.log 2>&1 &
+  else
+    PYTHONPATH="/media/cowboy/research/zoe-monorepo/guiai-lab:/media/cowboy/research/zoe-monorepo/components/Zoe-Autonomy/src" \
+      nohup /home/cowboy/security-tools/bin/python3 -u -m guiai.gem.cli eliza serve --host 127.0.0.1 --port 8765 --no-open >/tmp/zoe_eliza_8765.log 2>&1 &
+  fi
+  for _ in $(seq 1 25); do
+    curl -fsS http://127.0.0.1:8765/api/fieldglass/videos >/dev/null 2>&1 && break
+    sleep 0.25
+  done
+fi
+
+SERIAL="$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')"
+if [ -z "$SERIAL" ]; then
+  echo "No Android/Pixel device detected via USB ADB. Plug in and unlock your Pixel, then run zoe-fieldglass-pixel again."
+  exit 1
+fi
+
+adb -s "$SERIAL" reverse tcp:8765 tcp:8765 >/dev/null
+adb -s "$SERIAL" shell am start -n research.zoetic.zoe/.FieldglassActivity >/dev/null
+
+echo "FIELDGLASS LIVE ON GOOGLE PIXEL ($SERIAL)! Bridge tunneled on http://127.0.0.1:8765."

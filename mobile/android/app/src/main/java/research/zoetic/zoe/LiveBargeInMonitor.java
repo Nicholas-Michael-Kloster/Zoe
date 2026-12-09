@@ -222,6 +222,11 @@ final class LiveBargeInMonitor {
         if (!active.get() || sessionGen.get() != myGen || Thread.currentThread().isInterrupted()) {
             return;
         }
+        if (appContext == null
+                || ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO)
+                        != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
         AudioRecord record = null;
         AcousticEchoCanceler aec = null;
         try {
@@ -231,12 +236,16 @@ final class LiveBargeInMonitor {
                 return;
             }
             int bufSize = Math.max(minBuf * 2, FRAME_SAMPLES * 4);
-            record = new AudioRecord(
-                    MediaRecorder.AudioSource.VOICE_COMMUNICATION,
-                    SAMPLE_RATE,
-                    AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT,
-                    bufSize);
+            try {
+                record = new AudioRecord(
+                        MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+                        SAMPLE_RATE,
+                        AudioFormat.CHANNEL_IN_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT,
+                        bufSize);
+            } catch (SecurityException denied) {
+                return;
+            }
             if (record.getState() != AudioRecord.STATE_INITIALIZED) {
                 return;
             }

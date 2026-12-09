@@ -242,4 +242,17 @@
     <item name="ablation_audit_text_btn" type="id" />
     <item name="ablation_report_text" type="id" />
     <item name="ablation_share_sarif_btn" type="id" />
+    <item name="home_open_fieldglass_btn" type="id" />
+    <item name="fieldglass_status_badge" type="id" />
+    <item name="fieldglass_pick_video_btn" type="id" />
+    <item name="fieldglass_record_video_btn" type="id" />
+    <item name="fieldglass_prompt_input" type="id" />
+    <item name="fieldglass_sister_spinner" type="id" />
+    <item name="fieldglass_upload_btn" type="id" />
+    <item name="fieldglass_cancel_btn" type="id" />
+    <item name="fieldglass_progress_bar" type="id" />
+    <item name="fieldglass_progress_text" type="id" />
+    <item name="fieldglass_result_text" type="id" />
+    <item name="fieldglass_ask_talk_btn" type="id" />
+    <item name="fieldglass_recent_list" type="id" />
 </resources>

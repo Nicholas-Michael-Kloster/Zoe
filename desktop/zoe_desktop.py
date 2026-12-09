@@ -2249,6 +2249,7 @@ def main(argv: list[str] | None = None) -> int:
             "video",
             "studio",
             "eliza",
+            "fieldglass",
             "clara",
             "brain",
             "brain3d",

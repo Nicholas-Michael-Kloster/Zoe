@@ -49,6 +49,13 @@ adb reverse tcp:8765 tcp:8765
 # On phone: open Eliza-GEM Studio -> tap "Connect / Refresh" -> tap "Feed & Digest Lab"
 ```
 
+To run **Fieldglass Video Upload & Analysis** live over USB (`512 MiB` streaming upload, `128 MiB` inline Talk video cap):
+
+```bash
+# One-step launcher (ensures :8765 is running, sets adb reverse, opens FieldglassActivity):
+bash scripts/zoe-fieldglass-pixel
+```
+
 > **Honest Build Note:** No release keystore is committed in this repository. The published beta APK is a **development-signed debug build**, not a Play Store production distribution. Before any store launch, configure production signing, test across a wider device matrix and screen-reader flows, and complete independent security and accessibility audits.
 
 ---
@@ -69,7 +76,7 @@ adb reverse tcp:8765 tcp:8765
 Home organizes **15 Core Zapps** (with your customizable Top 3 above the fold, Apple/Pixel tactile press-spring physics, smooth surface transitions, and a 1-tap bottom waveform button opening **Zoe Explore**) plus **8 Specialized Field Kit Instruments**: see **[`ZAPPS.md`](ZAPPS.md)** for the full breakdown of all 23 tools:
 
 - **Vision & Spatial:** **Guided Vision** (bundled ML Kit OCR `16.0.1` + image labeling `17.0.9`, rounded captured-frame preview thumbnail, 18-archetype Haeckel/Lamarck/CPC Offline Visual Atlas, `< 0.1 ms` `VisionPriorStore` contour learning, opt-in CPC patent prior, optional AICore GenAI `1.0.0-beta1`), **Zoe Explore** (zero-allocation 60fps **Iridescent Fluid Aurora Live Orb**, ARCore `1.48.0` 6DoF `✦ AR Space`, `Live + Cam`, opt-in `"Hi Zoe"` wake-word), and **Trip Journal**.
-- **Intelligence & Continual Improvement:** **Talk** (`ZoeBrainEngine` + `< 2 ms` exact Math/Units/Clock, inline `**bold**` &amp; `` `code` `` Markdown bubbles, keyboard Send, MediaPipe `tasks-genai:0.10.35` zero-prefill KV-clone & `MPImage` vision-language engine, opt-in DuckDuckGo/Wikipedia web citations, multi-turn BYOK streaming, approval-gated action plans) and **Eliza-GEM Studio** (offline Chladni pad, `44.1 kHz` `Sing Zoe`, Workstation Bridge, & 1-tap **`Feed & Digest Lab`** closed-loop L5 digestion).
+- **Intelligence & Continual Improvement:** **Talk** (`ZoeBrainEngine` + `< 2 ms` exact Math/Units/Clock, inline `**bold**` &amp; `` `code` `` Markdown bubbles, keyboard Send, MediaPipe `tasks-genai:0.10.35` zero-prefill KV-clone & `MPImage` vision-language engine, opt-in DuckDuckGo/Wikipedia web citations, multi-turn BYOK streaming, approval-gated action plans, plus `+ Attach` **Record Video** and **Fieldglass Video Upload** routing clips `<= 128 MiB` to `:8765/api/fieldglass/upload` with 5-keyframe sharpness + Kloster $A_{0.08}$ preview), **Fieldglass Video** (`FieldglassActivity` + pure-Java `FieldglassClient` supporting `ACTION_SEND` `video/*` share intents, offline 5-frame inspection, streaming uploads up to `512 MiB`, and **"Ask Zoe in Talk"** recall), and **Eliza-GEM Studio** (offline Chladni pad, `44.1 kHz` `Sing Zoe`, Workstation Bridge, & 1-tap **`Feed & Digest Lab`** closed-loop L5 digestion).
 - **Creativity, Play & Privacy:** **Creative Studio Pro** (10 HD `1280×960` mathematical plates including Chladni, Fibonacci Phyllotaxis, **Voronoi Crystal**, and **Lissajous Orbit**, **12 filters** adding **Golden Hour**, **Cyber Neon**, and **Matte Film**, live **✎ Draw** quadratic-Bezier vector ink layer with 6 swatches & S/M/L nibs, collapsible Tune sliders, 16-step Undo, hold-to-compare, Photos/Movies `MediaStore` save, **6× exact-CFR `720×720 30fps` offline H.264 MP4 Video Maker styles** with tap-to-play preview, optional BYOK Gemini Imagen / OpenAI AI Art), **Zoe Arcade** (4 ad-free offline games with winning-line glow in Tic-Tac-Toe & physical threshold haptic detents in the live graphical Kloster Signal bar chart), **Privacy Vault** (`AndroidKeyStore AES-256-GCM`, `P-256 ECDH`/`HKDF-SHA256`, 60-digit Safety Number), **Maps & Safety**, **SafeConvert** (unit converter cover; type **variants of `911`** (`911`, `991`, `919`, `199`, `119`, `191`, `999`, `111`, including decimals like `9.11` or `0.911`) to open the hidden international 8-region/5-language safety companion, SHA-256 vault, and Offline BLE Help Beacon Mesh; see **[`SAFECONVERT.md`](SAFECONVERT.md)**), **Accessible Volume**, **Trinity**, **Device Field** (clean grouped settings rows), **Field Kit** (8 tools), and **Researcher Guide**.
 
 ### Permissions & Offline-First Posture

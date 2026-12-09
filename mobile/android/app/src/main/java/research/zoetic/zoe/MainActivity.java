@@ -41,6 +41,8 @@ public final class MainActivity extends ComponentActivity {
             target = new Intent(this, ZoeBodyPresenceActivity.class);
         } else if ("ablation".equals(requested)) {
             target = new Intent(this, AblationActivity.class);
+        } else if ("fieldglass".equals(requested)) {
+            target = new Intent(this, FieldglassActivity.class);
         } else if ("shell".equals(requested)) {
             target = new Intent(this, ZoeHomeShellActivity.class);
         } else {
@@ -92,6 +94,10 @@ public final class MainActivity extends ComponentActivity {
 
     void openAblation() {
         startActivity(new Intent(this, AblationActivity.class));
+    }
+
+    void openFieldglass() {
+        startActivity(new Intent(this, FieldglassActivity.class));
     }
 
     void openBrainObservatory(String startTab, String focusQuery) {

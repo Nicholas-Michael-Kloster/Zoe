@@ -5,12 +5,16 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass
 from functools import partial
+import hashlib
 import html as _html
 import http.client
 import importlib
 import json
 import math
+import os
 from pathlib import Path
+import re
+import shutil
 import tempfile
 import threading
 from typing import Any, Callable, Dict, Protocol, Tuple
@@ -196,6 +200,7 @@ _HTML_GET_ROUTES: Dict[str, Tuple[str, str]] = {
     "/constellation": ("guiai.gem.constellation_ui", "render_constellation_html"),
     "/sima-facetime": ("guiai.gem.sima_facetime_ui", "render_sima_facetime_html"),
     "/workspace": ("guiai.gem.workspace_ui", "render_workspace_html"),
+    "/fieldglass": ("guiai.gem.zoe_fieldglass", "render_fieldglass_web_html"),
 }
 
 # Footer API & observatory links preserved on /orbit
@@ -239,6 +244,8 @@ _ORBIT_API_LINKS: Tuple[Tuple[str, str, str], ...] = (
     ("/api/sima-facetime/status", "/api/sima-facetime/status", "#7ce8ff"),
     ("/workspace", "/workspace (Workspace Bridge: Sites &amp; Task Sync)", "#86efac"),
     ("/api/workspace/status", "/api/workspace/status", "#7ce8ff"),
+    ("/fieldglass", "/fieldglass (Fieldglass Video Upload &amp; Telemetry)", "#5ce1e6"),
+    ("/api/fieldglass/videos", "/api/fieldglass/videos", "#7ce8ff"),
     ("/api/kloster/proof-packet", "/api/kloster/proof-packet", "#ffb84d"),
     ("/api/orbit/master", "/api/orbit/master", "#7ce8ff"),
 )
@@ -782,6 +789,93 @@ def _confine_workspace_path(raw_path: str, allowed_roots: Tuple[Path, ...], allo
     return resolved
 
 
+def _get_fieldglass_videos(handler: Any, ctx: _ServerContext) -> None:
+    from .zoe_fieldglass import (
+        FIELDGLASS_CONSTITUTIONAL_FLAGS,
+        FIELDGLASS_UPLOAD_CONTRACT,
+        list_fieldglass_jobs,
+        resolve_fieldglass_jobs_root,
+    )
+
+    loopback_err = _check_handler_loopback_headers(handler)
+    if loopback_err is not None:
+        handler.send_json(403, {"ok": False, "error": loopback_err})
+        return
+    jobs_root = resolve_fieldglass_jobs_root(ctx.engine.state_dir)
+    jobs = list_fieldglass_jobs(jobs_root, limit=50)
+    handler.send_json(
+        200,
+        {
+            "ok": True,
+            "contract": FIELDGLASS_UPLOAD_CONTRACT,
+            "count": len(jobs),
+            "jobs": jobs,
+            **dict(FIELDGLASS_CONSTITUTIONAL_FLAGS),
+            "tokens_used": 0,
+        },
+    )
+
+
+def _send_head_status(handler: Any, code: int) -> None:
+    handler.send_response(code)
+    handler.send_header("Content-Length", "0")
+    handler.send_header("Cache-Control", "no-store")
+    handler.end_headers()
+
+
+def _serve_fieldglass_artifact(handler: Any, ctx: _ServerContext, path: str, *, head_only: bool = False) -> None:
+    from .zoe_fieldglass import resolve_fieldglass_artifact, resolve_fieldglass_jobs_root
+
+    loopback_err = _check_handler_loopback_headers(handler)
+    if loopback_err is not None:
+        if head_only:
+            _send_head_status(handler, 403)
+        else:
+            handler.send_json(403, {"ok": False, "error": loopback_err})
+        return
+
+    rel = path[len("/api/fieldglass/artifact/"):]
+    if "/" not in rel:
+        if head_only:
+            _send_head_status(handler, 404)
+        else:
+            handler.send_error(404, "not found")
+        return
+    raw_job, raw_file = rel.split("/", 1)
+    job_id = unquote(raw_job)
+    filename = unquote(raw_file)
+    if "/" in filename or "\\" in filename:
+        if head_only:
+            _send_head_status(handler, 403)
+        else:
+            handler.send_json(403, {"ok": False, "error": "invalid artifact path"})
+        return
+
+    jobs_root = resolve_fieldglass_jobs_root(ctx.engine.state_dir)
+    try:
+        artifact_path, mime_type = resolve_fieldglass_artifact(jobs_root, job_id, filename)
+    except PermissionError as err:
+        if head_only:
+            _send_head_status(handler, 403)
+        else:
+            handler.send_json(403, {"ok": False, "error": str(err)})
+        return
+    except ValueError as err:
+        if head_only:
+            _send_head_status(handler, 400)
+        else:
+            handler.send_json(400, {"ok": False, "error": str(err)})
+        return
+    except FileNotFoundError as err:
+        if head_only:
+            _send_head_status(handler, 404)
+        else:
+            handler.send_json(404, {"ok": False, "error": str(err)})
+        return
+
+    handler.send_file_range(artifact_path, mime_type, head_only=head_only)
+
+
 # Special non-uniform GET handlers keyed by route path
 _SPECIAL_GET_ROUTES: Dict[str, Callable[[Any, _ServerContext], None]] = {
     "/": _get_index,
@@ -795,6 +889,7 @@ _SPECIAL_GET_ROUTES: Dict[str, Callable[[Any, _ServerContext], None]] = {
     "/api/constellation/status": _get_constellation_status,
     "/api/sima-facetime/status": _get_sima_facetime_status,
     "/api/workspace/status": _get_workspace_status,
+    "/api/fieldglass/videos": _get_fieldglass_videos,
     "/api/os/mind/gem.svg": _get_os_mind_svg,
     "/api/artline/desk.svg": partial(_get_artline_concept_svg, concept="desk"),
     "/api/artline/chess.svg": partial(_get_artline_concept_svg, concept="chess"),
@@ -1471,11 +1566,563 @@ def _build_post_routes() -> Dict[str, Callable[[Any, _ServerContext, Dict[str, A
 _POST_ROUTES: Dict[str, Callable[[Any, _ServerContext, Dict[str, Any]], None]] = _build_post_routes()
 
 
+_BOUNDARY_PARAM_RE = re.compile(r'boundary=(?:"([^"]+)"|([^\s;]+))', re.IGNORECASE)
+_CD_NAME_RE = re.compile(r'name=(?:"([^"]*)"|([^\s;]+))', re.IGNORECASE)
+_CD_FILENAME_RE = re.compile(r'filename=(?:"([^"]*)"|([^\s;]+))', re.IGNORECASE)
+
+
+def _extract_multipart_boundary(content_type: str) -> bytes:
+    m = _BOUNDARY_PARAM_RE.search(content_type)
+    if not m:
+        raise ValueError("multipart/form-data missing boundary parameter")
+    boundary = (m.group(1) or m.group(2) or "").strip()
+    if not boundary or len(boundary) > 200:
+        raise ValueError("invalid multipart boundary")
+    return boundary.encode("ascii")
+
+
+def _parse_part_headers(raw_hdrs: bytes) -> Tuple[str, str | None, str]:
+    text = raw_hdrs.decode("utf-8", errors="replace")
+    disp = ""
+    part_ct = ""
+    for line in text.split("\r\n"):
+        if ":" not in line:
+            continue
+        k, v = line.split(":", 1)
+        kl = k.strip().lower()
+        if kl == "content-disposition":
+            disp = v.strip()
+        elif kl == "content-type":
+            part_ct = v.split(";", 1)[0].strip().lower()
+    m_name = _CD_NAME_RE.search(disp)
+    name = (m_name.group(1) if m_name and m_name.group(1) is not None else (m_name.group(2) if m_name else "")).strip()
+    m_fn = _CD_FILENAME_RE.search(disp)
+    filename = None
+    if m_fn:
+        filename = m_fn.group(1) if m_fn.group(1) is not None else m_fn.group(2)
+    return name, filename, part_ct
+
+
+class _PayloadTooLargeError(ValueError):
+    status_code = 413
+
+
+class _InsufficientStorageError(ValueError):
+    status_code = 507
+
+
+class _BoundedBodyReader:
+    """Read at most content_length bytes from rfile, raising on premature EOF."""
+
+    def __init__(self, rfile: Any, content_length: int) -> None:
+        self._rfile = rfile
+        self._remaining = int(content_length)
+
+    def read(self, size: int = 65536) -> bytes:
+        if self._remaining <= 0:
+            return b""
+        to_read = min(int(size), self._remaining)
+        chunk = self._rfile.read(to_read)
+        if not chunk:
+            raise ValueError("premature EOF during video upload")
+        self._remaining -= len(chunk)
+        return chunk
+
+
+class _ChunkedBodyReader:
+    """Incrementally decode HTTP Transfer-Encoding: chunked with strict max_bytes and disk bounds."""
+
+    def __init__(self, rfile: Any, max_bytes: int, jobs_root: Path, disk_headroom: int) -> None:
+        self._rfile = rfile
+        self._max_bytes = int(max_bytes)
+        self._jobs_root = jobs_root
+        self._disk_headroom = int(disk_headroom)
+        self._chunk_rem = 0
+        self._eof = False
+        self.total_decoded = 0
+
+    def _read_exact(self, n: int) -> bytes:
+        buf = bytearray()
+        while len(buf) < n:
+            piece = self._rfile.read(n - len(buf))
+            if not piece:
+                raise ValueError("premature EOF in chunked video upload")
+            buf.extend(piece)
+        return bytes(buf)
+
+    def _next_chunk_header(self) -> bool:
+        raw_line = self._rfile.readline(8192)
+        if not raw_line or not raw_line.endswith(b"\n"):
+            raise ValueError("premature EOF or oversized chunk size line")
+        size_part = raw_line.rstrip(b"\r\n").split(b";", 1)[0].strip()
+        if not size_part:
+            raise ValueError("empty chunk size in chunked transfer encoding")
+        try:
+            chunk_len = int(size_part, 16)
+        except ValueError as exc:
+            raise ValueError("invalid hex chunk size in chunked transfer encoding") from exc
+        if chunk_len < 0:
+            raise ValueError("negative chunk size in chunked transfer encoding")
+        if chunk_len == 0:
+            # Drain optional trailers up to 64 lines
+            for _ in range(64):
+                tline = self._rfile.readline(8192)
+                if not tline:
+                    raise ValueError("premature EOF in chunked trailers")
+                if tline in (b"\r\n", b"\n"):
+                    self._eof = True
+                    return False
+            raise ValueError("chunked trailers exceed limit")
+        if self.total_decoded + chunk_len > self._max_bytes:
+            raise _PayloadTooLargeError(
+                f"Payload too large ({self.total_decoded + chunk_len} > {self._max_bytes} bytes)"
+            )
+        if chunk_len > 65536 or (self.total_decoded // (4 * 1024 * 1024)) != ((self.total_decoded + chunk_len) // (4 * 1024 * 1024)):
+            free_bytes = shutil.disk_usage(self._jobs_root).free
+            if free_bytes < chunk_len + self._disk_headroom:
+                raise _InsufficientStorageError("Insufficient storage space for video upload")
+        self._chunk_rem = chunk_len
+        return True
+
+    def read(self, size: int = 65536) -> bytes:
+        if self._eof:
+            return b""
+        while self._chunk_rem == 0:
+            if not self._next_chunk_header():
+                return b""
+        to_read = min(int(size), self._chunk_rem)
+        chunk = self._rfile.read(to_read)
+        if not chunk:
+            raise ValueError("premature EOF inside chunked video body")
+        self._chunk_rem -= len(chunk)
+        self.total_decoded += len(chunk)
+        if self._chunk_rem == 0:
+            crlf = self._read_exact(2)
+            if crlf != b"\r\n":
+                raise ValueError("malformed chunked data terminator")
+        return chunk
+
+
+def _stream_multipart_to_staging(
+    body_reader: Any,
+    boundary: bytes,
+    staging_tmp: Path,
+) -> Dict[str, Any]:
+    """Python 3.14-safe incremental multipart/form-data parser with 64 KiB chunk reads."""
+    from .zoe_fieldglass import RAW_VIDEO_CONTENT_TYPES, validate_video_magic
+
+    delim = b"--" + boundary
+    next_delim = b"\r\n" + delim
+    buf = bytearray()
+    chunk_size = 65536
+    eof_reached = False
+    state = "PREAMBLE"
+    fields: Dict[str, str] = {}
+
+    is_video_part = False
+    video_done = False
+    video_filename: str | None = None
+    video_part_ct = ""
+    video_bytes = 0
+    header_buf = bytearray()
+    magic_checked = False
+    sha = hashlib.sha256()
+    field_name = ""
+    field_buf = bytearray()
+    out_fh = None
+
+    def _read_next() -> bool:
+        nonlocal eof_reached
+        if eof_reached:
+            return False
+        chunk = body_reader.read(chunk_size)
+        if not chunk:
+            eof_reached = True
+            return False
+        buf.extend(chunk)
+        return True
+
+    def _write_video_chunk(data: bytes) -> None:
+        nonlocal video_bytes, magic_checked
+        if not data:
+            return
+        if len(header_buf) < 32:
+            need = 32 - len(header_buf)
+            header_buf.extend(data[:need])
+        if not magic_checked and len(header_buf) >= 12:
+            ext_hint = RAW_VIDEO_CONTENT_TYPES.get(video_part_ct, "") or None
+            if validate_video_magic(bytes(header_buf[:32]), ext=ext_hint) is None:
+                raise ValueError("Unrecognized video container magic bytes")
+            magic_checked = True
+        assert out_fh is not None
+        out_fh.write(data)
+        sha.update(data)
+        video_bytes += len(data)
+
+    try:
+        while state != "DONE":
+            if state == "PREAMBLE":
+                idx = buf.find(delim)
+                if idx >= 0 and len(buf) >= idx + len(delim) + 2:
+                    after = bytes(buf[idx + len(delim) : idx + len(delim) + 2])
+                    if after == b"--":
+                        del buf[: idx + len(delim) + 2]
+                        state = "DONE"
+                        continue
+                    if after == b"\r\n":
+                        del buf[: idx + len(delim) + 2]
+                        state = "HEADERS"
+                        continue
+                    raise ValueError("malformed multipart boundary terminator")
+                if idx < 0 and len(buf) > len(delim) + 4:
+                    del buf[: len(buf) - (len(delim) + 4)]
+                if not _read_next():
+                    raise ValueError("truncated multipart preamble: missing boundary")
+
+            elif state == "HEADERS":
+                hdr_end = buf.find(b"\r\n\r\n")
+                if hdr_end >= 0:
+                    raw_hdrs = bytes(buf[:hdr_end])
+                    del buf[: hdr_end + 4]
+                    field_name, part_fn, part_ct = _parse_part_headers(raw_hdrs)
+                    is_video_part = (not video_done) and (
+                        field_name in ("video", "file") or (part_fn is not None and part_fn != "")
+                    )
+                    if is_video_part:
+                        video_filename = part_fn or video_filename
+                        video_part_ct = part_ct or video_part_ct
+                        out_fh = staging_tmp.open("wb")
+                    else:
+                        field_buf = bytearray()
+                    state = "BODY"
+                    continue
+                if len(buf) > 65536:
+                    raise ValueError("multipart part headers exceed 64 KiB")
+                if not _read_next():
+                    raise ValueError("truncated multipart headers")
+
+            elif state == "BODY":
+                idx = buf.find(next_delim)
+                if idx >= 0:
+                    need_len = idx + len(next_delim) + 2
+                    if len(buf) < need_len and not eof_reached:
+                        _read_next()
+                    if len(buf) >= need_len or eof_reached:
+                        tail = bytes(buf[:idx])
+                        if is_video_part:
+                            _write_video_chunk(tail)
+                            if out_fh is not None:
+                                out_fh.flush()
+                                out_fh.close()
+                                out_fh = None
+                            video_done = True
+                            is_video_part = False
+                        else:
+                            if len(field_buf) + len(tail) > 16384:
+                                raise ValueError(f"multipart field {field_name!r} exceeds 16 KiB limit")
+                            field_buf.extend(tail)
+                            if field_name:
+                                fields[field_name] = field_buf.decode("utf-8", errors="replace").strip()
+
+                        after = bytes(buf[idx + len(next_delim) : idx + len(next_delim) + 2])
+                        if after == b"--":
+                            del buf[: idx + len(next_delim) + 2]
+                            state = "DONE"
+                        elif after == b"\r\n":
+                            del buf[: idx + len(next_delim) + 2]
+                            state = "HEADERS"
+                        elif eof_reached:
+                            del buf[: idx + len(next_delim)]
+                            state = "DONE"
+                        else:
+                            raise ValueError("malformed multipart closing delimiter")
+                        continue
+
+                safe_len = len(buf) - (len(next_delim) + 4)
+                if safe_len > 0:
+                    chunk_out = bytes(buf[:safe_len])
+                    del buf[:safe_len]
+                    if is_video_part:
+                        _write_video_chunk(chunk_out)
+                    else:
+                        if len(field_buf) + len(chunk_out) > 16384:
+                            raise ValueError(f"multipart field {field_name!r} exceeds 16 KiB limit")
+                        field_buf.extend(chunk_out)
+                if not _read_next():
+                    raise ValueError("truncated multipart body: missing closing boundary")
+
+        while not eof_reached:
+            drain = body_reader.read(4096)
+            if not drain:
+                break
+    finally:
+        if out_fh is not None:
+            try:
+                out_fh.close()
+            except OSError:
+                pass
+
+    if not video_done or video_bytes <= 0:
+        raise ValueError("multipart upload missing non-empty video/file part")
+    ext_hint = RAW_VIDEO_CONTENT_TYPES.get(video_part_ct, "") or None
+    if validate_video_magic(bytes(header_buf[:32]), ext=ext_hint) is None:
+        raise ValueError("Unrecognized video container magic bytes")
+    return {
+        "fields": fields,
+        "filename": video_filename,
+        "part_content_type": video_part_ct,
+        "size_bytes": video_bytes,
+        "sha256": sha.hexdigest(),
+        "header_bytes": bytes(header_buf[:32]),
+    }
+
+
+def _stream_raw_to_staging(
+    handler: Any,
+    body_reader: Any,
+    staging_tmp: Path,
+    ct_base: str,
+) -> Dict[str, Any]:
+    """Stream raw binary video upload in 64 KiB chunks directly to staging_tmp."""
+    from .zoe_fieldglass import RAW_VIDEO_CONTENT_TYPES, validate_video_magic
+
+    header_buf = bytearray()
+    magic_checked = False
+    sha = hashlib.sha256()
+    written = 0
+    ext_hint = RAW_VIDEO_CONTENT_TYPES.get(ct_base, "") or None
+
+    with staging_tmp.open("wb") as out_fh:
+        while True:
+            chunk = body_reader.read(65536)
+            if not chunk:
+                break
+            if len(header_buf) < 32:
+                header_buf.extend(chunk[: 32 - len(header_buf)])
+            if not magic_checked and len(header_buf) >= 12:
+                if validate_video_magic(bytes(header_buf[:32]), ext=ext_hint) is None:
+                    raise ValueError("Unrecognized video container magic bytes")
+                magic_checked = True
+            out_fh.write(chunk)
+            sha.update(chunk)
+            written += len(chunk)
+
+    if written <= 0 or validate_video_magic(bytes(header_buf[:32]), ext=ext_hint) is None:
+        raise ValueError("Unrecognized video container magic bytes")
+    headers = getattr(handler, "headers", None)
+    fields = {
+        "prompt": str(headers.get("X-Prompt") or "") if headers else "",
+        "title": str(headers.get("X-Title") or "") if headers else "",
+        "sister": str(headers.get("X-Sister") or "zoe") if headers else "zoe",
+        "analyze_vision": str(headers.get("X-Analyze-Vision") or "true") if headers else "true",
+        "allow_cloud": str(headers.get("X-Allow-Cloud") or "false") if headers else "false",
+        "cols": str(headers.get("X-Cols") or "64") if headers else "64",
+        "sample_fps": str(headers.get("X-Sample-Fps") or "4") if headers else "4",
+    }
+    raw_fn = str(headers.get("X-Filename") or "") if headers else ""
+    return {
+        "fields": fields,
+        "filename": raw_fn or None,
+        "part_content_type": ct_base,
+        "size_bytes": written,
+        "sha256": sha.hexdigest(),
+        "header_bytes": bytes(header_buf[:32]),
+    }
+
+
+def _handle_fieldglass_upload(handler: Any, ctx: _ServerContext) -> None:
+    from .zoe_fieldglass import (
+        FIELDGLASS_DISK_HEADROOM_BYTES,
+        RAW_VIDEO_CONTENT_TYPES,
+        _parse_bool_flag,
+        get_max_fieldglass_upload_bytes,
+        ingest_fieldglass_video,
+        new_fieldglass_job_id,
+        resolve_fieldglass_jobs_root,
+        sanitize_video_filename,
+        validate_video_magic,
+    )
+
+    loopback_err = _check_handler_loopback_headers(handler)
+    if loopback_err is not None:
+        handler.send_json(403, {"ok": False, "error": loopback_err})
+        return
+
+    headers = getattr(handler, "headers", None)
+    raw_len = headers.get("Content-Length") if headers is not None else None
+    te_hdr = str(headers.get("Transfer-Encoding") or "") if headers is not None else ""
+    te_tokens = [tok.strip().lower() for tok in te_hdr.split(",") if tok.strip()]
+    is_chunked = "chunked" in te_tokens
+
+    if is_chunked and raw_len is not None and str(raw_len).strip():
+        handler.close_connection = True
+        handler.send_json(
+            400,
+            {"ok": False, "error": "cannot combine Transfer-Encoding: chunked with Content-Length"},
+            extra_headers={"Connection": "close"},
+        )
+        return
+
+    max_bytes = get_max_fieldglass_upload_bytes()
+    content_length: int | None = None
+    if not is_chunked:
+        if raw_len is None or not str(raw_len).strip():
+            handler.close_connection = True
+            handler.send_json(411, {"ok": False, "error": "Content-Length header required"}, extra_headers={"Connection": "close"})
+            return
+        try:
+            content_length = int(str(raw_len).strip())
+        except ValueError:
+            handler.close_connection = True
+            handler.send_json(400, {"ok": False, "error": "invalid Content-Length"}, extra_headers={"Connection": "close"})
+            return
+        if content_length <= 0:
+            handler.close_connection = True
+            handler.send_json(400, {"ok": False, "error": "Content-Length must be positive"}, extra_headers={"Connection": "close"})
+            return
+        if content_length > max_bytes:
+            handler.close_connection = True
+            handler.send_json(
+                413,
+                {"ok": False, "error": f"Payload too large ({content_length} > {max_bytes} bytes)"},
+                extra_headers={"Connection": "close"},
+            )
+            return
+
+    jobs_root = resolve_fieldglass_jobs_root(ctx.engine.state_dir)
+    free_bytes = shutil.disk_usage(jobs_root).free
+    needed_bytes = (content_length if content_length is not None else 0) + FIELDGLASS_DISK_HEADROOM_BYTES
+    if free_bytes < needed_bytes:
+        handler.close_connection = True
+        handler.send_json(
+            507,
+            {"ok": False, "error": "Insufficient storage space for video upload"},
+            extra_headers={"Connection": "close"},
+        )
+        return
+
+    ct_full = str(headers.get("Content-Type") or "") if headers is not None else ""
+    ct_base = ct_full.split(";", 1)[0].strip().lower()
+    if ct_base != "multipart/form-data" and ct_base not in RAW_VIDEO_CONTENT_TYPES:
+        handler.close_connection = True
+        handler.send_json(
+            415,
+            {"ok": False, "error": f"Unsupported Content-Type: {ct_base!r}"},
+            extra_headers={"Connection": "close"},
+        )
+        return
+
+    job_id = new_fieldglass_job_id()
+    job_dir = jobs_root / job_id
+    job_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        os.chmod(job_dir, 0o700)
+    except OSError:
+        pass
+    staging_tmp = job_dir / "upload_part.tmp"
+
+    try:
+        body_reader: Any = (
+            _ChunkedBodyReader(handler.rfile, max_bytes, jobs_root, FIELDGLASS_DISK_HEADROOM_BYTES)
+            if is_chunked
+            else _BoundedBodyReader(handler.rfile, int(content_length or 0))
+        )
+        if ct_base == "multipart/form-data":
+            boundary = _extract_multipart_boundary(ct_full)
+            staged = _stream_multipart_to_staging(body_reader, boundary, staging_tmp)
+        else:
+            staged = _stream_raw_to_staging(handler, body_reader, staging_tmp, ct_base)
+
+        magic_ext = validate_video_magic(staged["header_bytes"], ext=RAW_VIDEO_CONTENT_TYPES.get(staged["part_content_type"], "") or None)
+        if magic_ext is None:
+            raise ValueError("Unrecognized video container magic bytes")
+        clean_filename, ext = sanitize_video_filename(staged["filename"], fallback_ext=magic_ext)
+        source_path = job_dir / f"source{ext}"
+        staging_tmp.replace(source_path)
+
+        fields = staged["fields"]
+        try:
+            cols_val = int(fields.get("cols") or 64)
+        except ValueError:
+            cols_val = 64
+        try:
+            fps_val = int(fields.get("sample_fps") or 4)
+        except ValueError:
+            fps_val = 4
+
+        def _offline_reply(prompt_txt: str) -> str:
+            with ctx.lock:
+                res = ctx.engine.respond(prompt_txt, gear="gear1")
+            return str(res.get("reply") or "")
+
+        manifest = ingest_fieldglass_video(
+            source_path,
+            job_id=job_id,
+            job_dir=job_dir,
+            original_filename=clean_filename,
+            size_bytes=int(staged["size_bytes"]),
+            sha256_hex=str(staged["sha256"]),
+            prompt=str(fields.get("prompt") or ""),
+            title=str(fields.get("title") or ""),
+            sister=str(fields.get("sister") or "zoe"),
+            analyze_vision=_parse_bool_flag(fields.get("analyze_vision"), default=True),
+            allow_cloud=_parse_bool_flag(fields.get("allow_cloud"), default=False),
+            cols=cols_val,
+            sample_fps=fps_val,
+            offline_reply_fn=_offline_reply,
+        )
+
+        with ctx.lock:
+            stopped = bool(ctx.engine.memory_snapshot().get("stopped", False))
+            if not stopped:
+                summary_text = (
+                    f"Fieldglass video {manifest['filename']} (job {job_id}, "
+                    f"{manifest['width']}x{manifest['height']}, {manifest['duration_sec']}s, "
+                    f"A_0.08={manifest['kloster_a_tau']}/8): {str(manifest['zoe_reply'])[:260]}"
+                )
+                ctx.engine.memory.record_fact(
+                    subject="fieldglass_video",
+                    relation=job_id,
+                    obj=summary_text,
+                    confidence=0.85,
+                    provenance="fieldglass_video_upload",
+                    evidence_approved=True,
+                )
+                manifest["memory_recorded"] = True
+
+        if manifest.get("memory_recorded"):
+            (job_dir / "job_manifest.json").write_text(
+                json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+
+        handler.send_json(200, manifest)
+    except Exception as err:
+        shutil.rmtree(job_dir, ignore_errors=True)
+        handler.close_connection = True
+        explicit_code = getattr(err, "status_code", None)
+        if isinstance(explicit_code, int) and explicit_code in (400, 403, 413, 507):
+            code = explicit_code
+        elif isinstance(err, PermissionError):
+            code = 403
+        else:
+            code = 400
+        handler.send_json(code, {"ok": False, "error": str(err)}, extra_headers={"Connection": "close"})
+
+
 # Dispatch an incoming GET request path via declarative table
 def dispatch_get(handler: Any, ctx: _ServerContext, path: str) -> None:
     if path.startswith("/api/forge/font/"):
         _get_forge_font(handler, ctx, path[len("/api/forge/font/"):])
         return
+    if path.startswith("/api/fieldglass/artifact/"):
+        _serve_fieldglass_artifact(handler, ctx, path, head_only=False)
+        return
+    if path == "/fieldglass":
+        loopback_err = _check_handler_loopback_headers(handler)
+        if loopback_err is not None:
+            handler.send_json(403, {"ok": False, "error": loopback_err})
+            return
     route_fn = _GET_ROUTES.get(path)
     if route_fn is None:
         handler.send_error(404, "not found")
@@ -1483,8 +2130,29 @@ def dispatch_get(handler: Any, ctx: _ServerContext, path: str) -> None:
     route_fn(handler, ctx)
 
 
+# Dispatch an incoming HEAD request path
+def dispatch_head(handler: Any, ctx: _ServerContext, path: str) -> None:
+    if path.startswith("/api/fieldglass/artifact/"):
+        _serve_fieldglass_artifact(handler, ctx, path, head_only=True)
+        return
+    if path in ("/api/fieldglass/videos", "/fieldglass"):
+        loopback_err = _check_handler_loopback_headers(handler)
+        if loopback_err is not None:
+            _send_head_status(handler, 403)
+            return
+        _send_head_status(handler, 200)
+        return
+    if path in _GET_ROUTES or path.startswith("/api/forge/font/"):
+        _send_head_status(handler, 200)
+        return
+    _send_head_status(handler, 404)
+
+
 # Dispatch an incoming POST request path with JSON error mapping
 def dispatch_post(handler: Any, ctx: _ServerContext, path: str) -> None:
+    if path == "/api/fieldglass/upload":
+        _handle_fieldglass_upload(handler, ctx)
+        return
     if path in ("/api/workspace/validate", "/api/sima-facetime/check"):
         loopback_err = _check_handler_loopback_headers(handler)
         if loopback_err is not None:

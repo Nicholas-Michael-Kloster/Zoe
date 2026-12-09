@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -14,7 +15,7 @@ import threading
 from typing import Any, Callable, Dict, Tuple
 from urllib.parse import urlparse
 
-from ._eliza_routes import _ServerContext, dispatch_get, dispatch_post
+from ._eliza_routes import _ServerContext, dispatch_get, dispatch_head, dispatch_post
 from .autonomy_view import configure_autonomy
 
 # Allowed loopback bind hosts enforced by CONSTITUTION.md
@@ -340,6 +341,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
       <a class="btn outline" href="/constellation" style="text-decoration:none;border-color:rgba(217,70,239,0.65);color:#e879f9;">✦ Constellation</a>
       <a class="btn outline" href="/sima-facetime" style="text-decoration:none;border-color:rgba(92,225,230,0.65);color:var(--cyan);">🎥 FaceTime</a>
       <a class="btn outline" href="/workspace" style="text-decoration:none;border-color:rgba(134,239,172,0.65);color:var(--mint);">🌐 Workspace</a>
+      <a class="btn outline" href="/fieldglass" style="text-decoration:none;border-color:rgba(92,225,230,0.65);color:var(--cyan);">🎬 Fieldglass</a>
       <a class="btn outline" href="/orbit" style="text-decoration:none;border-color:rgba(92,225,230,0.45);color:var(--cyan);">✦ Orbit</a>
       <a class="btn outline" href="/api/export" style="text-decoration:none;">Export JSON</a>
       <button class="btn stop-btn" id="btnStop" onclick="emergencyStop()">Emergency Stop</button>
@@ -1083,9 +1085,87 @@ class ElizaHandler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     # Serialize payload as strict UTF-8 JSON without NaN/Infinity
-    def send_json(self, code: int, payload: Dict[str, Any]) -> None:
+    def send_json(
+        self,
+        code: int,
+        payload: Dict[str, Any],
+        *,
+        extra_headers: Dict[str, str] | None = None,
+    ) -> None:
         raw = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
-        self.send_bytes(code, "application/json; charset=utf-8", raw, no_store=True)
+        self.send_bytes(code, "application/json; charset=utf-8", raw, no_store=True, extra_headers=extra_headers)
+
+    # Stream a file with Accept-Ranges and HTTP 206 Partial Content support (supports HEAD)
+    def send_file_range(
+        self,
+        file_path: Path,
+        content_type: str,
+        *,
+        head_only: bool = False,
+    ) -> None:
+        range_hdr = str(self.headers.get("Range") or "").strip()
+        with file_path.open("rb") as fh:
+            size = os.fstat(fh.fileno()).st_size
+            start = 0
+            end = size - 1
+            status = 200
+            if range_hdr:
+                m = re.match(r"^bytes=(\d*)-(\d*)$", range_hdr)
+                if not m or (not m.group(1) and not m.group(2)) or size == 0:
+                    self.send_response(416)
+                    self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    return
+                if m.group(1) and m.group(2):
+                    start = int(m.group(1))
+                    end = min(int(m.group(2)), size - 1)
+                elif m.group(1):
+                    start = int(m.group(1))
+                    end = size - 1
+                else:
+                    suffix = int(m.group(2))
+                    if suffix <= 0:
+                        self.send_response(416)
+                        self.send_header("Accept-Ranges", "bytes")
+                        self.send_header("Content-Range", f"bytes */{size}")
+                        self.send_header("Content-Length", "0")
+                        self.send_header("Cache-Control", "no-store")
+                        self.end_headers()
+                        return
+                    start = max(0, size - suffix)
+                    end = size - 1
+                if start < 0 or start >= size or start > end:
+                    self.send_response(416)
+                    self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    return
+                status = 206
+
+            length = max(0, (end - start + 1) if size > 0 else 0)
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Accept-Ranges", "bytes")
+            if status == 206:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.send_header("Content-Length", str(length))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if head_only or length == 0:
+                return
+            fh.seek(start)
+            remaining = length
+            while remaining > 0:
+                chunk = fh.read(min(65536, remaining))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                remaining -= len(chunk)
 
     # Begin an HTTP Server-Sent Events (SSE) response stream
     def begin_sse(self, code: int = 200) -> None:
@@ -1120,6 +1200,10 @@ class ElizaHandler(BaseHTTPRequestHandler):
     # Dispatch GET requests through declarative _eliza_routes tables
     def do_GET(self) -> None:
         dispatch_get(self, self.server.context, urlparse(self.path).path)
+
+    # Dispatch HEAD requests through declarative _eliza_routes tables
+    def do_HEAD(self) -> None:
+        dispatch_head(self, self.server.context, urlparse(self.path).path)
 
     # Dispatch POST requests through declarative _eliza_routes tables
     def do_POST(self) -> None:

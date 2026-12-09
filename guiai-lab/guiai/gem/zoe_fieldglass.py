@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zoe Fieldglass — Phone-to-Telemetry & Botanical Specimen Field Instrument (0 Cloud Tokens).
+"""Zoe Fieldglass - Phone-to-Telemetry & Botanical Specimen Field Instrument (0 Cloud Tokens).
 
 Bridges real-world 4K phone captures into Zoe's native GEM stack:
   1. Laplacian focus-scored 4K frame extraction
@@ -21,9 +21,12 @@ Constitutional invariants:
 from __future__ import annotations
 
 import argparse
+import base64
+from datetime import datetime, timezone
 import hashlib
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import io
 import json
 import math
 import os
@@ -32,7 +35,9 @@ import re
 import shutil
 import subprocess
 import tempfile
-from typing import Any, Sequence
+import time
+from typing import Any, Callable, Mapping, Sequence
+import uuid
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -55,8 +60,73 @@ from .visual_language import woven_diamond
 from .zoe_braille_studio import BrailleCanvas
 
 FIELDGLASS_CONTRACT = "zoe-fieldglass/v1"
+FIELDGLASS_UPLOAD_CONTRACT = "zoe-fieldglass-upload/v1"
 FIELDGLASS_SHOWCASE_URL = "https://nicholas-michael-kloster.github.io/fieldglass/"
 FIELDGLASS_REPO_URL = "https://github.com/Nicholas-Michael-Kloster/fieldglass"
+
+MAX_FIELDGLASS_UPLOAD_BYTES = 536_870_912  # 512 MiB default
+MAX_FIELDGLASS_UPLOAD_HARD_CAP_BYTES = 2_684_354_560  # 2.5 GiB ceiling
+FIELDGLASS_DISK_HEADROOM_BYTES = 67_108_864  # 64 MiB free-space headroom
+
+ALLOWED_VIDEO_EXTENSIONS: tuple[str, ...] = (".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi")
+
+RAW_VIDEO_CONTENT_TYPES: dict[str, str] = {
+    "video/mp4": ".mp4",
+    "video/quicktime": ".mov",
+    "video/x-m4v": ".m4v",
+    "video/webm": ".webm",
+    "video/x-matroska": ".mkv",
+    "video/x-msvideo": ".avi",
+    "video/avi": ".avi",
+    "application/octet-stream": "",
+}
+
+JOB_ID_RE = re.compile(r"^fg_[A-Za-z0-9_-]+$")
+_SAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
+
+ARTIFACT_ALLOWLIST: frozenset[str] = frozenset({
+    "source.mp4",
+    "source.mov",
+    "source.webm",
+    "source.mkv",
+    "source.avi",
+    "source.m4v",
+    "sharpest_frame.png",
+    "sharpest_preview.jpg",
+    "plate_archival.png",
+    "specimen.svg",
+    "chiasm.svg",
+    "braille.txt",
+    "chiasm_report.json",
+    "job_manifest.json",
+})
+
+ARTIFACT_MIME_TYPES: dict[str, str] = {
+    ".mp4": "video/mp4",
+    ".m4v": "video/mp4",
+    ".mov": "video/quicktime",
+    ".webm": "video/webm",
+    ".mkv": "video/x-matroska",
+    ".avi": "video/x-msvideo",
+    ".svg": "image/svg+xml; charset=utf-8",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".json": "application/json; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
+}
+
+FIELDGLASS_CONSTITUTIONAL_FLAGS: dict[str, Any] = {
+    "advisory_only": True,
+    "clinical_action_authorized": False,
+    "cure_claim": False,
+    "wet_lab_validation_required": True,
+    "sentience_claimed": False,
+    "zoe_clone_claimed": False,
+    "l5_agi_qualified": False,
+    "auto_flash_allowed": False,
+    "flight_control_authorized": False,
+    "external_actions": 0,
+}
 
 TONAL_STATES: tuple[str, ...] = (
     "deep_shadow",
@@ -238,9 +308,9 @@ def trace_ink_to_svg(
     subtitle: str = "Contour-traced archival botanical vector",
     vec_width: int = 680,
 ) -> Path:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_svg import FigureCanvasSVG
+    from matplotlib.figure import Figure
+    from matplotlib.patches import Rectangle
 
     dst = Path(svg_path).expanduser().resolve()
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -258,18 +328,18 @@ def trace_ink_to_svg(
         dtype=np.float32,
     ) / 255.0
     smooth = ndimage.gaussian_filter(small, sigma=0.55)
-    fig = plt.figure(figsize=(8.0, 11.2), dpi=100, facecolor="#f6f1e4")
+    fig = Figure(figsize=(8.0, 11.2), dpi=100, facecolor="#f6f1e4")
+    FigureCanvasSVG(fig)
     ax = fig.add_axes([0.05, 0.10, 0.90, 0.85], facecolor="#f6f1e4")
     ax.contourf(smooth, levels=[0.075, 0.21, 1.2], colors=["#786f5f", "#1b1916"])
     ax.set_xlim(0, vec_width - 1)
     ax.set_ylim(vec_h - 1, 0)
     ax.set_aspect("equal")
     ax.axis("off")
-    fig.patches.append(plt.Rectangle((0.028, 0.022), 0.944, 0.956, fill=False, edgecolor="#8c7f68", linewidth=1.2, transform=fig.transFigure))
+    fig.patches.append(Rectangle((0.028, 0.022), 0.944, 0.956, fill=False, edgecolor="#8c7f68", linewidth=1.2, transform=fig.transFigure))
     fig.text(0.5, 0.064, title, ha="center", va="center", fontsize=11.5, fontweight="bold", family="serif", color="#1b1916")
     fig.text(0.5, 0.042, subtitle, ha="center", va="center", fontsize=8.2, style="italic", family="serif", color="#524a3d")
     fig.savefig(dst, format="svg", facecolor=fig.get_facecolor())
-    plt.close(fig)
     return dst
 
 
@@ -430,7 +500,7 @@ def serve_showcase_loopback(root: str | Path, *, port: int = 8776) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="zoe-fieldglass", description="Zoe Fieldglass — Phone-to-Telemetry & Specimen Instrument")
+    p = argparse.ArgumentParser(prog="zoe-fieldglass", description="Zoe Fieldglass - Phone-to-Telemetry & Specimen Instrument")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("info", help="Print Fieldglass contract and public showcase links")
 
@@ -483,24 +553,931 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 1
 
 
+def get_max_fieldglass_upload_bytes() -> int:
+    """Return configured upload size cap in bytes (default 512 MiB, hard cap 2.5 GiB)."""
+    raw = os.environ.get("ZOE_FIELDGLASS_MAX_UPLOAD_BYTES", "").strip()
+    if not raw:
+        return MAX_FIELDGLASS_UPLOAD_BYTES
+    try:
+        parsed = int(raw)
+    except ValueError:
+        return MAX_FIELDGLASS_UPLOAD_BYTES
+    return max(1, min(parsed, MAX_FIELDGLASS_UPLOAD_HARD_CAP_BYTES))
+
+
+def resolve_fieldglass_jobs_root(engine_state_dir: str | Path | None = None) -> Path:
+    """Resolve 0700 staging root for Fieldglass video jobs (never inside <zoe_root>/state)."""
+    env_dir = os.environ.get("ZOE_FIELDGLASS_DIR", "").strip()
+    if env_dir:
+        root = Path(env_dir).expanduser().resolve()
+    elif engine_state_dir is not None:
+        root = Path(engine_state_dir).expanduser().resolve() / "fieldglass_jobs"
+    else:
+        state_env = os.environ.get("ZOE_STATE_DIR", "").strip()
+        if state_env:
+            root = Path(state_env).expanduser().resolve() / "fieldglass_jobs"
+        else:
+            root = (Path.home() / ".zoe" / "eliza" / "fieldglass_jobs").resolve()
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        os.chmod(root, 0o700)
+    except OSError:
+        pass
+    return root
+
+
+def new_fieldglass_job_id() -> str:
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    suffix = uuid.uuid4().hex[:6]
+    return f"fg_{stamp}_{suffix}"
+
+
+def sanitize_video_filename(raw_name: str | None, *, fallback_ext: str = ".mp4") -> tuple[str, str]:
+    """Sanitize uploaded filename and validate extension against ALLOWED_VIDEO_EXTENSIONS."""
+    base = str(raw_name or "").replace("\\", "/").split("/")[-1].strip()
+    if base in ("", ".", "..") or "\x00" in base:
+        base = ""
+    cleaned = _SAFE_FILENAME_RE.sub("_", base).strip("._")
+    ext = Path(cleaned).suffix.lower() if cleaned else ""
+    if ext:
+        if ext not in ALLOWED_VIDEO_EXTENSIONS:
+            raise ValueError(f"Unsupported video extension {ext!r}; allowed: {ALLOWED_VIDEO_EXTENSIONS}")
+    else:
+        ext = fallback_ext if fallback_ext in ALLOWED_VIDEO_EXTENSIONS else ".mp4"
+        stem = cleaned or "fieldglass_upload"
+        cleaned = f"{stem}{ext}"
+    if len(cleaned) > 120:
+        stem = Path(cleaned).stem[: 120 - len(ext)] or "video"
+        cleaned = f"{stem}{ext}"
+    return cleaned, ext
+
+
+def validate_video_magic(header: bytes, *, ext: str | None = None) -> str | None:
+    """Validate container magic bytes on first <=32 bytes; returns canonical container type or None."""
+    if not header or len(header) < 8:
+        return None
+    if header[4:8] == b"ftyp":
+        if ext in (".mp4", ".mov", ".m4v"):
+            return ext
+        return ".mp4"
+    if header.startswith(b"\x1a\x45\xdf\xa3"):
+        if ext in (".webm", ".mkv"):
+            return ext
+        return ".webm"
+    if len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"AVI ":
+        return ".avi"
+    return None
+
+
+def probe_video_metadata(video_path: str | Path) -> dict[str, Any]:
+    """Probe duration, width, height, and codec via ffprobe with graceful fallback."""
+    src = Path(video_path)
+    meta: dict[str, Any] = {"duration_sec": 0.0, "width": 0, "height": 0, "codec": "unknown"}
+    ffprobe_bin = shutil.which("ffprobe")
+    if not ffprobe_bin:
+        return meta
+    try:
+        proc = subprocess.run(
+            [
+                ffprobe_bin,
+                "-v", "quiet",
+                "-print_format", "json",
+                "-show_format",
+                "-show_streams",
+                str(src),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=15.0,
+            check=False,
+        )
+        if proc.returncode != 0 or not proc.stdout.strip():
+            return meta
+        doc = json.loads(proc.stdout)
+        fmt = doc.get("format") or {}
+        streams = doc.get("streams") or []
+        v_stream = next((s for s in streams if isinstance(s, dict) and s.get("codec_type") == "video"), None)
+        raw_dur = fmt.get("duration") or (v_stream.get("duration") if v_stream else None)
+        if raw_dur is not None:
+            try:
+                dur = float(raw_dur)
+                if math.isfinite(dur) and dur >= 0.0:
+                    meta["duration_sec"] = round(dur, 3)
+            except (TypeError, ValueError):
+                pass
+        if v_stream:
+            meta["width"] = int(v_stream.get("width") or 0)
+            meta["height"] = int(v_stream.get("height") or 0)
+            meta["codec"] = str(v_stream.get("codec_name") or "unknown")
+    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError, ValueError, TypeError):
+        return meta
+    return meta
+
+
+def _image_luminance_stats(image: Image.Image) -> tuple[dict[str, float], int, int]:
+    gray = image.convert("L")
+    arr = np.asarray(gray, dtype=np.uint8)
+    hist, _ = np.histogram(arr, bins=256, range=(0, 256))
+    p256 = hist.astype(np.float64) / max(1, int(hist.sum()))
+    p8 = luminance_to_8state(p256)
+    return p8, a_tau(p256, 0.004), a_tau(p256, 0.010)
+
+
+def _sample_video_frames(
+    src_video: Path,
+    cdir: Path,
+    *,
+    duration_sec: float,
+    sample_fps: int,
+) -> list[tuple[Path, float]]:
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        return []
+    sample_fps = max(1, min(15, int(sample_fps)))
+    if duration_sec > 0.25:
+        eff_fps = min(float(sample_fps), 15.0 / max(duration_sec, 0.25))
+        eff_fps = max(0.2, eff_fps)
+        cmd = [
+            ffmpeg_bin, "-v", "error",
+            "-i", str(src_video),
+            "-vf", f"fps={eff_fps:.4f}",
+            "-frames:v", "16",
+            "-y", str(cdir / "cand_%04d.png"),
+        ]
+        try:
+            subprocess.run(cmd, capture_output=True, timeout=30.0, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    cands = sorted(cdir.glob("cand_*.png"))
+    if not cands:
+        try:
+            subprocess.run(
+                [ffmpeg_bin, "-v", "error", "-i", str(src_video), "-frames:v", "1", "-y", str(cdir / "cand_0001.png")],
+                capture_output=True,
+                timeout=15.0,
+                check=False,
+            )
+            cands = sorted(cdir.glob("cand_*.png"))
+        except (OSError, subprocess.TimeoutExpired):
+            cands = []
+    if not cands:
+        return []
+    count = len(cands)
+    if duration_sec > 0.0 and count > 1:
+        return [(p, round((idx / max(1, count - 1)) * duration_sec, 3)) for idx, p in enumerate(cands)]
+    return [(p, round(idx / float(sample_fps), 3)) for idx, p in enumerate(cands)]
+
+
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        while True:
+            chunk = fh.read(65536)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _parse_bool_flag(raw: Any, *, default: bool = False) -> bool:
+    if isinstance(raw, bool):
+        return raw
+    if raw is None:
+        return default
+    low = str(raw).strip().lower()
+    if low in ("1", "true", "yes", "on"):
+        return True
+    if low in ("0", "false", "no", "off"):
+        return False
+    return default
+
+
+def ingest_fieldglass_video(
+    video_path: str | Path,
+    *,
+    job_id: str,
+    job_dir: str | Path,
+    original_filename: str,
+    size_bytes: int | None = None,
+    sha256_hex: str | None = None,
+    prompt: str = "",
+    title: str = "",
+    sister: str = "zoe",
+    analyze_vision: bool = True,
+    allow_cloud: bool = False,
+    cols: int = 64,
+    sample_fps: int = 4,
+    offline_reply_fn: Callable[[str], str] | None = None,
+) -> dict[str, Any]:
+    """Run Fieldglass sharpest-frame, illumination, SVG, Braille, Chiasm, and optional Zoe Vision pipeline."""
+    src_video = Path(video_path).resolve()
+    out_dir = Path(job_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        os.chmod(out_dir, 0o700)
+    except OSError:
+        pass
+
+    actual_size = int(size_bytes if size_bytes is not None else src_video.stat().st_size)
+    video_sha256 = sha256_hex or _file_sha256(src_video)
+    clean_prompt = " ".join(str(prompt or "").split()).strip()[:2000]
+    clean_title = " ".join(str(title or "").split()).strip()[:120] or f"Fieldglass: {original_filename}"
+    cols_clamped = max(24, min(96, int(cols)))
+    fps_clamped = max(1, min(15, int(sample_fps)))
+
+    probe = probe_video_metadata(src_video)
+    duration_sec = float(probe.get("duration_sec") or 0.0)
+    width = int(probe.get("width") or 0)
+    height = int(probe.get("height") or 0)
+
+    episodes_8: list[dict[str, float]] = []
+    per_sec_a004: list[int] = []
+    per_sec_a010: list[int] = []
+    best_frame_path: Path | None = None
+    best_score = -1.0
+    best_ts = 0.0
+    sampled_count = 0
+
+    with tempfile.TemporaryDirectory(prefix="fg_frames_") as ftmp:
+        cdir = Path(ftmp)
+        sampled = _sample_video_frames(src_video, cdir, duration_sec=duration_sec, sample_fps=fps_clamped)
+        sampled_count = len(sampled)
+        for cand_path, ts in sampled:
+            try:
+                with Image.open(cand_path) as im:
+                    if width == 0 or height == 0:
+                        width, height = im.size
+                    sc = laplacian_sharpness(im)
+                    ep8, c004, c010 = _image_luminance_stats(im)
+                    episodes_8.append(ep8)
+                    per_sec_a004.append(c004)
+                    per_sec_a010.append(c010)
+                    if sc >= best_score:
+                        best_score = sc
+                        best_ts = ts
+                        best_frame_path = cand_path
+            except Exception:
+                continue
+
+        sharpest_png = out_dir / "sharpest_frame.png"
+        if best_frame_path is not None and best_frame_path.is_file():
+            with Image.open(best_frame_path) as best_im:
+                best_rgb = best_im.convert("RGB")
+                best_rgb.save(sharpest_png, format="PNG")
+        else:
+            fallback_w = width or 320
+            fallback_h = height or 240
+            fallback_im = Image.new("RGB", (min(fallback_w, 640), min(fallback_h, 480)), (24, 30, 42))
+            draw = ImageDraw.Draw(fallback_im)
+            draw.rectangle([16, 16, fallback_im.width - 17, fallback_im.height - 17], outline=(92, 225, 230), width=2)
+            draw.text((28, 32), f"ZOE FIELDGLASS FALLBACK: {original_filename[:32]}", fill=(242, 198, 94))
+            fallback_im.save(sharpest_png, format="PNG")
+            if best_score < 0.0:
+                best_score = laplacian_sharpness(fallback_im)
+            ep8, c004, c010 = _image_luminance_stats(fallback_im)
+            episodes_8.append(ep8)
+            per_sec_a004.append(c004)
+            per_sec_a010.append(c010)
+
+    sharpest_preview = out_dir / "sharpest_preview.jpg"
+    with Image.open(sharpest_png) as s_im:
+        if width == 0 or height == 0:
+            width, height = s_im.size
+        sharpest_p8, _, _ = _image_luminance_stats(s_im)
+        prev_im = s_im.convert("RGB")
+        prev_im.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+        prev_im.save(sharpest_preview, format="JPEG", quality=88)
+
+        ink, archival, _bw = clean_illumination(s_im)
+        archival.save(out_dir / "plate_archival.png", format="PNG")
+
+    trace_ink_to_svg(
+        ink,
+        out_dir / "specimen.svg",
+        title=clean_title[:64],
+        subtitle=f"Sharpest frame @ {best_ts:.2f}s | {width}x{height} | 0 cloud tokens",
+    )
+    braille_lines = ink_to_braille_canvas(ink, cols=cols_clamped)
+    (out_dir / "braille.txt").write_text("\n".join(braille_lines) + "\n", encoding="utf-8")
+    braille_preview = "\n".join(braille_lines[:10])
+
+    if len(episodes_8) == 1:
+        episodes_8.append(dict(episodes_8[0]))
+        per_sec_a004.append(per_sec_a004[0])
+        per_sec_a010.append(per_sec_a010[0])
+
+    scene, chiasm_report = build_fieldglass_chiasm_scene(
+        episodes_8,
+        per_sec_a004,
+        per_sec_a010,
+        title=f"ZOE FIELDGLASS - {clean_title[:48]}",
+        subtitle=f"{original_filename} | {width}x{height} | {duration_sec:.2f}s | 0 cloud tokens",
+    )
+    write_svg(scene, out_dir / "chiasm.svg", width=1400)
+    (out_dir / "chiasm_report.json").write_text(
+        json.dumps(chiasm_report, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+    p8_vals = [sharpest_p8[s] for s in TONAL_STATES]
+    tau_val = 0.08
+    k_a_tau = a_tau(p8_vals, tau_val)
+    h1_val = round(shannon_h1(p8_vals), 4)
+    h2_val = round(renyi_h2(p8_vals), 4)
+    m4_val = round(quartic_purity_m4(p8_vals), 4)
+    dom_state = max(sharpest_p8, key=lambda k: sharpest_p8[k])
+    presence_glyph = str((chiasm_report.get("chiasm") or {}).get("presence_glyph") or "^_^")
+
+    from .eliza_vision_chat import resolve_sister, run_vision_chat
+
+    sister_spec = resolve_sister(sister)
+    scene_context = (
+        f"Fieldglass video {original_filename} ({width}x{height}, {duration_sec:.2f}s, "
+        f"{sampled_count} frames sampled, sharpest at {best_ts:.2f}s, "
+        f"Laplacian sharpness={best_score:.2f}, Kloster A_0.08={k_a_tau}/8, "
+        f"dominant tone={dom_state}, glyph={presence_glyph})."
+    )
+    vision_prompt = clean_prompt or "Analyze this uploaded Fieldglass video and summarize key visual details."
+    provider = "fieldglass_offline_telemetry"
+    offline_fallback = True
+    tokens_used = 0
+
+    if analyze_vision:
+        preview_b64 = base64.b64encode(sharpest_preview.read_bytes()).decode("ascii")
+        vres = run_vision_chat(
+            {
+                "prompt": vision_prompt,
+                "scene_context": scene_context,
+                "image_b64": preview_b64,
+                "mime_type": "image/jpeg",
+                "sister": sister_spec.key,
+                "allow_cloud": bool(allow_cloud),
+            },
+            offline_reply_fn=offline_reply_fn,
+        )
+        zoe_reply = str(vres.get("reply") or scene_context).replace("\u2014", " - ")
+        provider = str(vres.get("provider") or "eliza_offline_vision")
+        offline_fallback = bool(vres.get("offline_fallback", True))
+        tokens_used = 0 if offline_fallback else int(vres.get("tokens_used", 0) or 0)
+    else:
+        zoe_reply = (
+            f"{sister_spec.name} Fieldglass offline telemetry: {scene_context} "
+            f"Archival plate, SVG contour, Braille canvas, and Causal Chiasm saved."
+        )
+
+    ext = src_video.suffix.lower()
+    source_name = f"source{ext}"
+    artifacts = {
+        "video_url": f"/api/fieldglass/artifact/{job_id}/{source_name}",
+        "preview_url": f"/api/fieldglass/artifact/{job_id}/sharpest_preview.jpg",
+        "plate_url": f"/api/fieldglass/artifact/{job_id}/plate_archival.png",
+        "svg_url": f"/api/fieldglass/artifact/{job_id}/specimen.svg",
+        "chiasm_svg_url": f"/api/fieldglass/artifact/{job_id}/chiasm.svg",
+        "braille_url": f"/api/fieldglass/artifact/{job_id}/braille.txt",
+        "report_url": f"/api/fieldglass/artifact/{job_id}/job_manifest.json",
+    }
+
+    manifest: dict[str, Any] = {
+        "ok": True,
+        "contract": FIELDGLASS_UPLOAD_CONTRACT,
+        "job_id": job_id,
+        "title": clean_title,
+        "prompt": clean_prompt,
+        "filename": original_filename,
+        "source_artifact": source_name,
+        "size_bytes": actual_size,
+        "sha256": video_sha256,
+        "codec": str(probe.get("codec") or "unknown"),
+        "duration_sec": round(duration_sec, 3),
+        "width": int(width),
+        "height": int(height),
+        "frame_count_sampled": int(sampled_count),
+        "sharpest_timestamp_sec": round(float(best_ts), 3),
+        "laplacian_sharpness": round(float(best_score), 2),
+        "kloster_a_tau": int(k_a_tau),
+        "tau": tau_val,
+        "shannon_h1": h1_val,
+        "renyi_h2": h2_val,
+        "quartic_purity_m4": m4_val,
+        "dominant_tonal_state": dom_state,
+        "presence_glyph": presence_glyph,
+        "braille_preview": braille_preview,
+        "zoe_reply": zoe_reply,
+        "sister": sister_spec.key,
+        "provider": provider,
+        "offline_fallback": offline_fallback,
+        "memory_recorded": False,
+        "artifacts": artifacts,
+        "artifact_sha256": {
+            "sharpest_frame.png": _file_sha256(sharpest_png),
+            "sharpest_preview.jpg": _file_sha256(sharpest_preview),
+            "plate_archival.png": _file_sha256(out_dir / "plate_archival.png"),
+            "specimen.svg": _file_sha256(out_dir / "specimen.svg"),
+            "chiasm.svg": _file_sha256(out_dir / "chiasm.svg"),
+            "braille.txt": _file_sha256(out_dir / "braille.txt"),
+            "chiasm_report.json": _file_sha256(out_dir / "chiasm_report.json"),
+        },
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "created_at_epoch": time.time(),
+        **dict(FIELDGLASS_CONSTITUTIONAL_FLAGS),
+        "tokens_used": tokens_used,
+    }
+    (out_dir / "job_manifest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    return manifest
+
+
+def list_fieldglass_jobs(jobs_root: str | Path, *, limit: int = 50) -> list[dict[str, Any]]:
+    """Return newest-first Fieldglass upload manifests bounded by limit (default 50)."""
+    root = Path(jobs_root)
+    if not root.is_dir():
+        return []
+    items: list[dict[str, Any]] = []
+    for entry in root.iterdir():
+        if entry.is_symlink() or not entry.is_dir():
+            continue
+        if not JOB_ID_RE.match(entry.name):
+            continue
+        manifest_path = entry / "job_manifest.json"
+        if manifest_path.is_symlink() or not manifest_path.is_file():
+            continue
+        try:
+            doc = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(doc, dict) and doc.get("job_id") == entry.name:
+            items.append(doc)
+    items.sort(key=lambda d: (float(d.get("created_at_epoch") or 0.0), str(d.get("job_id") or "")), reverse=True)
+    return items[: max(1, min(50, int(limit)))]
+
+
+def resolve_fieldglass_artifact(jobs_root: str | Path, job_id: str, filename: str) -> tuple[Path, str]:
+    """Validate job_id + artifact filename against allowlist and reject symlinks/traversal."""
+    if not JOB_ID_RE.match(str(job_id or "")):
+        raise ValueError("invalid fieldglass job_id")
+    if filename not in ARTIFACT_ALLOWLIST or "/" in filename or "\\" in filename or ".." in filename or "\x00" in filename:
+        raise PermissionError("disallowed fieldglass artifact filename")
+    root = Path(jobs_root).resolve()
+    job_dir = root / job_id
+    if job_dir.is_symlink():
+        raise PermissionError("symlink job directory is not permitted")
+    if not job_dir.is_dir():
+        raise FileNotFoundError("fieldglass job not found")
+    artifact_path = job_dir / filename
+    if artifact_path.is_symlink():
+        raise PermissionError("symlink artifact is not permitted")
+    resolved_artifact = artifact_path.resolve()
+    if resolved_artifact.parent != job_dir.resolve():
+        raise PermissionError("artifact path escapes job directory")
+    if not resolved_artifact.is_file():
+        raise FileNotFoundError("fieldglass artifact not found")
+    mime_type = ARTIFACT_MIME_TYPES.get(resolved_artifact.suffix.lower(), "application/octet-stream")
+    return resolved_artifact, mime_type
+
+
+def render_fieldglass_web_html() -> bytes:
+    """Render self-contained zero-CDN Fieldglass Video Upload & Telemetry HTML5 workbench."""
+    html_text = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Zoe Fieldglass - Video Upload &amp; Telemetry Workbench</title>
+  <style>
+    :root {
+      --bg: #070d18;
+      --panel: #0e1729;
+      --panel-hi: #132038;
+      --border: #223454;
+      --cyan: #5ce1e6;
+      --ruby: #ef445a;
+      --gold: #f2c65e;
+      --mint: #86efac;
+      --text: #eef3fb;
+      --muted: #94a8c4;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 20px 32px; display: flex; flex-direction: column; gap: 16px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--border); border-top: 3px solid var(--ruby); border-radius: 16px; padding: 14px 18px; }
+    .topbar h1 { margin: 0; font-size: 1.25rem; color: var(--cyan); }
+    .sub { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .pill { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #091020; font-size: 0.74rem; color: var(--mint); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { cursor: pointer; border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; font-size: 0.84rem; font-weight: 600; background: var(--panel-hi); color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { border-color: var(--cyan); }
+    .btn.primary { border-color: var(--cyan); background: rgba(92, 225, 230, 0.18); color: #fff; }
+    .btn.danger { border-color: rgba(239, 68, 90, 0.6); background: rgba(239, 68, 90, 0.14); color: #fda4af; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr); gap: 16px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .card h2 { margin: 0; font-size: 0.96rem; color: var(--gold); letter-spacing: 0.4px; }
+    .dropzone { border: 2px dashed #34507d; border-radius: 14px; padding: 22px 16px; text-align: center; background: #091224; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+    .dropzone.dragover { border-color: var(--cyan); background: rgba(92, 225, 230, 0.08); }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .field input[type="text"], .field select, .field textarea { border-radius: 10px; border: 1px solid var(--border); background: #070d18; color: var(--text); padding: 8px 10px; font-size: 0.86rem; font-family: inherit; }
+    .field textarea { min-height: 64px; resize: vertical; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .checks { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+    .checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .progress-wrap { width: 100%; height: 10px; border-radius: 999px; background: #070d18; border: 1px solid var(--border); overflow: hidden; }
+    .progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--mint)); transition: width 0.12s linear; }
+    .kv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .kv { background: #08101f; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 0.72rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .kv strong { display: block; margin-top: 2px; font-size: 0.84rem; color: var(--cyan); word-break: break-word; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn { cursor: pointer; border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px; font-size: 0.76rem; background: #091020; color: var(--muted); }
+    .tab-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(92, 225, 230, 0.14); }
+    .viewer { background: #050a14; border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-height: 240px; display: flex; align-items: center; justify-content: center; overflow: auto; }
+    .viewer img, .viewer video { max-width: 100%; max-height: 380px; border-radius: 8px; display: block; }
+    .viewer pre { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; color: var(--mint); white-space: pre; overflow-x: auto; width: 100%; }
+    .reply-box { background: #08101f; border: 1px solid var(--border); border-left: 3px solid var(--cyan); border-radius: 10px; padding: 10px 12px; font-size: 0.85rem; line-height: 1.48; white-space: pre-wrap; }
+    .recent-list { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+    .recent-item { cursor: pointer; background: #08101f; border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.8rem; }
+    .recent-item:hover { border-color: var(--cyan); }
+    .footer { font-size: 0.72rem; color: var(--muted); text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; border-top: 1px solid var(--border); padding-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div>
+        <h1>Zoe Fieldglass Video Upload &amp; Telemetry</h1>
+        <div class="sub">Streaming Pixel-to-Workstation Video Ingestion | Sharpest Keyframe, Archival Plate, SVG, Braille &amp; Causal Chiasm</div>
+      </div>
+      <div class="nav">
+        <span class="pill" id="fgContractPill">zoe-fieldglass-upload/v1</span>
+        <a class="btn" href="/">Eliza-GEM Atelier</a>
+        <a class="btn" href="/orbit">Observatory</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card" aria-label="Upload Video to Zoe Fieldglass">
+        <h2>1. Upload Video to Zoe</h2>
+        <div class="dropzone" id="dropZone">
+          <div style="font-weight:700;color:var(--cyan);margin-bottom:4px;">Drop MP4, MOV, WebM, MKV, or AVI here</div>
+          <div style="font-size:0.78rem;color:var(--muted);" id="fileLabel">or click to choose a video file (streaming up to 512 MiB)</div>
+          <input id="videoInput" type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.avi" style="display:none;" />
+        </div>
+
+        <label class="field" for="titleInput">
+          Specimen / Video Title
+          <input id="titleInput" type="text" maxlength="120" placeholder="Optional title (e.g. Pixel 7 Lab Capture)" />
+        </label>
+
+        <label class="field" for="promptInput">
+          Prompt / Question for Zoe
+          <textarea id="promptInput" maxlength="2000" placeholder="Analyze this video with Fieldglass and summarize key visual details."></textarea>
+        </label>
+
+        <div class="row2">
+          <label class="field" for="sisterSelect">
+            9-Sister Lens
+            <select id="sisterSelect">
+              <option value="zoe">Zoe (0,0) - Lead</option>
+              <option value="lumen">Lumen (-1,0) - Media Optics</option>
+              <option value="gemma">Gemma (0,-1) - GEM Vector</option>
+              <option value="tetra">Tetra (1,0) - Spatial</option>
+              <option value="flora">Flora (-2,1) - Botanical</option>
+              <option value="sage">Sage (-1,1) - Math</option>
+              <option value="eliza">Eliza (0,1) - Offline</option>
+              <option value="mono">Mono (2,-1) - Verifier</option>
+              <option value="tosi">Tosi (1,-1) - Runtime</option>
+              <option value="clara">Clara - Epistemic Peer</option>
+            </select>
+          </label>
+          <div class="field">
+            Options
+            <div class="checks" style="padding-top:6px;">
+              <label><input type="checkbox" id="analyzeVisionChk" checked /> Analyze Vision</label>
+              <label><input type="checkbox" id="allowCloudChk" /> Allow Cloud</label>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn primary" id="uploadBtn">Upload Video to Zoe</button>
+          <button type="button" class="btn danger" id="cancelBtn" disabled>Cancel</button>
+          <span class="pill" id="statusPill">Ready ($0.00 offline default)</span>
+        </div>
+
+        <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+        <h2>2. Recent Uploaded Videos</h2>
+        <div class="recent-list" id="recentList">
+          <div style="font-size:0.8rem;color:var(--muted);">Loading uploaded Fieldglass videos...</div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Fieldglass Telemetry and Artifacts">
+        <h2>3. Fieldglass Telemetry &amp; Artifacts</h2>
+        <div class="kv-grid">
+          <div class="kv">Job ID<strong id="kvJob">--</strong></div>
+          <div class="kv">Resolution / Duration<strong id="kvDims">--</strong></div>
+          <div class="kv">Sharpest Frame / Lap<strong id="kvSharp">--</strong></div>
+          <div class="kv">Kloster A_0.08<strong id="kvAtau">--</strong></div>
+          <div class="kv">Presence Glyph<strong id="kvGlyph">--</strong></div>
+          <div class="kv">Provider / Memory<strong id="kvProv">--</strong></div>
+        </div>
+
+        <div class="reply-box" id="zoeReplyBox">Upload a video or pick a recent job on the left to inspect Fieldglass frames, SVG contours, Braille, Causal Chiasm tomography, and Zoe recall.</div>
+
+        <div class="tabs" id="artifactTabs">
+          <button type="button" class="tab-btn active" data-tab="video">Video</button>
+          <button type="button" class="tab-btn" data-tab="preview">Sharpest Frame</button>
+          <button type="button" class="tab-btn" data-tab="plate">Archival Plate</button>
+          <button type="button" class="tab-btn" data-tab="svg">Specimen SVG</button>
+          <button type="button" class="tab-btn" data-tab="chiasm">Chiasm SVG</button>
+          <button type="button" class="tab-btn" data-tab="braille">2x4 Braille</button>
+        </div>
+
+        <div class="viewer" id="artifactViewer">
+          <div style="color:var(--muted);font-size:0.84rem;">No video artifact selected yet.</div>
+        </div>
+
+        <h2>4. Ask Zoe About This Video</h2>
+        <div style="display:flex;gap:8px;">
+          <input id="askZoeInput" type="text" placeholder="Ask Zoe about the uploaded video (backed by ZoeUnifiedMemory)..." style="flex:1;border-radius:10px;border:1px solid var(--border);background:#070d18;color:var(--text);padding:9px 11px;" />
+          <button type="button" class="btn primary" id="askZoeBtn">Ask Zoe</button>
+        </div>
+        <div class="reply-box" id="chatReplyBox" style="display:none;"></div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      Zoe Fieldglass | advisory_only=True | clinical_action_authorized=False | cure_claim=False | wet_lab_validation_required=True | sentience_claimed=False | zoe_clone_claimed=False | l5_agi_qualified=False | tokens_used=0
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const dropZone = document.getElementById("dropZone");
+      const videoInput = document.getElementById("videoInput");
+      const fileLabel = document.getElementById("fileLabel");
+      const uploadBtn = document.getElementById("uploadBtn");
+      const cancelBtn = document.getElementById("cancelBtn");
+      const statusPill = document.getElementById("statusPill");
+      const progressBar = document.getElementById("progressBar");
+      const recentList = document.getElementById("recentList");
+      const artifactViewer = document.getElementById("artifactViewer");
+      let selectedFile = null;
+      let currentJob = null;
+      let activeTab = "video";
+      let activeXhr = null;
+
+      function setFile(file) {
+        selectedFile = file || null;
+        if (selectedFile) {
+          const mb = (selectedFile.size / (1024 * 1024)).toFixed(2);
+          fileLabel.textContent = selectedFile.name + " (" + mb + " MiB)";
+        } else {
+          fileLabel.textContent = "or click to choose a video file (streaming up to 512 MiB)";
+        }
+      }
+
+      dropZone.addEventListener("click", function () { videoInput.click(); });
+      videoInput.addEventListener("change", function (e) {
+        setFile(e.target && e.target.files && e.target.files[0]);
+      });
+      dropZone.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        dropZone.classList.add("dragover");
+      });
+      dropZone.addEventListener("dragleave", function () {
+        dropZone.classList.remove("dragover");
+      });
+      dropZone.addEventListener("drop", function (e) {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          setFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      function renderArtifact() {
+        artifactViewer.textContent = "";
+        if (!currentJob || !currentJob.artifacts) {
+          const msg = document.createElement("div");
+          msg.style.color = "var(--muted)";
+          msg.textContent = "No video artifact selected yet.";
+          artifactViewer.appendChild(msg);
+          return;
+        }
+        const arts = currentJob.artifacts;
+        if (activeTab === "video") {
+          const v = document.createElement("video");
+          v.controls = true;
+          v.preload = "metadata";
+          v.src = arts.video_url;
+          artifactViewer.appendChild(v);
+        } else if (activeTab === "preview" || activeTab === "plate" || activeTab === "svg" || activeTab === "chiasm") {
+          const img = document.createElement("img");
+          img.alt = activeTab;
+          if (activeTab === "preview") img.src = arts.preview_url;
+          else if (activeTab === "plate") img.src = arts.plate_url;
+          else if (activeTab === "svg") img.src = arts.svg_url;
+          else img.src = arts.chiasm_svg_url;
+          artifactViewer.appendChild(img);
+        } else if (activeTab === "braille") {
+          const pre = document.createElement("pre");
+          pre.textContent = currentJob.braille_preview || "Loading Braille...";
+          artifactViewer.appendChild(pre);
+          fetch(arts.braille_url).then(function (r) { return r.text(); }).then(function (txt) {
+            pre.textContent = txt;
+          }).catch(function () {});
+        }
+      }
+
+      function showJob(job) {
+        currentJob = job;
+        document.getElementById("kvJob").textContent = job.job_id || "--";
+        document.getElementById("kvDims").textContent = String(job.width || 0) + "x" + String(job.height || 0) + " / " + String(job.duration_sec || 0) + "s";
+        document.getElementById("kvSharp").textContent = String(job.sharpest_timestamp_sec || 0) + "s (Lap " + String(job.laplacian_sharpness || 0) + ")";
+        document.getElementById("kvAtau").textContent = String(job.kloster_a_tau !== undefined ? job.kloster_a_tau : "--") + " (H1=" + String(job.shannon_h1 || 0) + ")";
+        document.getElementById("kvGlyph").textContent = job.presence_glyph || "^_^";
+        document.getElementById("kvProv").textContent = String(job.provider || "offline") + " (mem=" + String(Boolean(job.memory_recorded)) + ")";
+        document.getElementById("zoeReplyBox").textContent = job.zoe_reply || "Processed.";
+        renderArtifact();
+      }
+
+      document.querySelectorAll("[data-tab]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeTab = btn.getAttribute("data-tab") || "video";
+          document.querySelectorAll("[data-tab]").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          renderArtifact();
+        });
+      });
+
+      async function loadRecentJobs() {
+        try {
+          const resp = await fetch("/api/fieldglass/videos");
+          const doc = await resp.json();
+          recentList.textContent = "";
+          const jobs = Array.isArray(doc.jobs) ? doc.jobs : [];
+          if (!jobs.length) {
+            const empty = document.createElement("div");
+            empty.style.color = "var(--muted)";
+            empty.style.fontSize = "0.8rem";
+            empty.textContent = "No uploaded videos yet.";
+            recentList.appendChild(empty);
+            return;
+          }
+          jobs.forEach(function (j) {
+            const row = document.createElement("div");
+            row.className = "recent-item";
+            const left = document.createElement("span");
+            left.textContent = (j.filename || j.job_id) + " (" + String(j.width || 0) + "x" + String(j.height || 0) + ")";
+            const right = document.createElement("span");
+            right.className = "pill";
+            right.textContent = "A_0.08=" + String(j.kloster_a_tau || 0);
+            row.appendChild(left);
+            row.appendChild(right);
+            row.addEventListener("click", function () { showJob(j); });
+            recentList.appendChild(row);
+          });
+        } catch (err) {
+          recentList.textContent = "Failed to load recent jobs: " + String(err);
+        }
+      }
+
+      uploadBtn.addEventListener("click", function () {
+        if (!selectedFile) {
+          statusPill.textContent = "Choose a video file first";
+          return;
+        }
+        const fd = new FormData();
+        fd.append("prompt", document.getElementById("promptInput").value || "Analyze this video with Fieldglass and summarize key visual details.");
+        fd.append("title", document.getElementById("titleInput").value || selectedFile.name);
+        fd.append("sister", document.getElementById("sisterSelect").value || "zoe");
+        fd.append("analyze_vision", document.getElementById("analyzeVisionChk").checked ? "true" : "false");
+        fd.append("allow_cloud", document.getElementById("allowCloudChk").checked ? "true" : "false");
+        fd.append("video", selectedFile, selectedFile.name);
+
+        const xhr = new XMLHttpRequest();
+        activeXhr = xhr;
+        uploadBtn.disabled = true;
+        cancelBtn.disabled = false;
+        progressBar.style.width = "0%";
+        statusPill.textContent = "Uploading...";
+
+        xhr.upload.onprogress = function (ev) {
+          if (ev.lengthComputable && ev.total > 0) {
+            const pct = Math.round((ev.loaded / ev.total) * 100);
+            progressBar.style.width = pct + "%";
+            statusPill.textContent = "Uploading " + pct + "% (" + (ev.loaded / (1024 * 1024)).toFixed(1) + " MiB)";
+          }
+        };
+        xhr.onload = function () {
+          uploadBtn.disabled = false;
+          cancelBtn.disabled = true;
+          activeXhr = null;
+          try {
+            const doc = JSON.parse(xhr.responseText || "{}");
+            if (xhr.status >= 200 && xhr.status < 300 && doc.ok) {
+              progressBar.style.width = "100%";
+              statusPill.textContent = "Complete (" + doc.job_id + ")";
+              showJob(doc);
+              loadRecentJobs();
+            } else {
+              statusPill.textContent = "HTTP " + xhr.status + ": " + (doc.error || "Upload failed");
+            }
+          } catch (e) {
+            statusPill.textContent = "Parse error (HTTP " + xhr.status + ")";
+          }
+        };
+        xhr.onerror = function () {
+          uploadBtn.disabled = false;
+          cancelBtn.disabled = true;
+          activeXhr = null;
+          statusPill.textContent = "Network error during upload";
+        };
+        xhr.onabort = function () {
+          uploadBtn.disabled = false;
+          cancelBtn.disabled = true;
+          activeXhr = null;
+          statusPill.textContent = "Upload cancelled";
+          progressBar.style.width = "0%";
+        };
+        xhr.open("POST", "/api/fieldglass/upload", true);
+        xhr.send(fd);
+      });
+
+      cancelBtn.addEventListener("click", function () {
+        if (activeXhr) activeXhr.abort();
+      });
+
+      document.getElementById("askZoeBtn").addEventListener("click", async function () {
+        const inp = document.getElementById("askZoeInput");
+        const out = document.getElementById("chatReplyBox");
+        const raw = (inp.value || "").trim();
+        if (!raw) return;
+        out.style.display = "block";
+        out.textContent = "Asking Zoe via /api/chat...";
+        const msg = currentJob ? (raw + " (fieldglass " + currentJob.filename + " " + currentJob.job_id + ")") : raw;
+        try {
+          const resp = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: msg })
+          });
+          const doc = await resp.json();
+          out.textContent = doc.reply || doc.error || "No reply.";
+        } catch (err) {
+          out.textContent = "Chat error: " + String(err);
+        }
+      });
+
+      loadRecentJobs();
+    })();
+  </script>
+</body>
+</html>
+"""
+    return html_text.encode("utf-8")
+
+
 __all__ = [
+    "ALLOWED_VIDEO_EXTENSIONS",
+    "ARTIFACT_ALLOWLIST",
+    "ARTIFACT_MIME_TYPES",
+    "FIELDGLASS_CONSTITUTIONAL_FLAGS",
     "FIELDGLASS_CONTRACT",
+    "FIELDGLASS_DISK_HEADROOM_BYTES",
     "FIELDGLASS_REPO_URL",
     "FIELDGLASS_SHOWCASE_URL",
+    "FIELDGLASS_UPLOAD_CONTRACT",
+    "JOB_ID_RE",
+    "MAX_FIELDGLASS_UPLOAD_BYTES",
+    "MAX_FIELDGLASS_UPLOAD_HARD_CAP_BYTES",
+    "RAW_VIDEO_CONTENT_TYPES",
     "TONAL_STATES",
     "a_tau",
     "build_fieldglass_chiasm_scene",
     "clean_illumination",
     "extract_sharpest_frame",
+    "get_max_fieldglass_upload_bytes",
+    "ingest_fieldglass_video",
     "ink_to_braille_canvas",
     "laplacian_sharpness",
+    "list_fieldglass_jobs",
     "luminance_to_8state",
     "main",
+    "new_fieldglass_job_id",
     "normalize_dist",
     "perspective_deskew",
+    "probe_video_metadata",
     "quartic_purity_m4",
+    "render_fieldglass_web_html",
     "renyi_h2",
+    "resolve_fieldglass_artifact",
+    "resolve_fieldglass_jobs_root",
+    "sanitize_video_filename",
     "serve_showcase_loopback",
     "shannon_h1",
     "trace_ink_to_svg",
+    "validate_video_magic",
 ]

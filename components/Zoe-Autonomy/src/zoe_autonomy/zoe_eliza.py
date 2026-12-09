@@ -1036,17 +1036,29 @@ class ZoeElizaEngine:
             )
         return res
 
+    @staticmethod
+    def _format_note_text(obj: Any) -> str:
+        if isinstance(obj, dict):
+            summary = str(obj.get("summary") or "").strip()
+            if summary:
+                return summary
+            return json.dumps(obj, ensure_ascii=False, sort_keys=True)
+        if isinstance(obj, list):
+            return json.dumps(obj, ensure_ascii=False)
+        return str(obj)
+
     def _search_user_notes(self, query: str, limit: int = 3, *, include_relay: bool = False) -> List[Dict[str, Any]]:
         notes = list(self.memory.query_facts(subject="user_note", active_only=True))
         notes.extend(self.memory.query_facts(subject="mobile_digested_knowledge", active_only=True))
+        notes.extend(self.memory.query_facts(subject="fieldglass_video", active_only=True))
         if include_relay:
             notes.extend(self.memory.query_facts(subject="lab_relay_for_zoe", active_only=True))
         q_toks = set(re.findall(r"[a-z0-9_]+", query.lower())) - {
-            "recall", "remember", "relay", "for", "zoe", "my", "notes", "note", "about", "what", "did"
+            "recall", "remember", "relay", "for", "zoe", "my", "notes", "note", "about", "what", "did", "the", "a", "an", "to", "in", "of"
         }
         scored: List[Tuple[float, Dict[str, Any]]] = []
         for f in notes:
-            txt = str(f["object"])
+            txt = self._format_note_text(f["object"])
             f_toks = set(re.findall(r"[a-z0-9_]+", txt.lower()))
             overlap = len(q_toks & f_toks)
             score = (overlap / max(1, len(q_toks))) if q_toks else 0.5
@@ -1286,8 +1298,8 @@ class ZoeElizaEngine:
         if not all_notes:
             return "memory_recall", "No matching notes or lab relays exist in `ZoeUnifiedMemory` yet. Say `remember <text>` or `relay <text>` anytime."
         formatted = " | ".join(
-            f"[{n['fact_id']}{' · RELAY FOR ZOE' if n.get('subject') == 'lab_relay_for_zoe' else ''}] "
-            f"{n['object']} ({n.get('provenance', 'unverified')})"
+            f"[{n['fact_id']}{' · RELAY FOR ZOE' if n.get('subject') == 'lab_relay_for_zoe' else (' · FIELDGLASS VIDEO' if n.get('subject') == 'fieldglass_video' else '')}] "
+            f"{self._format_note_text(n['object'])} ({n.get('provenance', 'unverified')})"
             for n in all_notes
         )
         return "memory_recall", f"Here is what I have in active `ZoeUnifiedMemory`: {formatted}"
@@ -1328,7 +1340,9 @@ class ZoeElizaEngine:
         citations: List[Dict[str, Any]],
         model: str | None,
     ) -> Tuple[str, str, str, str]:
-        all_active_notes = self.memory.query_facts(subject="user_note", active_only=True)
+        all_active_notes = list(self.memory.query_facts(subject="user_note", active_only=True))
+        all_active_notes.extend(self.memory.query_facts(subject="mobile_digested_knowledge", active_only=True))
+        all_active_notes.extend(self.memory.query_facts(subject="fieldglass_video", active_only=True))
         try:
             llm_out = self.llm_bridge.generate(
                 raw,
@@ -1377,6 +1391,19 @@ class ZoeElizaEngine:
         if is_voice:
             return self._dispatch_voice_reply(raw, normalized, rule, decomp_pat, groups)
         if ungrounded:
+            fg_notes = [n for n in notes_found if n.get("subject") == "fieldglass_video"]
+            if fg_notes:
+                formatted = " | ".join(
+                    f"[{n['fact_id']}] {self._format_note_text(n['object'])}"
+                    for n in fg_notes
+                )
+                return (
+                    "memory_recall",
+                    f"From uploaded Fieldglass video memory (`ZoeUnifiedMemory`): {formatted}",
+                    [],
+                    None,
+                    None,
+                )
             return (
                 "honest_abstain",
                 "No Deception: I searched all indexed Zoe documents and your active memory notes, "
@@ -1394,7 +1421,8 @@ class ZoeElizaEngine:
         reply, reflections, popped_cue = self._render_rule_reply(rule, decomp_pat, groups)
         if notes_found and not is_identity and rule.rule_id not in {"greeting_social", "personal_my_memory"}:
             note = notes_found[0]
-            reply = f"{reply}\n\n(Connected memory note [{note['fact_id']}, user-supplied]: \"{note['object']}\")"
+            note_txt = self._format_note_text(note["object"])
+            reply = f"{reply}\n\n(Connected memory note [{note['fact_id']}, user-supplied]: \"{note_txt}\")"
         return "eliza_reflect", reply, reflections, popped_cue, None
 
     def _build_response_doc(

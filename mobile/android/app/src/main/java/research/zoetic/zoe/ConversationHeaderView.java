@@ -55,6 +55,8 @@ final class ConversationHeaderView extends FrameLayout {
         void onOpenBrainObservatory();
         default void onOpenBodyPresence() {}
         default void onOpenAblation() {}
+        default void onOpenFieldglass() {}
+        default void onRecordVideo() {}
         void onRunKlosterLab();
         default void onOpenHomeShell() {}
         void onSelectThread(ChatHistoryStore.ChatThread thread);
@@ -403,6 +405,7 @@ final class ConversationHeaderView extends FrameLayout {
             @Override public void onOpenBrainObservatory() { actions.onOpenBrainObservatory(); }
             @Override public void onOpenBodyPresence() { actions.onOpenBodyPresence(); }
             @Override public void onOpenAblation() { actions.onOpenAblation(); }
+            @Override public void onOpenFieldglass() { actions.onOpenFieldglass(); }
             @Override public void onRunKlosterLab() { actions.onRunKlosterLab(); }
             @Override public void onOpenTeachZoe() { actions.onTeachAttachment(); }
             @Override public void onOpenHomeShell() { actions.onOpenHomeShell(); }
@@ -576,6 +579,21 @@ final class ConversationHeaderView extends FrameLayout {
                 cardFill, cardBorder, inkPrimary, inkMuted, () -> actions.onOpenHomeShell()),
                 gridCardLp(false));
         grid.addView(row3, row3Lp);
+
+        LinearLayout row4 = new LinearLayout(activity);
+        row4.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams row4Lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        row4Lp.setMargins(0, Ui.dp(activity, 10), 0, 0);
+        row4.addView(capabilityCard(
+                "▶", tealColor, "Fieldglass Video", "Upload video to Zoe & Talk",
+                cardFill, cardBorder, inkPrimary, inkMuted, () -> actions.onOpenFieldglass()),
+                gridCardLp(true));
+        row4.addView(capabilityCard(
+                "◇", goldColor, "Zoe 3D Presence", "Living Presence atelier",
+                cardFill, cardBorder, inkPrimary, inkMuted, () -> actions.onOpenBodyPresence()),
+                gridCardLp(false));
+        grid.addView(row4, row4Lp);
 
         LinearLayout.LayoutParams gridLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -849,7 +867,9 @@ final class ConversationHeaderView extends FrameLayout {
 
         root.addView(sheetRow("📷", teal, "Take Photo", "Snap a photo to analyze pixels", ink, muted, () -> { dialog.dismiss(); onTakePhoto.run(); }));
         root.addView(sheetRow("🖼", teal, "Photo Gallery", "Ask Zoe about a saved photo", ink, muted, () -> { dialog.dismiss(); onPickPhoto.run(); }));
-        root.addView(sheetRow("🎞", gold, "Video Clip", "Inspect keyframes offline", ink, muted, () -> { dialog.dismiss(); onPickVideo.run(); }));
+        root.addView(sheetRow("🎥", ruby, "Record Video", "Capture video for Talk or Fieldglass", ink, muted, () -> { dialog.dismiss(); actions.onRecordVideo(); }));
+        root.addView(sheetRow("🎞", gold, "Video Clip", "Inspect keyframes & stream <=128 MiB", ink, muted, () -> { dialog.dismiss(); onPickVideo.run(); }));
+        root.addView(sheetRow("▶", teal, "Fieldglass Video Upload", "Upload up to 512 MiB & inspect artifacts", ink, muted, () -> { dialog.dismiss(); actions.onOpenFieldglass(); }));
         root.addView(sheetRow("◎", ruby, "Live Guided Vision", "Full-bleed real-time camera & voice", ink, muted, () -> { dialog.dismiss(); onOpenLiveVision.run(); }));
         root.addView(sheetRow("✦", emerald, "Teach Zoe Object", "Save attached photo to visual memory", ink, muted, () -> { dialog.dismiss(); onTeachObject.run(); }));
         root.addView(sheetRow("◈", gold, "Dorothy 3D Brain", "Interactive 3D MNI152 observatory", ink, muted, () -> { dialog.dismiss(); onOpenBrain.run(); }));
@@ -1187,6 +1207,55 @@ final class ConversationHeaderView extends FrameLayout {
                 .formatForPromptContext();
         String safePromptForByok = AblationDefensiveShield.redactSecretsForEgress(prompt).redactedText;
         String geminiKey = MultiAiClient.savedKey(act, MultiAiClient.Provider.GEMINI);
+        String videoCapNote = "";
+        if ("video".equals(att.kind) && att.sourceUri != null && workstationReachable) {
+            if (att.sizeBytes <= 0L || att.sizeBytes <= FieldglassClient.AUTO_TALK_UPLOAD_CAP_BYTES) {
+                FieldglassClient fgClient = new FieldglassClient();
+                String endpoint = ElizaGemClient.savedEndpoint(act);
+                String fgPrompt = safePromptForByok.isEmpty()
+                        ? "Analyze this video with Fieldglass and summarize key visual details."
+                        : safePromptForByok;
+                FieldglassClient.UploadResult fgRes = fgClient.uploadVideo(
+                        act,
+                        endpoint,
+                        att.sourceUri,
+                        att.displayName,
+                        fgPrompt,
+                        sisterKey,
+                        !geminiKey.isEmpty(),
+                        null);
+                if (fgRes.ok) {
+                    String replyText = fgRes.zoeReply.isEmpty() ? fgRes.buildSummaryText() : fgRes.zoeReply;
+                    String glass = String.format(java.util.Locale.US,
+                            "Fieldglass %s · sharp=%.1f · A_%.2f=%d · %d frames",
+                            fgRes.jobId, fgRes.laplacianSharpness, fgRes.tau,
+                            fgRes.klosterATau, fgRes.frameCountSampled);
+                    long dt = System.currentTimeMillis() - t0;
+                    String claraNote = (clara || spec.isPeer)
+                            ? ZoeBrainEngine.buildClaraEpistemicNote(spec, prompt, null)
+                            : "";
+                    act.runOnUiThread(() -> {
+                        if (!act.isFinishing() && !act.isDestroyed()) {
+                            sink.deliver(
+                                    OnDeviceLlmEngine.enforceZoeSovereignty(replyText),
+                                    spec.name + " · Fieldglass",
+                                    glass,
+                                    dt,
+                                    fgRes.jobId.isEmpty() ? "" : ("Fieldglass job " + fgRes.jobId),
+                                    voiceTurn,
+                                    null,
+                                    fgRes.sister,
+                                    claraNote);
+                        }
+                    });
+                    return;
+                }
+            } else {
+                videoCapNote = "Video (" + FieldglassClient.formatMegabytes(att.sizeBytes)
+                        + ") exceeds 128 MiB Talk cap; open Fieldglass Video Lab for up to 512 MiB.";
+            }
+        }
+        final String statusNote = videoCapNote;
         java.io.File localModel = OnDeviceLlmEngine.findInstalledModelFile(act, OnDeviceLlmEngine.selectedModel(act));
         if (!geminiKey.isEmpty() && att.jpegBytes != null && att.jpegBytes.length > 0) {
             try {
@@ -1195,7 +1264,7 @@ final class ConversationHeaderView extends FrameLayout {
                 long dt = System.currentTimeMillis() - t0;
                 act.runOnUiThread(() -> {
                     if (!act.isFinishing() && !act.isDestroyed()) {
-                        sink.deliver(OnDeviceLlmEngine.enforceZoeSovereignty(r), spec.name + " · Gemini Vision", "Cloud Vision", dt, "", voiceTurn, null, sisterKey, "");
+                        sink.deliver(OnDeviceLlmEngine.enforceZoeSovereignty(r), spec.name + " · Gemini Vision", "Cloud Vision", dt, statusNote, voiceTurn, null, sisterKey, "");
                     }
                 });
                 return;
@@ -1214,7 +1283,7 @@ final class ConversationHeaderView extends FrameLayout {
                 long dt = System.currentTimeMillis() - t0;
                 act.runOnUiThread(() -> {
                     if (!act.isFinishing() && !act.isDestroyed()) {
-                        sink.deliver(vRes.reply, vRes.providerBadge, vRes.glassBoxSummary, dt, "", voiceTurn, null, vRes.sisterKey, vRes.claraNote);
+                        sink.deliver(vRes.reply, vRes.providerBadge, vRes.glassBoxSummary, dt, statusNote, voiceTurn, null, vRes.sisterKey, vRes.claraNote);
                     }
                 });
                 return;
@@ -1229,7 +1298,7 @@ final class ConversationHeaderView extends FrameLayout {
                 long dt = System.currentTimeMillis() - t0;
                 act.runOnUiThread(() -> {
                     if (!act.isFinishing() && !act.isDestroyed()) {
-                        sink.deliver(r, spec.name + " · " + lbl, "ML Kit + " + lbl, dt, "", voiceTurn, null, sisterKey, "");
+                        sink.deliver(r, spec.name + " · " + lbl, "ML Kit + " + lbl, dt, statusNote, voiceTurn, null, sisterKey, "");
                     }
                 });
                 return;
@@ -1238,7 +1307,7 @@ final class ConversationHeaderView extends FrameLayout {
         long dt = System.currentTimeMillis() - t0;
         act.runOnUiThread(() -> {
             if (!act.isFinishing() && !act.isDestroyed()) {
-                sink.deliver("Offline visual inspection:\n\n" + safeOfflineReport, spec.name + " · Offline Vision", "Bundled ML Kit", dt, "", voiceTurn, null, sisterKey, "");
+                sink.deliver("Offline visual inspection:\n\n" + safeOfflineReport, spec.name + " · Offline Vision", "Bundled ML Kit", dt, statusNote, voiceTurn, null, sisterKey, "");
             }
         });
     }

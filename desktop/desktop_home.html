@@ -1160,6 +1160,10 @@
         <span>ELIZA Atelier</span>
         <span class="rail-btn-meta"><span class="dot dot-off" id="railDotEliza"></span><span>:8765</span></span>
       </button>
+      <button type="button" class="rail-btn" id="navBtnFieldglass" data-pane-btn="fieldglass">
+        <span>Fieldglass Video</span>
+        <span class="rail-btn-meta"><span class="dot dot-off" id="railDotFieldglass"></span><span>:8765</span></span>
+      </button>
       <button type="button" class="rail-btn" id="navBtnClara" data-pane-btn="clara">
         <span>Dual-Peer Clara</span>
         <span class="rail-btn-meta"><span class="dot dot-off" id="railDotClara"></span><span>:8768</span></span>
@@ -1395,6 +1399,27 @@
         <button type="button" class="embed-action-btn primary" data-start-svc="eliza">Start ELIZA</button>
       </div>
       <iframe class="embed-frame" id="frameEliza" title="Zoe-ELIZA x GEM Atelier" allow="microphone; autoplay"></iframe>
+    </div>
+  </div>
+
+  <div class="zoe-pane" id="paneFieldglass" data-pane="fieldglass">
+    <div class="embed-shell">
+      <div class="embed-bar">
+        <div class="embed-title-wrap">
+          <h2 class="embed-title">Zoe Fieldglass Video Upload &amp; Telemetry</h2>
+          <div class="embed-sub">127.0.0.1:8765/fieldglass · Streaming MP4/MOV/WebM upload, sharpest frame, SVG, Braille &amp; Zoe recall</div>
+        </div>
+        <div class="embed-actions">
+          <button type="button" class="embed-action-btn" data-reload-frame="frameFieldglass">Reload</button>
+          <button type="button" class="embed-action-btn primary" data-start-svc="eliza">Start :8765</button>
+          <a class="embed-action-btn" href="http://127.0.0.1:8765/fieldglass" target="_blank" rel="noopener">Pop Out</a>
+        </div>
+      </div>
+      <div class="embed-offline-banner" id="offlineBannerFieldglass">
+        <span>Fieldglass (:8765) is currently offline. Click Start :8765 to launch the local Eliza-GEM backend.</span>
+        <button type="button" class="embed-action-btn primary" data-start-svc="eliza">Start Fieldglass (:8765)</button>
+      </div>
+      <iframe class="embed-frame" id="frameFieldglass" title="Zoe Fieldglass Video Upload" allow="microphone; autoplay"></iframe>
     </div>
   </div>
 
@@ -3120,6 +3145,7 @@
       studio: 'paneVoice',
       video: 'paneVideo',
       eliza: 'paneEliza',
+      fieldglass: 'paneFieldglass',
       clara: 'paneClara',
       brain: 'paneBrain',
       rome: 'paneRome',
@@ -3134,6 +3160,7 @@
       voice: { frameId: 'frameVoice', bannerId: 'offlineBannerVoice', svcKey: 'whisper', defaultUrl: 'http://127.0.0.1:8767/' },
       video: { frameId: 'frameVideo', bannerId: 'offlineBannerVideo', svcKey: 'video', defaultUrl: 'http://127.0.0.1:8769/' },
       eliza: { frameId: 'frameEliza', bannerId: 'offlineBannerEliza', svcKey: 'eliza', defaultUrl: 'http://127.0.0.1:8765/' },
+      fieldglass: { frameId: 'frameFieldglass', bannerId: 'offlineBannerFieldglass', svcKey: 'eliza', defaultUrl: 'http://127.0.0.1:8765/fieldglass' },
       clara: { frameId: 'frameClara', bannerId: 'offlineBannerClara', svcKey: 'clara', defaultUrl: 'http://127.0.0.1:8768/' },
       rome: { frameId: 'frameRome', bannerId: 'offlineBannerRome', svcKey: 'rome', defaultUrl: 'http://127.0.0.1:8774/' },
       frontier: { frameId: 'frameFrontier', bannerId: 'offlineBannerFrontier', svcKey: 'frontier', defaultUrl: 'http://127.0.0.1:8780/' }
@@ -3202,6 +3229,13 @@
         const rec = getServiceRecord('eliza');
         setBannerVisible('offlineBannerEliza', Boolean(rec && !rec.reachable));
         ensureFrameLoaded('frameEliza', url, forceReload);
+        return;
+      }
+      if (paneKey === 'fieldglass') {
+        const url = getServiceBaseUrl('eliza', 'http://127.0.0.1:8765') + '/fieldglass';
+        const rec = getServiceRecord('eliza');
+        setBannerVisible('offlineBannerFieldglass', Boolean(rec && !rec.reachable));
+        ensureFrameLoaded('frameFieldglass', url, forceReload);
         return;
       }
       const cfg = UNIFIED_EMBED_MAP[paneKey];
@@ -3274,6 +3308,7 @@
       setDotState('railDotVoice', whisperOn || kokoroOn);
       setDotState('railDotVideo', videoOn);
       setDotState('railDotEliza', elizaOn);
+      setDotState('railDotFieldglass', elizaOn);
       setDotState('railDotClara', claraOn);
       setDotState('railDotRome', romeOn);
       setDotState('railDotFrontier', frontierOn);
@@ -3474,6 +3509,7 @@
           if (fid === 'frameVoice') syncEmbedForPane('voice', true);
           else if (fid === 'frameVideo') syncEmbedForPane('video', true);
           else if (fid === 'frameEliza') syncEmbedForPane('eliza', true);
+          else if (fid === 'frameFieldglass') syncEmbedForPane('fieldglass', true);
           else if (fid === 'frameClara') syncEmbedForPane('clara', true);
           else if (fid === 'frameRome') syncEmbedForPane('rome', true);
           else if (fid === 'frameFrontier') syncEmbedForPane('frontier', true);
