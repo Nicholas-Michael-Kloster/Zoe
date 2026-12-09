@@ -85,9 +85,10 @@ Live queries against the local running `Qwen/Qwen2.5-0.5B-Instruct` loopback ser
 
 ## 3. Evidence & Source Artifacts
 
+- Plain-English 10-Slide PowerPoint Deck: [zoe_behavioral_tomography_7eq_proof.pptx](zoe_behavioral_tomography_7eq_proof.pptx) (rebuilt via [build_behavioral_tomography_7eq_deck.py](../scripts/build_behavioral_tomography_7eq_deck.py))
 - Core mathematical engine: [behavioral_tomography_7eq.py](../guiai-lab/guiai/gem/behavioral_tomography_7eq.py)
 - Multi-model proof runner: [verify_behavioral_tomography_7eq.py](../scripts/verify_behavioral_tomography_7eq.py)
-- Unit & replay test suite (`8/8 PASS`): [test_behavioral_tomography_7eq.py](../tests/test_behavioral_tomography_7eq.py)
+- Unit & replay test suite (`9/9 PASS`): [test_behavioral_tomography_7eq.py](../tests/test_behavioral_tomography_7eq.py)
 - Sealed JSON evidence packet: [behavioral-tomography-7eq-proof.json](../evidence/behavioral-tomography-7eq/behavioral-tomography-7eq-proof.json)
 - Cryptographic manifest: [SHA256SUMS.tomography7](../evidence/behavioral-tomography-7eq/SHA256SUMS.tomography7)
 - Live terminal CLI probe: `/home/cowboy/bin/zoe-tomography-probe`

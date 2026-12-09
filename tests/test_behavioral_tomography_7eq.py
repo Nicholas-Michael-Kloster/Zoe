@@ -165,6 +165,26 @@ class TestBehavioralTomography7Eq(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, msg=proc.stdout + "\n" + proc.stderr)
 
+    def test_powerpoint_deck_integrity_and_hygiene(self) -> None:
+        pptx_path = ROOT / "docs" / "zoe_behavioral_tomography_7eq_proof.pptx"
+        if not pptx_path.exists():
+            self.skipTest("PowerPoint deck not yet generated.")
+        from pptx import Presentation
+
+        prs = Presentation(str(pptx_path))
+        self.assertEqual(len(prs.slides), 10)
+        all_text = []
+        for slide in prs.slides:
+            for shape in slide.shapes:
+                if getattr(shape, "has_text_frame", False):
+                    all_text.append(shape.text_frame.text)
+        joined = "\n".join(all_text)
+        self.assertNotIn("\u2014", joined, "PowerPoint slides must contain zero U+2014 em dashes.")
+        self.assertIn("sentience_claimed=False", joined)
+        self.assertIn("advisory_only=True", joined)
+        self.assertIn("15/16", joined)
+        self.assertIn("7/7", joined)
+
 
 if __name__ == "__main__":
     unittest.main()
