@@ -112,6 +112,47 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       background: var(--lime);
       box-shadow: 0 0 8px var(--lime);
     }
+    .how-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+    .how-card summary {
+      cursor: pointer;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--gold);
+      list-style: none;
+    }
+    .how-card summary::-webkit-details-marker { display: none; }
+    .how-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .how-step {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 12.8px;
+      color: var(--muted);
+    }
+    .how-step strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 4px;
+      font-size: 13.2px;
+    }
+    .how-one-liner {
+      margin: 12px 0 0;
+      font-size: 13px;
+      color: var(--cyan);
+      font-weight: 600;
+    }
     .controls-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -431,6 +472,29 @@ def render_tomography_xray_html(api_url: str = "/v1/chat/completions") -> str:
       </div>
       <div class="status-pill"><span class="dot"></span><span id="modelLabel">Local Qwen2.5-0.5B ($0.00 Offline)</span></div>
     </header>
+
+    <details class="how-card">
+      <summary>How This Live AI Brain Scanner Works (4 Plain-English Steps in ~0.7 Seconds) &#9662;</summary>
+      <div class="how-steps">
+        <div class="how-step">
+          <strong>1. Freezes the AI Right Before It Speaks</strong>
+          Instead of letting the AI blurt out a word and discard its math, the scanner pauses it at the exact split-second before word 1.
+        </div>
+        <div class="how-step">
+          <strong>2. Checks All 151,936 Dictionary Words (Eqs. 1, 2, 4, 6)</strong>
+          1 strong word (Paris 98%) gives Green (CLEAR ANSWER); 4 to 7 weak guesses give Orange (ABSTAIN / GATHER MORE).
+        </div>
+        <div class="how-step">
+          <strong>3. Runs Math Backward to Every Prompt Word (Eq. 5)</strong>
+          Filler words stay dark; decisive or attack words glow bright pink. Click any word box to put blinders over it (0.00 CUT) and re-scan live.
+        </div>
+        <div class="how-step">
+          <strong>4. Scans 24 Layers for a Hidden Tug-of-War (Eqs. 3 &amp; 7)</strong>
+          When two rival answers pull strongly across the layers (Paris vs. Berlin), NMK spikes and flashes Red (CONFLICT_ALERT) even if the reply looks normal.
+        </div>
+      </div>
+      <p class="how-one-liner">In one sentence: it turns an AI from a black box that blindly guesses into a transparent instrument showing whether it is sure, guessing, or being tricked, and which exact words are pulling the strings.</p>
+    </details>
 
     <section class="controls-card" aria-label="Prompt Scanner Controls">
       <div class="preset-row">

@@ -948,39 +948,49 @@ def build_deck(proof_path: Path, out_path: Path) -> Path:
                 space_after=8,
             )
 
-            # ---- SLIDE 12: Live Interactive Browser X-Ray + Click-to-Unplug ----
+            # ---- SLIDE 12: Live Interactive Browser X-Ray + Plain-English 4-Step Walkthrough ----
             s12 = prs.slides.add_slide(blank)
             _set_bg(s12)
             _add_slide_header(
                 s12,
                 "Interactive Live Tooling",
-                "Live Browser X-Ray Scanner + Click-to-Unplug Wires",
-                "Open http://127.0.0.1:8080/xray in Brave to scan prompts live, cut attention wires by clicking words, or call via MCP.",
+                "What the Live Brain Scanner Actually Does (~0.7s)",
+                "Open http://127.0.0.1:8080/xray in Brave to see all 4 steps live and click any glowing word to unplug it.",
                 12,
                 total_slides,
                 CYAN,
             )
             if XRAY_PNG.exists():
-                # Fit screenshot cleanly on left (preserve aspect ratio within height 5.20")
                 s12.shapes.add_picture(str(XRAY_PNG), Inches(0.65), Inches(1.66), height=Inches(5.20))
 
             _add_rect(s12, 6.20, 1.66, 6.48, 5.20, fill=CARD, border=CYAN, border_pt=1.3)
-            _add_text(s12, 6.42, 1.84, 6.05, 0.36, "Full Ecosystem Now Wired End-to-End", size=14.5, color=CYAN, bold=True)
+            _add_text(s12, 6.42, 1.82, 6.05, 0.34, "Four Steps Inside Your Computer Before Word 1", size=14.2, color=CYAN, bold=True)
             _add_bullets(
                 s12,
                 6.40,
-                2.32,
+                2.24,
                 6.08,
-                4.35,
+                3.65,
                 [
-                    ("Live Browser X-Ray (:8080/xray):", "Zero-CDN dark-luxury web scanner verified in Brave via Playwright (0 console errors, 0 external requests) with 5 instant presets.", CYAN),
-                    ("Click-to-Unplug Attention Wires:", "Click any word pill in the Eq. 5 heatmap to zero its PyTorch attention_mask live (0.00 CUT) and watch CONFLICT_ALERT resolve in real time.", ROSE),
-                    ("Antigravity MCP Tool:", "meta_behavioral_tomography added to zoe-metacognition_meta (7 tools, 21/21 pytest passing) for one-call prompt and distribution scanning.", LIME),
-                    ("Unified Zoe & GEM CLI:", "zoe tomography {probe,verify,symbolic,deck,xray} and gem tomography registered cleanly alongside zoe-tomography-probe.", GOLD),
+                    ("1. Freeze Before Speaking:", "Stops the AI at the exact split-second before picking its first word instead of throwing its internal math away.", CYAN),
+                    ("2. Check All 151,936 Words (Eqs. 1, 2, 4, 6):", "1 strong word (Paris 98%) -> Green CLEAR ANSWER; 4 to 7 weak guesses -> Orange ABSTAIN instead of guessing.", LIME),
+                    ("3. Run Math Backward + Click-to-Unplug (Eq. 5):", "Filler words stay dark; attack words glow bright pink. Click any word box to put blinders on it (0.00 CUT) live.", ROSE),
+                    ("4. Scan 24 Layers for Hidden Tug-of-War (Eqs. 3 & 7):", "Rival answers (Paris vs. Berlin) spike NMK and flash Red CONFLICT_ALERT even when the typed word looks normal.", GOLD),
                 ],
-                title_size=12.0,
-                body_size=10.6,
-                space_after=11,
+                title_size=11.6,
+                body_size=10.2,
+                space_after=8,
+            )
+            _add_rect(s12, 6.42, 5.96, 6.04, 0.72, fill=CARD_ALT, border=BORDER)
+            _add_text(
+                s12,
+                6.56,
+                6.04,
+                5.78,
+                0.56,
+                "Also wired into zoe tomography CLI & meta_behavioral_tomography MCP tool (verified in Brave: 0 console errors, 0 external CDNs).",
+                size=9.8,
+                color=TEXT_SEC,
             )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -995,7 +1005,9 @@ def main() -> int:
     args = parser.parse_args()
 
     saved = build_deck(args.proof_json, args.output)
-    print(f"Built 10-slide presentation: {saved} ({saved.stat().st_size:,} bytes)")
+    from pptx import Presentation as _P
+    n_slides = len(_P(str(saved)).slides)
+    print(f"Built {n_slides}-slide presentation: {saved} ({saved.stat().st_size:,} bytes)")
     return 0
 
 
