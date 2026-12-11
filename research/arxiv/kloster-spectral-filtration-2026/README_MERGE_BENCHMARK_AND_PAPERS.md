@@ -34,5 +34,5 @@ python3 benchmarks/benchmark_shannon_vs_spectral_100.py --qwen-url http://127.0.
 
 ## 3. Companion Two-Paper Package (arXiv `cs.LG` / `cs.AI` & DARPA IPTO `HR001126S0011`)
 
-- **Paper I (The Measurement Foundation):** `papers_arxiv_darpa/Paper_I_Kloster_Spectral_Filtration_Shannon.tex` (`.pdf` pre-compiled) — *Beyond Logarithmic Tail Blowup: The Kloster Spectral Filtration Generating Theorem, 1-Lipschitz Sharpness, and Empirical Superiority Over Shannon Entropy*.
-- **Paper II (The Closed-Loop Control Architecture):** `papers_arxiv_darpa/Paper_II_Closed_Loop_Operational_Metacognition.tex` (`.pdf` pre-compiled) — *Closed-Loop Operational Metacognition: Unifying Superlevel Breadth, Layer-Cake Sharpness, Graph-Diffusion Deduplication, Sample Consensus, and Bicameral Action Gating*.
+- **Paper I (The Measurement Foundation):** `papers_arxiv_darpa/Paper_I_Kloster_Spectral_Filtration_Shannon.tex` (`.pdf` pre-compiled) — *Why Runtime Shannon Entropy Fails on Large Vocabularies: Layer-Cake Spectral Filtration, 1-Lipschitz Sharpness, and Exact Top-K Bounds*.
+- **Paper II (The Closed-Loop Control Architecture):** `papers_arxiv_darpa/Paper_II_Closed_Loop_Operational_Metacognition.tex` (`.pdf` pre-compiled) — *From Open-Loop Shannon Entropy to Closed-Loop Operational Metacognition: Superlevel Breadth, Graph-Diffusion Deduplication, Sample Consensus, and Bicameral Action Gating*.
