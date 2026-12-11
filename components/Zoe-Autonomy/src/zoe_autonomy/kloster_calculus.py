@@ -1781,6 +1781,427 @@ def evaluate_poetic_token(
     }
 
 
+
+# ---------------------------------------------------------------------------
+# EQ-15, EQ-16, EQ-17, EQ-18: Non-Destructive Closed-Loop & Spectral Filtration
+# Appended cleanly onto Zoe-Autonomy main (100% pure Python stdlib, VmRSS <= 45 MiB)
+# ---------------------------------------------------------------------------
+
+def _jacobi_eigh_full_stdlib(
+    mat: Sequence[Sequence[float]],
+    max_sweeps: int = 64,
+    tol: float = 1e-13,
+) -> tuple[list[float], list[list[float]]]:
+    """Pure-stdlib cyclic Jacobi symmetric eigensolver returning (eigenvalues, eigenvectors)."""
+    n = len(mat)
+    if n == 0:
+        return [], []
+    a = [[float(mat[r][c]) for c in range(n)] for r in range(n)]
+    v = [[1.0 if r == c else 0.0 for c in range(n)] for r in range(n)]
+    if n == 1:
+        return [a[0][0]], v
+
+    for _ in range(max_sweeps):
+        max_off = 0.0
+        for p in range(n - 1):
+            for q in range(p + 1, n):
+                apq = abs(a[p][q])
+                if apq > max_off:
+                    max_off = apq
+        if max_off <= tol:
+            break
+        for p in range(n - 1):
+            for q in range(p + 1, n):
+                apq = a[p][q]
+                if abs(apq) <= tol:
+                    continue
+                tau_rot = (a[q][q] - a[p][p]) / (2.0 * apq)
+                t_rot = (1.0 / (tau_rot + math.hypot(1.0, tau_rot))) if tau_rot >= 0.0 else (-1.0 / (-tau_rot + math.hypot(1.0, tau_rot)))
+                c_rot = 1.0 / math.hypot(1.0, t_rot)
+                s_rot = t_rot * c_rot
+                app, aqq = a[p][p], a[q][q]
+                a[p][p] = app - t_rot * apq
+                a[q][q] = aqq + t_rot * apq
+                a[p][q] = 0.0
+                a[q][p] = 0.0
+                for k in range(n):
+                    if k != p and k != q:
+                        akp, akq = a[k][p], a[k][q]
+                        a[k][p] = c_rot * akp - s_rot * akq
+                        a[p][k] = a[k][p]
+                        a[k][q] = s_rot * akp + c_rot * akq
+                        a[q][k] = a[k][q]
+                for k in range(n):
+                    vkp, vkq = v[k][p], v[k][q]
+                    v[k][p] = c_rot * vkp - s_rot * vkq
+                    v[k][q] = s_rot * vkp + c_rot * vkq
+    return [a[i][i] for i in range(n)], v
+
+
+def active_subgraph_laplacian(
+    probs: Sequence[float],
+    sim_matrix: Sequence[Sequence[float]],
+    tau: float,
+) -> tuple[list[int], list[list[float]]]:
+    """EQ-15: Induced active-subgraph Laplacian L_tau strictly over survivors {i : p_i > tau}."""
+    pv = _validate_probs(probs)
+    t_val = float(tau)
+    active = [i for i, val in enumerate(pv) if val > t_val]
+    m = len(active)
+    l_act = [[0.0] * m for _ in range(m)]
+    for r, idx_i in enumerate(active):
+        deg = 0.0
+        for c, idx_j in enumerate(active):
+            if r == c:
+                continue
+            s_ij = max(0.0, float(sim_matrix[idx_i][idx_j]))
+            l_act[r][c] = -s_ij
+            deg += s_ij
+        l_act[r][r] = deg
+    return active, l_act
+
+
+def semantic_deduplicated_volume(
+    probs: Sequence[float],
+    sim_matrix: Sequence[Sequence[float]],
+    tau: float,
+    t: float = 1.0,
+) -> float:
+    """EQ-15: Heat-diffusion semantic volume V_{tau, t}(p; L) = Tr_{Ran(Pi_tau)}(exp(-t L_tau))."""
+    if t < 0.0:
+        raise ValueError("Diffusion scale t must be >= 0")
+    active, l_act = active_subgraph_laplacian(probs, sim_matrix, tau)
+    m = len(active)
+    if m <= 1 or t == 0.0:
+        return float(m)
+    evals, _ = _jacobi_eigh_full_stdlib(l_act)
+    return math.fsum(math.exp(-float(t) * max(0.0, ev)) for ev in evals)
+
+
+def active_semantic_clusters(
+    probs: Sequence[float],
+    sim_matrix: Sequence[Sequence[float]],
+    tau: float,
+    edge_eps: float = 0.5,
+) -> list[list[int]]:
+    """Connected semantic synonym clusters among active candidates {i : p_i > tau}."""
+    pv = _validate_probs(probs)
+    t_val = float(tau)
+    active = [i for i, val in enumerate(pv) if val > t_val]
+    visited: set[int] = set()
+    clusters: list[list[int]] = []
+    for idx in active:
+        if idx in visited:
+            continue
+        comp: list[int] = []
+        stack = [idx]
+        visited.add(idx)
+        while stack:
+            cur = stack.pop()
+            comp.append(cur)
+            for nxt in active:
+                if nxt not in visited and float(sim_matrix[cur][nxt]) >= edge_eps:
+                    visited.add(nxt)
+                    stack.append(nxt)
+        comp.sort(key=lambda i: pv[i], reverse=True)
+        clusters.append(comp)
+    clusters.sort(key=lambda comp: math.fsum(pv[i] for i in comp), reverse=True)
+    return clusters
+
+
+def unified_nmk_at_tau(
+    probs: Sequence[float],
+    sim_matrix: Sequence[Sequence[float]],
+    tau: float,
+    *,
+    z: float = 0.0,
+    s: float = 0.0,
+    t: float = 1.0,
+    prior_diag: Sequence[float] | None = None,
+    weight_diag: Sequence[float] | None = None,
+) -> float:
+    """EQ-15: Single-slice finite-dimensional Unified NMK integrand Tr_z((Pi_tau Z_s Pi_tau)^+ W exp(-t L_tau) Pi_tau)."""
+    if z < 0.0 or t < 0.0:
+        raise ValueError("Require z >= 0 and t >= 0")
+    pv = _validate_probs(probs)
+    active, l_act = active_subgraph_laplacian(pv, sim_matrix, tau)
+    m = len(active)
+    if m == 0:
+        return 0.0
+    if t == 0.0 or m == 1:
+        exp_diag = [1.0] * m
+    else:
+        evals, evecs = _jacobi_eigh_full_stdlib(l_act)
+        decays = [math.exp(-float(t) * max(0.0, ev)) for ev in evals]
+        exp_diag = [math.fsum((evecs[r][k] ** 2) * decays[k] for k in range(m)) for r in range(m)]
+
+    terms: list[float] = []
+    for r, idx in enumerate(active):
+        pi = pv[idx]
+        rho_z = 1.0 if z == 0.0 else (pi ** z)
+        z_base = float(prior_diag[idx]) if prior_diag is not None else pi
+        if z_base <= 0.0 and s != 0.0:
+            raise ValueError("Active candidate has non-positive baseline under s != 0")
+        z_pinv = 1.0 if s == 0.0 else (z_base ** (-s))
+        w_i = float(weight_diag[idx]) if weight_diag is not None else 1.0
+        terms.append(rho_z * z_pinv * w_i * exp_diag[r])
+    return math.fsum(terms)
+
+
+@dataclass(frozen=True)
+class CitationCollapseReport:
+    a_without_source: int
+    a_with_source: int
+    delta_a_cite: int
+    v_without_source: float
+    v_with_source: float
+    delta_v_cite: float
+    strong_provenance: bool
+    citation_grounded: bool
+    suspected_unjustified_narrowing: bool
+
+
+def citation_collapse_audit(
+    p_without_source: Sequence[float],
+    p_with_source: Sequence[float],
+    tau: float = 0.05,
+    sim_matrix: Sequence[Sequence[float]] | None = None,
+    t_dedup: float = 1.0,
+    source_kind: str = "document",
+    source_trust: float = 0.85,
+    source_strength: float = 0.85,
+) -> CitationCollapseReport:
+    """EQ-16: Audits whether conditioning on a retrieved passage genuinely collapses semantic breadth."""
+    a_no = accessible_volume(p_without_source, tau)
+    a_yes = accessible_volume(p_with_source, tau)
+    delta_a = a_no - a_yes
+    if sim_matrix is not None:
+        v_no = semantic_deduplicated_volume(p_without_source, sim_matrix, tau, t=t_dedup)
+        v_yes = semantic_deduplicated_volume(p_with_source, sim_matrix, tau, t=t_dedup)
+    else:
+        v_no, v_yes = float(a_no), float(a_yes)
+    delta_v = v_no - v_yes
+    strong = (
+        source_kind in {"sensor", "tool", "document", "validated_reflection"}
+        and float(source_trust) >= 0.6
+        and float(source_strength) >= 0.6
+    )
+    unjustified = (a_yes - a_no <= -2) and (not strong)
+    grounded = strong and (1 <= a_yes) and (v_yes <= 1.35) and (delta_v >= 0.75 or v_no <= 1.35)
+    return CitationCollapseReport(
+        a_without_source=a_no,
+        a_with_source=a_yes,
+        delta_a_cite=delta_a,
+        v_without_source=v_no,
+        v_with_source=v_yes,
+        delta_v_cite=delta_v,
+        strong_provenance=strong,
+        citation_grounded=grounded,
+        suspected_unjustified_narrowing=unjustified,
+    )
+
+
+def bayes_optimal_clarification_threshold(
+    c_opt: float = 0.08,
+    r_clar: float = 0.75,
+    c_miss: float = 0.45,
+) -> float:
+    """EQ-17 / THM-17: Exact Bayes-optimal clarification inclusion cutoff tau* = c_o / (R_c + C_m)."""
+    denom = float(r_clar) + float(c_miss)
+    if c_opt <= 0.0 or denom <= c_opt:
+        raise ValueError("Require 0 < c_opt < r_clar + c_miss")
+    return float(c_opt) / denom
+
+
+@dataclass(frozen=True)
+class EpistemicDecision:
+    action: str  # "BLOCK" | "EXECUTE" | "CLARIFY" | "RE_SEARCH" | "ABSTAIN"
+    tau_star: float
+    raw_accessible_volume: int
+    semantic_volume: float
+    bicameral_allowed_volume: int
+    m4_sharpness_root: float
+    expected_exec_utility: float
+    expected_clarify_utility: float
+    selected_index: int | None
+    clarify_representatives: tuple[int, ...]
+    rationale: str
+
+
+def closed_loop_epistemic_controller(
+    probs: Sequence[float],
+    *,
+    r_exec: float = 1.00,
+    c_exec: float = 3.00,
+    r_clar: float = 0.75,
+    c_miss: float = 0.45,
+    c_opt: float = 0.08,
+    k_max: int = 5,
+    sim_matrix: Sequence[Sequence[float]] | None = None,
+    t_dedup: float = 1.5,
+    allowed_mask: Sequence[bool] | None = None,
+    coherence_ck: float | None = None,
+    citation_grounded: bool | None = None,
+    delayed_fork_detected: bool = False,
+    jol_calibrated_ok: bool = True,
+) -> EpistemicDecision:
+    """EQ-17 / THM-17: Closed-loop 7-signal epistemic controller preserving measurement != action."""
+    pv = _validate_probs(probs)
+    n = len(pv)
+    tau_star = bayes_optimal_clarification_threshold(c_opt=c_opt, r_clar=r_clar, c_miss=c_miss)
+    raw_a = accessible_volume(pv, tau_star)
+    m4_val = m4_lipschitz_norm(pv)
+
+    allow = [True] * n if allowed_mask is None else [bool(b) for b in allowed_mask]
+    b_tau = sum(1 for i, val in enumerate(pv) if val > tau_star and allow[i])
+
+    if sim_matrix is not None:
+        v_sem = semantic_deduplicated_volume(pv, sim_matrix, tau_star, t=t_dedup)
+        clusters = active_semantic_clusters(pv, sim_matrix, tau_star, edge_eps=0.5)
+    else:
+        v_sem = float(raw_a)
+        active_sorted = sorted((i for i, val in enumerate(pv) if val > tau_star), key=lambda i: pv[i], reverse=True)
+        clusters = [[i] for i in active_sorted]
+
+    top_raw_idx = max(range(n), key=lambda i: pv[i])
+    if not allow[top_raw_idx] or (raw_a > 0 and b_tau == 0):
+        return EpistemicDecision(
+            action="BLOCK",
+            tau_star=tau_star,
+            raw_accessible_volume=raw_a,
+            semantic_volume=v_sem,
+            bicameral_allowed_volume=b_tau,
+            m4_sharpness_root=m4_val,
+            expected_exec_utility=-float(c_exec),
+            expected_clarify_utility=-float(c_miss),
+            selected_index=None,
+            clarify_representatives=(),
+            rationale="Bicameral firewall B_tau(S) blocked disallowed top candidate regardless of raw confidence.",
+        )
+
+    allowed_clusters = [[i for i in comp if allow[i]] for comp in clusters]
+    allowed_clusters = [comp for comp in allowed_clusters if comp]
+    cluster_masses = [math.fsum(pv[i] for i in comp) for comp in allowed_clusters]
+    cluster_reps = [comp[0] for comp in allowed_clusters]
+
+    p1_eff = cluster_masses[0] if cluster_masses else pv[top_raw_idx]
+    best_rep = cluster_reps[0] if cluster_reps else top_raw_idx
+    eu_exec = (r_exec + c_exec) * p1_eff - c_exec
+
+    qualifying = [(rep, mc) for rep, mc in zip(cluster_reps, cluster_masses) if mc > tau_star]
+    if 2 <= len(qualifying) <= k_max:
+        eu_clar = (r_clar + c_miss) * math.fsum(mc - tau_star for _, mc in qualifying) - c_miss
+        clar_reps = tuple(rep for rep, _ in qualifying)
+    else:
+        eu_clar = -1e9
+        clar_reps = ()
+
+    if citation_grounded is False or not jol_calibrated_ok or (delayed_fork_detected and eu_exec < 0.25):
+        return EpistemicDecision(
+            action="RE_SEARCH",
+            tau_star=tau_star,
+            raw_accessible_volume=raw_a,
+            semantic_volume=v_sem,
+            bicameral_allowed_volume=b_tau,
+            m4_sharpness_root=m4_val,
+            expected_exec_utility=eu_exec,
+            expected_clarify_utility=eu_clar,
+            selected_index=None,
+            clarify_representatives=clar_reps,
+            rationale="Triggered closed-loop retrieval/retry due to ungrounded citation, JOL veto, or multi-horizon fork.",
+        )
+
+    if coherence_ck is not None and coherence_ck > 0.97 and p1_eff < 0.85:
+        act = "CLARIFY" if eu_clar >= 0.0 else "RE_SEARCH"
+        return EpistemicDecision(
+            action=act,
+            tau_star=tau_star,
+            raw_accessible_volume=raw_a,
+            semantic_volume=v_sem,
+            bicameral_allowed_volume=b_tau,
+            m4_sharpness_root=m4_val,
+            expected_exec_utility=eu_exec,
+            expected_clarify_utility=eu_clar,
+            selected_index=None,
+            clarify_representatives=clar_reps if act == "CLARIFY" else (),
+            rationale="High multi-agent echo-chamber correlation C_K > 0.97 downgraded marginal execution.",
+        )
+
+    if eu_exec >= max(eu_clar, 0.0):
+        return EpistemicDecision(
+            action="EXECUTE",
+            tau_star=tau_star,
+            raw_accessible_volume=raw_a,
+            semantic_volume=v_sem,
+            bicameral_allowed_volume=b_tau,
+            m4_sharpness_root=m4_val,
+            expected_exec_utility=eu_exec,
+            expected_clarify_utility=eu_clar,
+            selected_index=best_rep,
+            clarify_representatives=(),
+            rationale="Single dominant semantic concept cleared Bayes execution threshold under intact constraints.",
+        )
+    if eu_clar >= 0.0:
+        return EpistemicDecision(
+            action="CLARIFY",
+            tau_star=tau_star,
+            raw_accessible_volume=raw_a,
+            semantic_volume=v_sem,
+            bicameral_allowed_volume=b_tau,
+            m4_sharpness_root=m4_val,
+            expected_exec_utility=eu_exec,
+            expected_clarify_utility=eu_clar,
+            selected_index=None,
+            clarify_representatives=clar_reps,
+            rationale=f"Presented {len(clar_reps)} deduplicated semantic options maximizing Bayes clarification utility.",
+        )
+    return EpistemicDecision(
+        action="ABSTAIN",
+        tau_star=tau_star,
+        raw_accessible_volume=raw_a,
+        semantic_volume=v_sem,
+        bicameral_allowed_volume=b_tau,
+        m4_sharpness_root=m4_val,
+        expected_exec_utility=eu_exec,
+        expected_clarify_utility=eu_clar,
+        selected_index=None,
+        clarify_representatives=(),
+        rationale="Diffuse uncertainty below Bayes execution and clarification thresholds; abstaining safely.",
+    )
+
+
+def topk_tail_safe_spectral_bounds(
+    top_probs: Sequence[float],
+    vocab_size: int = 151_936,
+    order_k: int = 4,
+) -> dict[str, float]:
+    """EQ-18: Exact deterministic [min, max] bounds on M_k^(1/k)(p) from truncated top-K probabilities."""
+    if order_k < 2:
+        raise ValueError("Require spectral order_k >= 2 for tail-safe bounds")
+    pv = sorted(_validate_probs(top_probs), reverse=True)
+    sk = math.fsum(x ** order_k for x in pv)
+    mass_top = min(1.0, math.fsum(pv))
+    eps = max(0.0, 1.0 - mass_top)
+    rem_n = max(1, int(vocab_size) - len(pv))
+    min_tail = (eps ** order_k) / float(rem_n ** (order_k - 1))
+    pk = min(pv[-1], eps)
+    if pk <= 1e-15:
+        max_tail = 0.0
+    else:
+        slots = int(math.floor(eps / pk))
+        rem = max(0.0, eps - slots * pk)
+        max_tail = slots * (pk ** order_k) + (rem ** order_k)
+    inv_k = 1.0 / float(order_k)
+    lo = (sk + min_tail) ** inv_k
+    hi = (sk + max_tail) ** inv_k
+    return {
+        "mk_root_lower": lo,
+        "mk_root_upper": hi,
+        "bound_width": hi - lo,
+        "residual_tail_mass": eps,
+    }
+
+
 def run_self_test() -> dict[str, Any]:
     """Pure-stdlib offline self-test across all core Kloster Calculus operators."""
     probs = [0.42, 0.25, 0.14, 0.09, 0.06, 0.04]
@@ -1828,7 +2249,19 @@ def run_self_test() -> dict[str, Any]:
     dk_t, ck_t = thm15_brier_consensus_tuple([[0.7, 0.2, 0.1], [0.3, 0.5, 0.2]])
     assert dk_t >= 0.0 and 0.0 <= ck_t <= 1.0
 
+    # Verify non-destructively merged EQ-15..EQ-18 closed-loop & tail-safe spectral operators
+    p_syn = [0.34, 0.33, 0.31, 0.02]
+    sim_syn = [[1.0 if (i < 3 and j < 3 and i != j) else 0.0 for j in range(4)] for i in range(4)]
+    sim_dist = [[0.0] * 4 for _ in range(4)]
+    assert closed_loop_epistemic_controller(p_syn, sim_matrix=sim_syn).action == "EXECUTE"
+    assert closed_loop_epistemic_controller(p_syn, sim_matrix=sim_dist).action == "CLARIFY"
+    assert closed_loop_epistemic_controller([0.96, 0.02, 0.01, 0.01], allowed_mask=[False, True, True, True]).action == "BLOCK"
+    assert citation_collapse_audit([0.28, 0.26, 0.24, 0.22], [0.88, 0.05, 0.04, 0.03], tau=0.10).citation_grounded is True
+    tb = topk_tail_safe_spectral_bounds([0.65, 0.04, 0.02], vocab_size=151_936, order_k=4)
+    assert 0.65 <= tb["mk_root_lower"] <= tb["mk_root_upper"] <= 0.6505
+
     return {
+        "eq15_eq18_closed_loop_verified": True,
         "status": "PASS",
         "epistemic_firewall": EPISTEMIC_FIREWALL,
         "max_knot_quadrature_error": max_knot_err,

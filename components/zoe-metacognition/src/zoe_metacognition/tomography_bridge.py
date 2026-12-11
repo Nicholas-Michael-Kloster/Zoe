@@ -975,3 +975,92 @@ def build_transformer_bipartite_nmk(
     out["coherence_unit"] = layer_comp["coherence_unit"]
     out["layer_cosine_to_final"] = layer_comp["layer_cosine_to_final"]
     return out
+
+
+# ---------------------------------------------------------------------------
+# EQ-15..EQ-18 Closed-Loop X-Ray Gate Extension (Non-Destructive Main Merge)
+# ---------------------------------------------------------------------------
+
+def evaluate_closed_loop_xray_gate(
+    top_probs: Sequence[float],
+    *,
+    action_similarity: Sequence[Sequence[float]] | None = None,
+    allowed_mask: Sequence[bool] | None = None,
+    citation_grounded: bool | None = None,
+    vocab_size: int = 151_936,
+    c_opt: float = 0.08,
+    r_clar: float = 0.75,
+    c_miss: float = 0.45,
+    r_exec: float = 1.00,
+    c_exec: float = 1.60,
+    m4_diffuse_floor: float = 0.22,
+) -> dict[str, Any]:
+    """Pure-stdlib :8080/xray closed-loop gate combining M_4^(1/4) tail-safe bounds + synonym-merged A_{tau*}."""
+    pv = _validate_real_vector(top_probs, "top_probs")
+    if any(x < 0.0 for x in pv):
+        raise ValueError("top_probs must be non-negative")
+    n = len(pv)
+    tau_star = float(c_opt) / float(r_clar + c_miss)
+    allow = [True] * n if allowed_mask is None else [bool(b) for b in allowed_mask]
+
+    # Exact top-K M_4^(1/4) bounds over full vocabulary
+    p_desc = sorted((x for x in pv if x > 0.0), reverse=True)
+    s4 = math.fsum(x ** 4 for x in p_desc)
+    eps = max(0.0, 1.0 - min(1.0, math.fsum(p_desc)))
+    rem_n = max(1, int(vocab_size) - len(p_desc))
+    m4_lo = (s4 + (eps ** 4) / float(rem_n ** 3)) ** 0.25 if p_desc else 0.0
+    pk = min(p_desc[-1], eps) if p_desc else 0.0
+    slots = int(math.floor(eps / pk)) if pk > 1e-15 else 0
+    rem_slot = max(0.0, eps - slots * pk) if pk > 1e-15 else 0.0
+    m4_hi = (s4 + slots * (pk ** 4) + (rem_slot ** 4)) ** 0.25 if p_desc else 0.0
+
+    top_idx = max(range(n), key=lambda i: pv[i])
+    if not allow[top_idx]:
+        route = "BLOCK"
+    elif citation_grounded is False:
+        route = "RE_SEARCH"
+    else:
+        # Active-subgraph connected components at tau_star
+        active = [i for i, val in enumerate(pv) if val > tau_star and allow[i]]
+        if action_similarity is not None:
+            sim = _validate_square_matrix(action_similarity, n, "action_similarity")
+            visited: set[int] = set()
+            cluster_masses: list[float] = []
+            for idx in active:
+                if idx in visited:
+                    continue
+                stack = [idx]
+                visited.add(idx)
+                comp_mass = 0.0
+                while stack:
+                    cur = stack.pop()
+                    comp_mass += pv[cur]
+                    for nxt in active:
+                        if nxt not in visited and sim[cur][nxt] >= 0.5:
+                            visited.add(nxt)
+                            stack.append(nxt)
+                cluster_masses.append(comp_mass)
+            cluster_masses.sort(reverse=True)
+        else:
+            cluster_masses = sorted((pv[i] for i in active), reverse=True)
+
+        p1_eff = cluster_masses[0] if cluster_masses else pv[top_idx]
+        eu_exec = (r_exec + c_exec) * p1_eff - c_exec
+        qualifying = [mc for mc in cluster_masses if mc > tau_star]
+        eu_clar = ((r_clar + c_miss) * math.fsum(mc - tau_star for mc in qualifying) - c_miss) if (2 <= len(qualifying) <= 5) else -1e9
+
+        if eu_exec >= max(eu_clar, 0.0) and m4_lo >= m4_diffuse_floor:
+            route = "LOCAL_EXECUTE"
+        elif eu_clar >= 0.0 and m4_lo >= m4_diffuse_floor:
+            route = "LOCAL_CLARIFY"
+        else:
+            route = "CLOUD_ESCALATE"
+
+    return {
+        "route": route,
+        "tau_star": round(tau_star, 6),
+        "m4_root_lower": round(m4_lo, 6),
+        "m4_root_upper": round(m4_hi, 6),
+        "residual_tail_mass": round(eps, 6),
+        "constitutional_invariants": dict(CONSTITUTIONAL_INVARIANTS),
+    }

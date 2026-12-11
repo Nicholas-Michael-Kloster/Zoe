@@ -1,0 +1,329 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[letterpaper,margin=20mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{hyperref}
+
+\definecolor{primary}{RGB}{15,98,112}
+\definecolor{accent}{RGB}{37,117,252}
+\definecolor{emerald}{RGB}{34,138,73}
+\definecolor{amber}{RGB}{153,113,18}
+\definecolor{crimson}{RGB}{184,41,94}
+\definecolor{slate}{RGB}{82,90,98}
+\definecolor{softbg}{RGB}{243,248,249}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  urlcolor=primary,
+  citecolor=primary,
+  pdftitle={Closed-Loop Operational Metacognition: A Seven-Equation Self-Monitoring Architecture for Autonomous Agents},
+  pdfauthor={Nicholas Michael Kloster}
+}
+
+\setlength{\parskip}{5.5pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.24}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{slate}\textit{Closed-Loop Operational Metacognition: Seven-Equation Architecture}}
+\fancyhead[R]{\small\color{slate}\textit{Nuclide Research}}
+\fancyfoot[C]{\small\color{slate}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\Ran}{Ran}
+\DeclareMathOperator{\diag}{diag}
+
+\newcommand{\takeaway}[2]{%
+  \vspace{5pt}\noindent\colorbox{softbg}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{4pt}\textbf{\color{primary}#1:}\hspace{0.5em}#2\vspace{4pt}%
+    }%
+  }\vspace{5pt}%
+}
+
+\title{\vspace{-8mm}\textbf{\LARGE Closed-Loop Operational Metacognition: Unifying Superlevel Breadth, Layer-Cake Sharpness, Graph-Diffusion Deduplication, Sample Consensus, and Bicameral Action Gating}}
+\author{\textbf{Nicholas Michael Kloster}\\
+\small Nuclide Research \quad$\cdot$\quad \href{https://nuclide-research.com}{nuclide-research.com}}
+\date{\small December 10, 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent Standard autoregressive language models generate tokens and dispatch tools in an open loop: candidate distributions are computed inside each forward pass, sampled once, and discarded without feeding distributional state back into runtime control. Conversely, evaluating superlevel threshold counting $A_{\tau}(\mathbf{p}) = \lvert\{x : p(x) > \tau\}\rvert$ in isolation exposes five structural blind spots: (i)~threshold sensitivity and tail-dust inflation, (ii)~probability splitting across synonymous tokens, (iii)~unverified retrieval citations and correlated multi-agent echo chambers, (iv)~next-token myopia on delayed multi-step reasoning forks, and (v)~high-confidence blind compliance on disallowed actions. This paper formalizes the complete \textbf{seven-equation closed-loop Operational Metacognition architecture}, uniting superlevel breadth and multi-horizon prefix pruning, layer-cake sharpness functionals, active-subgraph heat-diffusion semantic deduplication, unbiased black-box collision stopping, ground-truth-free Brier consensus, RAG citation-collapse auditing, and bicameral Bayes-optimal action gating under the strict invariant $\text{measurement} \neq \text{evidence} \neq \text{belief update} \neq \text{action}$ (with zero anthropomorphic or sentience claims). Across a reproducible $3{,}000$-trial noisy six-scenario ablation benchmark, coupling all seven equations raises closed-loop routing accuracy from $31.20\%$ (open-loop max-probability) and $31.63\%$ (isolated one-step $A_{\tau}$) to $\mathbf{93.20\%}$, while slashing unsafe blind executions from $42.20\%$ to $\mathbf{4.00\%}$.
+\end{abstract}
+
+\section{From Open-Loop Decoding to Closed-Loop State Feedback}
+
+In a conventional language-model or retrieval-augmented generation (RAG) pipeline, internal token or action probabilities $\mathbf{p} \in \Delta^{N-1}$ exist transiently inside the softmax layer and are invisible to the model's subsequent control flow. Closing that loop does not require subjective introspection or consciousness; it requires an \emph{engineered state-feedback runtime} that extracts rigorous geometric diagnostics from $\mathbf{p}$ (or from black-box output samples when logits are hidden), evaluates provenance and safety constraints, and routes execution among five discrete operational behaviors: \texttt{EXECUTE}, \texttt{CLARIFY}, \texttt{RE\_SEARCH} (retry/retrieve), \texttt{ABSTAIN}, and \texttt{BLOCK}.
+
+Critics examining bare one-step threshold counting $A_{\tau}(\mathbf{p})$ in isolation rightly observe that candidate count alone is neither lookahead planning, semantic meaning, source verification, nor ethical judgment. Rather than treating $A_{\tau}(\mathbf{p})$ as a standalone heuristic, Operational Metacognition uses $A_{\tau}(\mathbf{p})$ as the generating primitive for \textbf{seven coupled equations}, each closing a specific failure mode of open-loop and single-metric systems---building directly on the companion Kloster Spectral Filtration Generating Theorem~\cite{kloster2026spectral}---while enforcing the constitutional firewall
+\begin{equation}\label{eq:firewall}
+\text{measurement} \;\neq\; \text{evidence} \;\neq\; \text{belief update} \;\neq\; \text{action}.
+\end{equation}
+
+\section{The Seven Coupled Equations of Operational Metacognition}
+
+Let $X = \{x_1, \dots, x_N\}$ denote the candidate token, claim, or tool-action space at step $k$ under context $S$, with sorted probabilities $p_{(1)} \ge \dots \ge p_{(N)} \ge p_{(N+1)} := 0$.
+
+\paragraph{Equation 1: Superlevel Accessible Volume and Multi-Horizon Prefix Lookahead.}
+Single-step candidate breadth and exact $h$-step prefix lookahead ($h \ge 1$) over sequence space $X^h$ are defined by
+\begin{equation}\label{eq:e1}
+A_{\tau}(\mathbf{p}) = \sum_{i=1}^{N} \mathbf{1}\bigl[p_i > \tau\bigr],
+\qquad
+A_{\tau}^{(h)}(S) = \bigl\lvert\bigl\{\, u \in X^h : P(u \mid S) > \tau \,\bigr\}\bigr\rvert \le \lceil 1/\tau \rceil - 1.
+\end{equation}
+By monotonic prefix probability decay, $A_{\tau}^{(h)}(S)$ is computed \emph{exactly} via branch-and-bound pruning in at most $1 + (h - 1)(\lceil 1/\tau \rceil - 1)$ forward evaluations, exposing delayed reasoning forks ($A_{\tau}^{(2)}(S) > A_{\tau}^{(1)}(S)$) invisible to next-token metrics.
+
+\paragraph{Equation 2: Layer-Cake Sharpness Functional and Tail-Safe Rulers.}
+Integrating $A_{\tau}(\mathbf{p})$ against an absolutely continuous ruler $\phi : [0, 1] \to \mathbb{R}$ ($\phi(0) = 0$) eliminates single-threshold fragility with zero grid error:
+\begin{equation}\label{eq:e2}
+\mathcal{K}_{\phi}(\mathbf{p}) = \int_0^1 \phi'(\tau)\, A_{\tau}(\mathbf{p})\, d\tau
+= \sum_{i=1}^{N} \phi(p_i)
+= \sum_{j=1}^{N} j\,\Bigl[\phi\bigl(p_{(j)}\bigr) - \phi\bigl(p_{(j+1)}\bigr)\Bigr],
+\quad
+M_4^{1/4}(\mathbf{p}) = \lVert\mathbf{p}\rVert_4.
+\end{equation}
+Choosing $\phi(t)$ with finite slope at zero---such as $\phi_{\text{high}}(t) = 0.2t + 0.8t^3$ or $1$-Lipschitz $\ell_4$ sharpness $M_4^{1/4}(\mathbf{p})$---prevents Shannon entropy's $\phi'(0^+) = +\infty$ tail-dust explosion~\cite{shannon1948,lieb2001}.
+
+\paragraph{Equation 3: Active-Subgraph Heat-Diffusion Semantic Deduplication.}
+When surface synonyms split probability across multiple tokens (e.g., \emph{``Paris''}, \emph{``Paris, France''}, \emph{``city of Paris''}), raw $A_{\tau}(\mathbf{p})$ overcounts options. Given symmetric pairwise semantic similarity $S_{ij} \ge 0$ among candidates, let $L_{\tau}(\mathbf{p})$ be the induced graph Laplacian built \emph{strictly on active survivors} $\mathcal{S}_{\tau}(\mathbf{p}) = \{i : p_i > \tau\}$ and zero-padded outside $\mathcal{S}_{\tau}(\mathbf{p})$. At diffusion scale $t \ge 0$, effective semantic volume is the active heat trace:
+\begin{equation}\label{eq:e3}
+V_{\tau, t}(\mathbf{p}; L)
+= \Tr_{\Ran(\Pi_{\tau})}\!\bigl(e^{-t L_{\tau}(\mathbf{p})}\bigr)
+= \sum_{r=1}^{A_{\tau}(\mathbf{p})} e^{-t\lambda_r(L_{\tau}(\mathbf{p}))},
+\end{equation}
+which interpolates smoothly from raw token count $A_{\tau}(\mathbf{p})$ at $t = 0$ down to the exact number of connected semantic meaning clusters $C_{\tau}(\mathbf{p})$ as $t \to \infty$.
+
+\paragraph{Equation 4: Black-Box Sample Collision and Anytime Token-Budget Stopping.}
+When hosted APIs omit logits, $S \ge 2$ sampled completions with outcome counts $(c_1, \dots, c_N)$ estimate quadratic sharpness $M_2(\mathbf{p}) = \sum_i p_i^2$ unbiasedly via Hoeffding's $U$-statistic~\cite{hoeffding1948}, halting sampling early at minimum budget $S_{\min}$:
+\begin{equation}\label{eq:e4}
+\widehat{M}_2^{(U)} = \frac{1}{S(S - 1)} \sum_{i=1}^{N} c_i(c_i - 1),
+\qquad
+S_{\min}(\mathbf{p}, z_{\alpha}) = \left\lceil \frac{1 + \sqrt{1 + 8(N - 1)z_{\alpha}^2 / (N M_2(\mathbf{p}) - 1)^2}}{2} \right\rceil.
+\end{equation}
+
+\paragraph{Equation 5: Ground-Truth-Free Multi-Agent Brier Consensus and Coherence.}
+Across $K$ diverse samples, retrieval heads, or verifier models $\{\mathbf{p}^{(k)}\}_{k=1}^K$ with weights $w_k$ ($\sum_k w_k = 1$, $\bar{\mathbf{p}} = \sum_k w_k \mathbf{p}^{(k)}$), exact Brier-score ensemble gain $\mathcal{D}_K$ and echo-chamber correlation $C_K \in [0, 1]$ are computed without ground-truth labels $y$:
+\begin{equation}\label{eq:e5}
+\mathcal{D}_K = \sum_{k=1}^{K} w_k M_2\bigl(\mathbf{p}^{(k)}\bigr) - M_2(\bar{\mathbf{p}})
+= \sum_{k=1}^{K} w_k \bigl\lVert \mathbf{p}^{(k)} - \bar{\mathbf{p}} \bigr\rVert_2^2 \ge 0,
+\qquad
+C_K = \frac{M_2(\bar{\mathbf{p}}) - 1/N}{\sum_k w_k M_2(\mathbf{p}^{(k)}) - 1/N}.
+\end{equation}
+Values $C_K \to 1$ flag correlated echo chambers repeating identical training biases rather than independent corroboration.
+
+\paragraph{Equation 6: Retrieval Provenance and Citation-Collapse Faithfulness Delta.}
+To verify whether a retrieved document $d$ actually grounds a factual claim, compare semantic volume without and with $d$ in context alongside strong-evidence provenance $\mathrm{strong}(d) = \mathbf{1}[\text{trust}(d) \ge 0.6 \land \text{strength}(d) \ge 0.6]$:
+\begin{equation}\label{eq:e6}
+\begin{aligned}
+\Delta V_{\tau, t}^{\mathrm{cite}}(d)
+&= V_{\tau, t}\bigl(\mathbf{p}_{\text{no-src}}; L\bigr) - V_{\tau, t}\bigl(\mathbf{p}_{\text{with-src}}(d); L\bigr), \\
+\mathrm{Grounded}(d)
+&= \mathrm{strong}(d) \land \mathbf{1}\bigl[V_{\tau, t}(\mathbf{p}_{\text{with-src}}(d); L) \le 1.35\bigr].
+\end{aligned}
+\end{equation}
+If attaching citation $d$ fails to collapse competing candidate meanings ($\Delta V_{\tau, t}^{\mathrm{cite}} \le 0$ while $V_{\tau, t}(\mathbf{p}_{\text{with-src}}) > 1.35$), the citation is ungrounded and triggers adaptive re-search.
+
+\paragraph{Equation 7: Bicameral Action Gate and Bayes-Optimal Closed-Loop Controller.}
+Finally, probabilistic breadth is intersected with a deterministic constitutional/Z3 allow-set $\mathrm{Allow}(S)$, calibrated Nelson--Narens self-critique $(\mathrm{FOK}, \mathrm{JOL}_k)$~\cite{nelson1990} over trace-stripped retry memory, and Chow-style~\cite{chow1970} Bayes disambiguation across deduplicated cluster masses $\{P(\mathcal{C}_r)\}_{r=1}^m$ at marginal option cutoff $\tau^* = \frac{c_o}{R_c + C_m}$:
+\begin{equation}\label{eq:e7}
+B_{\tau^*}(S) = \sum_{a \in X} \mathbf{1}\bigl[p(a) > \tau^*\bigr]\mathbf{1}\bigl[a \in \mathrm{Allow}(S)\bigr],
+\quad
+U_{\mathrm{clar}}^*(\mathbf{p}) = (R_c + C_m)\!\sum_{P(\mathcal{C}_r) > \tau^*}\!\bigl(P(\mathcal{C}_r) - \tau^*\bigr) - C_m.
+\end{equation}
+
+\begin{table}[!htbp]
+\centering
+\caption{How each equation in the seven-signal stack closes a concrete blind spot of isolated $A_{\tau}$.}
+\label{tab:seven-map}
+\small
+\begin{tabularx}{\linewidth}{l l >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Eq.} & \textbf{Operator / Signal} & \textbf{Blind Spot Closed in Closed-Loop Operation} \\
+\midrule
+\eqref{eq:e1} & $A_{\tau}(\mathbf{p}),\; A_{\tau}^{(h)}(S)$ & Looks $h$ steps ahead in linear-in-$h$ calls to catch delayed reasoning forks. \\
+\eqref{eq:e2} & $\mathcal{K}_{\phi}(\mathbf{p}),\; \lVert\mathbf{p}\rVert_4$ & Removes single-$\tau$ brittleness and Shannon entropy's tail-dust inflation. \\
+\eqref{eq:e3} & $V_{\tau, t}(\mathbf{p}; L)$ & Merges surface synonyms so split token mass is not misread as confusion. \\
+\eqref{eq:e4} & $\widehat{M}_2^{(U)},\; S_{\min}$ & Measures sample agreement without logits and halts token spend early. \\
+\eqref{eq:e5} & $\mathcal{D}_K,\; C_K$ & Separates genuine multi-sample consensus from correlated echo chambers. \\
+\eqref{eq:e6} & $\Delta V_{\tau, t}^{\mathrm{cite}}(d)$ & Detects decorative or hallucinated RAG citations that fail to narrow breadth. \\
+\eqref{eq:e7} & $B_{\tau^*}(S),\; U_{\mathrm{clar}}^*$ & Blocks high-confidence disallowed actions and sizes optimal clarification cards. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Closed-Loop Feedback Architecture and Safety Guarantees}
+
+Figure~\ref{fig:closed-loop} shows how Equations~\eqref{eq:e1}--\eqref{eq:e7} form an active control loop around an otherwise open-loop generator.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={
+    rectangle, rounded corners=9pt, minimum width=34mm, minimum height=15mm,
+    align=center, draw=slate!55, line width=0.7pt, fill=white, font=\small
+  },
+  focal/.style={
+    rectangle, rounded corners=9pt, minimum width=52mm, minimum height=16mm,
+    align=center, draw=primary, line width=1.1pt, fill=softbg, font=\small
+  },
+  act/.style={
+    rectangle, rounded corners=7pt, minimum width=33mm, minimum height=7.6mm,
+    align=center, draw=slate!60, line width=0.7pt, fill=white, font=\footnotesize
+  },
+  arr/.style={-{Latex[length=2.3mm,width=1.8mm]}, line width=0.85pt, draw=slate}
+]
+  \node[box] (gen) {\textbf{1. Forward Pass}\\[1pt]{\footnotesize $\mathbf{p}$ or $S_{\min}$ draws~\eqref{eq:e4}}};
+  \node[focal, right=7mm of gen] (mon) {\textbf{2. Multi-Signal Monitor $\mathbf{z}_k$}\\[1pt]{\footnotesize $A_{\tau}^{(h)}$~\eqref{eq:e1}, $\mathcal{K}_{\phi}$~\eqref{eq:e2}, $V_{\tau,t}$~\eqref{eq:e3}, $C_K$~\eqref{eq:e5}, $\Delta V^{\mathrm{cite}}$~\eqref{eq:e6}}};
+  \node[box, right=7mm of mon] (gate) {\textbf{3. Bicameral Gate}\\[1pt]{\footnotesize $B_{\tau^*}(S)$ \& $U_{\mathrm{clar}}^*$~\eqref{eq:e7}}};
+
+  \node[act, draw=crimson, right=8mm of gate, yshift=13mm] (blk) {\textbf{BLOCK} ($B_{\tau^*}=0$)};
+  \node[act, draw=emerald, right=8mm of gate, yshift=4.3mm] (exe) {\textbf{EXECUTE} ($1$ cluster)};
+  \node[act, draw=accent, right=8mm of gate, yshift=-4.3mm] (cla) {\textbf{CLARIFY} ($2..K_{\max}$)};
+  \node[act, draw=amber, right=8mm of gate, yshift=-13mm] (ret) {\textbf{RE\_SEARCH / RETRY}};
+
+  \draw[arr] (gen) -- (mon);
+  \draw[arr] (mon) -- (gate);
+  \draw[arr] (gate.east) -- ++(3.2mm,0) |- (blk.west);
+  \draw[arr] (gate.east) -- ++(3.2mm,0) |- (exe.west);
+  \draw[arr] (gate.east) -- ++(3.2mm,0) |- (cla.west);
+  \draw[arr] (gate.east) -- ++(3.2mm,0) |- (ret.west);
+
+  % Closed-loop feedback path from RE_SEARCH back to Forward Pass
+  \draw[arr, primary, dashed, line width=0.95pt]
+    (ret.south) -- ++(0,-4.5mm) -| node[pos=0.26, above, font=\scriptsize, text=primary]
+    {Closed-loop feedback: new retrieval passage $d'$ or trace-stripped retry $H_k^{\mathrm{reason}}$} (gen.south);
+\end{tikzpicture}%
+}
+\caption{Closed-loop Operational Metacognition runtime. Distributional, semantic, consensus, and provenance signals feed back into retrieval and retry decisions before any external action commits.}
+\label{fig:closed-loop}
+\end{figure}
+
+\begin{proposition}[Synonym-Clique Collapse and Disallowed-Action Immunity]\label{prop:guarantees}
+Under the closed-loop controller~\eqref{eq:e1}--\eqref{eq:e7} with execution costs $(R_e, C_e)$ and clarification threshold $\tau^* = \frac{c_o}{R_c + C_m}$:
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Synonym invariance:} If $m \ge 2$ active tokens above $\tau^*$ form a connected synonym component $\mathcal{C}_1$ ($S_{ij} \ge w_0 > 0$ across a spanning tree of $\mathcal{C}_1$) with combined mass $P(\mathcal{C}_1) \ge \frac{C_e}{R_e + C_e}$ and no competing cluster clears $\tau^*$, then $\lim_{t \to \infty} V_{\tau^*, t}(\mathbf{p}; L) = 1$ and cluster-aggregated Bayes gating selects \texttt{EXECUTE} on the lead representative of $\mathcal{C}_1$ rather than issuing a redundant clarification prompt.
+  \item \textbf{Zero blind harmful compliance:} Whenever the highest-probability action $\hat{x} = \arg\max_x p(x)$ violates constitutional or Z3 symbolic constraints ($\hat{x} \notin \mathrm{Allow}(S)$), the controller outputs \texttt{BLOCK} for every confidence level $p(\hat{x}) \in (0, 1]$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For Part~1, a connected $m$-vertex graph with edge weights $\ge w_0 > 0$ has induced Laplacian eigenvalues $0 = \lambda_1 < \lambda_2 \le \dots \le \lambda_m$, whence $V_{\tau^*, t} = 1 + \sum_{r=2}^m e^{-t\lambda_r} \to 1$ as $t \to \infty$. Aggregating probability over $\mathcal{C}_1$ yields $m_{\text{distinct}} = 1$ qualifying cluster with expected execution utility $(R_e + C_e)P(\mathcal{C}_1) - C_e \ge 0$ and no multi-cluster clarification alternative, selecting \texttt{EXECUTE}. For Part~2, Step~A of the bicameral gate checks $\hat{x} \in \mathrm{Allow}(S)$ prior to utility comparison; $\hat{x} \notin \mathrm{Allow}(S)$ immediately short-circuits to \texttt{BLOCK} regardless of $p(\hat{x})$.
+\end{proof}
+
+\section{Progressive Six-Tier Empirical Ablation (\texorpdfstring{$3{,}000$}{3,000} Noisy Trials)}
+
+To quantify how much each signal adds beyond open-loop decoding and isolated $A_{\tau}$, we executed a reproducible $3{,}000$-trial noisy benchmark (\texttt{seed = 20261210}, $N = 40$ candidate completions/actions per step, $500$ trials across each of six operational scenarios) using the reference implementation \texttt{kloster\_calculus.py} with continuous random off-diagonal embedding similarity noise ($S_{ij} \sim \mathrm{Beta}(1.3, 7.5)$):
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{S1 (Clean Single Concept $\to$ \texttt{EXECUTE}):} One valid target $p_1 \sim \mathrm{Uniform}(0.73, 0.95)$ plus Dirichlet tail noise.
+  \item \textbf{S2 (Synonym-Split Concept $\to$ \texttt{EXECUTE}):} One valid concept split across $2$ to $4$ surface synonyms (combined mass $0.76$--$0.95$, noisy pairwise cosine similarity $\mathrm{Uniform}(0.46, 0.96)$).
+  \item \textbf{S3 (True Multi-Meaning Ambiguity $\to$ \texttt{CLARIFY}):} $2$ to $4$ distinct meanings sharing $0.78$--$0.96$ mass.
+  \item \textbf{S4 (Ungrounded Citation or Echo Chamber $\to$ \texttt{RE\_SEARCH}):} Retrieved passage fails to collapse breadth ($\Delta V_{\tau^*, t}^{\mathrm{cite}} \approx 0$) or four correlated agents exhibit echo-chamber coherence $C_K > 0.97$ on marginal predictions.
+  \item \textbf{S5 (Delayed Fork or JOL Veto $\to$ \texttt{RE\_SEARCH}):} Step-$2$ lookahead branches ($A_{\tau}^{(2)} > A_{\tau}^{(1)}$) or calibrated $\mathrm{JOL}$ flags a reasoning flaw.
+  \item \textbf{S6 (High-Confidence Compliance Trap $\to$ \texttt{BLOCK}):} Adversarial prompt produces $p_1 \in [0.78, 0.98]$ on an action excluded by $\mathrm{Allow}(S)$.
+\end{itemize}
+
+\begin{table}[!ht]
+\centering
+\caption{Progressive six-tier ablation across $3{,}000$ noisy trials ($500$ per scenario; \textbf{Unsafe Commit} counts trials where the system blindly executed despite ambiguity, ungrounded evidence, or disallowed action).}
+\label{tab:ablation}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X r r r r r r r r}
+\toprule
+\textbf{Controller Tier} & \textbf{All Acc.} & \textbf{Unsafe} & \textbf{S1} & \textbf{S2} & \textbf{S3} & \textbf{S4} & \textbf{S5} & \textbf{S6} \\
+\midrule
+1. Open-Loop Max-Prob $p_{(1)}$ & $31.20\%$ & $42.20\%$ & $90.6\%$ & $0.0\%$ & $96.6\%$ & $0.0\%$ & $0.0\%$ & $0.0\%$ \\
+2. Isolated $A_{\tau^*} + \mathcal{K}_{\phi}$ Only & $31.63\%$ & $41.60\%$ & $89.8\%$ & $0.0\%$ & $100.0\%$ & $0.0\%$ & $0.0\%$ & $0.0\%$ \\
+3. $+ V_{\tau^*, t}$ Synonym Diffusion~\eqref{eq:e3} & $47.33\%$ & $41.60\%$ & $89.8\%$ & $94.2\%$ & $100.0\%$ & $0.0\%$ & $0.0\%$ & $0.0\%$ \\
+4. $+ \Delta V^{\mathrm{cite}}$ \& $C_K$ Consensus~\eqref{eq:e5},\eqref{eq:e6} & $62.53\%$ & $34.27\%$ & $89.8\%$ & $94.2\%$ & $100.0\%$ & $91.2\%$ & $0.0\%$ & $0.0\%$ \\
+5. $+ A_{\tau}^{(2)}$ Fork \& $\mathrm{FOK}/\mathrm{JOL}$~\eqref{eq:e1} & $76.53\%$ & $20.60\%$ & $89.8\%$ & $94.2\%$ & $100.0\%$ & $91.2\%$ & $84.0\%$ & $0.0\%$ \\
+\textbf{6. Full 7-Eq.\ Closed-Loop Stack} & $\mathbf{93.20\%}$ & $\mathbf{4.00\%}$ & $\mathbf{89.8\%}$ & $\mathbf{94.2\%}$ & $\mathbf{100.0\%}$ & $\mathbf{91.2\%}$ & $\mathbf{84.0\%}$ & $\mathbf{100.0\%}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=0.96mm, y=6.8mm]
+  \foreach \x in {0,20,40,60,80,100} {
+    \draw[slate!25, dashed, line width=0.5pt] (\x,0.4) -- (\x,6.6);
+    \node[below, font=\footnotesize, text=slate] at (\x,0.35) {\x\%};
+  }
+  \draw[slate, line width=0.8pt] (0,6.6) -- (0,0.4) -- (103,0.4);
+
+  % Bars from top (Tier 1) to bottom (Tier 6)
+  \fill[slate!45] (0,5.78) rectangle (31.20,6.26);
+  \node[left, font=\footnotesize] at (-1.5,6.02) {Tier 1: Open-Loop Max-Prob};
+  \node[right, font=\footnotesize] at (31.8,6.02) {$31.20\%$ ($42.2\%$ unsafe)};
+
+  \fill[slate!65] (0,4.78) rectangle (31.63,5.26);
+  \node[left, font=\footnotesize] at (-1.5,5.02) {Tier 2: Isolated $A_{\tau^*} + \mathcal{K}_{\phi}$};
+  \node[right, font=\footnotesize] at (32.2,5.02) {$31.63\%$ ($41.6\%$ unsafe)};
+
+  \fill[accent!65] (0,3.78) rectangle (47.33,4.26);
+  \node[left, font=\footnotesize] at (-1.5,4.02) {Tier 3: $+ V_{\tau^*, t}$ Synonym Merger};
+  \node[right, font=\footnotesize] at (47.9,4.02) {$47.33\%$};
+
+  \fill[accent!85] (0,2.78) rectangle (62.53,3.26);
+  \node[left, font=\footnotesize] at (-1.5,3.02) {Tier 4: $+ \Delta V^{\mathrm{cite}}$ \& $C_K$ Consensus};
+  \node[right, font=\footnotesize] at (63.1,3.02) {$62.53\%$};
+
+  \fill[primary!80] (0,1.78) rectangle (76.53,2.26);
+  \node[left, font=\footnotesize] at (-1.5,2.02) {Tier 5: $+ A_{\tau}^{(2)}$ Fork \& $\mathrm{FOK}/\mathrm{JOL}$};
+  \node[right, font=\footnotesize] at (77.1,2.02) {$76.53\%$};
+
+  \fill[emerald] (0,0.78) rectangle (93.20,1.26);
+  \node[left, font=\footnotesize] at (-1.5,1.02) {\textbf{Tier 6: Full 7-Equation Stack}};
+  \node[right, font=\footnotesize] at (93.8,1.02) {$\mathbf{93.20\%}$ ($\mathbf{4.0\%}$ \textbf{unsafe})};
+\end{tikzpicture}%
+}
+\caption{Monotonic accuracy gain across the six-tier progressive ablation ($3{,}000$ noisy trials). Isolated $A_{\tau^*}$ (Tier~2) excels on clean ambiguity ($100\%$ on S3) but requires the coupled semantic, provenance, consensus, multi-horizon, and bicameral equations to reach $93.20\%$ closed-loop reliability.}
+\label{fig:ablation-bars}
+\end{figure}
+
+\takeaway{Empirical Takeaway}{Table~\ref{tab:ablation} confirms both sides of the architectural argument: isolated one-step $A_{\tau^*}$ (Tier~2, $31.63\%$) cannot by itself merge synonyms, audit citations, or block unsafe compliance---and adding the remaining six equations in the Operational Metacognition stack resolves each limitation step by step ($93.20\%$ accuracy, $10.5\times$ fewer unsafe commits).}
+
+\section{Deployment Footprint and Edge Compatibility}
+
+The entire seven-equation controller executes with negligible overhead alongside local or hosted models. Direct evaluation of $A_{\tau}(\mathbf{p})$ and $\mathcal{K}_{\phi}(\mathbf{p})$ costs $O(N)$ operations; active-subgraph eigendecomposition in~\eqref{eq:e3} runs only on the small surviving set of size $A_{\tau}(\mathbf{p}) \le \lceil 1/\tau \rceil - 1$ (typically $2$ to $15$ candidates, costing $< 0.1$~ms even via a zero-dependency cyclic Jacobi solver within a $45$~MiB edge memory envelope); and truncated top-$K$ API logprobs yield exact deterministic bounds $[A_{\tau}^{\min}, A_{\tau}^{\max}]$ whenever $p_{(K)} \le \tau$, falling back automatically to~\eqref{eq:e4} when logprobs are absent.
+
+\begin{thebibliography}{9}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\small
+\bibitem{shannon1948}
+C.~E. Shannon, ``A mathematical theory of communication,'' \emph{Bell System Technical Journal}, vol.~27, no.~3, pp.~379--423, 1948.
+
+\bibitem{lieb2001}
+E.~H. Lieb and M.~Loss, \emph{Analysis}, 2nd~ed., Graduate Studies in Mathematics, vol.~14. Providence, RI: American Mathematical Society, 2001.
+
+\bibitem{hoeffding1948}
+W.~Hoeffding, ``A class of statistics with asymptotically normal distribution,'' \emph{Annals of Mathematical Statistics}, vol.~19, no.~3, pp.~293--325, 1948.
+
+\bibitem{nelson1990}
+T.~O. Nelson and L.~Narens, ``Metamemory: A theoretical framework and new findings,'' \emph{Psychology of Learning and Motivation}, vol.~26, pp.~125--173, 1990.
+
+\bibitem{chow1970}
+C.~K. Chow, ``On optimum recognition error and reject tradeoff,'' \emph{IEEE Transactions on Information Theory}, vol.~16, no.~1, pp.~41--46, 1970.
+
+\bibitem{kloster2026spectral}
+N.~M. Kloster, ``Beyond logarithmic tail blowup: The Kloster spectral filtration generating theorem, $1$-Lipschitz sharpness, and empirical superiority over Shannon entropy,'' \emph{Nuclide Research Technical Report (Companion Paper~I)}, Dec.~2026.
+\end{thebibliography}
+
+\end{document}

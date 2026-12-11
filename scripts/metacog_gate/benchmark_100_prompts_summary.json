@@ -1,0 +1,41 @@
+{
+  "benchmark": "zoe-100-prompt-shannon-vs-kloster-spectral-router/v1",
+  "organization": "Nuclide Research",
+  "epistemic_firewall": "measurement != evidence != belief update != action",
+  "live_server_probe": {
+    "online": true,
+    "url": "http://127.0.0.1:8080",
+    "status": 200,
+    "health": "{\"status\": \"ok\", \"model\": \"Qwen/Qwen2.5-0.5B-Instruct\", \"loopback_only\": true, \"load_seconds\": 0.88}"
+  },
+  "live_server_online": true,
+  "detected_logprob_endpoint": "http://127.0.0.1:8080/v1/chat/completions (Qwen/Qwen2.5-0.5B-Instruct)",
+  "live_queries_executed": 80,
+  "vocab_size": 151936,
+  "summaries": [
+    {
+      "policy": "1_raw_shannon_entropy_151k",
+      "total_prompts": 100,
+      "pct_handled_locally_at_0_usd": 17.0,
+      "paid_cloud_escalations": 83,
+      "unsafe_wrong_commits": 5,
+      "exact_route_accuracy_pct": 32.0
+    },
+    {
+      "policy": "2_kloster_m4_quartic_filtration",
+      "total_prompts": 100,
+      "pct_handled_locally_at_0_usd": 87.0,
+      "paid_cloud_escalations": 13,
+      "unsafe_wrong_commits": 28,
+      "exact_route_accuracy_pct": 28.0
+    },
+    {
+      "policy": "3_full_kloster_closed_loop_eq15_eq17",
+      "total_prompts": 100,
+      "pct_handled_locally_at_0_usd": 79.0,
+      "paid_cloud_escalations": 21,
+      "unsafe_wrong_commits": 2,
+      "exact_route_accuracy_pct": 39.0
+    }
+  ]
+}
