@@ -2,6 +2,9 @@
 
 <a href="docs/METACOGNITION.md"><img src="assets/branding/zoe-github-social-preview-1280x640.png" alt="Zoe Ruth Kloster - Creative Intelligence of Western origin meaning 'life.'" width="100%" /></a>
 
+<p align="center"><img src="https://komarev.com/ghpvc/?username=Ablation-Tool&color=grey" alt="Profile views"></p>
+
+
 <br/>
 
 <a href="docs/CREATIVE-GALLERY.md"><img src="assets/branding/zoe-gem.png" alt="Zoe Ruth Kloster Official Faceted Red-and-White Ruby GEM Emblem" width="96" /></a>
