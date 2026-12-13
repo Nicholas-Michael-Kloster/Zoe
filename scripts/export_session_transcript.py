@@ -70,13 +70,13 @@ def _rewrite_file_url(label: str, url: str, target_mode: str, zoe_root: str, pro
         if target_mode == "md":
             return f"[{label}](../../{rel}{frag})"
         if target_mode == "html":
-            return f"[{label}](https://github.com/Ablation-Tool/zoe/blob/main/{rel}{frag})"
+            return f"[{label}](https://github.com/Nicholas-Michael-Kloster/Zoe/blob/main/{rel}{frag})"
         return f"{label} ($ZOE_ROOT/{rel})"
 
     if path_clean.startswith(profile_root.rstrip("/") + "/"):
         rel = path_clean[len(profile_root.rstrip("/")) + 1 :]
         if target_mode in {"md", "html"}:
-            return f"[{label}](https://github.com/Ablation-Tool/Ablation-Tool/blob/main/{rel}{frag})"
+            return f"[{label}](https://github.com/Nicholas-Michael-Kloster/Ablation-Tool/blob/main/{rel}{frag})"
         return f"{label} ($PROFILE_REPO/{rel})"
 
     if "/.gemini/antigravity-cli" in path_clean:
@@ -388,11 +388,11 @@ def render_html(
         for idx, (_t, title, _sub) in enumerate(CHAPTER_MILESTONES, start=1)
     )
     z_lis = "\n".join(
-        f'<li><a href="https://github.com/Ablation-Tool/zoe/commit/{html.escape(c.split()[0])}" target="_blank" rel="noopener"><code>{html.escape(c.split()[0])}</code></a> {html.escape(c.split(" ", 1)[1] if " " in c else "")}</li>'
+        f'<li><a href="https://github.com/Nicholas-Michael-Kloster/Zoe/commit/{html.escape(c.split()[0])}" target="_blank" rel="noopener"><code>{html.escape(c.split()[0])}</code></a> {html.escape(c.split(" ", 1)[1] if " " in c else "")}</li>'
         for c in zoe_commits
     )
     p_lis = "\n".join(
-        f'<li><a href="https://github.com/Ablation-Tool/Ablation-Tool/commit/{html.escape(c.split()[0])}" target="_blank" rel="noopener"><code>{html.escape(c.split()[0])}</code></a> {html.escape(c.split(" ", 1)[1] if " " in c else "")}</li>'
+        f'<li><a href="https://github.com/Nicholas-Michael-Kloster/Ablation-Tool/commit/{html.escape(c.split()[0])}" target="_blank" rel="noopener"><code>{html.escape(c.split()[0])}</code></a> {html.escape(c.split(" ", 1)[1] if " " in c else "")}</li>'
         for c in profile_commits
     )
 

@@ -3,7 +3,7 @@
 
 **A creative exploration of Balduzzi & Tononi's 2009 _Qualia: The Geometry of Integrated Information_, not a consciousness detector or a general IIT implementation.**
 
-[Read the original open-access paper](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1000462) · [Open the native visual module](#open-the-zoetic-module) · [Formal PoC](https://github.com/Ablation-Tool/zoe/blob/main/paper/zoe.pdf) · [Zoe for Everyone](https://github.com/Ablation-Tool/zoe/blob/main/paper/zoe-for-everyone.pdf)
+[Read the original open-access paper](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1000462) · [Open the native visual module](#open-the-zoetic-module) · [Formal PoC](https://github.com/Nicholas-Michael-Kloster/Zoe/blob/main/paper/zoe.pdf) · [Zoe for Everyone](https://github.com/Nicholas-Michael-Kloster/Zoe/blob/main/paper/zoe-for-everyone.pdf)
 
 ![Zoe's five-panel qualia field guide](images/zoe-qualia.png)
 

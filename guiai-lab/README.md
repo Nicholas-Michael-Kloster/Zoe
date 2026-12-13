@@ -4,7 +4,7 @@ GUIAI Lab is the **native workbench included with Ablation** for agent-guided re
 
 The user’s real interactive CLI supplies labor. The workspace supplies memory and navigation. The human supplies direction and judgment. GUIAI supports any interactive agent executable through `--agent`, and custom argument lists through `--agent-command`; it provides no model or credentials.
 
-For how this improves investigation throughput without making analysis computation faster, see [GUIAI performance and investigation memory](https://github.com/Ablation-Tool/ablation/blob/master-gem-brain/docs/reference-modules/guiai-performance.md).
+For how this improves investigation throughput without making analysis computation faster, see [GUIAI performance and investigation memory](https://www.nuclide-research.com/ablation//blob/master-gem-brain/docs/reference-modules/guiai-performance.md).
 
 ## What the workbench does
 
@@ -52,7 +52,7 @@ Native GTK/VTE requires Linux with X11 and Python 3.10 or newer. Native Windows 
 
 ```bash
 sudo apt install python3-venv python3-tk python3-gi python3-cairo python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91
-git clone https://github.com/Ablation-Tool/ablation.git
+git clone https://www.nuclide-research.com/ablation/.git
 cd ablation
 python3 -m venv --system-site-packages .venv
 . .venv/bin/activate

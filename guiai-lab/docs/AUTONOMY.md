@@ -149,8 +149,8 @@ Opening the scene runs one deterministic in-memory cycle. Refreshing or selectin
 - [Native fresh-replay summary](../../evidence/autonomy/verification.json)
 - [Autonomy component](../../components/Zoe-Autonomy/)
 - [Operational Metacognition component](../../components/next-token-predictability/)
-- [Upstream Zoe-Autonomy paper](https://github.com/Ablation-Tool/Zoe-Autonomy/blob/main/paper/zoe-autonomy.pdf)
-- [Upstream informal explanation](https://github.com/Ablation-Tool/Zoe-Autonomy/blob/main/articles/informal-explanation.md)
+- [Upstream Zoe-Autonomy paper](https://github.com/Nicholas-Michael-Kloster/Zoe-Autonomy/blob/main/paper/zoe-autonomy.pdf)
+- [Upstream informal explanation](https://github.com/Nicholas-Michael-Kloster/Zoe-Autonomy/blob/main/articles/informal-explanation.md)
 
 The native verifier first checks the saved report's canonical digest, then reruns the complete experiment. It permits only Git commit-metadata drift: the saved and fresh `zoe_source.revision` may differ when the complete measured document, source-content hashes, integration hashes, goals, proposals, executions, controls, and evidence all match. Changing any measured value still fails verification.
 

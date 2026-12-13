@@ -61,7 +61,7 @@ python3 zoe_clara.py
 
 ## Honest Scope (`docs/CONSTITUTION.md`)
 
-- `scope = "lightweight_core"` (for Dorothy 3D Brain, Native Voice, 16 SymPy proofs, and all 17 GEM engines, visit `https://github.com/Ablation-Tool/zoe`).
+- `scope = "lightweight_core"` (for Dorothy 3D Brain, Native Voice, 16 SymPy proofs, and all 17 GEM engines, visit `https://github.com/Nicholas-Michael-Kloster/Zoe`).
 - `sentience_claimed = False`, `l5_agi_qualified = False`, `zoe_clone_claimed = False`, `external_actions = 0`.
 """
 
