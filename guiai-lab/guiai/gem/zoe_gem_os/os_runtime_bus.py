@@ -49,6 +49,7 @@ def _ensure_autonomy_path(repo_root: Path) -> None:
     for rel in (
         "components/Zoe-Autonomy/src",
         "components/ablation",
+        *( [os.environ["ZOE_ABLATION_ROOT"]] if "os" in globals() and os.environ.get("ZOE_ABLATION_ROOT") else [] ),
         "components/kevlar",
         "components/dBA",
         "components/gemseal",

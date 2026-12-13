@@ -63,15 +63,42 @@ _BINARY_MAGICS: tuple[bytes, ...] = (
 _DEFAULT_REPO_ROOT: Path = Path(__file__).resolve().parents[3]
 
 
-def _ensure_ablation_sys_path(repo_root: Path | None = None) -> Path:
-    """Prepend `REPO_ROOT / components / ablation` to `sys.path[0]` before importing ablation."""
+def resolve_external_ablation_root(repo_root: Path | None = None) -> Path | None:
+    """Locate an installed commercial ABLATION checkout without bundling commercial code in public Zoe."""
+    import os
     root = Path(repo_root).resolve() if repo_root is not None else _DEFAULT_REPO_ROOT
-    ablation_root = str((root / "components" / "ablation").resolve())
-    if not sys.path or sys.path[0] != ablation_root:
+    home = Path.home()
+    candidates: list[Path] = []
+    env_p = os.environ.get("ZOE_ABLATION_ROOT", "").strip() or os.environ.get("ABLATION_ROOT", "").strip()
+    if env_p:
+        candidates.append(Path(env_p).expanduser())
+    candidates.extend([
+        root / "components" / "ablation",
+        root.parent / "ablation",
+        home / "ablation",
+        home / "research" / "ablation",
+    ])
+    for cand in candidates:
+        try:
+            rc = cand.resolve()
+            if (rc / "ablation" / "__init__.py").is_file():
+                return rc
+        except OSError:
+            continue
+    return None
+
+
+def _ensure_ablation_sys_path(repo_root: Path | None = None) -> Path:
+    """Prepend discovered licensed ABLATION root to `sys.path[0]` when present."""
+    root = Path(repo_root).resolve() if repo_root is not None else _DEFAULT_REPO_ROOT
+    found = resolve_external_ablation_root(root)
+    target = found if found is not None else (root / "components" / "ablation").resolve()
+    ablation_root = str(target)
+    if found is not None and (not sys.path or sys.path[0] != ablation_root):
         while ablation_root in sys.path:
             sys.path.remove(ablation_root)
         sys.path.insert(0, ablation_root)
-    return Path(ablation_root)
+    return target
 
 
 @contextmanager

@@ -39,8 +39,8 @@ ZOE_BIN: str = str(_SIBLING_ZOE) if _SIBLING_ZOE.is_file() else (shutil.which("z
 _MONOREPO_PYTHONPATH_ENTRIES: Tuple[str, ...] = (
     str(REPO_ROOT / "components" / "Zoe-Autonomy" / "src"),
     str(REPO_ROOT / "guiai-lab"),
-    str(REPO_ROOT / "components" / "ablation"),
-    str(REPO_ROOT / "components" / "ablation" / "gem-lab"),
+    str(Path(os.environ.get("ZOE_ABLATION_ROOT") or (REPO_ROOT.parent / "ablation" if (REPO_ROOT.parent / "ablation" / "ablation").is_dir() else (Path.home() / "ablation" if (Path.home() / "ablation" / "ablation").is_dir() else REPO_ROOT / "components" / "ablation")))),
+    str(Path(os.environ.get("ZOE_ABLATION_ROOT") or (REPO_ROOT.parent / "ablation" if (REPO_ROOT.parent / "ablation" / "ablation").is_dir() else (Path.home() / "ablation" if (Path.home() / "ablation" / "ablation").is_dir() else REPO_ROOT / "components" / "ablation"))) / "gem-lab"),
 )
 
 # Prepend monorepo sources so components/ablation is never shadowed by external checkouts.

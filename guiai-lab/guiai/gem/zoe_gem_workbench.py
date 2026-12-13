@@ -34,6 +34,7 @@ from .zoe_ablation_bridge import (
     AblationAdvisoryReport,
     AblationBridge,
     attach_ablation_to_eddms,
+    resolve_external_ablation_root,
 )
 from .zoe_eddms import (
     EDDBMS_DOMAIN_MODULES,
@@ -265,7 +266,9 @@ def _prepare_export_dest(
 
 def _ensure_gem_lab_sys_path() -> Path:
     """Prepend `components/ablation/gem-lab` to `sys.path[0]` before importing `gem`."""
-    gem_lab_root = str((_DEFAULT_REPO_ROOT / "components" / "ablation" / "gem-lab").resolve())
+    ext_ab = resolve_external_ablation_root(_DEFAULT_REPO_ROOT)
+    base_ab = ext_ab if ext_ab is not None else (_DEFAULT_REPO_ROOT / "components" / "ablation")
+    gem_lab_root = str((base_ab / "gem-lab").resolve())
     if not sys.path or sys.path[0] != gem_lab_root:
         while gem_lab_root in sys.path:
             sys.path.remove(gem_lab_root)

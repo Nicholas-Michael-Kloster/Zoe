@@ -4037,7 +4037,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.self_test:
         return run_self_test(desktop_dir, obs_dir)
 
-    if os.environ.get("ZOE_STACK_NO_SPAWN", "").strip().lower() not in ("1", "true", "yes"):
+    # Skip duplicate multi-GB in-process PyTorch LLM prewarm when Qwen4-35B-A3B (:8088) is already serving
+    _qwen4_loopback_already_serving = bool(
+        _probe_one_endpoint(os.environ.get("ZOE_QWEN4_URL", "http://127.0.0.1:8088").rstrip("/") + "/health", timeout=0.25).get("reachable")
+    )
+    if (
+        not _qwen4_loopback_already_serving
+        and os.environ.get("ZOE_STACK_NO_SPAWN", "").strip().lower() not in ("1", "true", "yes")
+    ):
         ub = _load_unified_brain()
         if ub is not None and hasattr(ub, "get_unified_runtime"):
             ub.get_unified_runtime().prewarm_async(repo_root)

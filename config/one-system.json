@@ -2,7 +2,7 @@
   "schema_version": 1,
   "system": "Zoe One",
   "repository": {
-    "url": "https://github.com/Ablation-Tool/zoe",
+    "url": "https://github.com/Nicholas-Michael-Kloster/Zoe",
     "single_checkout": true,
     "repository_count": 1,
     "source_project_count": 13,
@@ -105,8 +105,8 @@
     "id": "pala",
     "contract": "pala-recovery/v1",
     "directory": "PALA",
-    "repository": "https://github.com/Ablation-Tool/zoe",
-    "upstream_repository": "https://github.com/Ablation-Tool/PALA",
+    "repository": "https://github.com/Nicholas-Michael-Kloster/Zoe",
+    "upstream_repository": "https://github.com/Nicholas-Michael-Kloster/Zoe",
     "revision": "5d16e62cf838d8b53b988ecf75b03aa034b42354",
     "list": "zoe pala --list",
     "run": "zoe pala /authorized/source.img /separate/output-directory --json",
@@ -169,7 +169,7 @@
   "canonical_engine": {
     "id": "engine",
     "directory": "Zoe-Autonomy",
-    "repository": "https://github.com/Ablation-Tool/Zoe-Autonomy",
+    "repository": "https://github.com/Nicholas-Michael-Kloster/Zoe-Autonomy",
     "revision": "0b6b8da9986c31d356fbe8aeb7c9f646ede03429",
     "module": "zoe_autonomy.cli",
     "python_path": "src"
@@ -177,7 +177,7 @@
   "research": {
     "id": "research",
     "directory": "next-token-predictability",
-    "repository": "https://github.com/Ablation-Tool/next-token-predictability",
+    "repository": "https://github.com/Nicholas-Michael-Kloster/next-token-predictability",
     "revision": "79575d94325a43b5dbbef17d38bc1cb1d56d9321",
     "role": "Operational Metacognition equation, papers, complete saved distributions, and independent verifiers"
   },
@@ -185,7 +185,7 @@
     {
       "id": "canonical-gem",
       "directory": "graphics-environment-manager",
-      "repository": "https://github.com/Ablation-Tool/graphics-environment-manager",
+      "repository": "https://github.com/Nicholas-Michael-Kloster/graphics-environment-manager",
       "revision": "0ab35bffa0453689f00b321a6a7e972d14bc8ba7",
       "module": "gem.cli",
       "python_path": ".",
@@ -197,7 +197,7 @@
     {
       "id": "brain-gem",
       "directory": "brain-gem",
-      "repository": "https://github.com/Ablation-Tool/brain-gem",
+      "repository": "https://github.com/Nicholas-Michael-Kloster/brain-gem",
       "revision": "7420a8f0d8d2c370a72b76d93defcc7fb585b913",
       "module": "brain_gem.cli",
       "python_path": ".",
@@ -209,7 +209,7 @@
     {
       "id": "gem-helen",
       "directory": "gem-helen",
-      "repository": "https://github.com/Ablation-Tool/gem-helen",
+      "repository": "https://github.com/Nicholas-Michael-Kloster/gem-helen",
       "revision": "273c4eeb6fd6044f1ab9068561ddc33290357eed",
       "module": "helen_gem.cli",
       "python_path": ".",
@@ -221,7 +221,7 @@
     {
       "id": "ablation-gem",
       "directory": "ablation",
-      "repository": "https://github.com/Ablation-Tool/ablation",
+      "repository": "https://www.nuclide-research.com/ablation/",
       "revision": "a75d337e3e5721a83a326863ceb1d8a79bce2c06",
       "branch": "main-reindex",
       "cwd": "gem-lab",
@@ -235,7 +235,7 @@
     {
       "id": "cerotto-gem",
       "directory": "cerotto",
-      "repository": "https://github.com/Ablation-Tool/cerotto",
+      "repository": "https://github.com/Nicholas-Michael-Kloster/cerotto",
       "revision": "b73d399b638b4de8a0a9829b17c95203c5deaabd",
       "module": "cerotto_gem.cli",
       "python_path": ".",

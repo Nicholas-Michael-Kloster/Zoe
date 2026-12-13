@@ -201,6 +201,8 @@ def probe_llama_server_capabilities(llama_bin: str) -> dict[str, bool]:
         "flash_attn": False,
         "cache_type_k": False,
         "lazy_mode": True,
+        "load_mode": False,
+        "moe_cache_mib": False,
     }
     if not llama_bin or not Path(llama_bin).is_file() or not os.access(llama_bin, os.X_OK):
         # Default assumption for unit tests with synthetic /usr/bin/llama-server path
@@ -224,6 +226,8 @@ def probe_llama_server_capabilities(llama_bin: str) -> dict[str, bool]:
     caps["flash_attn"] = ("--flash-attn" in help_txt or "-fa " in help_txt)
     caps["cache_type_k"] = ("--cache-type-k" in help_txt or "-ctk" in help_txt)
     caps["lazy_mode"] = "--lazy-mode" in help_txt
+    caps["load_mode"] = "--load-mode" in help_txt
+    caps["moe_cache_mib"] = "--moe-cache-mib" in help_txt
     return caps
 
 
@@ -263,7 +267,14 @@ def build_serve_command_ladder(
         "-np", "1",
     ]
     warmup_args = ["--no-warmup"] if caps["no_warmup"] else []
-    lazy_args = ["--lazy-mode", "auto"] if caps["lazy_mode"] else []
+    lazy_val = "on" if float(profile.get("ram_gib", 16.0)) < 44.0 else "auto"
+    lazy_args: list[str] = []
+    if caps.get("load_mode"):
+        lazy_args.extend(["--load-mode", "mmap"])
+    if caps["lazy_mode"]:
+        lazy_args.extend(["--lazy-mode", lazy_val])
+    if caps.get("moe_cache_mib") and float(profile.get("ram_gib", 16.0)) < 44.0:
+        lazy_args.extend(["--moe-cache-mib", "4096"])
     kv_args: list[str] = []
     if caps["flash_attn"]:
         kv_args.extend(["-fa", "on"])
@@ -287,9 +298,9 @@ def build_serve_command_ladder(
     spec_tier2: list[str] = ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"] if caps["draft_mtp"] else []
 
     if float(profile.get("ram_gib", 16.0)) < 44.0:
-        tier1 = [*base, "-ngl", "0", *warmup_args, *kv_args, "-c", "24576", *lazy_args, *spec_tier1]
-        tier2 = [*base, "-ngl", "0", *warmup_args, "-c", "16384", *lazy_args, *spec_tier2]
-        tier3 = [*base, "-ngl", "0", *warmup_args, "-c", "16384", *lazy_args]
+        tier1 = [*base, "-ngl", "0", *warmup_args, *kv_args, "-c", "12288", *lazy_args, *spec_tier1]
+        tier2 = [*base, "-ngl", "0", *warmup_args, *kv_args, "-c", "8192", *lazy_args, *spec_tier2]
+        tier3 = [*base, "-ngl", "0", *warmup_args, "-c", "8192", *lazy_args]
     else:
         tier1 = [*base, *warmup_args, *kv_args, "-c", ctx, *lazy_args, *spec_tier1]
         tier2 = [*base, "-ngl", "0", *warmup_args, "-c", ctx, *lazy_args, *spec_tier2]

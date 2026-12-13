@@ -43,7 +43,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .ablation_self_audit import run_commit_self_audit
 from .ergo_byo_provider import build_ergo_gated_payload, resolve_ergo_byo_profile
 from .unified import _stage_executable_if_noexec
-from .zoe_ablation_bridge import AblationBridge
+from .zoe_ablation_bridge import AblationBridge, resolve_external_ablation_root
 
 DEFENSE_CONTRACT: str = "zoe-unified-defense/v1"
 DEFAULT_HOST: str = "127.0.0.1"
@@ -360,7 +360,9 @@ class UnifiedDefenseService:
     # --- Lazy Loaders for the 10 Defensive Components ---
 
     def _load_ablation_modules(self) -> dict[str, Any]:
-        ablation_dir = self._comp_dir("components/ablation")
+        ablation_dir = resolve_external_ablation_root(self.repo_root)
+        if ablation_dir is None:
+            raise FileNotFoundError("Commercial ABLATION ($200 at https://www.nuclide-research.com/ablation/) is not installed locally")
         _ensure_sys_path(ablation_dir)
         from ablation.analyzers.apk_jni_mapper import APKJNIMapper
         from ablation.analyzers.dex_analyzer import DexAnalyzer
@@ -381,8 +383,9 @@ class UnifiedDefenseService:
         return _load_module_isolated("_zoe_defense_kevlar_policy", path)
 
     def _load_mcp_security(self) -> tuple[Any, Any]:
-        ablation_dir = self._comp_dir("components/ablation")
-        _ensure_sys_path(ablation_dir)
+        ablation_dir = resolve_external_ablation_root(self.repo_root)
+        if ablation_dir is not None:
+            _ensure_sys_path(ablation_dir)
         sec_dir = self._comp_dir("components/mcp-security/security-layer")
         mcp_scan = _load_module_isolated("_zoe_defense_mcp_scan", sec_dir / "mcp_scan.py")
         mcp_guard = _load_module_isolated("_zoe_defense_mcp_guard", sec_dir / "mcp_guard.py")
@@ -585,7 +588,9 @@ class UnifiedDefenseService:
 
     def _build_confined_source_context(self, target: Path, files: list[Path]) -> Any:
         """Build an Ablation SourceContext from pre-confined regular non-symlink files."""
-        ablation_dir = self._comp_dir("components/ablation")
+        ablation_dir = resolve_external_ablation_root(self.repo_root)
+        if ablation_dir is None:
+            raise FileNotFoundError("Commercial ABLATION ($200 at https://www.nuclide-research.com/ablation/) is not installed locally")
         _ensure_sys_path(ablation_dir)
         from ablation.analyzers.source_ingestion import (
             SourceContext,
