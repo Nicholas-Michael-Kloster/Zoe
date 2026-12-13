@@ -1,0 +1,204 @@
+{
+  "kit_part": 4,
+  "kit_name": "Zoe Biomimetic Twist-Lock Snap-On Ecosystem (Part 4)",
+  "scale_mode": "1:1 functional",
+  "executed": false,
+  "sentience_claimed": false,
+  "cure_claim": false,
+  "tokens_used": 0,
+  "twistlock_spec": {
+    "flange_od_mm": 72.0,
+    "knurl_amp_mm": 0.55,
+    "knurl_count": 36,
+    "flange_h_mm": 5.0,
+    "neck_od_mm": 46.0,
+    "neck_h_mm": 11.0,
+    "bore_id_mm": 18.0,
+    "lug_count": 3,
+    "lug_arc_deg": 48.0,
+    "lug_r_in_mm": 22.2,
+    "lug_r_out_mm": 28.2,
+    "lug_taper_radial_mm": 1.2,
+    "lug_z_start_mm": 5.4,
+    "lug_helical_lead_mm": 1.5,
+    "lug_thick_mm": 3.2
+  },
+  "mating_tolerances_mm": {
+    "neck_radial_clearance_mm": 0.35,
+    "lug_radial_clearance_mm": 0.4,
+    "entry_bay_angular_clearance_deg": 12.0,
+    "axial_neck_floor_clearance_mm": 0.5,
+    "axial_lug_ledge_entry_clearance_mm": 0.5,
+    "twist_engagement_deg": 45.0,
+    "coaxial_bore_id_mm": 18.0,
+    "cradle_07_radial_envelope_max_mm": 40.0,
+    "cradle_07_min_radial_clearance_mm": 2.5
+  },
+  "parts": [
+    {
+      "file": "14_twistlock_solar_battery_puck.stl",
+      "part_id": "14",
+      "kit_part": 4,
+      "kit_group": "Part 4 \u00b7 Biomimetic Twist-Lock Snap-On Ecosystem",
+      "label": "14 \u00b7 Solar / LiFePO4 Battery Puck",
+      "scad_source": "14_twistlock_solar_battery_puck.scad",
+      "scale_mode": "1:1 functional",
+      "triangles": 6228,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "degenerate_tris": 0,
+      "watertight": true,
+      "signed_volume_cm3": 105.0864,
+      "volume_cm3": 105.0864,
+      "bbox_min": [
+        -39.55,
+        -39.55,
+        0.0
+      ],
+      "bbox_max": [
+        39.55,
+        39.55,
+        38.0
+      ],
+      "dims_mm": [
+        79.1,
+        79.1,
+        38.0
+      ],
+      "max_radius_mm": 39.55,
+      "bytes": 311484,
+      "mating_notes": "79.1 x 79.1 x 38.0 mm field solar & LiFePO4 battery puck with -Z 1:1 72 mm 3-lead male bayonet (z=0..14.4 mm, 18.0 mm coaxial bore), 36-knurl grip rim, 6x convective side vents, dual 18650 cradle ribs, and 48x48 mm recessed solar bezel.",
+      "twistlock_mating": {
+        "bayonet_orientation": "-Z",
+        "bayonet_z_span_mm": [
+          0.0,
+          14.4
+        ],
+        "flange_od_mm": 72.0,
+        "neck_od_mm": 46.0,
+        "bore_id_mm": 18.0,
+        "lug_count": 3,
+        "lug_r_out_mm": 28.2,
+        "mates_with": [
+          "02_twistlock_receiver_female.stl",
+          "07_center_oled_chassis_cradle.stl"
+        ],
+        "twist_lock_angle_deg": 45.0
+      },
+      "executed": false,
+      "sentience_claimed": false,
+      "cure_claim": false,
+      "tokens_used": 0
+    },
+    {
+      "file": "15_twistlock_rotary_macro_dial.stl",
+      "part_id": "15",
+      "kit_part": 4,
+      "kit_group": "Part 4 \u00b7 Biomimetic Twist-Lock Snap-On Ecosystem",
+      "label": "15 \u00b7 Tactile Rotary Macro-Dial Pod",
+      "scad_source": "15_twistlock_rotary_macro_dial.scad",
+      "scale_mode": "1:1 functional",
+      "triangles": 5564,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "degenerate_tris": 0,
+      "watertight": true,
+      "signed_volume_cm3": 97.5032,
+      "volume_cm3": 97.5032,
+      "bbox_min": [
+        -40.0,
+        -40.0,
+        0.0
+      ],
+      "bbox_max": [
+        40.0,
+        40.0,
+        40.5
+      ],
+      "dims_mm": [
+        80.0,
+        80.0,
+        40.5
+      ],
+      "max_radius_mm": 40.0,
+      "bytes": 278284,
+      "mating_notes": "80.0 x 80.0 x 40.5 mm rotary encoder & 4-key mechanical macro pod with -Z 1:1 72 mm 3-lead male bayonet (z=0..14.4 mm), 45-deg chamfered skirt, 4x 14x14.8 mm MX/Choc switch wells, 24-detent crown collar, and stepped knurled encoder spindle.",
+      "twistlock_mating": {
+        "bayonet_orientation": "-Z",
+        "bayonet_z_span_mm": [
+          0.0,
+          14.4
+        ],
+        "flange_od_mm": 72.0,
+        "neck_od_mm": 46.0,
+        "bore_id_mm": 18.0,
+        "lug_count": 3,
+        "lug_r_out_mm": 28.2,
+        "mates_with": [
+          "02_twistlock_receiver_female.stl",
+          "07_center_oled_chassis_cradle.stl"
+        ],
+        "twist_lock_angle_deg": 45.0
+      },
+      "executed": false,
+      "sentience_claimed": false,
+      "cure_claim": false,
+      "tokens_used": 0
+    },
+    {
+      "file": "16_twistlock_comms_sdr_pod.stl",
+      "part_id": "16",
+      "kit_part": 4,
+      "kit_group": "Part 4 \u00b7 Biomimetic Twist-Lock Snap-On Ecosystem",
+      "label": "16 \u00b7 Rugged Comms / SDR Antenna Pod",
+      "scad_source": "16_twistlock_comms_sdr_pod.scad",
+      "scale_mode": "1:1 functional",
+      "triangles": 5484,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "degenerate_tris": 0,
+      "watertight": true,
+      "signed_volume_cm3": 133.5597,
+      "volume_cm3": 133.5597,
+      "bbox_min": [
+        -39.0,
+        -39.0,
+        0.0
+      ],
+      "bbox_max": [
+        39.0,
+        39.0,
+        54.0
+      ],
+      "dims_mm": [
+        78.0,
+        78.0,
+        54.0
+      ],
+      "max_radius_mm": 39.0,
+      "bytes": 274284,
+      "mating_notes": "78.0 x 78.0 x 54.0 mm rugged RF SDR pod with -Z 1:1 72 mm 3-lead male bayonet (z=0..14.4 mm, 18.0 mm coax IF/USB bore), 3x armor shield ribs, 10x radial heatsink fins, 19.05 mm hex wrench base, 3-step strain relief, and SMA/BNC boss.",
+      "twistlock_mating": {
+        "bayonet_orientation": "-Z",
+        "bayonet_z_span_mm": [
+          0.0,
+          14.4
+        ],
+        "flange_od_mm": 72.0,
+        "neck_od_mm": 46.0,
+        "bore_id_mm": 18.0,
+        "lug_count": 3,
+        "lug_r_out_mm": 28.2,
+        "mates_with": [
+          "02_twistlock_receiver_female.stl",
+          "07_center_oled_chassis_cradle.stl"
+        ],
+        "twist_lock_angle_deg": 45.0
+      },
+      "executed": false,
+      "sentience_claimed": false,
+      "cure_claim": false,
+      "tokens_used": 0
+    }
+  ]
+}

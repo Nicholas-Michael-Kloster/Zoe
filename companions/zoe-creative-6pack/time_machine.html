@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="icon" href="data:,"/>
+<title>Time Machine Desktop Skin Switcher (1982–1996) — Zoe Frontier OS</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #152036;
+    --panel2: #0f172a;
+    --stage: #0a101d;
+    --border: #2b3d59;
+    --ink: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --mint: #34d399;
+    --gold: #eab34b;
+    --pink: #f35670;
+    --violet: #c084fc;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: var(--mono); min-height: 100vh; overflow-x: hidden;
+  }
+  header {
+    background: var(--panel); border-bottom: 2px solid var(--gold);
+    padding: 12px 16px; display: flex; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .brand { font-weight: bold; font-size: 14px; letter-spacing: 0.04em; color: var(--gold); text-decoration: none; }
+  .nav-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; }
+  .nav-links a { color: var(--cyan); text-decoration: none; border: 1px solid var(--border); padding: 5px 10px; border-radius: 6px; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 14px; }
+  .intro {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 12px; padding: 12px 14px; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .intro h1 { margin: 0; font-size: 17px; color: var(--ink); }
+  .intro p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: #172238; color: var(--mint); }
+  .tabs { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tab-btn {
+    background: var(--panel); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: bold;
+  }
+  .tab-btn.active { background: #172a45; border-color: var(--gold); color: var(--gold); }
+  .shorthand-bar {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .shorthand-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .shorthand-btn {
+    background: #132038; color: var(--ink); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 9px; cursor: pointer; font-family: inherit; font-size: 11px; font-weight: bold;
+  }
+  .pane { display: none; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .pane.active { display: block; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .card h2 { margin: 0 0 8px; font-size: 14px; color: var(--cyan); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font-size: 12px; }
+  label { color: var(--muted); font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+  select, input[type="range"], input[type="text"], textarea, button.btn { font-family: inherit; font-size: 12px; }
+  select, input[type="text"] {
+    background: var(--stage); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 5px; padding: 5px 8px;
+  }
+  button.btn {
+    background: #1d3557; color: var(--ink); border: 1px solid #355070;
+    border-radius: 6px; padding: 6px 10px; cursor: pointer; font-weight: bold;
+  }
+  button.btn.primary { background: var(--cyan); color: #08101c; border-color: var(--cyan); }
+  button.btn.gold { background: var(--gold); color: #08101c; border-color: var(--gold); }
+  button.btn.mint { background: var(--mint); color: #08101c; border-color: var(--mint); }
+  button.btn.pink { background: var(--pink); color: #ffffff; border-color: var(--pink); }
+  .canvas-box {
+    background: var(--stage); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  canvas { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #070c17; border: 1px solid #1e2d45; }
+  textarea.code {
+    width: 100%; min-height: 150px; resize: vertical;
+    background: #070d19; color: #7dd3fc; border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; font-family: inherit; font-size: 12px; line-height: 1.5;
+  }
+  pre.term {
+    margin: 0; min-height: 120px; max-height: 200px; overflow: auto;
+    background: #040911; color: #34d399; border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; font-size: 12px; line-height: 1.45; white-space: pre-wrap;
+  }
+  .piano { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .key-btn {
+    flex: 1; min-width: 42px; padding: 12px 4px 8px; background: #1e293b; color: var(--ink);
+    border: 1px solid #475569; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 11px;
+  }
+  .key-btn.lit { background: var(--gold); color: #08101c; border-color: var(--gold); }
+  .epistemic-banner {
+    background: #172238; border: 1px solid var(--mint); color: var(--mint);
+    border-radius: 6px; padding: 6px 10px; font-size: 11px; margin-bottom: 10px;
+  }
+  footer {
+    margin-top: 16px; padding: 12px 14px; font-size: 11px; color: var(--muted);
+    border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  @media (max-width: 860px) {
+    .grid2 { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html">ZOE TIME MACHINE &middot; 1982&ndash;1996 DESKTOP SKIN ENGINE</a>
+  <nav class="nav-links" aria-label="Time Machine Navigation">
+    <a href="index.html">&larr; Creative Hub</a>
+    <a href="music_box.html">Living Music Box</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <section class="intro">
+    <div>
+      <h1>R5 1982&ndash;1996 "Time Machine" Desktop Skin Switcher</h1>
+      <p>Drop-in zero-CDN theme engine for Frontier OS Playground &amp; standalone retro workspaces. Click any era below to transform typography, bevels, cursors, and optional WebAudio click timbre.</p>
+    </div>
+    <div class="badges">
+      <span class="pill" id="activeSkinPill">Active: amiga13</span>
+      <span class="pill">Zero Autoplay</span>
+      <span class="pill">executed=False &middot; tokens_used=0</span>
+    </div>
+  </section>
+
+  <div id="tmSwitcherHost"></div>
+
+  <div class="epistemic-banner" id="tmStatusBanner">
+    Drop-in API ready: <code>window.ZoeTimeMachine.applySkin(id)</code> updates all 13 CSS custom properties + <code>data-tm-skin</code>.
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Playground Parity Preview Tabs">
+    <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="workbench">1. Workbench &amp; Terminal</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tokens">2. CSS Token Inspector</button>
+  </div>
+
+  <div class="shorthand-bar">
+    <span style="font-size:11px;font-weight:bold;color:var(--gold);">ARTLINE SHORTHAND STRIP</span>
+    <div class="shorthand-btns">
+      <button type="button" class="shorthand-btn" data-cmd="HEX_GRID">HEX(9)</button>
+      <button type="button" class="shorthand-btn" data-cmd="A_TAU">A_tau(p)</button>
+      <button type="button" class="shorthand-btn" data-cmd="SID_6581">SID 6581</button>
+      <button type="button" class="shorthand-btn" data-cmd="GEM_VDI">GEM VDI</button>
+    </div>
+  </div>
+
+  <section class="pane active" id="pane-workbench">
+    <div class="grid2">
+      <div class="card">
+        <h2>Retro Workstation Surface &amp; Controls</h2>
+        <div class="row">
+          <label>Quick Preset
+            <select id="eraPresetSelect" aria-label="Era Preset Select">
+              <option value="sm124">Atari ST SM124 (1985)</option>
+              <option value="amiga13" selected>Amiga Workbench 1.3 (1988)</option>
+              <option value="lisa">Apple Lisa (1983)</option>
+              <option value="nextstep">NeXTSTEP Slate (1989)</option>
+              <option value="acidburn">1995 Hackers Acid Burn</option>
+            </select>
+          </label>
+          <label>Scale <span id="scaleReadout">100</span>%
+            <input id="scaleRange" type="range" min="80" max="120" value="100"/>
+          </label>
+        </div>
+        <div class="row">
+          <button type="button" class="btn primary" id="demoRunBtn">Primary Action</button>
+          <button type="button" class="btn gold" id="demoGoldBtn">Gold Accent</button>
+          <button type="button" class="btn mint" id="demoMintBtn">Mint Verify</button>
+          <button type="button" class="btn pink" id="demoPinkBtn">Pink Halt</button>
+        </div>
+        <textarea class="code" id="sampleCode" aria-label="Sample Code Editor">10 REM ZOE FRONTIER OS TIME MACHINE
+20 LET SKIN$ = "AMIGA13"
+30 PRINT "A_TAU(P) = SUM(P > 0.08)"
+40 GOTO 10</textarea>
+        <div class="piano" aria-label="Retro Key Strip">
+          <button type="button" class="key-btn">C4</button>
+          <button type="button" class="key-btn lit">E4</button>
+          <button type="button" class="key-btn">G4</button>
+          <button type="button" class="key-btn">B4</button>
+          <button type="button" class="key-btn">C5</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Period Display Canvas &amp; Console</h2>
+        <div class="canvas-box" style="margin-bottom:10px;">
+          <canvas id="tmPreviewCanvas" width="460" height="210"></canvas>
+        </div>
+        <pre class="term" id="tmConsole" aria-label="System Console Output">ZoeTimeMachine initialized (skin: amiga13, click audio: OFF).
+Zero external CDNs. Zero autoplay. Ready for Playground drop-in.</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="pane" id="pane-tokens">
+    <div class="card">
+      <h2>Live :root CSS Variables &amp; Contract</h2>
+      <pre class="term" id="tokenDump"></pre>
+    </div>
+  </section>
+
+  <footer>
+    <span>Zoe Time Machine &middot; 5 Period Skins (SM124, Amiga 1.3, Apple Lisa, NeXTSTEP, Acid Burn)</span>
+    <span><a href="index.html" style="color:var(--cyan);">Return to Creative Hub</a></span>
+  </footer>
+</div>
+
+<script src="time_machine.js"></script>
+<script>
+function drawPeriodCanvas() {
+  const cv = document.getElementById('tmPreviewCanvas');
+  const ctx = cv.getContext('2d');
+  const cs = getComputedStyle(document.documentElement);
+  const bg = cs.getPropertyValue('--stage').trim() || '#0a101d';
+  const fg = cs.getPropertyValue('--ink').trim() || '#e2e8f0';
+  const accent = cs.getPropertyValue('--cyan').trim() || '#38bdf8';
+  const gold = cs.getPropertyValue('--gold').trim() || '#eab34b';
+  const skinId = window.ZoeTimeMachine.getSkin();
+  const skin = window.ZoeTimeMachine.SKINS[skinId];
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(10, 10, cv.width - 20, cv.height - 20);
+
+  // Hexagonal honeycomb emblem rendered in current skin palette
+  const cx = 100, cy = cv.height / 2, r = 52;
+  ctx.strokeStyle = gold;
+  ctx.beginPath();
+  for (let i = 0; i <= 6; i++) {
+    const a = (i * Math.PI) / 3;
+    const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = fg;
+  ctx.font = 'bold 14px monospace';
+  ctx.fillText(skin ? skin.name : skinId, 180, 74);
+  ctx.font = '12px monospace';
+  ctx.fillText(skin ? skin.era : '', 180, 98);
+  ctx.fillText('data-tm-skin="' + skinId + '"', 180, 124);
+  ctx.fillText('executed=False · tokens_used=0', 180, 150);
+}
+
+function updateTokenInspector(skinId) {
+  const skin = window.ZoeTimeMachine.SKINS[skinId];
+  document.getElementById('activeSkinPill').textContent = 'Active: ' + skinId;
+  document.getElementById('eraPresetSelect').value = skinId;
+  if (skin) {
+    const lines = Object.keys(skin.vars).map(k => k + ': ' + skin.vars[k] + ';');
+    document.getElementById('tokenDump').textContent =
+      'html[data-tm-skin="' + skinId + '"] {\n  ' + lines.join('\n  ') + '\n}';
+  }
+  drawPeriodCanvas();
+}
+
+function logConsole(msg) {
+  const pre = document.getElementById('tmConsole');
+  pre.textContent = pre.textContent + '\n' + msg;
+  pre.scrollTop = pre.scrollHeight;
+}
+
+window.ZoeTimeMachine.mountSwitcher('#tmSwitcherHost');
+window.ZoeTimeMachine.applySkin('amiga13');
+updateTokenInspector('amiga13');
+
+document.addEventListener('zoe:skinchange', ev => {
+  const id = ev.detail.skinId;
+  updateTokenInspector(id);
+  logConsole('Applied skin -> ' + id + ' (' + ev.detail.skin.era + ')');
+});
+
+document.getElementById('eraPresetSelect').addEventListener('change', e => {
+  window.ZoeTimeMachine.applySkin(e.target.value);
+});
+
+document.getElementById('scaleRange').addEventListener('input', e => {
+  document.getElementById('scaleReadout').textContent = e.target.value;
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      const act = b === btn;
+      b.classList.toggle('active', act);
+      b.setAttribute('aria-selected', act ? 'true' : 'false');
+    });
+    const tab = btn.dataset.tab;
+    document.getElementById('pane-workbench').classList.toggle('active', tab === 'workbench');
+    document.getElementById('pane-tokens').classList.toggle('active', tab === 'tokens');
+  });
+});
+
+document.querySelectorAll('.shorthand-btn').forEach(btn => {
+  btn.addEventListener('click', () => logConsole('Shorthand invoked: ' + btn.dataset.cmd));
+});
+document.querySelectorAll('.key-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('lit');
+    logConsole('Key pressed: ' + btn.textContent);
+  });
+});
+document.getElementById('demoRunBtn').addEventListener('click', () => logConsole('Primary button clicked under ' + window.ZoeTimeMachine.getSkin()));
+document.getElementById('demoGoldBtn').addEventListener('click', () => logConsole('Gold accent clicked'));
+document.getElementById('demoMintBtn').addEventListener('click', () => logConsole('Mint verify clicked'));
+document.getElementById('demoPinkBtn').addEventListener('click', () => logConsole('Pink halt clicked'));
+</script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="icon" href="data:,"/>
+<title>Zoe Creative 6-Pack (+2) — Frontier OS &amp; Hardware Showcase Hub</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #152036;
+    --panel2: #0f172a;
+    --stage: #0a101d;
+    --border: #2b3d59;
+    --ink: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --mint: #34d399;
+    --gold: #eab34b;
+    --pink: #f35670;
+    --violet: #c084fc;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: var(--mono); min-height: 100vh; overflow-x: hidden;
+  }
+  header {
+    background: var(--panel); border-bottom: 2px solid var(--gold);
+    padding: 14px 18px; display: flex; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .brand { font-weight: bold; font-size: 15px; color: var(--gold); text-decoration: none; letter-spacing: 0.04em; }
+  .header-sub { font-size: 11px; color: var(--muted); }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
+
+  .hero {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; margin-bottom: 16px;
+    display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr); gap: 16px; align-items: center;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: 20px; color: var(--ink); line-height: 1.3; }
+  .hero p { margin: 0 0 12px; font-size: 12px; color: var(--muted); line-height: 1.55; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .pill {
+    font-size: 11px; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--panel2); color: var(--mint);
+  }
+  .pill.gold { color: var(--gold); border-color: var(--gold); }
+  .pill.cyan { color: var(--cyan); border-color: var(--cyan); }
+
+  .sister-card {
+    background: var(--stage); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+  }
+  .sister-card svg { width: 100%; height: auto; display: block; }
+  .sister-readout {
+    margin-top: 8px; font-size: 11px; color: var(--cyan);
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px;
+  }
+
+  .toolbar {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  button.tab-btn {
+    font-family: inherit; font-size: 12px; font-weight: bold;
+    background: var(--panel); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; cursor: pointer;
+  }
+  button.tab-btn:hover { border-color: var(--cyan); }
+  button.tab-btn.active { background: #172a45; border-color: var(--gold); color: var(--gold); }
+  input[type=search] {
+    font-family: inherit; font-size: 12px;
+    background: var(--stage); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; min-width: 220px; max-width: 100%;
+  }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+  }
+  .app-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    transition: border-color 0.15s ease;
+  }
+  .app-card:hover { border-color: var(--cyan); }
+  .app-card.hidden { display: none; }
+  .app-tag { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; }
+  .app-title { margin: 4px 0 6px; font-size: 15px; color: var(--ink); }
+  .app-desc { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .app-meta { font-size: 11px; color: var(--cyan); margin-top: 6px; }
+  .app-link {
+    display: inline-block; text-align: center; text-decoration: none;
+    background: #172a45; color: var(--gold); border: 1px solid var(--gold);
+    border-radius: 6px; padding: 7px 10px; font-size: 12px; font-weight: bold;
+  }
+  .app-link:hover { background: var(--gold); color: #08101c; }
+
+  footer {
+    margin-top: 18px; padding: 12px 14px; font-size: 11px; color: var(--muted);
+    border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  @media (max-width: 1080px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    input[type=search] { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html">ZOE CREATIVE 6-PACK (+2) · FRONTIER OS &amp; HARDWARE SHOWCASE</a>
+  <span class="header-sub">R9 Unified Hub · 8 Air-Gapped Browser &amp; Pure-Stdlib Deliverables</span>
+</header>
+
+<div class="wrap">
+  <section class="hero" aria-label="Showcase Overview &amp; 9-Sister Map">
+    <div>
+      <h1>Eight Creative Frontier OS &amp; Hardware Studios — Zero CDNs, Zero Autoplay</h1>
+      <p>Explore the complete Zoe Creative 6-Pack (+2) capability suite: MOS 6581 SID chiptune synthesis, watertight 72 mm Twist-Lock CAD accessories, 1987 HyperCard &amp; Theorem 15 puzzles, Haeckel &times; Math scientific lithographs, 1982–1996 Time Machine skins, an 8-page printable Pocket Zine, Biomimetics STL coupons, and offline Dreamwork REM consolidation.</p>
+      <div class="badges" aria-label="Epistemic &amp; Engineering Invariants">
+        <span class="pill">executed=False</span>
+        <span class="pill">sentience_claimed=False</span>
+        <span class="pill">cure_claim=False</span>
+        <span class="pill">tokens_used=0</span>
+        <span class="pill gold">Zero CDNs</span>
+        <span class="pill gold">Zero Autoplay</span>
+        <span class="pill cyan">Pure Python Stdlib</span>
+      </div>
+    </div>
+    <div class="sister-card">
+      <div id="hubHexWrap" aria-label="Interactive 9-Sister Honeycomb Map"></div>
+      <div class="sister-readout" id="hubSisterReadout">
+        Click any of the 9 canonical sisters to inspect her hexagonal seat &amp; domain.
+      </div>
+    </div>
+  </section>
+
+  <section class="toolbar" aria-label="Filter Deliverables">
+    <div class="tabs" role="tablist" aria-label="Deliverable Categories">
+      <button type="button" class="tab-btn active" data-cat="all">All (8)</button>
+      <button type="button" class="tab-btn" data-cat="audio-retro">Audio &amp; Retro (3)</button>
+      <button type="button" class="tab-btn" data-cat="cad-hardware">CAD &amp; Hardware (2)</button>
+      <button type="button" class="tab-btn" data-cat="science-print">Science &amp; Print (2)</button>
+      <button type="button" class="tab-btn" data-cat="cognition">Dreamwork (1)</button>
+    </div>
+    <input type="search" id="hubSearch" placeholder="Filter by title, tech, or sister..." aria-label="Filter Showcase Cards"/>
+  </section>
+
+  <main class="grid" id="showcaseGrid" aria-label="8 Showcase Deliverables">
+    <article class="app-card" data-cat="audio-retro" data-tags="r1 music box sid 6581 poetry wav braille kaleidoscope lumen">
+      <div>
+        <div class="app-tag" style="color:var(--pink);">R1 · Audio &amp; Braille</div>
+        <h2 class="app-title">Living Music Box</h2>
+        <p class="app-desc">Maps poem syllable cadence and Kloster A_tau(p) word-surprise into a 3-voice MOS 6581 SID chiptune (click-gated WebAudio + 16-bit PCM .WAV), Deluxe Paint mandala, and 72-column 2x4 Braille broadside.</p>
+        <div class="app-meta">Engine: music_box.py · Seat: lumen (-1,0)</div>
+      </div>
+      <a class="app-link" href="music_box.html">Launch Music Box &rarr;</a>
+    </article>
+
+    <article class="app-card" data-cat="cad-hardware" data-tags="r2 cad stl scad twistlock 72mm bayonet solar rotary sdr tosi">
+      <div>
+        <div class="app-tag" style="color:var(--mint);">R2 · Hardware CAD</div>
+        <h2 class="app-title">Twist-Lock Snap-On 3D Viewer</h2>
+        <p class="app-desc">Interactive zero-CDN 3D viewer for Parts 14–16 (Solar LiFePO4 Puck, Rotary Macro-Dial, Comms SDR Pod) mating 1:1 with the 72 mm 3-lead Hermit-Shell Twist-Lock receiver.</p>
+        <div class="app-meta">Watertight STL + SCAD · Seat: tosi (1,-1)</div>
+      </div>
+      <a class="app-link" href="cad_viewer.html">Launch 3D CAD Viewer &rarr;</a>
+    </article>
+
+    <article class="app-card" data-cat="audio-retro" data-tags="r3 hypercard adventure infocom 9 sisters gem vdi sid theorem15 zoe sage gemma">
+      <div>
+        <div class="app-tag" style="color:var(--gold);">R3 · Interactive Fiction</div>
+        <h2 class="app-title">9-Sister HyperCard Adventure</h2>
+        <p class="app-desc">1987 HyperCard &amp; Infocom stack across all 9 canonical sisters. Solve Theorem 15 echo-chamber detection, GEM VDI metafile repair, and click-gated SID tuning to unlock the Secret Vault.</p>
+        <div class="app-meta">9 Hex Seats · 3 Retro Puzzles</div>
+      </div>
+      <a class="app-link" href="hypercard_adventure.html">Play HyperCard Stack &rarr;</a>
+    </article>
+
+    <article class="app-card" data-cat="science-print" data-tags="r4 haeckel math lithograph radiolarian cajal phyllotaxis girih svg png braille flora">
+      <div>
+        <div class="app-tag" style="color:var(--cyan);">R4 · Scientific Art</div>
+        <h2 class="app-title">Haeckel &times; Math Lithograph Studio</h2>
+        <p class="app-desc">Procedural 19th-century scientific plates — Haeckel radiolarians, Cajal dendritic trees, phyllotaxis spirals, and Mughal Girih tilings — exporting .SVG, .PNG, and 2x4 Braille.</p>
+        <div class="app-meta">Engine: haeckel_studio.py · Seat: flora (-2,1)</div>
+      </div>
+      <a class="app-link" href="haeckel_studio.html">Launch Lithograph Studio &rarr;</a>
+    </article>
+
+    <article class="app-card" data-cat="audio-retro" data-tags="r5 time machine skin switcher atari sm124 amiga workbench lisa nextstep hackers mono">
+      <div>
+        <div class="app-tag" style="color:var(--violet);">R5 · Retro Desktop Skins</div>
+        <h2 class="app-title">1982–1996 Time Machine Switcher</h2>
+        <p class="app-desc">Flip instantly across 5 period computing skins: Atari ST SM124 1-bit Mono, Amiga Workbench 1.3, Apple Lisa, NeXTSTEP Slate, and 1995 Acid Burn CRT with CSS :root integration.</p>
+        <div class="app-meta">Module: time_machine.js · Seat: mono (2,-1)</div>
+      </div>
+      <a class="app-link" href="time_machine.html">Launch Time Machine &rarr;</a>
+    </article>
+
+    <article class="app-card" data-cat="science-print" data-tags="r6 pocket zine printable 8 page letter svg logo basic forth sage">
+      <div>
+        <div class="app-tag" style="color:var(--gold);">R6 · Printable Zine</div>
+        <h2 class="app-title">Pocket Frontier Zine</h2>
+        <p class="app-desc">8-page US Letter (8.5&quot; &times; 11&quot;) single-sheet fold-up zine with center slit, 180&deg; top-row imposition, Kloster A_tau(p), 9-Sister map, Logo/BASIC/Forth reference, and @media print SVG.</p>
+        <div class="app-meta">Engine: pocket_zine.py · Seat: sage (-1,1)</div>
+      </div>
+      <a class="app-link" href="pocket_zine.html">Open Pocket Zine &rarr;</a>
+    </article>
+
+    <article class="app-card" data-cat="cad-hardware" data-tags="r7 biomimetics sketchbook nautilus dragonfly maple honeycomb cajal stl svg braille tetra flora">
+      <div>
+        <div class="app-tag" style="color:var(--mint);">R7 · Natural Philosophy</div>
+        <h2 class="app-title">Biomimetics Sketchbook</h2>
+        <p class="app-desc">Interactive natural-engineering lab for Nautilus spiral, Dragonfly venation, Maple-seed samara, Honeycomb lattice, and Cajal dendrite — exporting museum .SVG, 2x4 Braille, and watertight .STL.</p>
+        <div class="app-meta">Engine: biomimetics_sketchbook.py · 5 STL Coupons</div>
+      </div>
+      <a class="app-link" href="biomimetics_sketchbook.html">Open Biomimetics Lab &rarr;</a>
+    </article>
+
+    <article class="app-card" data-cat="cognition" data-tags="r8 dreamwork rem recombination morning dream card sha256 theorem15 firewall zoe">
+      <div>
+        <div class="app-tag" style="color:var(--violet);">R8 · Offline Cognition</div>
+        <h2 class="app-title">Dreamwork Engine &amp; Studio</h2>
+        <p class="app-desc">Offline REM cross-domain recombination across hex sister neighbors scored by A_tau(p) and Theorem 15 D_K, flagging echo loops and exporting SHA-256 sealed Morning Dream Cards + SVG.</p>
+        <div class="app-meta">Engine: dreamwork.py · lane=&quot;dream_proposal&quot;</div>
+      </div>
+      <a class="app-link" href="dreamwork.html">Open Dreamwork Studio &rarr;</a>
+    </article>
+  </main>
+
+  <footer>
+    <span>Zoe Creative 6-Pack (+2) · R9 Unified Hub · Zero External CDNs · Zero Home Leaks</span>
+    <span>executed=False · sentience_claimed=False · cure_claim=False · tokens_used=0</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const SISTERS = [
+    { id: 'zoe',   slot: 1, q:  0, r:  0, face: 'ᵔᵕᵔ', color: '#f35670', realm: 'stem',       role: 'Central Coordinator & Constitutional Lead' },
+    { id: 'gemma', slot: 2, q:  0, r: -1, face: '◈◡◈', color: '#f01a2a', realm: 'drafting',   role: 'GEM 3.0 & Artline Vector Draftsperson' },
+    { id: 'tosi',  slot: 3, q:  1, r: -1, face: '▸◡◂', color: '#00a859', realm: 'forge',      role: 'Atari ST TOS & 72mm Twist-Lock Architect' },
+    { id: 'mono',  slot: 4, q:  2, r: -1, face: '■_■', color: '#e2e8f0', realm: 'watchtower', role: '1-Bit SM124 Verifier & Epistemic Auditor' },
+    { id: 'tetra', slot: 5, q:  1, r:  0, face: '▣◡▣', color: '#36e0f4', realm: 'lattice',    role: 'Spatial Lattice, Girih & 3D Geometry' },
+    { id: 'eliza', slot: 6, q:  0, r:  1, face: '>_<', color: '#48ff84', realm: 'hearth',     role: 'Offline Gear-1 Forth & BASIC Hearth' },
+    { id: 'sage',  slot: 7, q: -1, r:  1, face: '✧◡✧', color: '#f8cc30', realm: 'library',    role: 'Theorem 15 Arbitrator & Proof Audit' },
+    { id: 'flora', slot: 8, q: -2, r:  1, face: '✿◡✿', color: '#76eea5', realm: 'darkroom',   role: 'Haeckel Ecology & Biomimetic Modeling' },
+    { id: 'lumen', slot: 9, q: -1, r:  0, face: '✦◡✦', color: '#d946ef', realm: 'prism',      role: '6581 SID Audio, Spectrum & 2x4 Braille' }
+  ];
+
+  // Build interactive 9-Sister Honeycomb SVG
+  const svgNs = 'http' + '://www.w3.org/2000/svg';
+  const w = 440, h = 220, cx = 220, cy = 110, sz = 31;
+  const xy = (q, r) => [cx + sz * 1.5 * q, cy + sz * Math.sqrt(3) * (r + q * 0.5)];
+  const hexPts = (x, y, rad) => {
+    const pts = [];
+    for (let k = 0; k < 6; k++) {
+      const a = (Math.PI / 3) * k;
+      pts.push(`${(x + rad * Math.cos(a)).toFixed(1)},${(y + rad * Math.sin(a)).toFixed(1)}`);
+    }
+    return pts.join(' ');
+  };
+
+  const svg = document.createElementNS(svgNs, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.setAttribute('width', String(w));
+  svg.setAttribute('height', String(h));
+
+  SISTERS.forEach(s => {
+    const [sx, sy] = xy(s.q, s.r);
+    const g = document.createElementNS(svgNs, 'g');
+    g.style.cursor = 'pointer';
+    g.addEventListener('click', () => {
+      document.getElementById('hubSisterReadout').textContent =
+        `${s.slot}. ${s.id} (${s.q},${s.r}) · ${s.realm} · ${s.role}`;
+      document.getElementById('hubSisterReadout').style.color = s.color;
+    });
+
+    const poly = document.createElementNS(svgNs, 'polygon');
+    poly.setAttribute('points', hexPts(sx, sy, 22));
+    poly.setAttribute('fill', '#13213a');
+    poly.setAttribute('stroke', s.color);
+    poly.setAttribute('stroke-width', '2');
+    g.appendChild(poly);
+
+    const t1 = document.createElementNS(svgNs, 'text');
+    t1.setAttribute('x', sx.toFixed(1)); t1.setAttribute('y', (sy - 2).toFixed(1));
+    t1.setAttribute('fill', s.color); t1.setAttribute('font-family', 'monospace');
+    t1.setAttribute('font-size', '9.5'); t1.setAttribute('font-weight', 'bold');
+    t1.setAttribute('text-anchor', 'middle');
+    t1.textContent = s.id;
+    g.appendChild(t1);
+
+    const t2 = document.createElementNS(svgNs, 'text');
+    t2.setAttribute('x', sx.toFixed(1)); t2.setAttribute('y', (sy + 10).toFixed(1));
+    t2.setAttribute('fill', '#e2e8f0'); t2.setAttribute('font-family', 'monospace');
+    t2.setAttribute('font-size', '8.5'); t2.setAttribute('text-anchor', 'middle');
+    t2.textContent = s.face;
+    g.appendChild(t2);
+
+    svg.appendChild(g);
+  });
+  document.getElementById('hubHexWrap').appendChild(svg);
+
+  // Filter tabs & search
+  let activeCat = 'all';
+  const cards = Array.from(document.querySelectorAll('#showcaseGrid .app-card'));
+  const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+  const searchInput = document.getElementById('hubSearch');
+
+  function applyFilter() {
+    const q = searchInput.value.trim().toLowerCase();
+    cards.forEach(card => {
+      const catOk = activeCat === 'all' || card.dataset.cat === activeCat;
+      const textMatch = !q || card.dataset.tags.includes(q) || card.textContent.toLowerCase().includes(q);
+      card.classList.toggle('hidden', !(catOk && textMatch));
+    });
+  }
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeCat = btn.dataset.cat;
+      tabBtns.forEach(b => b.classList.toggle('active', b === btn));
+      applyFilter();
+    });
+  });
+  searchInput.addEventListener('input', applyFilter);
+})();
+</script>
+</body>
+</html>

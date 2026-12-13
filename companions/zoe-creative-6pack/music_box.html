@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="icon" href="data:,"/>
+<title>Living Music Box — Poetry-to-SID Chiptune, Kaleidoscope &amp; 72-Col Braille</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #152036;
+    --panel2: #0f172a;
+    --stage: #0a101d;
+    --border: #2b3d59;
+    --ink: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --mint: #34d399;
+    --gold: #eab34b;
+    --pink: #f35670;
+    --violet: #c084fc;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: var(--mono); min-height: 100vh; overflow-x: hidden;
+  }
+  header {
+    background: var(--panel); border-bottom: 2px solid var(--gold);
+    padding: 12px 16px; display: flex; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .brand { font-weight: bold; font-size: 14px; letter-spacing: 0.04em; color: var(--gold); text-decoration: none; }
+  .nav-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; }
+  .nav-links a { color: var(--cyan); text-decoration: none; border: 1px solid var(--border); padding: 5px 10px; border-radius: 6px; }
+  .nav-links a:hover { border-color: var(--cyan); background: #172a45; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 14px; }
+  .intro {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 12px; padding: 12px 14px; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .intro h1 { margin: 0; font-size: 17px; color: var(--ink); }
+  .intro p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: #172238; color: var(--mint); }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; min-width: 0; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 8px; font-size: 14px; color: var(--cyan); }
+  .hint { margin: 0 0 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font-size: 12px; }
+  label { color: var(--muted); font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+  textarea, select, input, button { font-family: inherit; font-size: 12px; }
+  textarea.poem-input {
+    width: 100%; min-height: 145px; resize: vertical;
+    background: var(--stage); color: #bae6fd; border: 1px solid var(--border);
+    border-radius: 6px; padding: 10px; line-height: 1.5; margin-bottom: 10px;
+  }
+  select, input[type="number"] {
+    background: var(--stage); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 5px; padding: 4px 8px;
+  }
+  button.btn {
+    background: #1d3557; color: var(--ink); border: 1px solid #355070;
+    border-radius: 6px; padding: 7px 11px; cursor: pointer; font-weight: bold;
+  }
+  button.btn:hover { border-color: var(--cyan); }
+  button.btn.primary { background: var(--cyan); color: #08101c; border-color: var(--cyan); }
+  button.btn.gold { background: var(--gold); color: #08101c; border-color: var(--gold); }
+  button.btn.mint { background: var(--mint); color: #08101c; border-color: var(--mint); }
+  button.btn.pink { background: var(--pink); color: #ffffff; border-color: var(--pink); }
+  .metrics-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px;
+  }
+  .metric-box {
+    background: var(--stage); border: 1px solid var(--border); border-radius: 6px; padding: 8px;
+  }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-size: 14px; font-weight: bold; color: var(--gold); margin-top: 2px; }
+  .word-chips { display: flex; flex-wrap: wrap; gap: 5px; max-height: 145px; overflow-y: auto; padding: 6px; background: var(--stage); border: 1px solid var(--border); border-radius: 6px; }
+  .wchip { font-size: 11px; padding: 3px 7px; border-radius: 4px; border: 1px solid #2b3d59; background: #132038; color: var(--ink); }
+  .wchip.hi { border-color: var(--gold); color: var(--gold); }
+  .wchip.active-word { background: var(--cyan); color: #08101c; border-color: var(--cyan); font-weight: bold; }
+  .canvas-box {
+    background: var(--stage); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  canvas { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #070c17; border: 1px solid #1e2d45; }
+  #mandalaCanvas { touch-action: none; cursor: crosshair; }
+  pre.braille-pre {
+    margin: 0; overflow-x: auto; background: #040911; color: var(--mint);
+    border: 1px solid var(--border); border-radius: 6px; padding: 10px;
+    font-size: 11px; line-height: 1.25; white-space: pre;
+  }
+  .status-line { font-size: 11px; color: var(--muted); width: 100%; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .epistemic-bar {
+    background: #172238; border: 1px solid var(--mint); color: var(--mint);
+    border-radius: 6px; padding: 6px 10px; font-size: 11px; margin-bottom: 12px;
+  }
+  footer {
+    margin-top: 10px; padding: 12px 14px; font-size: 11px; color: var(--muted);
+    border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  @media (max-width: 920px) {
+    .grid2 { grid-template-columns: minmax(0, 1fr); }
+    .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html">ZOE LIVING MUSIC BOX &middot; POETRY-TO-SID 6581</a>
+  <nav class="nav-links" aria-label="Music Box Navigation">
+    <a href="index.html">&larr; Creative Hub</a>
+    <a href="time_machine.html">Time Machine Skins</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <section class="intro">
+    <div>
+      <h1>R1 Poetry-to-SID "Living Music Box"</h1>
+      <p>Syllable cadence + Kloster A<sub>&tau;</sub>(p) word-surprise &rarr; 3-voice MOS 6581 chiptune, Deluxe Paint Kaleidoscope, and 72-column 2&times;4 Braille broadside.</p>
+    </div>
+    <div class="badges">
+      <span class="pill">Zero Autoplay</span>
+      <span class="pill">Zero CDN</span>
+      <span class="pill" id="epistemicBadge">executed=False &middot; sentience_claimed=False &middot; cure_claim=False &middot; tokens_used=0</span>
+    </div>
+  </section>
+
+  <div class="epistemic-bar" id="statusBanner">
+    Ready. Paste or pick a poem and click <strong>Compose Music Box</strong>. Audio plays strictly on button click.
+  </div>
+
+  <div class="grid2">
+    <div>
+      <section class="card">
+        <h2>1. Poem Input &amp; MOS 6581 Parameters</h2>
+        <div class="row">
+          <button type="button" class="btn" data-preset="honeycomb">Sample: 9-Sister Honeycomb</button>
+          <button type="button" class="btn" data-preset="haiku">Sample: Entropy Haiku</button>
+          <button type="button" class="btn" data-preset="star">Sample: Minimal "Star."</button>
+        </div>
+        <textarea id="poemInput" class="poem-input" aria-label="Poem Input">Nine sisters orbit the golden comb,
+Each petal tuned to phosphor light;
+Surprisal leaps where silence woke,
+And echoes fade into the night!</textarea>
+        <div class="row">
+          <label>SID Clock
+            <select id="clockSelect" aria-label="SID Clock">
+              <option value="pal" selected>PAL (985,248 Hz · 50 Hz)</option>
+              <option value="ntsc">NTSC (1,022,727 Hz · 60 Hz)</option>
+            </select>
+          </label>
+          <label>&tau; Threshold
+            <input id="tauInput" type="number" min="0.01" max="0.95" step="0.01" value="0.08" style="width:72px;"/>
+          </label>
+          <label>Cutoff <span id="cutoffVal">2200</span> Hz
+            <input id="cutoffRange" type="range" min="400" max="4600" step="50" value="2200"/>
+          </label>
+        </div>
+        <div class="row">
+          <label>Sectors
+            <select id="sectorsSelect" aria-label="Kaleidoscope Sectors">
+              <option value="auto" selected>Auto (from A_tau)</option>
+              <option value="4">4-Fold</option>
+              <option value="6">6-Fold</option>
+              <option value="8">8-Fold</option>
+              <option value="12">12-Fold</option>
+              <option value="16">16-Fold</option>
+            </select>
+          </label>
+          <label><input id="mirrorCheck" type="checkbox" checked/> Dihedral Mirror</label>
+          <button type="button" id="composeBtn" class="btn primary">Compose Music Box</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Kloster A<sub>&tau;</sub>(p), Entropy &amp; Word-Surprise Cadence</h2>
+        <div class="metrics-grid">
+          <div class="metric-box"><div class="metric-label">A_tau(p)</div><div class="metric-val" id="mAtau">0</div></div>
+          <div class="metric-box"><div class="metric-label">H(p) Entropy</div><div class="metric-val" id="mEntropy">0.000</div></div>
+          <div class="metric-box"><div class="metric-label">Syllables / Words</div><div class="metric-val" id="mSyl">0 / 0</div></div>
+          <div class="metric-box"><div class="metric-label">Sister &amp; Scale</div><div class="metric-val" id="mSister">-</div></div>
+        </div>
+        <div class="word-chips" id="wordChips" aria-label="Word Surprise Breakdown"></div>
+      </section>
+
+      <section class="card">
+        <h2>3. 3-Voice MOS 6581 SID Playback &amp; 16-Bit PCM .WAV</h2>
+        <div class="row">
+          <button type="button" id="playBtn" class="btn mint">Play 3-Voice SID</button>
+          <button type="button" id="stopBtn" class="btn pink">Stop</button>
+          <button type="button" id="wavBtn" class="btn gold">Download 16-bit .WAV</button>
+        </div>
+        <div class="canvas-box">
+          <canvas id="scopeCanvas" width="540" height="120"></canvas>
+          <div class="status-line">
+            <span id="sidStatus">Stopped (Zero Autoplay) · Click Play 3-Voice SID</span>
+            <span id="sidMeta">Lead: Pulse · Arp: Saw/Tri · Bass: Tri/Noise</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2>4. Synchronized Deluxe Paint Kaleidoscope Mandala</h2>
+        <div class="canvas-box">
+          <canvas id="mandalaCanvas" width="480" height="480"></canvas>
+          <div class="status-line">
+            <span id="mandalaStatus">Dihedral Mandala · Drag canvas to paint extra petals</span>
+            <div class="row" style="margin:0;">
+              <button type="button" id="reseedMandalaBtn" class="btn">Redraw from Poem</button>
+              <button type="button" id="pngBtn" class="btn gold">Download .PNG</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>5. 72-Column 2&times;4 Unicode Braille Broadside</h2>
+        <div class="row">
+          <button type="button" id="copyBrailleBtn" class="btn">Copy Braille</button>
+          <button type="button" id="txtBrailleBtn" class="btn mint">Download .TXT</button>
+        </div>
+        <pre id="brailleOut" class="braille-pre" aria-label="72-Column Braille Broadside"></pre>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>Zoe Creative Showcase &middot; Pure HTML5/WebAudio/Canvas (Zero CDN, Zero Autoplay)</span>
+    <span><a href="index.html" style="color:var(--cyan);">Return to Creative Hub</a></span>
+  </footer>
+</div>
+
+<script>
+const PRESETS = {
+  honeycomb: `Nine sisters orbit the golden comb,\nEach petal tuned to phosphor light;\nSurprisal leaps where silence woke,\nAnd echoes fade into the night!`,
+  haiku: `Silent crystal prism,\nShannon entropy awakens,\nSixty-five eighty-one sings.`,
+  star: `Star.`
+};
+
+const SISTERS = [
+  'zoe', 'gemma', 'tosi', 'mono', 'tetra', 'eliza', 'sage', 'flora', 'lumen'
+];
+
+const SCALES = [
+  { name: 'C_minor', intervals: [0, 2, 3, 5, 7, 8, 10] },
+  { name: 'D_dorian', intervals: [0, 2, 3, 5, 7, 9, 10] },
+  { name: 'A_minor_pentatonic', intervals: [0, 3, 5, 7, 10] },
+  { name: 'F_lydian', intervals: [0, 2, 4, 6, 7, 9, 11] }
+];
+
+const CLUT = [
+  '#070c17', '#38bdf8', '#34d399', '#eab34b',
+  '#f35670', '#c084fc', '#fb923c', '#2dd4bf',
+  '#f8fafc', '#f01a2a', '#00a859', '#36e0f4',
+  '#48ff84', '#f8cc30', '#76eea5', '#d946ef'
+];
+
+const BRAILLE_DOT_BITS = [
+  [0x01, 0x08],
+  [0x02, 0x10],
+  [0x04, 0x20],
+  [0x40, 0x80]
+];
+
+let currentState = null;
+let audioCtx = null;
+let analyser = null;
+let sidTimer = null;
+let sidVizRaf = null;
+let sidStep = 0;
+let kalDrawing = false;
+let kalLast = null;
+
+function clamp(v, lo, hi) {
+  return v < lo ? lo : (v > hi ? hi : v);
+}
+
+function midiHz(m) {
+  return 440.0 * Math.pow(2.0, (m - 69.0) / 12.0);
+}
+
+function foldAscii(word) {
+  const nfkd = word.normalize('NFKD').replace(/\p{Mn}/gu, '').toLowerCase();
+  return nfkd.replace(/[^a-z]/g, '');
+}
+
+function normalizeToken(word) {
+  const nfkd = word.normalize('NFKD').replace(/\p{Mn}/gu, '').toLowerCase();
+  const alnum = nfkd.replace(/[^a-z0-9]/g, '');
+  return alnum || word.toLowerCase();
+}
+
+function countSyllables(word) {
+  const nfcLower = word.normalize('NFC').trim().toLowerCase();
+  const alpha = foldAscii(word);
+  if (!alpha) {
+    const alnum = word.replace(/[^\p{L}\p{N}]/gu, '').length;
+    return alnum > 0 ? Math.max(1, Math.min(3, Math.floor((alnum + 1) / 2))) : 1;
+  }
+  const groups = alpha.match(/[aeiouy]+/g);
+  let count = groups ? groups.length : 0;
+  if (count === 0) return Math.max(1, Math.min(3, Math.floor((alpha.length + 2) / 3)));
+  if (alpha.length > 2 && alpha.endsWith('e') && !/[éèêë]$/.test(nfcLower)) {
+    if (!(alpha.length >= 3 && alpha.endsWith('le') && !/[aeiouy]/.test(alpha[alpha.length - 3]))) {
+      if (count > 1) count -= 1;
+    }
+  }
+  if (alpha.length > 3 && alpha.endsWith('ed')) {
+    if (!/[td]/.test(alpha[alpha.length - 3]) && count > 1) count -= 1;
+  } else if (alpha.length > 3 && alpha.endsWith('es')) {
+    if (!(/[sxz]/.test(alpha[alpha.length - 3]) || alpha.endsWith('ches') || alpha.endsWith('shes')) && count > 1) {
+      count -= 1;
+    }
+  }
+  return Math.max(1, count);
+}
+
+function analyzePoem(poemText, tauVal) {
+  const tau = clamp(Number(tauVal) || 0.08, 0.001, 1.0);
+  const rawLines = String(poemText || '').split(/\r?\n/);
+  const tokens = [];
+  const cadenceByLine = [];
+  let nonEmptyLines = 0;
+  let stanzaIdx = 0;
+  let sawLine = false;
+  const wordRe = /([\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*)([^\p{L}\p{N}\s]*)/gu;
+
+  rawLines.forEach((rawLine, lineIdx) => {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      if (sawLine) { stanzaIdx += 1; sawLine = false; }
+      return;
+    }
+    const matches = Array.from(trimmed.matchAll(wordRe));
+    if (matches.length === 0) return;
+    sawLine = true;
+    nonEmptyLines += 1;
+    let lineSyl = 0;
+    for (const m of matches) {
+      const word = m[1];
+      const punct = m[2] || '';
+      const norm = normalizeToken(word);
+      const syl = countSyllables(word);
+      lineSyl += syl;
+      tokens.push({ index: tokens.length, raw: word, norm, syllables: syl, line: lineIdx, stanza: stanzaIdx, punct });
+    }
+    cadenceByLine.push(lineSyl);
+  });
+
+  if (tokens.length === 0) return null;
+
+  const counts = new Map();
+  for (const t of tokens) counts.set(t.norm, (counts.get(t.norm) || 0) + 1);
+  const ordered = Array.from(counts.entries()).sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]));
+  const total = tokens.length;
+  const foldedCounts = ordered.length > 4096
+    ? [...ordered.slice(0, 4095), ['<tail>', ordered.slice(4095).reduce((acc, x) => acc + x[1], 0)]]
+    : ordered;
+  const probs = foldedCounts.map(([, c]) => c / total);
+  const aTau = probs.reduce((acc, p) => acc + (p > tau ? 1 : 0), 0);
+  const rawEntropy = Math.max(0.0, -probs.reduce((acc, p) => acc + (p > 0 ? p * Math.log(p) : 0), 0));
+  const entropyNats = rawEntropy === 0 ? 0.0 : rawEntropy;
+
+  let maxSurp = 0;
+  let sumSurp = 0;
+  let totalSyl = 0;
+  for (const t of tokens) {
+    const p = (counts.get(t.norm) || 1) / total;
+    const surp = Math.max(0.0, -Math.log(p + 1e-15));
+    t.prob = p;
+    t.surpriseNats = surp;
+    sumSurp += surp;
+    if (surp > maxSurp) maxSurp = surp;
+    totalSyl += t.syllables;
+  }
+
+  const sisterIdx = (aTau + nonEmptyLines + totalSyl) % SISTERS.length;
+  return {
+    totalWords: total,
+    uniqueWords: counts.size,
+    typeTokenRatio: counts.size / total,
+    lineCount: nonEmptyLines,
+    stanzaCount: tokens[tokens.length - 1].stanza + 1,
+    totalSyllables: totalSyl,
+    meanSyllables: totalSyl / total,
+    cadenceByLine,
+    tau,
+    aTau,
+    entropyNats,
+    meanSurprise: sumSurp / total,
+    maxSurprise: maxSurp,
+    dominantSister: SISTERS[sisterIdx],
+    tokens
+  };
+}
+
+function freqToSidReg(freqHz, clockHz) {
+  if (freqHz <= 0) return 0;
+  if (freqHz >= clockHz / 256.0) return 0xFFFF;
+  return Math.max(0, Math.min(0xFFFF, Math.round((freqHz * 16777216.0) / clockHz)));
+}
+
+function buildSidScore(analysis, clockName, userCutoff) {
+  const clockHz = clockName === 'ntsc' ? 1022727.0 : 985248.0;
+  const frameHz = clockName === 'ntsc' ? 60.0 : 50.0;
+  const scaleObj = SCALES[(analysis.aTau + Math.round(analysis.entropyNats * 10)) % SCALES.length];
+  const bpm = 112.0 + Math.min(48.0, analysis.meanSyllables * 14.0 + analysis.aTau * 2.0);
+  const rawStepS = (60.0 / bpm) / 2.0;
+  const framesPerStep = Math.max(2, Math.round(rawStepS * frameHz));
+  const stepS = framesPerStep / frameHz;
+  const rootMidi = 48 + ((analysis.aTau * 2 + analysis.totalSyllables) % 12);
+
+  function scaleMidi(base, deg) {
+    const n = scaleObj.intervals.length;
+    const oct = Math.floor(deg / n);
+    const idx = ((deg % n) + n) % n;
+    return Math.round(clamp(base + oct * 12 + scaleObj.intervals[idx], 24, 96));
+  }
+
+  const events = [];
+  for (const tok of analysis.tokens) {
+    const normSurp = clamp(tok.surpriseNats / Math.max(3.5, analysis.maxSurprise), 0, 1);
+    const degBase = Math.round(tok.surpriseNats * 2.4) + tok.syllables + tok.stanza * 2;
+    const nSub = Math.max(1, Math.min(4, tok.syllables));
+    const accent = /[!?—]/.test(tok.punct);
+    for (let sub = 0; sub < nSub; sub++) {
+      const deg = degBase + (sub % 2 === 0 ? sub : -1);
+      const leadMidi = scaleMidi(rootMidi + 12, deg);
+      const arpMidi = scaleMidi(rootMidi, deg + ((sub * 2) % 5));
+      const bassMidi = scaleMidi(rootMidi - 12, tok.line + tok.stanza * 2 + (sub % 2 === 0 ? 0 : 4));
+      events.push({
+        tokenIndex: tok.index,
+        word: tok.raw,
+        durS: stepS,
+        voices: [
+          { midi: leadMidi, freqHz: midiHz(leadMidi), reg: freqToSidReg(midiHz(leadMidi), clockHz), wf: 'square', gain: accent ? 0.16 : 0.13 },
+          { midi: arpMidi, freqHz: midiHz(arpMidi), reg: freqToSidReg(midiHz(arpMidi), clockHz), wf: normSurp > 0.45 ? 'sawtooth' : 'triangle', gain: 0.09 },
+          { midi: bassMidi, freqHz: midiHz(bassMidi), reg: freqToSidReg(midiHz(bassMidi), clockHz), wf: 'triangle', gain: 0.11 }
+        ]
+      });
+    }
+  }
+
+  const baseLen = events.length;
+  let k = 0;
+  while (events.length < 4 || events.reduce((a, e) => a + e.durS, 0) < 0.70) {
+    const src = events[k % baseLen];
+    const shift = (k % 4) * 2;
+    const m0 = scaleMidi(src.voices[0].midi, shift);
+    const m1 = scaleMidi(src.voices[1].midi, shift + 2);
+    const m2 = src.voices[2].midi;
+    events.push({
+      tokenIndex: src.tokenIndex,
+      word: src.word,
+      durS: stepS,
+      voices: [
+        { midi: m0, freqHz: midiHz(m0), reg: freqToSidReg(midiHz(m0), clockHz), wf: 'square', gain: 0.13 },
+        { midi: m1, freqHz: midiHz(m1), reg: freqToSidReg(midiHz(m1), clockHz), wf: 'sawtooth', gain: 0.09 },
+        { midi: m2, freqHz: midiHz(m2), reg: freqToSidReg(midiHz(m2), clockHz), wf: 'triangle', gain: 0.10 }
+      ]
+    });
+    k++;
+  }
+
+  return {
+    clock: clockName,
+    clockHz,
+    bpm: Math.round(bpm * 10) / 10,
+    scale: scaleObj.name,
+    stepS,
+    cutoffHz: clamp(Number(userCutoff) || 2200, 350, 4600),
+    events: events.slice(0, 96)
+  };
+}
+
+function buildMandala(analysis, sectorsOpt, mirrorOpt) {
+  const sectorChoices = [4, 6, 8, 12, 16];
+  const sectors = sectorsOpt === 'auto'
+    ? sectorChoices[(analysis.aTau + analysis.lineCount) % sectorChoices.length]
+    : Number(sectorsOpt);
+  const mirror = Boolean(mirrorOpt);
+  const shift = analysis.aTau % 15;
+  const rot = CLUT.slice(1);
+  const palette = [CLUT[0], ...rot.slice(shift), ...rot.slice(0, shift)];
+  const maxSurp = Math.max(0.01, analysis.maxSurprise);
+  const strokes = [];
+
+  analysis.tokens.forEach((tok, idx) => {
+    const t0 = idx / Math.max(1, analysis.totalWords);
+    const t1 = (idx + 1) / Math.max(1, analysis.totalWords);
+    const normS = clamp(tok.surpriseNats / Math.max(3.0, maxSurp), 0, 1);
+    const r0 = 0.10 + 0.78 * t0;
+    const r1 = clamp(0.12 + 0.78 * t1 + 0.08 * Math.sin(tok.syllables * 1.3 + idx * 0.6), 0.08, 0.94);
+    const a0 = t0 * 2.1 + (tok.syllables - 1) * 0.24;
+    const a1 = a0 + 0.28 + 0.55 * normS;
+    const colorIdx = 1 + ((idx + tok.syllables + Math.round(tok.surpriseNats * 3.0)) % 15);
+    strokes.push({ r0, a0, r1, a1, colorHex: palette[colorIdx], width: 2.0 + 1.8 * normS });
+  });
+
+  while (strokes.length < 6) {
+    const k = strokes.length;
+    const t0 = k / 6, t1 = (k + 1) / 6;
+    strokes.push({
+      r0: 0.15 + 0.68 * t0,
+      a0: t0 * 1.8,
+      r1: 0.18 + 0.70 * t1,
+      a1: t1 * 2.2,
+      colorHex: palette[1 + (k % 15)],
+      width: 2.6
+    });
+  }
+  return { sectors, mirror, palette, strokes };
+}
+
+function drawMandalaCanvas(mandala, pulseIdx = -1) {
+  const cv = document.getElementById('mandalaCanvas');
+  const ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  const cx = w / 2, cy = h / 2, scale = Math.min(w, h) * 0.45;
+  ctx.fillStyle = mandala.palette[0];
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(56,189,248,0.14)';
+  ctx.lineWidth = 1;
+  for (let s = 0; s < mandala.sectors; s++) {
+    const a = (2 * Math.PI * s) / mandala.sectors;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * scale, cy + Math.sin(a) * scale);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  mandala.strokes.forEach((st, idx) => {
+    const dx0 = st.r0 * scale * Math.cos(st.a0);
+    const dy0 = st.r0 * scale * Math.sin(st.a0);
+    const dx1 = st.r1 * scale * Math.cos(st.a1);
+    const dy1 = st.r1 * scale * Math.sin(st.a1);
+    const isPulse = idx === pulseIdx;
+    ctx.save();
+    ctx.strokeStyle = isPulse ? '#ffffff' : st.colorHex;
+    ctx.lineWidth = isPulse ? st.width + 2.0 : st.width;
+    ctx.lineCap = 'round';
+    for (let s = 0; s < mandala.sectors; s++) {
+      const a = (2 * Math.PI * s) / mandala.sectors;
+      const c = Math.cos(a), sn = Math.sin(a);
+      ctx.beginPath();
+      ctx.moveTo(cx + dx0 * c - dy0 * sn, cy + dx0 * sn + dy0 * c);
+      ctx.lineTo(cx + dx1 * c - dy1 * sn, cy + dx1 * sn + dy1 * c);
+      ctx.stroke();
+      if (mandala.mirror) {
+        ctx.beginPath();
+        ctx.moveTo(cx + dx0 * c + dy0 * sn, cy + dx0 * sn - dy0 * c);
+        ctx.lineTo(cx + dx1 * c + dy1 * sn, cy + dx1 * sn - dy1 * c);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  });
+
+  document.getElementById('mandalaStatus').textContent =
+    `${mandala.sectors}-Fold ${mandala.mirror ? 'Dihedral' : 'Rotational'} Mandala · ${mandala.strokes.length} strokes`;
+}
+
+function drawPointerSymmetry(x0, y0, x1, y1) {
+  if (!currentState) return;
+  const cv = document.getElementById('mandalaCanvas');
+  const ctx = cv.getContext('2d');
+  const cx = cv.width / 2, cy = cv.height / 2;
+  const dx0 = x0 - cx, dy0 = y0 - cy, dx1 = x1 - cx, dy1 = y1 - cy;
+  const m = currentState.mandala;
+  ctx.save();
+  ctx.strokeStyle = m.palette[1 + (Math.floor(Math.abs(dx1 + dy1)) % 15)];
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  for (let s = 0; s < m.sectors; s++) {
+    const a = (2 * Math.PI * s) / m.sectors;
+    const c = Math.cos(a), sn = Math.sin(a);
+    ctx.beginPath();
+    ctx.moveTo(cx + dx0 * c - dy0 * sn, cy + dx0 * sn + dy0 * c);
+    ctx.lineTo(cx + dx1 * c - dy1 * sn, cy + dx1 * sn + dy1 * c);
+    ctx.stroke();
+    if (m.mirror) {
+      ctx.beginPath();
+      ctx.moveTo(cx + dx0 * c + dy0 * sn, cy + dx0 * sn - dy0 * c);
+      ctx.lineTo(cx + dx1 * c + dy1 * sn, cy + dx1 * sn - dy1 * c);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function renderBrailleBroadside(analysis, mandala, score) {
+  const cols = 72, rowsChars = 24;
+  const width = cols * 2, height = rowsChars * 4;
+  const buf = new Uint8Array(width * height);
+
+  function setPx(x, y) {
+    const ix = Math.round(x), iy = Math.round(y);
+    if (ix >= 0 && ix < width && iy >= 0 && iy < height) buf[iy * width + ix] = 1;
+  }
+  function drawLine(x0, y0, x1, y1) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2));
+    for (let i = 0; i <= steps; i++) setPx(x0 + (dx * i) / steps, y0 + (dy * i) / steps);
+  }
+  function drawCircle(cx, cy, r) {
+    const steps = Math.max(24, Math.ceil(2 * Math.PI * r * 2.5));
+    for (let i = 0; i < steps; i++) {
+      const th = (2 * Math.PI * i) / steps;
+      setPx(cx + r * Math.cos(th), cy + r * Math.sin(th));
+    }
+  }
+
+  const cx = 46, cy = 48, rad = 40;
+  drawCircle(cx, cy, rad);
+  drawCircle(cx, cy, rad * 0.48);
+
+  for (const st of mandala.strokes.slice(0, 36)) {
+    const dx0 = st.r0 * rad * Math.cos(st.a0), dy0 = st.r0 * rad * Math.sin(st.a0);
+    const dx1 = st.r1 * rad * Math.cos(st.a1), dy1 = st.r1 * rad * Math.sin(st.a1);
+    for (let s = 0; s < mandala.sectors; s++) {
+      const a = (2 * Math.PI * s) / mandala.sectors;
+      const c = Math.cos(a), sn = Math.sin(a);
+      drawLine(cx + dx0 * c - dy0 * sn, cy + dx0 * sn + dy0 * c, cx + dx1 * c - dy1 * sn, cy + dx1 * sn + dy1 * c);
+      if (mandala.mirror) {
+        drawLine(cx + dx0 * c + dy0 * sn, cy + dx0 * sn - dy0 * c, cx + dx1 * c + dy1 * sn, cy + dx1 * sn - dy1 * c);
+      }
+    }
+  }
+
+  drawLine(94, 4, 94, 91);
+  drawLine(94, 91, 141, 91);
+  const maxS = Math.max(1.0, analysis.maxSurprise);
+  analysis.tokens.slice(0, 22).forEach((tok, idx) => {
+    const bx = 97 + idx * 2;
+    if (bx < 141) {
+      const hBar = Math.round((tok.surpriseNats / maxS) * 74);
+      drawLine(bx, 89, bx, Math.max(8, 89 - hBar));
+    }
+  });
+
+  const rows = [];
+  for (let cyChar = 0; cyChar < rowsChars; cyChar++) {
+    const y0 = cyChar * 4;
+    let line = '';
+    for (let cxChar = 0; cxChar < cols; cxChar++) {
+      const x0 = cxChar * 2;
+      let mask = 0;
+      for (let dy = 0; dy < 4; dy++) {
+        const base = (y0 + dy) * width + x0;
+        if (buf[base]) mask |= BRAILLE_DOT_BITS[dy][0];
+        if (buf[base + 1]) mask |= BRAILLE_DOT_BITS[dy][1];
+      }
+      line += String.fromCharCode(0x2800 + mask);
+    }
+    rows.push('│' + line + '│');
+  }
+
+  const label = `─ LIVING MUSIC BOX | A_tau=${analysis.aTau} | ${score.clock.toUpperCase()} `;
+  const top = '┌' + label.slice(0, cols - 2) + '─'.repeat(Math.max(0, cols - label.slice(0, cols - 2).length)) + '┐';
+  const bot = '└' + '─'.repeat(cols) + '┘';
+  const footer = `Words=${analysis.totalWords} Syllables=${analysis.totalSyllables} A_tau(${analysis.tau})=${analysis.aTau} H=${analysis.entropyNats.toFixed(3)} nats | executed=False`;
+  return [top, ...rows, bot, footer].join('\n');
+}
+
+function drawStaticScope(score) {
+  const cv = document.getElementById('scopeCanvas');
+  const ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  ctx.fillStyle = '#070c17';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#1e2d45';
+  ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+  ctx.strokeStyle = '#34d399';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 0; x < w; x++) {
+    const t = (x / w) * 6 * Math.PI;
+    const yv = (Math.sin(t) >= 0 ? 0.45 : -0.45) + 0.25 * Math.sin(t * 2);
+    const py = h / 2 - yv * (h * 0.34);
+    if (x === 0) ctx.moveTo(x, py); else ctx.lineTo(x, py);
+  }
+  ctx.stroke();
+  if (score) {
+    document.getElementById('sidMeta').textContent =
+      `${score.clock.toUpperCase()} · ${score.bpm} BPM · ${score.scale} · ${score.events.length} steps`;
+  }
+}
+
+function drawLiveScope() {
+  if (!sidTimer || !analyser) return;
+  const cv = document.getElementById('scopeCanvas');
+  const ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  const buf = new Uint8Array(analyser.fftSize);
+  analyser.getByteTimeDomainData(buf);
+  ctx.fillStyle = '#070c17';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < buf.length; i++) {
+    const x = (i / buf.length) * w;
+    const y = (buf[i] / 255) * h;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  sidVizRaf = requestAnimationFrame(drawLiveScope);
+}
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    analyser.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+}
+
+function playSidVoice(freqHz, durS, waveform, vol, cutoffHz) {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const flt = audioCtx.createBiquadFilter();
+  const gain = audioCtx.createGain();
+  osc.type = waveform === 'noise' ? 'sawtooth' : waveform;
+  osc.frequency.setValueAtTime(freqHz, now);
+  flt.type = 'lowpass';
+  flt.frequency.setValueAtTime(cutoffHz, now);
+  flt.Q.setValueAtTime(2.6, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.01, vol), now + 0.014);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + Math.max(0.05, durS));
+  osc.connect(flt);
+  flt.connect(gain);
+  gain.connect(analyser);
+  osc.start(now);
+  osc.stop(now + durS + 0.025);
+}
+
+function stopSidPlayback() {
+  if (sidTimer) { clearInterval(sidTimer); sidTimer = null; }
+  if (sidVizRaf) { cancelAnimationFrame(sidVizRaf); sidVizRaf = null; }
+  document.querySelectorAll('.wchip.active-word').forEach(el => el.classList.remove('active-word'));
+  document.getElementById('sidStatus').textContent = 'Stopped (Zero Autoplay) · Click Play 3-Voice SID';
+  if (currentState) {
+    drawMandalaCanvas(currentState.mandala);
+    drawStaticScope(currentState.score);
+  }
+}
+
+function buildWavBlob(score) {
+  const sr = 22050;
+  const events = score.events;
+  const stepSamples = events.map(ev => Math.max(1, Math.round(ev.durS * sr)));
+  const totalSamples = stepSamples.reduce((a, b) => a + b, 0);
+  const buf = new ArrayBuffer(44 + totalSamples * 2);
+  const view = new DataView(buf);
+  const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF'); view.setUint32(4, 36 + totalSamples * 2, true); writeStr(8, 'WAVE');
+  writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  writeStr(36, 'data'); view.setUint32(40, totalSamples * 2, true);
+
+  let samplePtr = 0;
+  const phase = [0, 0, 0];
+  let lp = 0, bp = 0;
+  const svfF = Math.min(2 * Math.sin(Math.PI * score.cutoffHz / (2 * sr)), 0.90);
+  const svfQ = 0.68;
+
+  for (let eIdx = 0; eIdx < events.length; eIdx++) {
+    const ev = events[eIdx];
+    const nSamp = stepSamples[eIdx];
+    for (let i = 0; i < nSamp; i++) {
+      const env = Math.min(1, i / 120) * Math.exp(-(i / sr) * 4.2);
+      let mix = 0;
+      for (let v = 0; v < 3; v++) {
+        const voice = ev.voices[v];
+        const effHz = (voice.reg * score.clockHz) / 16777216.0;
+        phase[v] = (phase[v] + effHz / sr) % 1.0;
+        const p = phase[v];
+        let osc = 0;
+        if (voice.wf === 'square') osc = p < 0.35 ? 1 : -1;
+        else if (voice.wf === 'sawtooth') osc = 2 * p - 1;
+        else osc = 1 - 4 * Math.abs(p - 0.5);
+        mix += osc * voice.gain * 2.1;
+      }
+      mix *= env;
+      for (let sub = 0; sub < 2; sub++) {
+        lp += svfF * bp;
+        const hp = mix - lp - svfQ * bp;
+        bp += svfF * hp;
+      }
+      const out = clamp(lp * 0.85, -1, 1);
+      view.setInt16(44 + samplePtr * 2, Math.round(out * 32767), true);
+      samplePtr++;
+    }
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+function composeAll() {
+  stopSidPlayback();
+  const poem = document.getElementById('poemInput').value;
+  const tau = document.getElementById('tauInput').value;
+  const clock = document.getElementById('clockSelect').value;
+  const cutoff = document.getElementById('cutoffRange').value;
+  const sectorsOpt = document.getElementById('sectorsSelect').value;
+  const mirrorOpt = document.getElementById('mirrorCheck').checked;
+
+  const analysis = analyzePoem(poem, tau);
+  if (!analysis) {
+    currentState = null;
+    document.getElementById('statusBanner').textContent = 'Enter at least one word in the poem box to compose.';
+    document.getElementById('mAtau').textContent = '0';
+    document.getElementById('mEntropy').textContent = '0.000';
+    document.getElementById('mSyl').textContent = '0 / 0';
+    document.getElementById('mSister').textContent = '-';
+    document.getElementById('wordChips').textContent = '';
+    document.getElementById('brailleOut').textContent = '';
+    return;
+  }
+
+  const score = buildSidScore(analysis, clock, cutoff);
+  const mandala = buildMandala(analysis, sectorsOpt, mirrorOpt);
+  const braille = renderBrailleBroadside(analysis, mandala, score);
+  currentState = { analysis, score, mandala, braille };
+
+  document.getElementById('mAtau').textContent = String(analysis.aTau);
+  document.getElementById('mEntropy').textContent = analysis.entropyNats.toFixed(3);
+  document.getElementById('mSyl').textContent = `${analysis.totalSyllables} / ${analysis.totalWords}`;
+  document.getElementById('mSister').textContent = `${analysis.dominantSister} · ${score.scale}`;
+
+  const chipsBox = document.getElementById('wordChips');
+  chipsBox.textContent = '';
+  analysis.tokens.forEach(tok => {
+    const sp = document.createElement('span');
+    sp.className = 'wchip' + (tok.surpriseNats >= analysis.meanSurprise ? ' hi' : '');
+    sp.dataset.tokIdx = String(tok.index);
+    sp.textContent = `${tok.raw} (${tok.syllables}s · ${tok.surpriseNats.toFixed(2)})`;
+    chipsBox.appendChild(sp);
+  });
+
+  document.getElementById('brailleOut').textContent = braille;
+  drawMandalaCanvas(mandala);
+  drawStaticScope(score);
+  document.getElementById('statusBanner').textContent =
+    `Composed ${analysis.totalWords} words (${analysis.totalSyllables} syllables), A_tau=${analysis.aTau}, ${score.clock.toUpperCase()} ${score.bpm} BPM.`;
+}
+
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('poemInput').value = PRESETS[btn.dataset.preset] || PRESETS.honeycomb;
+    composeAll();
+  });
+});
+
+document.getElementById('cutoffRange').addEventListener('input', e => {
+  document.getElementById('cutoffVal').textContent = e.target.value;
+});
+document.getElementById('composeBtn').addEventListener('click', composeAll);
+document.getElementById('reseedMandalaBtn').addEventListener('click', composeAll);
+
+document.getElementById('playBtn').addEventListener('click', () => {
+  if (!currentState) composeAll();
+  if (!currentState) return;
+  stopSidPlayback();
+  ensureAudio();
+  sidStep = 0;
+  const events = currentState.score.events;
+  const cutoffHz = Number(document.getElementById('cutoffRange').value);
+
+  const tick = () => {
+    const idx = sidStep % events.length;
+    const ev = events[idx];
+    const dur = ev.durS * 0.92;
+    ev.voices.forEach(v => playSidVoice(v.freqHz, dur, v.wf, v.gain, cutoffHz));
+    document.querySelectorAll('.wchip.active-word').forEach(el => el.classList.remove('active-word'));
+    const activeChip = document.querySelector(`.wchip[data-tok-idx="${ev.tokenIndex}"]`);
+    if (activeChip) activeChip.classList.add('active-word');
+    drawMandalaCanvas(currentState.mandala, ev.tokenIndex);
+    document.getElementById('sidStatus').textContent =
+      `Playing Step ${idx + 1}/${events.length} ("${ev.word}") · 3 Voices Active`;
+    sidStep++;
+  };
+  tick();
+  sidTimer = setInterval(tick, Math.round(currentState.score.stepS * 1000));
+  drawLiveScope();
+});
+
+document.getElementById('stopBtn').addEventListener('click', stopSidPlayback);
+
+document.getElementById('wavBtn').addEventListener('click', () => {
+  if (!currentState) composeAll();
+  if (!currentState) return;
+  const blob = buildWavBlob(currentState.score);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.download = 'music_box_sid.wav';
+  a.href = url;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+document.getElementById('pngBtn').addEventListener('click', () => {
+  if (!currentState) composeAll();
+  if (!currentState) return;
+  const cv = document.getElementById('mandalaCanvas');
+  const a = document.createElement('a');
+  a.download = 'music_box_mandala.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+});
+
+document.getElementById('copyBrailleBtn').addEventListener('click', () => {
+  const txt = document.getElementById('brailleOut').textContent;
+  if (navigator.clipboard && txt) navigator.clipboard.writeText(txt).catch(() => {});
+  document.getElementById('statusBanner').textContent = 'Copied 72-column Braille broadside to clipboard.';
+});
+
+document.getElementById('txtBrailleBtn').addEventListener('click', () => {
+  if (!currentState) composeAll();
+  if (!currentState) return;
+  const blob = new Blob([currentState.braille + '\n'], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.download = 'music_box_braille.txt';
+  a.href = url;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+function canvasPt(e) {
+  const cv = document.getElementById('mandalaCanvas');
+  const r = cv.getBoundingClientRect();
+  return [(e.clientX - r.left) * (cv.width / r.width), (e.clientY - r.top) * (cv.height / r.height)];
+}
+document.getElementById('mandalaCanvas').addEventListener('pointerdown', e => {
+  kalDrawing = true;
+  kalLast = canvasPt(e);
+  drawPointerSymmetry(kalLast[0], kalLast[1], kalLast[0] + 0.5, kalLast[1] + 0.5);
+});
+document.getElementById('mandalaCanvas').addEventListener('pointermove', e => {
+  if (!kalDrawing || !kalLast) return;
+  const pt = canvasPt(e);
+  drawPointerSymmetry(kalLast[0], kalLast[1], pt[0], pt[1]);
+  kalLast = pt;
+});
+window.addEventListener('pointerup', () => { kalDrawing = false; kalLast = null; });
+
+composeAll();
+</script>
+</body>
+</html>

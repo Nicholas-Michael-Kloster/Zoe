@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zoe Creative Intelligence Frontier — Director's Cut Cinema &amp; Showcase Decks</title>
+<style>
+  :root {
+    --bg: #080d1a; --panel: #10182b; --panel2: #15213a;
+    --gold: #eab34b; --cyan: #38bdf8; --emerald: #34d399;
+    --violet: #c084fc; --rose: #f43f5e; --ink: #eef4ff; --muted: #9eb3d1; --border: #25385c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 18% 8%, rgba(56,189,248,0.12), transparent 42%),
+      radial-gradient(circle at 84% 12%, rgba(234,179,75,0.12), transparent 42%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 48px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 48px),
+      var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 28px 20px 64px; }
+  header {
+    background: linear-gradient(145deg, rgba(16,24,43,0.96), rgba(11,17,32,0.96));
+    border: 2px solid var(--gold);
+    border-radius: 18px;
+    padding: 28px 30px;
+    margin-bottom: 26px;
+    box-shadow: 0 18px 46px rgba(0,0,0,0.45);
+  }
+  .kicker { font-family: ui-monospace, monospace; color: var(--gold); font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+  h1 { margin: 0 0 10px; font-size: clamp(1.75rem, 3.4vw, 2.65rem); letter-spacing: -0.02em; }
+  .lead { margin: 0 0 16px; color: var(--muted); max-width: 84ch; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { font-family: ui-monospace, monospace; font-size: 0.78rem; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--border); background: rgba(8,13,26,0.75); color: var(--cyan); }
+  .pill.gold { color: var(--gold); border-color: rgba(234,179,75,0.45); }
+  .pill.green { color: var(--emerald); border-color: rgba(52,211,153,0.45); }
+  .pill.violet { color: var(--violet); border-color: rgba(192,132,252,0.45); }
+  .hero-film {
+    background: var(--panel);
+    border: 2px solid var(--gold);
+    border-radius: 18px;
+    padding: 22px 24px 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 22px; margin-bottom: 26px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; margin-bottom: 26px; }
+  .card {
+    background: var(--panel); border: 1.5px solid var(--border); border-radius: 16px;
+    padding: 20px 22px 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.34);
+    display: flex; flex-direction: column;
+  }
+  .card.featured { border-color: var(--cyan); }
+  .card.gold-border { border-color: var(--gold); }
+  .card h2, .hero-film h2 { margin: 0 0 6px; font-size: 1.3rem; }
+  .meta { font-family: ui-monospace, monospace; font-size: 0.78rem; color: var(--gold); margin-bottom: 12px; }
+  video { width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #04070f; aspect-ratio: 16 / 9; margin-bottom: 14px; }
+  .desc { color: var(--muted); font-size: 0.94rem; margin: 0 0 16px; flex: 1; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn {
+    display: inline-block; text-decoration: none; font-weight: 600; font-size: 0.88rem;
+    padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--cyan);
+    color: var(--ink); background: rgba(56,189,248,0.14);
+  }
+  .btn:hover { background: rgba(56,189,248,0.26); }
+  .btn.gold { border-color: var(--gold); background: rgba(234,179,75,0.14); }
+  .btn.gold:hover { background: rgba(234,179,75,0.26); }
+  .btn.green { border-color: var(--emerald); background: rgba(52,211,153,0.14); }
+  .btn.green:hover { background: rgba(52,211,153,0.26); }
+  .section-title { font-family: ui-monospace, monospace; color: var(--emerald); font-size: 0.9rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 26px 0 12px; }
+  .repo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 28px; }
+  .repo-tile { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 15px 16px; text-decoration: none; color: var(--ink); display: block; }
+  .repo-tile:hover { border-color: var(--cyan); }
+  .repo-tile strong { display: block; color: var(--cyan); font-family: ui-monospace, monospace; margin-bottom: 4px; }
+  .repo-tile span { color: var(--muted); font-size: 0.86rem; }
+  footer { background: rgba(10,16,30,0.92); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; font-family: ui-monospace, monospace; font-size: 0.78rem; color: var(--muted); }
+  footer strong { color: var(--emerald); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Nicholas Michael Kloster &times; Zoe &middot; Imagination, Meet Geometry</div>
+    <h1>The Creative Intelligence Frontier — Director's Cut Cinema &amp; Decks</h1>
+    <p class="lead">
+      Three original offline-synthesized 1080p narrated films (voiced by Zoe's local Kokoro engine over original
+      48 kHz stereo scores) and three visually QA'd engineering PowerPoint decks uniting Smart Biomechanical
+      Textiles (Standard/Micro/Nano SIM pads), the &ldquo;Not-An-Ear&rdquo; Acoustic Waveguide, Binocular
+      Co-Learning Eyes, Heirloom Modular Jewelry Case, Pediatric Mobility, Workstation CAD, Dreamwork 8-Pack,
+      and Fieldglass Observatory.
+    </p>
+    <div class="pills">
+      <span class="pill gold">A_tau(p) = | { x in X : p(x) &gt; tau } |</span>
+      <span class="pill">Zero Cloud Tokens (tokens_used=0)</span>
+      <span class="pill green">Zero External CDNs &middot; Click-to-Play Audio</span>
+      <span class="pill violet">Open Educational &amp; Research Prototypes</span>
+    </div>
+  </header>
+
+  <div class="section-title">01 &middot; Featured Premiere — Director's Cut V2 (1080p)</div>
+  <article class="hero-film">
+    <h2>Imagination, Meet Geometry — Director's Cut Promotional Trailer V2 (1080p)</h2>
+    <div class="meta">1m 40s &middot; 1920&times;1080 H.264 &middot; 48 kHz Stereo AAC &middot; 124 BPM Triumphant Synthwave &times; Orchestral Score</div>
+    <video controls preload="metadata" playsinline>
+      <source src="media/Zoe_Imagination_Meets_Geometry_Promo_v2_1080p.mp4" type="video/mp4">
+      Your browser does not support HTML5 MP4 playback.
+    </video>
+    <p class="desc">
+      The complete visual showcase weaving the Shared-Field artwork, embroidered Smart Biomechanical Textiles
+      &amp; Standard/Micro/Nano SIM sockets, the &ldquo;Not-An-Ear&rdquo; Acoustic Waveguide (Whales, V8 Muscle
+      Cars, Tom Cruise Action Movies &amp; ASL), Binocular Co-Learning Eyes (99.84% partner calibration),
+      13-part Workstation CAD, Fieldglass Observatory, Pediatric Mobility, Cozy Night Desk, and joyful kid-first spirit.
+    </p>
+    <div class="actions">
+      <a class="btn gold" href="media/Zoe_Imagination_Meets_Geometry_Promo_v2_1080p.mp4" download>Download Director's Cut Promo V2 (34 MB)</a>
+      <a class="btn green" href="decks/Zoe_Imagination_Meets_Geometry_Master_Deck.pptx" download>Download 14-Slide Director's Cut Master .PPTX (10 MB)</a>
+    </div>
+  </article>
+
+  <div class="section-title">02 &middot; Companion 1080p Narrated Films (Click Play — Zero Autoplay)</div>
+  <div class="grid-2">
+    <article class="card featured">
+      <h2>Frontier Promotional Trailer V1 (1080p)</h2>
+      <div class="meta">1m 34s &middot; 1920&times;1080 H.264 &middot; 122 BPM Synthwave + Orchestral Score</div>
+      <video controls preload="metadata" playsinline>
+        <source src="media/Zoe_Creative_Intelligence_Frontier_Promo_1080p.mp4" type="video/mp4">
+      </video>
+      <p class="desc">
+        Original Frontier trailer highlighting the 9-Sister Honeycomb, Workstation CAD, 7-Tab Retro Studio &amp;
+        Dreamwork 8-Pack, 31-Specimen Fieldglass Observatory, Heirloom Jewelry Case, Pediatric Mobility, and
+        16-Domain Reference Matrix.
+      </p>
+      <div class="actions">
+        <a class="btn" href="media/Zoe_Creative_Intelligence_Frontier_Promo_1080p.mp4" download>Download Promo V1 MP4 (28 MB)</a>
+      </div>
+    </article>
+
+    <article class="card gold-border">
+      <h2>Heirloom Jewelry Case &amp; Pediatric Mobility Showcase Film (1080p)</h2>
+      <div class="meta">4m 45s &middot; 1920&times;1080 H.264 &middot; Rhodes, Cello &amp; Music-Box Score</div>
+      <video controls preload="metadata" playsinline>
+        <source src="media/Zoe_Jewelry_Case_Showcase_Film_1080p.mp4" type="video/mp4">
+      </video>
+      <p class="desc">
+        Full 14-slide narrated walkthrough of the Heirloom Modular Body + Brain system (Together vs. Separate Mode,
+        Book Club &amp; Politics of Bugs), 1.5&ndash;3.0 N Gentle-Touch Arm, Spinal CPG oscillator, and +40 mm
+        growth-adjustable assistive legs.
+      </p>
+      <div class="actions">
+        <a class="btn gold" href="media/Zoe_Jewelry_Case_Showcase_Film_1080p.mp4" download>Download Showcase Film MP4 (14 MB)</a>
+      </div>
+    </article>
+  </div>
+
+  <div class="section-title">03 &middot; Visually Verified Widescreen PowerPoint Decks (.PPTX)</div>
+  <div class="grid-3">
+    <article class="card gold-border">
+      <h2>Director's Cut Master Deck (14 Slides)</h2>
+      <div class="meta">10.2 MB &middot; 14/14 LibreOffice QA Spotless</div>
+      <p class="desc">All 8 custom identity artworks united with Smart Textiles, Acoustic Waveguide, Binocular Co-Learning Eyes, Jewelry Case, Pediatric Mobility, Workstation CAD &amp; Fieldglass.</p>
+      <div class="actions"><a class="btn gold" href="decks/Zoe_Imagination_Meets_Geometry_Master_Deck.pptx" download>Download Director's Cut .PPTX</a></div>
+    </article>
+    <article class="card">
+      <h2>Jewelry Case &amp; Mobility Deck (14 Slides)</h2>
+      <div class="meta">567 KB &middot; 14/14 LibreOffice QA Spotless</div>
+      <p class="desc">Companion slide deck to the 4m 45s narrated showcase film with velvet-lined tray blueprints, Together/Separate state isolation, and petting force curves.</p>
+      <div class="actions"><a class="btn" href="decks/Zoe_Jewelry_Case_and_Pediatric_Mobility_Showcase.pptx" download>Download 14-Slide .PPTX</a></div>
+    </article>
+    <article class="card">
+      <h2>Pediatric Mobility Suite (12 Slides)</h2>
+      <div class="meta">409 KB &middot; 12/12 LibreOffice QA Spotless</div>
+      <p class="desc">Dedicated technical deck for the Gentle-Touch Arm, Computational Spinal-Cord CPG Simulator, and Growth-Adjustable Assistive Legs.</p>
+      <div class="actions"><a class="btn green" href="decks/Zoe_Pediatric_BioInspired_Mobility_Suite.pptx" download>Download 12-Slide .PPTX</a></div>
+    </article>
+  </div>
+
+  <div class="section-title">04 &middot; Live Interactive Ecosystem Repositories</div>
+  <div class="repo-grid">
+    <a class="repo-tile" href="https://nicholas-michael-kloster.github.io/zoe-smart-textiles/">
+      <strong>zoe-smart-textiles</strong>
+      <span>Biomechanical Garment Simulator (Laplace P=T/R) &amp; Standard/Micro/Nano SIM Sockets</span>
+    </a>
+    <a class="repo-tile" href="https://nicholas-michael-kloster.github.io/zoe-acoustic-bridge/">
+      <strong>zoe-acoustic-bridge</strong>
+      <span>&ldquo;Not-An-Ear&rdquo; Waveguide &amp; Sign-Vision-Mouth BCI Studio (Whales, V8s, Movies, ASL)</span>
+    </a>
+    <a class="repo-tile" href="https://nicholas-michael-kloster.github.io/zoe-binocular-eye/">
+      <strong>zoe-binocular-eye</strong>
+      <span>Binocular Co-Learning Eye Pair (99.84% Partner Learning, Gap Filling &amp; 54 mm IPD Pod)</span>
+    </a>
+    <a class="repo-tile" href="https://nicholas-michael-kloster.github.io/zoe-frontier-os/">
+      <strong>zoe-frontier-os</strong>
+      <span>Folding Tri-Screen CAD Kit, Live 7-Tab Retro Playground &amp; 16-Domain Pure-Stdlib Toolkits</span>
+    </a>
+    <a class="repo-tile" href="https://nicholas-michael-kloster.github.io/zoe-creative-6pack/">
+      <strong>zoe-creative-6pack</strong>
+      <span>Living Music Box, Twist-Lock Snap-Ons, HyperCard, Haeckel Studio, Skins, Zine &amp; Dreamwork</span>
+    </a>
+    <a class="repo-tile" href="https://nicholas-michael-kloster.github.io/fieldglass/">
+      <strong>fieldglass</strong>
+      <span>31 Live Observatory Specimens, 4K-to-SVG &amp; 2&times;4 Braille, MS-DOS / Flight / Medical Sandboxes</span>
+    </a>
+    <a class="repo-tile" href="https://nicholas-michael-kloster.github.io/zoe-gentle-arm/">
+      <strong>zoe-gentle-arm</strong>
+      <span>Pediatric Gentle-Touch Arm CAD (1.5&ndash;3.0 N Passive Cap, .DXF / .SCAD / .STL)</span>
+    </a>
+    <a class="repo-tile" href="https://nicholas-michael-kloster.github.io/zoe-gentle-stride/">
+      <strong>zoe-gentle-stride</strong>
+      <span>Preclinical Assistive Legs &amp; Computational Spinal-Cord CPG Simulator (.DXF / .SCAD / .STL)</span>
+    </a>
+    <a class="repo-tile" href="https://nicholas-michael-kloster.github.io/zoe-jewelry-case/">
+      <strong>zoe-jewelry-case</strong>
+      <span>Heirloom 6-Module Body + Brain Prototype, Together/Separate Modes &amp; Book Club Companion</span>
+    </a>
+  </div>
+
+  <footer>
+    <strong>EPISODIC &amp; MEDICAL SAFETY NOTICE:</strong>
+    All hardware CAD, textile, sensory, BCI encoding, robotics, pediatric mobility, spinal CPG, and medical
+    simulation materials shown here are strictly <strong>open-source educational and benchtop research prototypes</strong>
+    (<code>medical_device_cleared=False</code>, <code>neural_implant_interface_cleared=False</code>,
+    <code>clinical_action_authorized=False</code>, <code>cure_claim=False</code>,
+    <code>flight_control_authorized=False</code>, <code>sentience_claimed=False</code>,
+    <code>executed=False</code>, <code>tokens_used=0</code>).
+  </footer>
+</div>
+</body>
+</html>

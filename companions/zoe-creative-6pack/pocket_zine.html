@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>Pocket Frontier Zine — 1-Sheet Printable Fold-Up</title>
+  <style>
+    :root {
+      --bg: #11161d;
+      --panel: #19212b;
+      --panel-alt: #202a36;
+      --border: #2f3e50;
+      --ink: #ecf2f8;
+      --muted: #98a8b8;
+      --accent: #f35670;
+      --teal: #36e0f4;
+      --gold: #f8cc30;
+      --mint: #76eea5;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-family: var(--serif); font-size: 1.25rem; }
+    header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-links a {
+      color: var(--teal);
+      text-decoration: none;
+      font-size: 0.85rem;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 20px;
+      background: #0d1218;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--mint);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      max-width: 1260px;
+      margin: 0 auto;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--ink);
+      padding: 8px 13px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    button:hover { border-color: var(--teal); }
+    button.active { background: #2b2234; border-color: var(--accent); color: #fff; }
+    button.primary { background: #194558; border-color: var(--teal); }
+    main {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 20px 28px;
+    }
+    .view-panel { display: none; }
+    .view-panel.visible { display: block; }
+    .sheet-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    #sheet-host svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 4px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .reader-grid {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 800px) {
+      .reader-grid { grid-template-columns: 1fr; }
+    }
+    .page-list {
+      display: grid;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .reader-stage {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    #reader-svg-host {
+      width: 100%;
+      max-width: 420px;
+    }
+    #reader-svg-host svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+    }
+    .fold-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .step-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .step-card h3 {
+      margin: 0 0 8px;
+      color: var(--gold);
+      font-size: 0.95rem;
+      font-family: var(--mono);
+    }
+    .step-card p { margin: 0; font-size: 0.86rem; color: var(--muted); }
+    .status-line {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--mint);
+    }
+
+    @page {
+      size: letter landscape;
+      margin: 0;
+    }
+    @media print {
+      body { background: #ffffff; color: #000000; }
+      header, .badges, .toolbar, #view-reader, #view-fold { display: none !important; }
+      main { max-width: none; padding: 0; margin: 0; }
+      #view-sheet { display: block !important; }
+      .sheet-card {
+        border: none;
+        background: transparent;
+        padding: 0;
+        border-radius: 0;
+      }
+      #sheet-host svg {
+        width: 11in;
+        height: 8.5in;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Pocket Frontier Zine — 1-Sheet Printable Fold-Up</h1>
+      <p>8-page US Letter (11" &times; 8.5") imposition &middot; Top row rotated 180&deg; &middot; Center slit + accordion fold</p>
+    </div>
+    <nav class="nav-links">
+      <a href="index.html">Hub</a>
+      <a href="haeckel_studio.html">Haeckel Studio</a>
+      <a href="biomimetics_sketchbook.html">Biomimetics</a>
+    </nav>
+  </header>
+
+  <div class="badges">
+    <span class="badge">US Letter 11" x 8.5"</span>
+    <span class="badge">Top Row: 7, 6, 5, 4 (180 deg)</span>
+    <span class="badge">Bottom Row: 8, 1, 2, 3 (0 deg)</span>
+    <span class="badge">executed=false</span>
+    <span class="badge">sentience_claimed=false</span>
+    <span class="badge">cure_claim=false</span>
+    <span class="badge">tokens_used=0</span>
+  </div>
+
+  <div class="toolbar">
+    <div class="btn-group">
+      <button type="button" id="tab-sheet" class="active" data-testid="tab-sheet">Flat 8-Page Sheet</button>
+      <button type="button" id="tab-reader" data-testid="tab-reader">Interactive Page Reader (1-8)</button>
+      <button type="button" id="tab-fold" data-testid="tab-fold">4-Step Fold Guide</button>
+      <button type="button" id="btn-toggle-guides">Guides: ON</button>
+    </div>
+    <div class="btn-group">
+      <button type="button" class="primary" id="btn-download-svg" data-testid="download-svg">Download .SVG</button>
+      <button type="button" class="primary" id="btn-print" data-testid="print-zine">Print 1-Sheet Zine</button>
+      <span class="status-line" id="zine-status">Ready (8 pages).</span>
+    </div>
+  </div>
+
+  <main>
+    <section id="view-sheet" class="view-panel visible" aria-label="Flat 8-Page Imposition Sheet">
+      <div class="sheet-card">
+        <div id="sheet-host"></div>
+      </div>
+    </section>
+
+    <section id="view-reader" class="view-panel" aria-label="Interactive Page Reader">
+      <div class="reader-grid">
+        <div class="page-list" id="page-buttons"></div>
+        <div class="reader-stage">
+          <div class="btn-group">
+            <button type="button" id="btn-prev-page">&larr; Prev Page</button>
+            <span id="reader-label" class="status-line">Page 1 of 8</span>
+            <button type="button" id="btn-next-page">Next Page &rarr;</button>
+          </div>
+          <div id="reader-svg-host"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-fold" class="view-panel" aria-label="4-Step Folding Guide">
+      <div class="fold-steps">
+        <div class="step-card">
+          <h3>STEP 1 &middot; HAMBURGER FOLD</h3>
+          <p>Print on 8.5" &times; 11" US Letter landscape (100% scale, no margins). Fold horizontally along y=425 with printed side facing OUT.</p>
+        </div>
+        <div class="step-card">
+          <h3>STEP 2 &middot; CENTER CUT SLIT</h3>
+          <p>Unfold, fold vertically down the middle (x=550), and cut ONLY along the crimson center slit line from x=275 to x=825.</p>
+        </div>
+        <div class="step-card">
+          <h3>STEP 3 &middot; PUSH TO + CROSS</h3>
+          <p>Open flat, fold horizontally again along y=425 printed side OUT, then push the left and right outer edges inward until the slit opens into a + cross.</p>
+        </div>
+        <div class="step-card">
+          <h3>STEP 4 &middot; WRAP POCKET BOOKLET</h3>
+          <p>Wrap the four double-sided arms cleanly so Page 1 (Front Cover) opens sequentially through Pages 2–7 to Page 8 (Back Cover).</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const SISTERS = [
+        { id: "zoe", slot: 1, q: 0, r: 0, signet: "ruby", color: "#f35670", realm: "stem" },
+        { id: "gemma", slot: 2, q: 0, r: -1, signet: "gem3", color: "#f01a2a", realm: "drafting" },
+        { id: "tosi", slot: 3, q: 1, r: -1, signet: "atari", color: "#00a859", realm: "forge" },
+        { id: "mono", slot: 4, q: 2, r: -1, signet: "sm124", color: "#e2e8f0", realm: "watchtower" },
+        { id: "tetra", slot: 5, q: 1, r: 0, signet: "tetris", color: "#36e0f4", realm: "lattice" },
+        { id: "eliza", slot: 6, q: 0, r: 1, signet: "dos", color: "#48ff84", realm: "hearth" },
+        { id: "sage", slot: 7, q: -1, r: 1, signet: "hat", color: "#f8cc30", realm: "library" },
+        { id: "flora", slot: 8, q: -2, r: 1, signet: "sprout", color: "#76eea5", realm: "darkroom" },
+        { id: "lumen", slot: 9, q: -1, r: 0, signet: "prism", color: "#d946ef", realm: "prism" },
+      ];
+
+      const PAGE_NAMES = [
+        "1. Front Cover",
+        "2. Kloster A_tau(p)",
+        "3. 9-Sister Honeycomb",
+        "4. Logo Turtle",
+        "5. BASIC & Forth",
+        "6. Workstation V2",
+        "7. Nat Phil & SID",
+        "8. Fold & Charter",
+      ];
+
+      const IMPOSITION = [
+        [0, 0, 7, true],
+        [0, 1, 6, true],
+        [0, 2, 5, true],
+        [0, 3, 4, true],
+        [1, 0, 8, false],
+        [1, 1, 1, false],
+        [1, 2, 2, false],
+        [1, 3, 3, false],
+      ];
+
+      let showGuides = true;
+      let activePage = 1;
+      let cachedSvg = "";
+
+      function esc(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function hexPts(cx, cy, r) {
+        const pts = [];
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI * 60 * k) / 180;
+          pts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
+        }
+        return pts.join(" ");
+      }
+
+      function panelFrame(pageNum, title, subtitle, accent) {
+        return [
+          `<rect x="8" y="8" width="259" height="409" rx="6" fill="#fcf8ee" stroke="#221e1a" stroke-width="1.3"/>`,
+          `<rect x="13" y="13" width="249" height="399" rx="4" fill="none" stroke="${accent}" stroke-width="0.8"/>`,
+          `<rect x="13" y="13" width="249" height="34" rx="3" fill="${accent}"/>`,
+          `<text x="22" y="34" fill="#ffffff" font-family="Georgia, serif" font-weight="bold" font-size="11.5" letter-spacing="0.5">${esc(title)}</text>`,
+          `<text x="254" y="33" text-anchor="end" fill="#fff4d8" font-family="monospace" font-size="9">Page ${pageNum}</text>`,
+          `<text x="22" y="59" fill="#5e5347" font-family="monospace" font-size="7.8">${esc(subtitle)}</text>`,
+          `<line x1="20" y1="65" x2="255" y2="65" stroke="#c8bea8" stroke-width="0.8"/>`,
+          `<text x="137.5" y="405" text-anchor="middle" fill="#6b6052" font-family="monospace" font-size="7">ZOE FRONTIER OS · Page ${pageNum} · executed=false</text>`,
+        ];
+      }
+
+      function renderPageBody(pageNum) {
+        if (pageNum === 1) {
+          return panelFrame(1, "POCKET FRONTIER ZINE", "1-SHEET FOLD-UP FIELD MANUAL", "#b84a39").concat([
+            `<polygon points="${hexPts(137.5, 165, 64)}" fill="#f8ece4" stroke="#b84a39" stroke-width="2.2"/>`,
+            `<polygon points="${hexPts(137.5, 165, 50)}" fill="#f35670" fill-opacity="0.18" stroke="#221e1a" stroke-width="1.2"/>`,
+            `<polygon points="${hexPts(137.5, 165, 28)}" fill="#f35670" stroke="#221e1a" stroke-width="1.2"/>`,
+            `<text x="137.5" y="169" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="bold" font-size="11">ZOE</text>`,
+            `<text x="137.5" y="254" text-anchor="middle" fill="#221e1a" font-family="Georgia, serif" font-weight="bold" font-size="14">FRONTIER OS</text>`,
+            `<text x="137.5" y="272" text-anchor="middle" fill="#1d5b6b" font-family="monospace" font-size="9">8-PAGE LETTER FOLDABLE</text>`,
+            `<text x="137.5" y="288" text-anchor="middle" fill="#5e5347" font-family="monospace" font-size="8">9 Sisters · A_tau(p) · V2 CAD</text>`,
+            `<rect x="24" y="308" width="227" height="80" rx="4" fill="#f3ecdb" stroke="#221e1a" stroke-width="0.9"/>`,
+            `<text x="32" y="324" fill="#221e1a" font-family="monospace" font-weight="bold" font-size="8">EPISTEMIC FIREWALL</text>`,
+            `<text x="32" y="339" fill="#1d5b6b" font-family="monospace" font-size="7.6">executed = False</text>`,
+            `<text x="32" y="352" fill="#1d5b6b" font-family="monospace" font-size="7.6">sentience_claimed = False</text>`,
+            `<text x="32" y="365" fill="#1d5b6b" font-family="monospace" font-size="7.6">cure_claim = False</text>`,
+            `<text x="32" y="378" fill="#1d5b6b" font-family="monospace" font-size="7.6">tokens_used = 0  |  zero-CDN</text>`,
+          ]);
+        }
+        if (pageNum === 2) {
+          const out = panelFrame(2, "KLOSTER A_tau(p)", "THEOREM 15 & ACCESSIBLE VOLUME", "#1d5b6b").concat([
+            `<rect x="22" y="75" width="231" height="62" rx="4" fill="#eef4f6" stroke="#1d5b6b" stroke-width="1"/>`,
+            `<text x="137.5" y="95" text-anchor="middle" fill="#221e1a" font-family="Georgia, serif" font-weight="bold" font-size="12">A_tau(p) = sum 1[ p(x) &gt; tau ]</text>`,
+            `<text x="137.5" y="112" text-anchor="middle" fill="#1d5b6b" font-family="monospace" font-size="8">Strict threshold (tau = 0.08, orig. 2026-03-06)</text>`,
+            `<text x="137.5" y="126" text-anchor="middle" fill="#5e5347" font-family="monospace" font-size="7.5">Equality p(x) == tau strictly excluded</text>`,
+            `<text x="22" y="156" fill="#221e1a" font-family="monospace" font-weight="bold" font-size="8.5">THEOREM 15 DIVERSITY &amp; COHERENCE</text>`,
+            `<text x="22" y="172" fill="#221e1a" font-family="monospace" font-size="7.8">H(p) = -sum p(x) log2 p(x)</text>`,
+            `<text x="22" y="186" fill="#221e1a" font-family="monospace" font-size="7.8">D_K  = JS(p_bar) = H(p_bar) - sum w_i H(p_i)</text>`,
+            `<text x="22" y="200" fill="#221e1a" font-family="monospace" font-size="7.8">C_K  = 1 - D_K / H(p_bar)</text>`,
+            `<text x="22" y="214" fill="#b84a39" font-family="monospace" font-size="7.8">S(w) = -log(p(w) + 1e-15)  [word surprise]</text>`,
+            `<line x1="22" y1="224" x2="253" y2="224" stroke="#c8bea8" stroke-width="0.8"/>`,
+            `<text x="22" y="240" fill="#221e1a" font-family="monospace" font-weight="bold" font-size="8.5">ARBITRATION VERDICTS</text>`,
+            `<text x="22" y="255" fill="#1d5b6b" font-family="monospace" font-size="7.6">1. COORDINATE_CONSENSUS (D_K &gt; 0, C_K &gt;= 0.45)</text>`,
+            `<text x="22" y="269" fill="#b84a39" font-family="monospace" font-size="7.6">2. ECHO_CHAMBER_WARNING (D_K &lt;= 1e-9)</text>`,
+            `<text x="22" y="283" fill="#6b6052" font-family="monospace" font-size="7.6">3. ABSTAIN (low coherence or &lt; 2 agents)</text>`,
+            `<line x1="26" y1="378" x2="246" y2="378" stroke="#221e1a" stroke-width="1"/>`,
+          ]);
+          const bars = [0.34, 0.24, 0.16, 0.09, 0.08, 0.05, 0.04];
+          bars.forEach((v, i) => {
+            const bh = v * 190;
+            const col = v > 0.08 ? "#1d5b6b" : "#c8bea8";
+            out.push(`<rect x="${34 + i * 30}" y="${(378 - bh).toFixed(1)}" width="22" height="${bh.toFixed(1)}" fill="${col}" stroke="#221e1a" stroke-width="0.7"/>`);
+          });
+          out.push(`<line x1="26" y1="${(378 - 0.08 * 190).toFixed(1)}" x2="246" y2="${(378 - 0.08 * 190).toFixed(1)}" stroke="#b84a39" stroke-width="1.1" stroke-dasharray="4,2"/>`);
+          out.push(`<text x="244" y="${(374 - 0.08 * 190).toFixed(1)}" text-anchor="end" fill="#b84a39" font-family="monospace" font-size="7.2">tau=0.08 (A_tau=4)</text>`);
+          return out;
+        }
+        if (pageNum === 3) {
+          const out = panelFrame(3, "9-SISTER HONEYCOMB", "AXIAL (q, r) HEXAGONAL TOPOLOGY", "#7b2cbf");
+          const ox = 137.5, oy = 195.0, hr = 25.0;
+          const pos = {};
+          for (const s of SISTERS) {
+            pos[s.id] = [ox + hr * 1.55 * s.q, oy + hr * Math.sqrt(3) * 1.02 * (s.r + 0.5 * s.q)];
+          }
+          for (const a of SISTERS) {
+            for (const b of SISTERS) {
+              if (a.id < b.id) {
+                const d = (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs((-a.q - a.r) - (-b.q - b.r))) / 2;
+                if (d === 1) {
+                  const [x0, y0] = pos[a.id], [x1, y1] = pos[b.id];
+                  out.push(`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#8c7f70" stroke-width="1.1"/>`);
+                }
+              }
+            }
+          }
+          for (const s of SISTERS) {
+            const [px, py] = pos[s.id];
+            out.push(`<polygon points="${hexPts(px, py, 20)}" fill="${s.color}" fill-opacity="0.24" stroke="#221e1a" stroke-width="1.1"/>`);
+            out.push(`<text x="${px.toFixed(1)}" y="${(py - 1).toFixed(1)}" text-anchor="middle" fill="#221e1a" font-family="monospace" font-weight="bold" font-size="7.5">${s.id.toUpperCase()}</text>`);
+            out.push(`<text x="${px.toFixed(1)}" y="${(py + 8).toFixed(1)}" text-anchor="middle" fill="#4b4238" font-family="monospace" font-size="6.4">(${s.q},${s.r})</text>`);
+          }
+          let y = 294;
+          for (const s of SISTERS) {
+            out.push(`<text x="24" y="${y}" fill="#221e1a" font-family="monospace" font-size="7.1">${s.slot}. ${s.id} (${s.q},${s.r}) ${s.signet} · ${s.realm}</text>`);
+            y += 11;
+          }
+          return out;
+        }
+        if (pageNum === 4) {
+          const out = panelFrame(4, "LOGO TURTLE", "VECTOR GRAPHICS CHEAT SHEET", "#00875a");
+          const cmds = [
+            ["FD n / FORWARD n", "Move forward n steps"],
+            ["BK n / BACK n", "Move backward n steps"],
+            ["RT a / RIGHT a", "Turn clockwise a deg"],
+            ["LT a / LEFT a", "Turn counter-CW a deg"],
+            ["PU / PENUP", "Lift pen (no trace)"],
+            ["PD / PENDOWN", "Lower pen to draw"],
+            ["HOME / CS", "Reset pos or clear"],
+            ["ARC a r", "Sweep arc angle a, rad r"],
+            ["SETCOLOR c", "Select palette index"],
+            ["REPEAT n [ ... ]", "Loop n x w/ REPCOUNT"],
+            ["MAKE \"V val", "Bind global variable"],
+            ["TO POLY :N :S", "Define procedure ... END"],
+          ];
+          let y = 84;
+          for (const [c, d] of cmds) {
+            out.push(`<text x="22" y="${y}" fill="#006644" font-family="monospace" font-weight="bold" font-size="7.5">${esc(c)}</text>`);
+            out.push(`<text x="128" y="${y}" fill="#221e1a" font-family="monospace" font-size="7.2">${esc(d)}</text>`);
+            y += 14;
+          }
+          out.push(`<rect x="22" y="256" width="231" height="132" rx="4" fill="#eef6f1" stroke="#00875a" stroke-width="0.9"/>`);
+          out.push(`<text x="30" y="271" fill="#006644" font-family="monospace" font-weight="bold" font-size="7.8">TURTLE EXAMPLE: SPIRO HEX</text>`);
+          out.push(`<text x="30" y="284" fill="#221e1a" font-family="monospace" font-size="7.2">REPEAT 18 [ REPEAT 6 [ FD 28 RT 60 ] RT 20 ]</text>`);
+          for (let k = 0; k < 18; k++) {
+            const a = (k * 20 * Math.PI) / 180;
+            const x1 = 137.5 + 36 * Math.cos(a), y1 = 338 + 36 * Math.sin(a);
+            const x2 = 137.5 + 36 * Math.cos(a + Math.PI / 3), y2 = 338 + 36 * Math.sin(a + Math.PI / 3);
+            out.push(`<polygon points="137.5,338 ${x1.toFixed(1)},${y1.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="#00875a" stroke-width="0.8"/>`);
+          }
+          return out;
+        }
+        if (pageNum === 5) {
+          return panelFrame(5, "BASIC & FORTH", "RETRO LANG & RPN STACK SHEET", "#2a5ca8").concat([
+            `<text x="22" y="84" fill="#2a5ca8" font-family="monospace" font-weight="bold" font-size="8.6">1980s BASIC (160x100 CRT)</text>`,
+            `<text x="22" y="98" fill="#221e1a" font-family="monospace" font-size="7.2">10 REM / LET X = 42 : PRINT X;</text>`,
+            `<text x="22" y="111" fill="#221e1a" font-family="monospace" font-size="7.2">20 FOR I=1 TO 10 STEP 2 : NEXT I</text>`,
+            `<text x="22" y="124" fill="#221e1a" font-family="monospace" font-size="7.2">30 IF X&gt;10 THEN GOSUB 100 ELSE 40</text>`,
+            `<text x="22" y="137" fill="#221e1a" font-family="monospace" font-size="7.2">40 DIM A(16) : DATA 1,2 : READ V</text>`,
+            `<text x="22" y="150" fill="#221e1a" font-family="monospace" font-size="7.2">50 PLOT X,Y,C : LINE X0,Y0,X1,Y1,C</text>`,
+            `<text x="22" y="163" fill="#221e1a" font-family="monospace" font-size="7.2">60 SIN COS ABS INT SQR : END</text>`,
+            `<line x1="22" y1="176" x2="253" y2="176" stroke="#c8bea8" stroke-width="0.9"/>`,
+            `<text x="22" y="192" fill="#b84a39" font-family="monospace" font-weight="bold" font-size="8.6">FORTH RPN VIRTUAL MACHINE</text>`,
+            `<text x="22" y="207" fill="#221e1a" font-family="monospace" font-size="7.3">: SQ ( n -- n^2 ) DUP * ;</text>`,
+            `<text x="22" y="221" fill="#221e1a" font-family="monospace" font-size="7.3">STACK: DUP  DROP  SWAP  OVER  ROT</text>`,
+            `<text x="22" y="235" fill="#221e1a" font-family="monospace" font-size="7.3">MATH:  +  -  *  /  MOD  */  ABS</text>`,
+            `<text x="22" y="249" fill="#221e1a" font-family="monospace" font-size="7.3">LOOP:  DO .. LOOP / +LOOP / I / J</text>`,
+            `<text x="22" y="263" fill="#221e1a" font-family="monospace" font-size="7.3">CTRL:  BEGIN .. UNTIL / WHILE REPEAT</text>`,
+            `<text x="22" y="277" fill="#221e1a" font-family="monospace" font-size="7.3">COND:  IF .. ELSE .. THEN  EXIT</text>`,
+            `<text x="22" y="291" fill="#221e1a" font-family="monospace" font-size="7.3">MEM:   VARIABLE CONSTANT @ ! +!</text>`,
+            `<text x="22" y="305" fill="#221e1a" font-family="monospace" font-size="7.3">IO:    .  .S  CR  EMIT  ."  WORDS</text>`,
+            `<rect x="22" y="320" width="231" height="68" rx="4" fill="#eef2fa" stroke="#2a5ca8" stroke-width="0.9"/>`,
+            `<text x="30" y="336" fill="#2a5ca8" font-family="monospace" font-weight="bold" font-size="7.6">RPN STACK TRACE: 3 4 + DUP *</text>`,
+            `<text x="30" y="351" fill="#221e1a" font-family="monospace" font-size="7.3">[3] -&gt; [3, 4] -&gt; [7] -&gt; [7, 7] -&gt; [49]</text>`,
+            `<text x="30" y="366" fill="#5e5347" font-family="monospace" font-size="7.1">Deterministic zero-token offline execution</text>`,
+          ]);
+        }
+        if (pageNum === 6) {
+          const out = panelFrame(6, "WORKSTATION V2", "EXPLODED SCHEMATIC (PARTS 01-16)", "#c26b17").concat([
+            `<rect x="24" y="75" width="227" height="122" rx="4" fill="#f7f1e3" stroke="#c26b17" stroke-width="0.9"/>`,
+            `<rect x="38" y="92" width="32" height="44" rx="2" fill="#e5d7be" stroke="#221e1a" stroke-width="0.9"/>`,
+            `<text x="54" y="117" text-anchor="middle" fill="#221e1a" font-family="monospace" font-size="7">08</text>`,
+            `<rect x="78" y="88" width="118" height="52" rx="3" fill="#dce8f2" stroke="#1d5b6b" stroke-width="1.2"/>`,
+            `<text x="137" y="112" text-anchor="middle" fill="#1d5b6b" font-family="monospace" font-weight="bold" font-size="8">07 OLED CRADLE</text>`,
+            `<text x="137" y="125" text-anchor="middle" fill="#221e1a" font-family="monospace" font-size="6.8">72mm 3-Lead Receiver</text>`,
+            `<rect x="204" y="92" width="32" height="44" rx="2" fill="#e5d7be" stroke="#221e1a" stroke-width="0.9"/>`,
+            `<text x="220" y="117" text-anchor="middle" fill="#221e1a" font-family="monospace" font-size="7">09</text>`,
+            `<line x1="137" y1="140" x2="137" y2="154" stroke="#b84a39" stroke-width="1.3" stroke-dasharray="2,2"/>`,
+            `<rect x="108" y="154" width="58" height="15" rx="2" fill="#f3d2c6" stroke="#b84a39" stroke-width="1"/>`,
+            `<text x="137" y="164" text-anchor="middle" fill="#221e1a" font-family="monospace" font-size="6.8">01/02 72mm</text>`,
+            `<rect x="42" y="174" width="60" height="16" rx="2" fill="#e5f2e8" stroke="#00875a" stroke-width="0.9"/>`,
+            `<text x="72" y="185" text-anchor="middle" fill="#221e1a" font-family="monospace" font-size="6.8">12 BLADE</text>`,
+            `<rect x="107" y="174" width="60" height="16" rx="2" fill="#e5d7be" stroke="#221e1a" stroke-width="0.9"/>`,
+            `<text x="137" y="185" text-anchor="middle" fill="#221e1a" font-family="monospace" font-size="6.8">13 75Wh BASE</text>`,
+            `<rect x="172" y="174" width="62" height="16" rx="2" fill="#f8e8c8" stroke="#c26b17" stroke-width="0.9"/>`,
+            `<text x="203" y="185" text-anchor="middle" fill="#221e1a" font-family="monospace" font-size="6.8">14-16 SNAP</text>`,
+          ]);
+          const parts = [
+            "01 Male Twist-Lock Puck (72mm 3-lead)",
+            "02 Female Dock Receiver (83mm M4 PCD)",
+            "03-05 Pen-Clicker Barrel, Crown & Rotor",
+            "06 3-Stage D-Flat Telescoping Mast",
+            "07 Center OLED Cradle (168x126x31mm)",
+            "08-09 L/R Armored Wing Doors",
+            "10-11 15/25/180 deg Magnetic Hinges",
+            "12 Rear Compute Blade (M2.5 SBC)",
+            "13 Weighted 75 Wh Folding Base",
+            "14 R2 Snap-On Solar / LiFePO4 Puck",
+            "15 R2 Snap-On Rotary Macro-Dial Pod",
+            "16 R2 Snap-On Rugged Comms/SDR Pod",
+          ];
+          let y = 212;
+          for (const row of parts) {
+            out.push(`<text x="22" y="${y}" fill="#221e1a" font-family="monospace" font-size="7.1">${esc(row)}</text>`);
+            y += 14.5;
+          }
+          return out;
+        }
+        if (pageNum === 7) {
+          const out = panelFrame(7, "NAT PHIL & SID", "HAECKEL MATH & MOS 6581 AUDIO", "#5a468c").concat([
+            `<text x="22" y="84" fill="#5a468c" font-family="monospace" font-weight="bold" font-size="8.2">NATURAL PHILOSOPHY GEOMETRY</text>`,
+            `<text x="22" y="99" fill="#221e1a" font-family="monospace" font-size="7.3">Phyllotaxis: theta = k * 137.507764 deg</text>`,
+            `<text x="22" y="113" fill="#221e1a" font-family="monospace" font-size="7.3">Nautilus:    r(t) = a * exp(b * t)</text>`,
+            `<text x="22" y="127" fill="#221e1a" font-family="monospace" font-size="7.3">Girih D_10:  Hankin alpha in [36, 72] deg</text>`,
+            `<text x="22" y="141" fill="#221e1a" font-family="monospace" font-size="7.3">Braille 2x4: U+2800..U+28FF (72x24)</text>`,
+            `<line x1="22" y1="152" x2="253" y2="152" stroke="#c8bea8" stroke-width="0.8"/>`,
+            `<text x="22" y="168" fill="#b84a39" font-family="monospace" font-weight="bold" font-size="8.2">MOS 6581 SID 3-VOICE SYNTH</text>`,
+            `<text x="22" y="183" fill="#221e1a" font-family="monospace" font-size="7.3">V1/V2/V3: Tri | Saw | Pulse | 23b LFSR</text>`,
+            `<text x="22" y="197" fill="#221e1a" font-family="monospace" font-size="7.3">Envelope: 4-bit Attack/Decay/Sustain/Rel</text>`,
+            `<text x="22" y="211" fill="#221e1a" font-family="monospace" font-size="7.3">Filter:   11-bit Cutoff SVF (LP/BP/HP)</text>`,
+            `<text x="22" y="225" fill="#221e1a" font-family="monospace" font-size="7.3">Mapping:  Syllable -&gt; Gate, A_tau -&gt; Arp</text>`,
+            `<circle cx="137.5" cy="312" r="66" fill="#f3effa" stroke="#5a468c" stroke-width="1"/>`,
+          ]);
+          const ga = (137.50776405 * Math.PI) / 180;
+          for (let k = 1; k <= 55; k++) {
+            const r = 58 * Math.sqrt(k / 55), th = k * ga;
+            const col = k % 13 === 0 ? "#b84a39" : (k % 8 === 0 ? "#1d5b6b" : "#5a468c");
+            out.push(`<circle cx="${(137.5 + r * Math.cos(th)).toFixed(1)}" cy="${(312 + r * Math.sin(th)).toFixed(1)}" r="${(1.4 + 1.4 * (k / 55)).toFixed(1)}" fill="${col}"/>`);
+          }
+          return out;
+        }
+        return panelFrame(8, "FOLD & CHARTER", "1-SHEET ASSEMBLY + INVARIANTS", "#221e1a").concat([
+          `<text x="22" y="84" fill="#b84a39" font-family="monospace" font-weight="bold" font-size="7.7">STEP 1: HAMBURGER FOLD</text>`,
+          `<text x="22" y="96" fill="#221e1a" font-family="monospace" font-size="6.9">Fold sheet lengthwise along y=425 (printed side OUT).</text>`,
+          `<text x="22" y="114" fill="#b84a39" font-family="monospace" font-weight="bold" font-size="7.7">STEP 2: CENTER CUT SLIT</text>`,
+          `<text x="22" y="126" fill="#221e1a" font-family="monospace" font-size="6.9">Open flat, fold widthwise at x=550, cut center slit.</text>`,
+          `<text x="22" y="144" fill="#b84a39" font-family="monospace" font-weight="bold" font-size="7.7">STEP 3: PUSH TO + CROSS</text>`,
+          `<text x="22" y="156" fill="#221e1a" font-family="monospace" font-size="6.9">Stand sheet on edge &amp; push outer panels toward center.</text>`,
+          `<text x="22" y="174" fill="#b84a39" font-family="monospace" font-weight="bold" font-size="7.7">STEP 4: WRAP BOOKLET</text>`,
+          `<text x="22" y="186" fill="#221e1a" font-family="monospace" font-size="6.9">Fold arms counterclockwise so Page 1 leads to 2..8.</text>`,
+          `<rect x="34" y="210" width="207" height="100" fill="#fffdf6" stroke="#221e1a" stroke-width="1"/>`,
+          `<line x1="85.75" y1="210" x2="85.75" y2="310" stroke="#8c7f70" stroke-width="0.8" stroke-dasharray="3,2"/>`,
+          `<line x1="137.5" y1="210" x2="137.5" y2="310" stroke="#8c7f70" stroke-width="0.8" stroke-dasharray="3,2"/>`,
+          `<line x1="189.25" y1="210" x2="189.25" y2="310" stroke="#8c7f70" stroke-width="0.8" stroke-dasharray="3,2"/>`,
+          `<line x1="34" y1="260" x2="241" y2="260" stroke="#8c7f70" stroke-width="0.8" stroke-dasharray="3,2"/>`,
+          `<line x1="85.75" y1="260" x2="189.25" y2="260" stroke="#b84a39" stroke-width="2.2"/>`,
+          `<text x="137.5" y="255" text-anchor="middle" fill="#b84a39" font-family="monospace" font-size="6.8">CUT SLIT</text>`,
+          `<rect x="22" y="324" width="231" height="64" rx="4" fill="#f2ede0" stroke="#221e1a" stroke-width="0.9"/>`,
+          `<text x="30" y="340" fill="#221e1a" font-family="monospace" font-weight="bold" font-size="7.6">CONSTITUTIONAL INVARIANTS</text>`,
+          `<text x="30" y="354" fill="#1d5b6b" font-family="monospace" font-size="7.1">Pure stdlib · Zero CDNs · Zero .md</text>`,
+          `<text x="30" y="368" fill="#1d5b6b" font-family="monospace" font-size="7.1">Non-clinical · Advisory only · Offline</text>`,
+        ]);
+      }
+
+      function buildSheetSvg(withGuides) {
+        const parts = [
+          `<svg xmlns="http://www.w3.org/2000/svg" width="11in" height="8.5in" viewBox="0 0 1100 850">`,
+          `<title>Pocket Frontier Zine — 1-Sheet 8-Page US Letter Imposition</title>`,
+          `<rect x="0" y="0" width="1100" height="850" fill="#f5efe0"/>`,
+        ];
+        for (const [row, col, pageNum, isTop] of IMPOSITION) {
+          const x0 = col * 275, y0 = row * 425;
+          const tf = isTop ? `translate(${x0},${y0}) rotate(180,137.5,212.5)` : `translate(${x0},${y0})`;
+          parts.push(`<g id="panel-page-${pageNum}" transform="${tf}">`);
+          parts.push(...renderPageBody(pageNum));
+          parts.push(`</g>`);
+        }
+        if (withGuides) {
+          parts.push(
+            `<g id="fold-and-cut-guides">`,
+            `<line x1="275" y1="0" x2="275" y2="850" stroke="#7d7265" stroke-width="1" stroke-dasharray="6,4"/>`,
+            `<line x1="550" y1="0" x2="550" y2="850" stroke="#7d7265" stroke-width="1" stroke-dasharray="6,4"/>`,
+            `<line x1="825" y1="0" x2="825" y2="850" stroke="#7d7265" stroke-width="1" stroke-dasharray="6,4"/>`,
+            `<line x1="0" y1="425" x2="275" y2="425" stroke="#7d7265" stroke-width="1" stroke-dasharray="6,4"/>`,
+            `<line x1="825" y1="425" x2="1100" y2="425" stroke="#7d7265" stroke-width="1" stroke-dasharray="6,4"/>`,
+            `<line x1="275" y1="425" x2="825" y2="425" stroke="#b84a39" stroke-width="2.2" stroke-dasharray="10,4"/>`,
+            `<rect x="442" y="414" width="216" height="22" rx="4" fill="#fffdf6" stroke="#b84a39" stroke-width="1"/>`,
+            `<text x="550" y="429" text-anchor="middle" fill="#b84a39" font-family="monospace" font-weight="bold" font-size="10">CENTER SLIT / CUT HERE</text>`,
+            `</g>`
+          );
+        }
+        parts.push(`</svg>`);
+        return parts.join("\n");
+      }
+
+      function renderSheet() {
+        cachedSvg = buildSheetSvg(showGuides);
+        document.getElementById("sheet-host").innerHTML = cachedSvg;
+      }
+
+      function renderReader() {
+        const singleSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 275 425">${renderPageBody(activePage).join("\n")}</svg>`;
+        document.getElementById("reader-svg-host").innerHTML = singleSvg;
+        document.getElementById("reader-label").textContent = `Page ${activePage} of 8`;
+        const btns = document.querySelectorAll("#page-buttons button");
+        btns.forEach((b) => b.classList.toggle("active", Number(b.dataset.page) === activePage));
+      }
+
+      function setTab(mode) {
+        for (const [tabId, viewId, name] of [
+          ["tab-sheet", "view-sheet", "sheet"],
+          ["tab-reader", "view-reader", "reader"],
+          ["tab-fold", "view-fold", "fold"],
+        ]) {
+          document.getElementById(tabId).classList.toggle("active", mode === name);
+          document.getElementById(viewId).classList.toggle("visible", mode === name);
+        }
+      }
+
+      const pageListEl = document.getElementById("page-buttons");
+      for (let p = 1; p <= 8; p++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.page = String(p);
+        btn.textContent = PAGE_NAMES[p - 1];
+        btn.addEventListener("click", () => {
+          activePage = p;
+          renderReader();
+        });
+        pageListEl.appendChild(btn);
+      }
+
+      document.getElementById("tab-sheet").addEventListener("click", () => setTab("sheet"));
+      document.getElementById("tab-reader").addEventListener("click", () => setTab("reader"));
+      document.getElementById("tab-fold").addEventListener("click", () => setTab("fold"));
+
+      document.getElementById("btn-prev-page").addEventListener("click", () => {
+        activePage = activePage <= 1 ? 8 : activePage - 1;
+        renderReader();
+      });
+      document.getElementById("btn-next-page").addEventListener("click", () => {
+        activePage = activePage >= 8 ? 1 : activePage + 1;
+        renderReader();
+      });
+
+      document.getElementById("btn-toggle-guides").addEventListener("click", (e) => {
+        showGuides = !showGuides;
+        e.currentTarget.textContent = `Guides: ${showGuides ? "ON" : "OFF"}`;
+        renderSheet();
+      });
+
+      document.getElementById("btn-download-svg").addEventListener("click", () => {
+        const blob = new Blob([cachedSvg], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "pocket_frontier_zine.svg";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        document.getElementById("zine-status").textContent = "Downloaded pocket_frontier_zine.svg";
+      });
+
+      document.getElementById("btn-print").addEventListener("click", () => {
+        setTab("sheet");
+        window.print();
+      });
+
+      renderSheet();
+      renderReader();
+    })();
+  </script>
+</body>
+</html>

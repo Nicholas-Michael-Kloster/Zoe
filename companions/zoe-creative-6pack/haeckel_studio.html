@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>Haeckel x Math Lithograph Studio — Zoe Creative 6-Pack</title>
+  <style>
+    :root {
+      --bg: #11161d;
+      --panel: #19212b;
+      --panel-alt: #202a36;
+      --border: #2f3e50;
+      --ink: #ecf2f8;
+      --muted: #98a8b8;
+      --accent: #36e0f4;
+      --coral: #e56b55;
+      --gold: #f0c55b;
+      --mint: #6be5a4;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.25rem;
+      letter-spacing: 0.4px;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .nav-links {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.85rem;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: var(--panel-alt);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 20px;
+      background: #0d1218;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--mint);
+    }
+    .badge.helen { color: var(--gold); }
+    main {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+    @media (max-width: 920px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .controls h2, .stage h2 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent);
+    }
+    .field { margin-bottom: 13px; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field label span.val {
+      color: var(--ink);
+      font-family: var(--mono);
+    }
+    select, input[type="text"], input[type="range"] {
+      width: 100%;
+    }
+    select, input[type="text"] {
+      background: var(--panel-alt);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    .palette-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--ink);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: #1a4152;
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary {
+      background: #17495e;
+      border-color: var(--accent);
+    }
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .stage-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 540px) 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1180px) {
+      .stage-grid { grid-template-columns: 1fr; }
+    }
+    .plate-wrap {
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    #svg-host {
+      width: 100%;
+      max-width: 512px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #svg-host svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 4px;
+    }
+    #plate-canvas {
+      display: none;
+    }
+    .formula-box {
+      width: 100%;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 11px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--gold);
+    }
+    .braille-wrap pre {
+      margin: 0;
+      padding: 10px;
+      background: #090d12;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      line-height: 1.08;
+      overflow-x: auto;
+      color: var(--ink);
+      white-space: pre;
+    }
+    .status-line {
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--mint);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Haeckel &times; Math "Factual-Aesthetic" Lithograph Studio</h1>
+      <p>19th-century scientific plates &middot; Pure procedural vector geometry &middot; Honoring Helen's Ideas</p>
+    </div>
+    <nav class="nav-links">
+      <a href="index.html">Hub</a>
+      <a href="pocket_zine.html">Pocket Zine</a>
+      <a href="biomimetics_sketchbook.html">Biomimetics</a>
+    </nav>
+  </header>
+
+  <div class="badges" id="epistemic-badges">
+    <span class="badge helen">Honoring Helen's Ideas</span>
+    <span class="badge">executed=false</span>
+    <span class="badge">sentience_claimed=false</span>
+    <span class="badge">cure_claim=false</span>
+    <span class="badge">tokens_used=0</span>
+    <span class="badge">zero_cdn=true</span>
+  </div>
+
+  <main>
+    <section class="card controls" aria-label="Plate Controls">
+      <h2>Plate Parameters</h2>
+
+      <div class="field">
+        <label for="motif-select">Motif Family</label>
+        <select id="motif-select" data-testid="motif-select">
+          <option value="radiolarian">Radiolarian (D_n Silica Lattice)</option>
+          <option value="cajal">Cajal (Dendritic Purkinje Arbor)</option>
+          <option value="phyllotaxis">Phyllotaxis (137.508 deg Fibonacci)</option>
+          <option value="girih">Mughal Girih (D_10 Hankin Strapwork)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Plate Palette</label>
+        <div class="palette-row">
+          <button type="button" id="pal-vellum" class="active" data-palette="vellum">Vellum (1899)</button>
+          <button type="button" id="pal-blueprint" data-palette="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="concept-input">Concept Seed (FNV-1a)</label>
+        <input type="text" id="concept-input" value="Kunstformen 1899" placeholder="Enter concept or clear for 1899">
+      </div>
+
+      <div class="field">
+        <label for="seed-slider">Numeric Seed <span class="val" id="seed-val">42</span></label>
+        <input type="range" id="seed-slider" min="1" max="999" value="42">
+      </div>
+
+      <div class="field">
+        <label for="order-slider">Symmetry / Order <span class="val" id="order-val">5</span></label>
+        <input type="range" id="order-slider" min="2" max="8" value="5">
+      </div>
+
+      <div class="export-grid">
+        <button type="button" class="primary" id="btn-download-svg" data-testid="download-svg">Download Vector .SVG</button>
+        <button type="button" class="primary" id="btn-download-png" data-testid="download-png">Download Raster .PNG</button>
+        <button type="button" id="btn-download-braille" data-testid="download-braille">Download 72-Col Braille .TXT</button>
+      </div>
+      <div class="status-line" id="export-status" role="status">Ready.</div>
+    </section>
+
+    <section class="card stage" aria-label="Lithograph Preview">
+      <div class="stage-grid">
+        <div class="plate-wrap">
+          <div id="svg-host" aria-label="Lithograph SVG Preview"></div>
+          <canvas id="plate-canvas" width="512" height="512"></canvas>
+          <div class="formula-box" id="formula-caption"></div>
+        </div>
+        <div class="braille-wrap">
+          <h2>72-Column 2x4 Unicode Braille Plate</h2>
+          <pre id="braille-pre" aria-label="72-column Braille preview"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const GOLDEN_ANGLE_RAD = (137.50776405 * Math.PI) / 180.0;
+      const PALETTES = {
+        vellum: {
+          name: "vellum",
+          bg: "#f5efe0",
+          bgEdge: "#ebe1ca",
+          ink: "#221e1a",
+          teal: "#1d5b6b",
+          coral: "#b84a39",
+          ochre: "#c6983a",
+          muted: "#6b6052",
+        },
+        blueprint: {
+          name: "blueprint",
+          bg: "#0e2c58",
+          bgEdge: "#091c3e",
+          ink: "#ecf5ff",
+          teal: "#8adaff",
+          coral: "#ffdc80",
+          ochre: "#72b8ff",
+          muted: "#9ab8dc",
+        },
+      };
+
+      const state = {
+        motif: "radiolarian",
+        palette: "vellum",
+        seed: 42,
+        order: 5,
+        size: 512,
+        lastSvg: "",
+        lastBraille: "",
+        lastScene: null,
+      };
+
+      function deterministicSeed(concept) {
+        const trimmed = String(concept || "").trim();
+        if (!trimmed) return 1899;
+        let h = 0x811c9dc5 >>> 0;
+        const lower = trimmed.toLowerCase();
+        for (let i = 0; i < lower.length; i++) {
+          h ^= lower.charCodeAt(i) & 0xffff;
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+        return h & 0x7fffffff;
+      }
+
+      function mulberry32(seed) {
+        let a = (seed >>> 0) || 1;
+        return function () {
+          a = (a + 0x6d2b79f5) >>> 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function escXml(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function newScene(motif, title, plateCode, caption, formula) {
+        return {
+          motif,
+          title,
+          plateCode,
+          caption,
+          formula,
+          segments: [],
+          circles: [],
+          polylines: [],
+          beziers: [],
+        };
+      }
+
+      function buildRadiolarian(seed, order) {
+        const n = Math.max(4, Math.min(24, 2 * Math.max(2, order) + 2));
+        const rng = mulberry32(seed ^ 0x51a7);
+        const phaseOffset = ((seed % 360) * Math.PI / 180.0) * 0.05;
+        const sc = newScene(
+          "radiolarian",
+          `ACTINOMMA RADIOLARIAN D_${n}`,
+          "TAB. I · HAECKEL 1899",
+          `Dihedral silica lattice D_${n} · 4 geodesic rings · ${n} radial spicules`,
+          `D_${n}: r_m = (0.20,0.36,0.58,0.80)R, theta_k = 2*pi*k/${n}`
+        );
+
+        const radii = [0.20, 0.36, 0.58, 0.80];
+        const rings = [];
+        for (let idx = 0; idx < radii.length; idx++) {
+          const r = radii[idx];
+          const phase = phaseOffset + (idx % 2 === 1 ? Math.PI / n : 0);
+          const pts = [];
+          for (let k = 0; k < n; k++) {
+            const th = phase + (2 * Math.PI * k) / n;
+            const jitter = 1 + (idx >= 2 ? (rng() * 0.05 - 0.025) : 0);
+            pts.push([r * jitter * Math.cos(th), r * jitter * Math.sin(th)]);
+          }
+          rings.push(pts);
+          const role = (idx === 0 || idx === 2) ? "ink" : "teal";
+          sc.circles.push([0, 0, r, role, null, idx === 2 ? 1.6 : 1.1]);
+          sc.polylines.push([pts, role, 1.25, true]);
+        }
+
+        for (let idx = 0; idx < rings.length - 1; idx++) {
+          const inner = rings[idx];
+          const outer = rings[idx + 1];
+          const role = idx === 1 ? "ochre" : "ink";
+          for (let k = 0; k < n; k++) {
+            const p0 = inner[k];
+            const p1 = outer[k];
+            const p2 = outer[(k + 1) % n];
+            sc.segments.push([p0[0], p0[1], p1[0], p1[1], role, 1.05]);
+            sc.segments.push([p0[0], p0[1], p2[0], p2[1], "muted", 0.85]);
+          }
+        }
+
+        for (let k = 0; k < n; k++) {
+          const th = phaseOffset + (2 * Math.PI * k) / n;
+          const ct = Math.cos(th), st = Math.sin(th);
+          const rTip = (k % 2 === 0 || n <= 8) ? 0.96 : 0.89;
+          sc.segments.push([0.18 * ct, 0.18 * st, rTip * ct, rTip * st, "ink", 1.5]);
+          if (rTip > 0.90) {
+            const bx = 0.84 * ct, by = 0.84 * st;
+            const nx = -st, ny = ct;
+            sc.segments.push([bx, by, 0.90 * ct + 0.045 * nx, 0.90 * st + 0.045 * ny, "coral", 1.0]);
+            sc.segments.push([bx, by, 0.90 * ct - 0.045 * nx, 0.90 * st - 0.045 * ny, "coral", 1.0]);
+          }
+          const thNext = phaseOffset + (2 * Math.PI * (k + 1)) / n;
+          const thMid = 0.5 * (th + thNext);
+          sc.beziers.push([
+            0.58 * ct, 0.58 * st,
+            0.87 * Math.cos(thMid), 0.87 * Math.sin(thMid),
+            0.58 * Math.cos(thNext), 0.58 * Math.sin(thNext),
+            k % 2 === 0 ? "coral" : "teal", 1.3
+          ]);
+        }
+
+        const nPores = Math.min(48, 12 + order * 4);
+        for (let k = 1; k <= nPores; k++) {
+          const rp = 0.17 * Math.sqrt(k / nPores);
+          const tp = k * GOLDEN_ANGLE_RAD + phaseOffset;
+          const pr = 0.012 + 0.008 * (1 - k / (nPores + 1));
+          sc.circles.push([rp * Math.cos(tp), rp * Math.sin(tp), pr, "teal", "ochre", 0.8]);
+        }
+        sc.circles.push([0, 0, 0.025, "ink", "coral", 1.1]);
+        return sc;
+      }
+
+      function buildCajal(seed, order) {
+        const depth = Math.max(2, Math.min(8, order));
+        const rng = mulberry32(seed ^ 0xca7a);
+        const sc = newScene(
+          "cajal",
+          `CAJAL PURKINJE ARBOR d=${depth}`,
+          "TAB. II · CAJAL 1899",
+          `Iterative Golgi-stain dendritic tree · depth=${depth} · 50 um bar`,
+          `L_d = L_0 * 0.74^d, w_d = w_0 * 0.72^d, order=${depth}`
+        );
+
+        const sx = 0, sy = 0.62;
+        sc.polylines.push([[
+          [sx, sy - 0.13], [sx + 0.085, sy - 0.01], [sx + 0.06, sy + 0.10],
+          [sx, sy + 0.12], [sx - 0.06, sy + 0.10], [sx - 0.085, sy - 0.01]
+        ], "ink", 2.0, true]);
+        sc.circles.push([sx, sy + 0.01, 0.036, "coral", "ochre", 1.1]);
+        sc.segments.push([sx, sy + 0.12, sx, 0.86, "ink", 1.6]);
+        sc.segments.push([sx, 0.78, -0.22, 0.85, "muted", 1.0]);
+        sc.segments.push([sx, 0.80, 0.20, 0.86, "muted", 1.0]);
+
+        const queue = [
+          [sx, sy - 0.12, -Math.PI * 0.5, 0.34, 3.2, 0],
+          [sx - 0.065, sy - 0.03, -Math.PI * 0.72, 0.21, 2.0, 1],
+          [sx + 0.065, sy - 0.03, -Math.PI * 0.28, 0.21, 2.0, 1],
+        ];
+        let segCount = 0;
+        let idx = 0;
+        while (idx < queue.length && segCount < 1800) {
+          const [x0, y0, ang, len, w, lvl] = queue[idx++];
+          const midAng = ang + (rng() * 0.16 - 0.08);
+          const xm = x0 + 0.5 * len * Math.cos(midAng);
+          const ym = y0 + 0.5 * len * Math.sin(midAng);
+          const endAng = ang + (rng() * 0.14 - 0.07);
+          const x1 = xm + 0.5 * len * Math.cos(endAng);
+          const y1 = ym + 0.5 * len * Math.sin(endAng);
+          const role = lvl <= 2 ? "ink" : (lvl <= 4 ? "teal" : "coral");
+          sc.segments.push([x0, y0, xm, ym, role, Math.max(0.75, w)]);
+          sc.segments.push([xm, ym, x1, y1, role, Math.max(0.70, w * 0.92)]);
+          segCount++;
+          if (lvl + 1 >= depth || len < 0.022) {
+            if (x1 * x1 + y1 * y1 < 0.92) {
+              sc.circles.push([x1, y1, 0.012, "coral", "ochre", 0.8]);
+            }
+            continue;
+          }
+          const nCh = (lvl === 0 && depth >= 4) ? 3 : 2;
+          const spread = ((24 + 3 * Math.min(depth, 6)) * Math.PI) / 180;
+          const offs = nCh === 3
+            ? [-spread * 0.88, 0, spread * 0.88]
+            : [-spread * (0.65 + 0.2 * rng()), spread * (0.65 + 0.2 * rng())];
+          for (const off of offs) {
+            let ca = ang + off + (rng() * 0.2 - 0.1);
+            ca = 0.88 * ca + 0.12 * (-Math.PI * 0.5);
+            const cl = len * (0.68 + 0.10 * rng());
+            const cw = Math.max(0.70, w * 0.72);
+            if (Math.abs(x1) < 0.92 && y1 > -0.92 && y1 < 0.85) {
+              queue.push([x1, y1, ca, cl, cw, lvl + 1]);
+            }
+          }
+        }
+        sc.segments.push([0.54, 0.84, 0.84, 0.84, "ink", 2.0]);
+        sc.segments.push([0.54, 0.82, 0.54, 0.86, "ink", 1.4]);
+        sc.segments.push([0.84, 0.82, 0.84, 0.86, "ink", 1.4]);
+        return sc;
+      }
+
+      function buildPhyllotaxis(seed, order) {
+        const count = Math.max(34, Math.min(377, order * 42));
+        const phase = ((seed % 360) * Math.PI / 180.0) * 0.1;
+        const sc = newScene(
+          "phyllotaxis",
+          `VOGEL PHYLLOTAXIS N=${count}`,
+          "TAB. III · FIBONACCI (13,21)",
+          `Golden angle 137.507764 deg · N=${count} florets · (13, 21) parastichies`,
+          "r_k = c*sqrt(k), theta_k = k * 137.507764 deg, F_7=13, F_8=21"
+        );
+        const pts = [];
+        for (let k = 1; k <= count; k++) {
+          const r = 0.86 * Math.sqrt(k / count);
+          const th = k * GOLDEN_ANGLE_RAD + phase;
+          pts.push([r * Math.cos(th), r * Math.sin(th)]);
+        }
+        for (const [step, role] of [[13, "teal"], [21, "coral"]]) {
+          for (let arm = 0; arm < step; arm++) {
+            const armPts = [];
+            for (let i = arm; i < pts.length; i += step) armPts.push(pts[i]);
+            if (armPts.length >= 2) sc.polylines.push([armPts, role, 1.05, false]);
+          }
+        }
+        sc.circles.push([0, 0, 0.91, "ink", null, 1.5]);
+        sc.circles.push([0, 0, 0.94, "muted", null, 0.8]);
+        for (let k = 1; k <= pts.length; k++) {
+          const [x, y] = pts[k - 1];
+          const fr = 0.015 + 0.022 * Math.sqrt(k / count);
+          const fill = (k % 21 === 0) ? "coral" : ((k % 13 === 0) ? "teal" : "ochre");
+          sc.circles.push([x, y, fr, "ink", fill, 0.9]);
+        }
+        return sc;
+      }
+
+      function lineIntersect2d(p1, d1, p2, d2) {
+        const det = d1[0] * d2[1] - d1[1] * d2[0];
+        if (Math.abs(det) < 1e-8) return null;
+        const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+        const t = (dx * d2[1] - dy * d2[0]) / det;
+        return [p1[0] + t * d1[0], p1[1] + t * d1[1]];
+      }
+
+      function buildGirih(seed, order) {
+        const alphaDeg = 54.0 + ((seed % 5) - 2) * 2.0;
+        const alpha = (alphaDeg * Math.PI) / 180.0;
+        const rings = order <= 3 ? 1 : 2;
+        const sc = newScene(
+          "girih",
+          "GIRIH DECAGONAL STRAPWORK D_10",
+          "TAB. IV · HANKIN POLYGONS",
+          `D_10 decagonal tiling · Hankin contact alpha=${alphaDeg.toFixed(1)} deg · rings=${rings}`,
+          `D_10 Hankin rays at alpha=${alphaDeg.toFixed(1)} deg, {10/3} & {10/4} stars`
+        );
+
+        function decagon(cx, cy, r, rot) {
+          const out = [];
+          for (let k = 0; k < 10; k++) {
+            const a = rot + (2 * Math.PI * k) / 10;
+            out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+          }
+          return out;
+        }
+
+        const tiles = [];
+        const r0 = rings === 2 ? 0.34 : 0.48;
+        tiles.push(decagon(0, 0, r0, Math.PI / 10));
+        const inr0 = r0 * Math.cos(Math.PI / 10);
+        for (let k = 0; k < 10; k++) {
+          const ang = (2 * Math.PI * k) / 10 + Math.PI / 5;
+          if (k % 2 === 0) {
+            const rs = r0 * 0.62;
+            const d = inr0 + rs * Math.cos(Math.PI / 10);
+            tiles.push(decagon(d * Math.cos(ang), d * Math.sin(ang), rs, ang));
+          } else {
+            const rp = r0 * 0.44;
+            const d = inr0 + rp * Math.cos(Math.PI / 5);
+            const pent = [];
+            for (let m = 0; m < 5; m++) {
+              const a = ang + Math.PI + (2 * Math.PI * m) / 5;
+              pent.push([d * Math.cos(ang) + rp * Math.cos(a), d * Math.sin(ang) + rp * Math.sin(a)]);
+            }
+            tiles.push(pent);
+          }
+        }
+        if (rings >= 2) {
+          const ro = r0 * 0.56;
+          const d2 = r0 * 1.98;
+          for (let k = 0; k < 10; k++) {
+            const ang = (2 * Math.PI * k) / 10;
+            tiles.push(decagon(d2 * Math.cos(ang), d2 * Math.sin(ang), ro, ang + Math.PI / 10));
+          }
+        }
+
+        sc.circles.push([0, 0, 0.93, "muted", null, 1.0]);
+        sc.circles.push([0, 0, 0.90, "ink", null, 1.3]);
+
+        for (let tidx = 0; tidx < tiles.length; tidx++) {
+          const poly = tiles[tidx];
+          sc.polylines.push([poly, "muted", 0.65, true]);
+          const n = poly.length;
+          let cx = 0, cy = 0;
+          for (const p of poly) { cx += p[0]; cy += p[1]; }
+          cx /= n; cy /= n;
+          const mids = [], rl = [], rr = [];
+          for (let i = 0; i < n; i++) {
+            const a = poly[i], b = poly[(i + 1) % n];
+            const mx = 0.5 * (a[0] + b[0]), my = 0.5 * (a[1] + b[1]);
+            const ex = b[0] - a[0], ey = b[1] - a[1];
+            const el = Math.hypot(ex, ey) || 1;
+            const tx = ex / el, ty = ey / el;
+            let nx = -ty, ny = tx;
+            if (nx * (cx - mx) + ny * (cy - my) < 0) { nx = -nx; ny = -ny; }
+            const ca = Math.cos(alpha), sa = Math.sin(alpha);
+            mids.push([mx, my]);
+            rl.push([tx * ca + nx * sa, ty * ca + ny * sa]);
+            rr.push([-tx * ca + nx * sa, -ty * ca + ny * sa]);
+          }
+          const roleC = tidx === 0 ? "coral" : (tidx % 2 === 1 ? "teal" : "ochre");
+          for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n;
+            const hit = lineIntersect2d(mids[i], rl[i], mids[j], rr[j]);
+            if (!hit) continue;
+            for (const [st, en] of [[mids[i], hit], [mids[j], hit]]) {
+              sc.segments.push([st[0], st[1], en[0], en[1], roleC, 0.95]);
+              const vx = en[0] - st[0], vy = en[1] - st[1];
+              const vl = Math.hypot(vx, vy) || 1;
+              const px = (-vy / vl) * 0.014, py = (vx / vl) * 0.014;
+              sc.segments.push([st[0] + px, st[1] + py, en[0] + px, en[1] + py, "ink", 1.2]);
+              sc.segments.push([st[0] - px, st[1] - py, en[0] - px, en[1] - py, "ink", 1.2]);
+            }
+          }
+        }
+        const star = [];
+        for (let k = 0; k < 10; k++) {
+          const idx = (k * 3) % 10;
+          const a = Math.PI / 10 + (2 * Math.PI * idx) / 10;
+          star.push([0.18 * Math.cos(a), 0.18 * Math.sin(a)]);
+        }
+        sc.polylines.push([star, "coral", 1.3, true]);
+        return sc;
+      }
+
+      function buildScene(motif, seed, order) {
+        if (motif === "cajal") return buildCajal(seed, order);
+        if (motif === "phyllotaxis") return buildPhyllotaxis(seed, order);
+        if (motif === "girih") return buildGirih(seed, order);
+        return buildRadiolarian(seed, order);
+      }
+
+      function renderSvgString(sc, pal, size, seed, order) {
+        const w = size, h = size;
+        const cx = w * 0.5, cy = h * 0.48, scale = Math.min(w, h) * 0.36;
+        const px = (x) => (cx + x * scale).toFixed(2);
+        const py = (y) => (cy + y * scale).toFixed(2);
+        const out = [
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`,
+          `<title>${escXml(sc.title)}</title>`,
+          `<desc>${escXml(sc.caption)} | executed=false sentience_claimed=false cure_claim=false tokens_used=0</desc>`,
+          `<defs><radialGradient id="plateBg" cx="50%" cy="48%" r="58%">` +
+            `<stop offset="0%" stop-color="${pal.bg}"/><stop offset="100%" stop-color="${pal.bgEdge}"/>` +
+            `</radialGradient></defs>`,
+          `<rect x="0" y="0" width="${w}" height="${h}" fill="url(#plateBg)"/>`,
+          `<rect x="${(w*0.03).toFixed(2)}" y="${(h*0.03).toFixed(2)}" width="${(w*0.94).toFixed(2)}" height="${(h*0.94).toFixed(2)}" fill="none" stroke="${pal.ink}" stroke-width="1.5"/>`,
+          `<rect x="${(w*0.045).toFixed(2)}" y="${(h*0.045).toFixed(2)}" width="${(w*0.91).toFixed(2)}" height="${(h*0.91).toFixed(2)}" fill="none" stroke="${pal.muted}" stroke-width="0.8"/>`,
+        ];
+        for (const [x0, y0, x1, y1, role, lw] of sc.segments) {
+          out.push(`<line x1="${px(x0)}" y1="${py(y0)}" x2="${px(x1)}" y2="${py(y1)}" stroke="${pal[role]}" stroke-width="${lw.toFixed(2)}" stroke-linecap="round"/>`);
+        }
+        for (const [pts, role, lw, closed] of sc.polylines) {
+          const tag = closed ? "polygon" : "polyline";
+          const pstr = pts.map(([x, y]) => `${px(x)},${py(y)}`).join(" ");
+          out.push(`<${tag} points="${pstr}" fill="none" stroke="${pal[role]}" stroke-width="${lw.toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`);
+        }
+        for (const [x0, y0, qx, qy, x1, y1, role, lw] of sc.beziers) {
+          out.push(`<path d="M ${px(x0)} ${py(y0)} Q ${px(qx)} ${py(qy)} ${px(x1)} ${py(y1)}" fill="none" stroke="${pal[role]}" stroke-width="${lw.toFixed(2)}" stroke-linecap="round"/>`);
+        }
+        for (const [ccx, ccy, rr, sRole, fRole, lw] of sc.circles) {
+          const fc = fRole ? pal[fRole] : "none";
+          out.push(`<circle cx="${px(ccx)}" cy="${py(ccy)}" r="${Math.max(0.5, rr * scale).toFixed(2)}" fill="${fc}" stroke="${pal[sRole]}" stroke-width="${lw.toFixed(2)}"/>`);
+        }
+        out.push(`<text x="${(w*0.065).toFixed(2)}" y="${(h*0.088).toFixed(2)}" fill="${pal.muted}" font-family="Georgia, serif" font-size="9.5" letter-spacing="1.2">${escXml(sc.plateCode)}</text>`);
+        out.push(`<text x="${(w*0.935).toFixed(2)}" y="${(h*0.088).toFixed(2)}" text-anchor="end" fill="${pal.muted}" font-family="monospace" font-size="8.5">SEED ${seed} · ORD ${order}</text>`);
+        out.push(`<text x="${(w*0.5).toFixed(2)}" y="${(h*0.885).toFixed(2)}" text-anchor="middle" fill="${pal.ink}" font-family="Georgia, serif" font-weight="bold" font-size="12.5" letter-spacing="0.8">${escXml(sc.title)}</text>`);
+        out.push(`<text x="${(w*0.5).toFixed(2)}" y="${(h*0.916).toFixed(2)}" text-anchor="middle" fill="${pal.teal}" font-family="monospace" font-size="9.5">${escXml(sc.caption)}</text>`);
+        out.push(`<text x="${(w*0.5).toFixed(2)}" y="${(h*0.942).toFixed(2)}" text-anchor="middle" fill="${pal.muted}" font-family="monospace" font-size="8.0">executed=false | sentience_claimed=false | cure_claim=false | tokens_used=0</text>`);
+        out.push("</svg>");
+        return out.join("\n");
+      }
+
+      function renderCanvas(sc, pal, canvas, seed, order) {
+        const w = canvas.width, h = canvas.height;
+        const ctx = canvas.getContext("2d");
+        const grad = ctx.createRadialGradient(w * 0.5, h * 0.48, 20, w * 0.5, h * 0.48, w * 0.58);
+        grad.addColorStop(0, pal.bg);
+        grad.addColorStop(1, pal.bgEdge);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = pal.ink;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(w * 0.03, h * 0.03, w * 0.94, h * 0.94);
+        ctx.strokeStyle = pal.muted;
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(w * 0.045, h * 0.045, w * 0.91, h * 0.91);
+
+        const cx = w * 0.5, cy = h * 0.48, scale = Math.min(w, h) * 0.36;
+        const px = (x) => cx + x * scale;
+        const py = (y) => cy + y * scale;
+
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (const [x0, y0, x1, y1, role, lw] of sc.segments) {
+          ctx.strokeStyle = pal[role];
+          ctx.lineWidth = lw;
+          ctx.beginPath();
+          ctx.moveTo(px(x0), py(y0));
+          ctx.lineTo(px(x1), py(y1));
+          ctx.stroke();
+        }
+        for (const [pts, role, lw, closed] of sc.polylines) {
+          ctx.strokeStyle = pal[role];
+          ctx.lineWidth = lw;
+          ctx.beginPath();
+          ctx.moveTo(px(pts[0][0]), py(pts[0][1]));
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(px(pts[i][0]), py(pts[i][1]));
+          if (closed) ctx.closePath();
+          ctx.stroke();
+        }
+        for (const [x0, y0, qx, qy, x1, y1, role, lw] of sc.beziers) {
+          ctx.strokeStyle = pal[role];
+          ctx.lineWidth = lw;
+          ctx.beginPath();
+          ctx.moveTo(px(x0), py(y0));
+          ctx.quadraticCurveTo(px(qx), py(qy), px(x1), py(y1));
+          ctx.stroke();
+        }
+        for (const [ccx, ccy, rr, sRole, fRole, lw] of sc.circles) {
+          ctx.beginPath();
+          ctx.arc(px(ccx), py(ccy), Math.max(0.5, rr * scale), 0, Math.PI * 2);
+          if (fRole) {
+            ctx.fillStyle = pal[fRole];
+            ctx.fill();
+          }
+          ctx.strokeStyle = pal[sRole];
+          ctx.lineWidth = lw;
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = pal.muted;
+        ctx.font = "9.5px Georgia, serif";
+        ctx.textAlign = "left";
+        ctx.fillText(sc.plateCode, w * 0.065, h * 0.088);
+        ctx.font = "8.5px monospace";
+        ctx.textAlign = "right";
+        ctx.fillText(`SEED ${seed} · ORD ${order}`, w * 0.935, h * 0.088);
+        ctx.fillStyle = pal.ink;
+        ctx.font = "bold 12.5px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.fillText(sc.title, w * 0.5, h * 0.885);
+        ctx.fillStyle = pal.teal;
+        ctx.font = "9.5px monospace";
+        ctx.fillText(sc.caption, w * 0.5, h * 0.916);
+      }
+
+      function renderBraille72(sc) {
+        const cols = 72, rows = 24;
+        const w = cols * 2, h = rows * 4;
+        const buf = new Uint8Array(w * h);
+        const cx = w * 0.5, cy = h * 0.5, scale = Math.min(w, h) * 0.45;
+        const setDot = (x, y) => {
+          const ix = Math.round(x), iy = Math.round(y);
+          if (ix >= 0 && ix < w && iy >= 0 && iy < h) buf[iy * w + ix] = 1;
+        };
+        const drawLine = (x0, y0, x1, y1) => {
+          const dx = x1 - x0, dy = y1 - y0;
+          const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2));
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            setDot(x0 + dx * t, y0 + dy * t);
+          }
+        };
+        const bx = (x) => cx + x * scale;
+        const by = (y) => cy + y * scale;
+
+        for (const [x0, y0, x1, y1] of sc.segments) {
+          drawLine(bx(x0), by(y0), bx(x1), by(y1));
+        }
+        for (const [pts, _r, _lw, closed] of sc.polylines) {
+          const lim = closed ? pts.length : pts.length - 1;
+          for (let i = 0; i < lim; i++) {
+            const p0 = pts[i], p1 = pts[(i + 1) % pts.length];
+            drawLine(bx(p0[0]), by(p0[1]), bx(p1[0]), by(p1[1]));
+          }
+        }
+        for (const [x0, y0, qx, qy, x1, y1] of sc.beziers) {
+          let px0 = bx(x0), py0 = by(y0);
+          for (let s = 1; s <= 10; s++) {
+            const t = s / 10, mt = 1 - t;
+            const nx = bx(mt * mt * x0 + 2 * mt * t * qx + t * t * x1);
+            const ny = by(mt * mt * y0 + 2 * mt * t * qy + t * t * y1);
+            drawLine(px0, py0, nx, ny);
+            px0 = nx; py0 = ny;
+          }
+        }
+        for (const [ccx, ccy, rr, _sr, fRole] of sc.circles) {
+          const r = rr * scale;
+          if (fRole && r < 3.5) {
+            const ir = Math.ceil(r);
+            for (let dy = -ir; dy <= ir; dy++) {
+              for (let dx = -ir; dx <= ir; dx++) {
+                if (dx * dx + dy * dy <= r * r + 0.25) setDot(bx(ccx) + dx, by(ccy) + dy);
+              }
+            }
+          } else {
+            const steps = Math.max(20, Math.ceil(2 * Math.PI * r * 2));
+            for (let i = 0; i < steps; i++) {
+              const th = (2 * Math.PI * i) / steps;
+              setDot(bx(ccx) + r * Math.cos(th), by(ccy) + r * Math.sin(th));
+            }
+          }
+        }
+
+        const DOT_BITS = [
+          [0x01, 0x08],
+          [0x02, 0x10],
+          [0x04, 0x20],
+          [0x40, 0x80],
+        ];
+        const lines = [];
+        for (let cy0 = 0; cy0 < rows; cy0++) {
+          let line = "";
+          for (let cx0 = 0; cx0 < cols; cx0++) {
+            let mask = 0;
+            for (let dy = 0; dy < 4; dy++) {
+              const base = (cy0 * 4 + dy) * w + cx0 * 2;
+              if (buf[base]) mask |= DOT_BITS[dy][0];
+              if (buf[base + 1]) mask |= DOT_BITS[dy][1];
+            }
+            line += String.fromCharCode(0x2800 + mask);
+          }
+          lines.push(line);
+        }
+        const title = sc.title.slice(0, cols - 4);
+        const top = "┌─ " + title + " " + "─".repeat(Math.max(0, cols - title.length - 3)) + "┐";
+        const bottom = "└" + "─".repeat(cols) + "┘";
+        return [top, ...lines.map((l) => `│${l}│`), bottom].join("\n");
+      }
+
+      function updateAll() {
+        const pal = PALETTES[state.palette];
+        const sc = buildScene(state.motif, state.seed, state.order);
+        const svgStr = renderSvgString(sc, pal, state.size, state.seed, state.order);
+        const braille = renderBraille72(sc);
+
+        state.lastScene = sc;
+        state.lastSvg = svgStr;
+        state.lastBraille = braille;
+
+        document.getElementById("svg-host").innerHTML = svgStr;
+        renderCanvas(sc, pal, document.getElementById("plate-canvas"), state.seed, state.order);
+        document.getElementById("formula-caption").textContent = `${sc.formula} | ${sc.caption}`;
+        document.getElementById("braille-pre").textContent = braille;
+      }
+
+      function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        document.getElementById("export-status").textContent = `Downloaded ${filename}`;
+      }
+
+      document.getElementById("motif-select").addEventListener("change", (e) => {
+        state.motif = e.target.value;
+        updateAll();
+      });
+
+      for (const btnId of ["pal-vellum", "pal-blueprint"]) {
+        document.getElementById(btnId).addEventListener("click", (e) => {
+          state.palette = e.currentTarget.dataset.palette;
+          document.getElementById("pal-vellum").classList.toggle("active", state.palette === "vellum");
+          document.getElementById("pal-blueprint").classList.toggle("active", state.palette === "blueprint");
+          updateAll();
+        });
+      }
+
+      document.getElementById("concept-input").addEventListener("input", (e) => {
+        const s = deterministicSeed(e.target.value);
+        state.seed = s;
+        document.getElementById("seed-slider").value = String((s % 999) + 1);
+        document.getElementById("seed-val").textContent = String(s);
+        updateAll();
+      });
+
+      document.getElementById("seed-slider").addEventListener("input", (e) => {
+        state.seed = Number(e.target.value);
+        document.getElementById("seed-val").textContent = String(state.seed);
+        updateAll();
+      });
+
+      document.getElementById("order-slider").addEventListener("input", (e) => {
+        state.order = Number(e.target.value);
+        document.getElementById("order-val").textContent = String(state.order);
+        updateAll();
+      });
+
+      document.getElementById("btn-download-svg").addEventListener("click", () => {
+        const blob = new Blob([state.lastSvg], { type: "image/svg+xml;charset=utf-8" });
+        triggerBlobDownload(blob, `haeckel_${state.motif}_${state.palette}.svg`);
+      });
+
+      document.getElementById("btn-download-png").addEventListener("click", () => {
+        const canvas = document.getElementById("plate-canvas");
+        canvas.toBlob((blob) => {
+          if (blob) triggerBlobDownload(blob, `haeckel_${state.motif}_${state.palette}.png`);
+        }, "image/png");
+      });
+
+      document.getElementById("btn-download-braille").addEventListener("click", () => {
+        const blob = new Blob([state.lastBraille + "\n"], { type: "text/plain;charset=utf-8" });
+        triggerBlobDownload(blob, `haeckel_${state.motif}_braille.txt`);
+      });
+
+      updateAll();
+    })();
+  </script>
+</body>
+</html>

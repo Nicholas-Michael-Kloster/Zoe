@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zoe Acoustic &amp; Cross-Modal Transducer — "Not-An-Ear" Canal + Sign-Vision-Mouth BCI Studio</title>
+<style>
+  :root {
+    --bg: #070c18;
+    --panel: #0f172a;
+    --panel2: #16223b;
+    --gold: #eab34b;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --violet: #c084fc;
+    --rose: #f43f5e;
+    --ink: #eef4ff;
+    --muted: #9eb3d1;
+    --border: #25385c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 14% 10%, rgba(56,189,248,0.12), transparent 40%),
+      radial-gradient(circle at 86% 14%, rgba(192,132,252,0.12), transparent 40%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.016) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.016) 0 1px, transparent 1px 44px),
+      var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 18px 56px; }
+  header {
+    background: linear-gradient(145deg, rgba(15,23,42,0.96), rgba(9,15,30,0.96));
+    border: 2px solid var(--gold);
+    border-radius: 18px;
+    padding: 24px 28px;
+    margin-bottom: 22px;
+  }
+  .kicker {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--gold);
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  h1 { margin: 6px 0 8px; font-size: clamp(1.6rem, 3.2vw, 2.4rem); }
+  .lead { margin: 0 0 14px; color: var(--muted); max-width: 88ch; }
+  .preset-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  button.preset {
+    cursor: pointer;
+    border: 1.5px solid var(--cyan);
+    background: rgba(56,189,248,0.12);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 0.92rem;
+    padding: 10px 16px;
+    border-radius: 10px;
+    transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  }
+  button.preset:hover { transform: translateY(-1px); background: rgba(56,189,248,0.24); }
+  button.preset.active { border-color: var(--gold); background: rgba(234,179,75,0.22); color: #fff; }
+  button.preset.stop { border-color: var(--rose); background: rgba(244,63,94,0.14); }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .card h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--cyan);
+  }
+  canvas {
+    width: 100%;
+    height: 230px;
+    display: block;
+    background: #050a14;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-family: ui-monospace, monospace;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .ctrl input[type="range"] { width: 100%; accent-color: var(--gold); }
+  .readout {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .stat {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, monospace;
+  }
+  .stat .k { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+  .stat .v { font-size: 1.02rem; color: var(--emerald); font-weight: 700; margin-top: 2px; }
+  pre.json-box {
+    margin: 10px 0 0;
+    background: #050a14;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 0.78rem;
+    color: #b7d7ff;
+    overflow-x: auto;
+    max-height: 220px;
+  }
+  .cad-img {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    display: block;
+    margin-bottom: 12px;
+  }
+  .downloads { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn {
+    display: inline-block;
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1.5px solid var(--emerald);
+    background: rgba(52,211,153,0.14);
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 0.86rem;
+  }
+  .btn:hover { background: rgba(52,211,153,0.26); }
+  footer {
+    margin-top: 20px;
+    background: rgba(10,16,30,0.92);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-family: ui-monospace, monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  footer strong { color: var(--emerald); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Zoe Acoustic &amp; Cross-Modal Transducer &middot; Simple &middot; Easily-Formed &middot; BCI-Ready Schema</div>
+    <h1>&ldquo;Not-An-Ear&rdquo; Canal + Hand &rarr; Eye &rarr; Brain &rarr; Vision &rarr; Mouth Bridge</h1>
+    <p class="lead">
+      A non-overengineered passive acoustic waveguide + cross-modal coordinator that turns ocean whales, classic V8
+      American muscle cars, rapid Tom Cruise action-movie cadence, and visual ASL sign language into ONE unified
+      32-channel rate-coded feature stream (24 log-spaced tonotopic bands + 8 Hand/Eye/Vision/Mouth channels) scored
+      by Kloster <code>A_tau(p)</code>. Click any preset below to listen live via WebAudio (zero autoplay!).
+    </p>
+    <div class="preset-bar">
+      <button class="preset" data-preset="whale" type="button">Hear Whales (Ocean Song)</button>
+      <button class="preset" data-preset="muscle_car" type="button">Hear V8 Muscle Car (Rumble + Rev)</button>
+      <button class="preset" data-preset="tom_cruise" type="button">Hear Tom Cruise Action Dialogue</button>
+      <button class="preset" data-preset="sign_language" type="button">Sign Language (Hand-Eye-Vision-Mouth)</button>
+      <button class="preset" data-preset="storytelling" type="button">Book Club &amp; Bug Politics</button>
+      <button class="preset stop" id="btnStop" type="button">Mute / Pause Audio</button>
+    </div>
+  </header>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>01 &middot; 24-Band Tonotopic Waveguide (24 Hz &ndash; 7.6 kHz)</h2>
+      <canvas id="cvSpectrum" width="600" height="230"></canvas>
+      <div class="readout">
+        <div class="stat"><div class="k">Recognized Style</div><div class="v" id="stStyle">READY (CLICK A PRESET)</div></div>
+        <div class="stat"><div class="k">Kloster A_tau(p)</div><div class="v" id="stAtau">0 / 32 ch</div></div>
+        <div class="stat"><div class="k">Mouth Viseme</div><div class="v" id="stViseme">REST</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>02 &middot; Hand &rarr; Eye &rarr; Brain &rarr; Vision &rarr; Mouth Sync</h2>
+      <canvas id="cvCoord" width="600" height="230"></canvas>
+      <div class="controls">
+        <div class="ctrl">
+          <label><span>Hand Sign Velocity</span><span id="vHand">0.15</span></label>
+          <input id="slHand" type="range" min="0" max="1" step="0.01" value="0.15">
+        </div>
+        <div class="ctrl">
+          <label><span>Eyebrow Prosody (ASL ?)</span><span id="vBrow">0.25</span></label>
+          <input id="slBrow" type="range" min="0" max="1" step="0.01" value="0.25">
+        </div>
+        <div class="ctrl">
+          <label><span>Eye Gaze Lock</span><span id="vGaze">0.85</span></label>
+          <input id="slGaze" type="range" min="0" max="1" step="0.01" value="0.85">
+        </div>
+        <div class="ctrl">
+          <label><span>V8 / Tempo Throttle</span><span id="vThrottle">0.55</span></label>
+          <input id="slThrottle" type="range" min="0" max="1" step="0.01" value="0.55">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>03 &middot; 32-Channel Open BCI / Neuralink-Style Spike Raster</h2>
+      <canvas id="cvRaster" width="600" height="230"></canvas>
+      <pre class="json-box" id="jsonOut">{ "status": "Click a preset above to stream live 32-channel benchtop BCI frames (tokens_used=0)." }</pre>
+    </section>
+
+    <section class="card">
+      <h2>04 &middot; Easily-Formed Acoustic Horn Shell (72 mm Mount)</h2>
+      <img class="cad-img" src="cad/acoustic_horn_blueprint.png" alt="Zoe Easily-Formed Logarithmic Acoustic Waveguide Blueprint">
+      <div class="downloads">
+        <a class="btn" href="cad/zoe_acoustic_horn.stl" download>Download Watertight .STL</a>
+        <a class="btn" href="cad/zoe_acoustic_horn.scad" download>Download OpenSCAD .SCAD</a>
+        <a class="btn" href="cad/zoe_acoustic_horn.dxf" download>Download AutoCAD .DXF</a>
+        <a class="btn" href="ear_canal.py" download>Download Pure-Stdlib ear_canal.py</a>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <strong>STRICT BENCHTOP &amp; NON-CLINICAL RESEARCH NOTICE:</strong>
+    Open-source educational acoustic waveguide &amp; cross-modal BCI signal-encoding prototype only
+    (<code>medical_device_cleared=False</code>, <code>neural_implant_interface_cleared=False</code>,
+    <code>clinical_action_authorized=False</code>, <code>sentience_claimed=False</code>,
+    <code>executed=False</code>, <code>tokens_used=0</code>). Zero external CDNs, zero autoplay.
+  </footer>
+</div>
+
+<script>
+(() => {
+  const BANDS = Array.from({length: 24}, (_, i) => +(24 * Math.pow(7600 / 24, i / 23)).toFixed(1));
+  const cvSpec = document.getElementById("cvSpectrum");
+  const ctxSpec = cvSpec.getContext("2d");
+  const cvCoord = document.getElementById("cvCoord");
+  const ctxCoord = cvCoord.getContext("2d");
+  const cvRaster = document.getElementById("cvRaster");
+  const ctxRaster = cvRaster.getContext("2d");
+
+  const slHand = document.getElementById("slHand");
+  const slBrow = document.getElementById("slBrow");
+  const slGaze = document.getElementById("slGaze");
+  const slThrottle = document.getElementById("slThrottle");
+
+  let activePreset = "whale";
+  let audioCtx = null;
+  let audioNodes = [];
+  let isPlaying = false;
+  let tSim = 0;
+  let rasterHistory = [];
+
+  function stopAudio() {
+    audioNodes.forEach(n => { try { n.stop && n.stop(); n.disconnect && n.disconnect(); } catch (_) {} });
+    audioNodes = [];
+    isPlaying = false;
+  }
+
+  function startAudioPreset(preset) {
+    stopAudio();
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return;
+    if (!audioCtx) audioCtx = new AudioCtor();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const master = audioCtx.createGain();
+    master.gain.setValueAtTime(0.22, now);
+    master.connect(audioCtx.destination);
+    audioNodes.push(master);
+    isPlaying = true;
+
+    if (preset === "whale") {
+      // Resonant humpback oceanic sweep (120 Hz -> 58 Hz -> 145 Hz slow glide)
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      const g2 = audioCtx.createGain();
+      osc1.type = "sine"; osc2.type = "triangle";
+      osc1.frequency.setValueAtTime(98, now);
+      osc2.frequency.setValueAtTime(196, now);
+      lfo.frequency.setValueAtTime(0.32, now);
+      lfoGain.gain.setValueAtTime(34, now);
+      g2.gain.setValueAtTime(0.25, now);
+      lfo.connect(lfoGain); lfoGain.connect(osc1.frequency);
+      osc1.connect(master); osc2.connect(g2); g2.connect(master);
+      osc1.start(); osc2.start(); lfo.start();
+      audioNodes.push(osc1, osc2, lfo, lfoGain, g2);
+    } else if (preset === "muscle_car") {
+      // Classic cross-plane American V8 rumble + chop pulse!
+      const th = parseFloat(slThrottle.value);
+      const base = 54 + th * 42;
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const chop = audioCtx.createOscillator();
+      const chopGain = audioCtx.createGain();
+      const vca = audioCtx.createGain();
+      const flt = audioCtx.createBiquadFilter();
+      osc1.type = "sawtooth"; osc2.type = "triangle";
+      osc1.frequency.setValueAtTime(base, now);
+      osc2.frequency.setValueAtTime(base * 1.5, now);
+      flt.type = "lowpass"; flt.frequency.setValueAtTime(260 + th * 320, now);
+      chop.frequency.setValueAtTime(7.5 + th * 9.0, now);
+      chopGain.gain.setValueAtTime(0.42, now);
+      vca.gain.setValueAtTime(0.55, now);
+      chop.connect(chopGain); chopGain.connect(vca.gain);
+      osc1.connect(flt); osc2.connect(flt); flt.connect(vca); vca.connect(master);
+      osc1.start(); osc2.start(); chop.start();
+      audioNodes.push(osc1, osc2, chop, chopGain, vca, flt);
+    } else if (preset === "tom_cruise") {
+      // High-tempo urgent staccato dialogue formant bursts (6.5 syl/s + 2.7 kHz canal presence!)
+      const osc = audioCtx.createOscillator();
+      const bp = audioCtx.createBiquadFilter();
+      const pulse = audioCtx.createOscillator();
+      const pulseGain = audioCtx.createGain();
+      const vca = audioCtx.createGain();
+      osc.type = "sawtooth"; osc.frequency.setValueAtTime(178, now);
+      bp.type = "bandpass"; bp.frequency.setValueAtTime(1950, now); bp.Q.setValueAtTime(2.6, now);
+      pulse.type = "square"; pulse.frequency.setValueAtTime(6.2, now);
+      pulseGain.gain.setValueAtTime(0.45, now);
+      vca.gain.setValueAtTime(0.45, now);
+      pulse.connect(pulseGain); pulseGain.connect(vca.gain);
+      osc.connect(bp); bp.connect(vca); vca.connect(master);
+      osc.start(); pulse.start();
+      audioNodes.push(osc, bp, pulse, pulseGain, vca);
+    } else if (preset === "sign_language") {
+      // Soft chime harmonic cue showing visual-dominant ASL hand-eye-mouth lock
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "sine"; osc.frequency.setValueAtTime(528, now);
+      g.gain.setValueAtTime(0.08, now);
+      osc.connect(g); g.connect(master);
+      osc.start();
+      audioNodes.push(osc, g);
+    } else {
+      // Warm storytelling cadence
+      const osc = audioCtx.createOscillator();
+      const lfo = audioCtx.createOscillator();
+      const lg = audioCtx.createGain();
+      const bp = audioCtx.createBiquadFilter();
+      osc.type = "triangle"; osc.frequency.setValueAtTime(215, now);
+      bp.type = "bandpass"; bp.frequency.setValueAtTime(860, now); bp.Q.setValueAtTime(1.5, now);
+      lfo.frequency.setValueAtTime(2.6, now); lg.gain.setValueAtTime(22, now);
+      lfo.connect(lg); lg.connect(osc.frequency);
+      osc.connect(bp); bp.connect(master);
+      osc.start(); lfo.start();
+      audioNodes.push(osc, lfo, lg, bp);
+    }
+  }
+
+  function applyPresetDefaults(preset) {
+    activePreset = preset;
+    document.querySelectorAll("button.preset").forEach(b => b.classList.toggle("active", b.dataset.preset === preset));
+    if (preset === "whale") { slHand.value = 0.08; slBrow.value = 0.35; slGaze.value = 0.85; slThrottle.value = 0.25; }
+    else if (preset === "muscle_car") { slHand.value = 0.14; slBrow.value = 0.45; slGaze.value = 0.90; slThrottle.value = 0.72; }
+    else if (preset === "tom_cruise") { slHand.value = 0.38; slBrow.value = 0.42; slGaze.value = 0.97; slThrottle.value = 0.88; }
+    else if (preset === "sign_language") { slHand.value = 0.86; slBrow.value = 0.88; slGaze.value = 0.95; slThrottle.value = 0.50; }
+    else { slHand.value = 0.22; slBrow.value = 0.30; slGaze.value = 0.82; slThrottle.value = 0.40; }
+  }
+
+  document.querySelectorAll("button.preset[data-preset]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      applyPresetDefaults(btn.dataset.preset);
+      startAudioPreset(btn.dataset.preset);
+    });
+  });
+  document.getElementById("btnStop").addEventListener("click", stopAudio);
+
+  function computeFrame() {
+    const handV = parseFloat(slHand.value);
+    const brow = parseFloat(slBrow.value);
+    const gaze = parseFloat(slGaze.value);
+    const thr = parseFloat(slThrottle.value);
+    document.getElementById("vHand").textContent = handV.toFixed(2);
+    document.getElementById("vBrow").textContent = brow.toFixed(2);
+    document.getElementById("vGaze").textContent = gaze.toFixed(2);
+    document.getElementById("vThrottle").textContent = thr.toFixed(2);
+
+    const bands = BANDS.map((f, idx) => {
+      let e = 0.05;
+      if (activePreset === "whale") {
+        const sweep = 95 + 32 * Math.sin(tSim * 1.4);
+        e = Math.exp(-Math.pow((f - sweep) / 65, 2)) * 0.92 + Math.exp(-Math.pow((f - sweep * 2) / 110, 2)) * 0.48;
+      } else if (activePreset === "muscle_car") {
+        const pulse = 0.58 + 0.42 * Math.sin(tSim * (14 + thr * 18));
+        const fund = 68 + thr * 50;
+        e = (Math.exp(-Math.pow((f - fund) / 55, 2)) * 0.95 + Math.exp(-Math.pow((f - fund * 2.2) / 140, 2)) * 0.62 + Math.exp(-Math.pow((f - 480) / 260, 2)) * 0.30) * pulse;
+      } else if (activePreset === "tom_cruise") {
+        const syl = 0.25 + 0.75 * Math.max(0, Math.sin(tSim * (12 + thr * 9)));
+        e = (Math.exp(-Math.pow((f - 780) / 340, 2)) * 0.72 + Math.exp(-Math.pow((f - 2700) / 950, 2)) * 0.96) * syl;
+      } else if (activePreset === "sign_language") {
+        e = 0.06 + 0.05 * Math.sin(tSim * 3 + idx * 0.4);
+      } else {
+        const syl = 0.35 + 0.65 * Math.max(0, Math.sin(tSim * 5.2));
+        e = (Math.exp(-Math.pow((f - 540) / 280, 2)) * 0.78 + Math.exp(-Math.pow((f - 1650) / 620, 2)) * 0.64) * syl;
+      }
+      return Math.min(1, Math.max(0, +e.toFixed(3)));
+    });
+
+    const jaw = Math.min(1, 0.14 + 0.68 * Math.max(bands[8], bands[15], handV * 0.85) * (0.65 + 0.35 * Math.abs(Math.sin(tSim * 5))));
+    const lipRound = activePreset === "whale" || activePreset === "muscle_car" ? 0.76 : (activePreset === "sign_language" ? 0.62 : 0.28);
+    const viseme = jaw < 0.18 ? "REST" : (lipRound > 0.58 ? "ROUNDED_OO" : (jaw > 0.62 ? "OPEN_AA" : "SPREAD_EE"));
+    const cross8 = [handV, 0.68, +(handV * 0.85).toFixed(2), gaze, brow, 0.88, +jaw.toFixed(2), lipRound];
+    const vec32 = bands.concat(cross8);
+    const aTau = vec32.filter(v => v > 0.18).length;
+
+    const styleMap = {
+      whale: "WHALE_SONG_OCEANIC",
+      muscle_car: "AMERICAN_MUSCLE_CAR_V8",
+      tom_cruise: "TOM_CRUISE_ACTION_CINEMA",
+      sign_language: "SIGN_LANGUAGE_CROSS_MODAL",
+      storytelling: "WARM_STORYTELLING_SPEECH"
+    };
+    const styleId = handV >= 0.52 && activePreset === "sign_language" ? "SIGN_LANGUAGE_CROSS_MODAL" : styleMap[activePreset];
+    return { bands, cross8, vec32, aTau, jaw, lipRound, viseme, styleId, brow, gaze, handV };
+  }
+
+  function drawAll() {
+    tSim += 0.032;
+    const f = computeFrame();
+
+    // 1. Tonotopic Spectrum
+    ctxSpec.fillStyle = "#050a14";
+    ctxSpec.fillRect(0, 0, cvSpec.width, cvSpec.height);
+    const bw = (cvSpec.width - 36) / 24;
+    f.bands.forEach((v, i) => {
+      const bh = v * 172;
+      const x = 18 + i * bw;
+      const y = 200 - bh;
+      ctxSpec.fillStyle = BANDS[i] < 260 ? "#38bdf8" : (BANDS[i] <= 3600 ? "#eab34b" : "#c084fc");
+      ctxSpec.fillRect(x + 2, y, bw - 5, bh);
+    });
+    ctxSpec.fillStyle = "#9eb3d1";
+    ctxSpec.font = "11px monospace";
+    ctxSpec.fillText("24 Hz (Whales/V8)", 18, 220);
+    ctxSpec.fillText("2.7 kHz Helmholtz Canal Peak", 230, 220);
+    ctxSpec.fillText("7.6 kHz", 535, 220);
+
+    // 2. Hand -> Eye -> Vision -> Mouth Coordinator Canvas
+    ctxCoord.fillStyle = "#050a14";
+    ctxCoord.fillRect(0, 0, cvCoord.width, cvCoord.height);
+    // Left: Signing Hand Trajectory Arc
+    const hx = 115 + Math.cos(tSim * (2 + f.handV * 6)) * (16 + f.handV * 52);
+    const hy = 128 + Math.sin(tSim * (3 + f.handV * 5)) * (12 + f.handV * 44);
+    ctxCoord.strokeStyle = "#c084fc"; ctxCoord.lineWidth = 2.5;
+    ctxCoord.beginPath(); ctxCoord.arc(115, 128, 22 + f.handV * 50, 0, Math.PI * 2); ctxCoord.stroke();
+    ctxCoord.fillStyle = "#eab34b";
+    ctxCoord.beginPath(); ctxCoord.arc(hx, hy, 13, 0, Math.PI * 2); ctxCoord.fill();
+    ctxCoord.fillStyle = "#eef4ff"; ctxCoord.font = "12px monospace";
+    ctxCoord.fillText("HAND / SIGN", 70, 24);
+
+    // Center: Eye Gaze + Eyebrow Prosody
+    const eyeY = 118;
+    const browLift = f.brow * 18;
+    [270, 345].forEach(ex => {
+      ctxCoord.strokeStyle = "#34d399"; ctxCoord.lineWidth = 3;
+      ctxCoord.beginPath(); ctxCoord.moveTo(ex - 20, eyeY - 22 - browLift); ctxCoord.quadraticCurveTo(ex, eyeY - 34 - browLift, ex + 20, eyeY - 22 - browLift); ctxCoord.stroke();
+      ctxCoord.strokeStyle = "#38bdf8"; ctxCoord.lineWidth = 2;
+      ctxCoord.beginPath(); ctxCoord.ellipse(ex, eyeY, 22, 13, 0, 0, Math.PI * 2); ctxCoord.stroke();
+      const px = ex + Math.sin(tSim * 1.3) * (1 - f.gaze) * 10;
+      ctxCoord.fillStyle = "#38bdf8";
+      ctxCoord.beginPath(); ctxCoord.arc(px, eyeY, 7, 0, Math.PI * 2); ctxCoord.fill();
+    });
+    ctxCoord.fillStyle = "#eef4ff"; ctxCoord.fillText("EYE / VISION", 262, 24);
+
+    // Right: Coordinated Mouth Viseme
+    const mx = 492, my = 124;
+    const mw = 46 - f.lipRound * 20;
+    const mh = 6 + f.jaw * 30;
+    ctxCoord.strokeStyle = "#f43f5e"; ctxCoord.lineWidth = 3.5;
+    ctxCoord.fillStyle = "#2b0d1b";
+    ctxCoord.beginPath(); ctxCoord.ellipse(mx, my, mw, mh, 0, 0, Math.PI * 2); ctxCoord.fill(); ctxCoord.stroke();
+    ctxCoord.fillStyle = "#eef4ff"; ctxCoord.fillText("MOUTH VISEME", 448, 24);
+    ctxCoord.fillStyle = "#34d399"; ctxCoord.fillText(f.viseme, 464, 198);
+
+    // Connecting arrows Hand -> Eye -> Mouth
+    ctxCoord.strokeStyle = "#eab34b"; ctxCoord.lineWidth = 2;
+    ctxCoord.beginPath(); ctxCoord.moveTo(192, 122); ctxCoord.lineTo(234, 122); ctxCoord.moveTo(382, 122); ctxCoord.lineTo(430, 122); ctxCoord.stroke();
+
+    // 3. 32-Channel BCI Spike Raster Waterfall
+    rasterHistory.push(f.vec32);
+    if (rasterHistory.length > 96) rasterHistory.shift();
+    ctxRaster.fillStyle = "#050a14";
+    ctxRaster.fillRect(0, 0, cvRaster.width, cvRaster.height);
+    const colW = cvRaster.width / 96;
+    const rowH = (cvRaster.height - 20) / 32;
+    rasterHistory.forEach((col, ci) => {
+      col.forEach((val, ri) => {
+        if (val > 0.14) {
+          ctxRaster.fillStyle = ri < 24
+            ? `rgba(56,189,248,${Math.min(1, val)})`
+            : `rgba(234,179,75,${Math.min(1, val)})`;
+          ctxRaster.fillRect(ci * colW, ri * rowH + 4, colW + 0.5, Math.max(2, rowH - 1));
+        }
+      });
+    });
+    ctxRaster.fillStyle = "#9eb3d1"; ctxRaster.font = "11px monospace";
+    ctxRaster.fillText("Ch 0-23: Tonotopic Acoustic (Cyan)  |  Ch 24-31: Hand/Eye/Vision/Mouth (Gold)", 10, 224);
+
+    // Live Readouts
+    document.getElementById("stStyle").textContent = f.styleId;
+    document.getElementById("stAtau").textContent = `${f.aTau} / 32 ch`;
+    document.getElementById("stViseme").textContent = f.viseme;
+
+    if (Math.floor(tSim * 30) % 10 === 0) {
+      const sampleFrame = {
+        bci_schema_version: "open-bci-benchtop-v1",
+        frame_rate_hz: 50,
+        style_id: f.styleId,
+        kloster_a_tau_32: f.aTau,
+        mouth_viseme: f.viseme,
+        audio_live: isPlaying,
+        acoustic_rates_hz_preview: f.bands.slice(0, 6).map(v => +(v * 120).toFixed(1)),
+        cross_modal_rates_hz_8: f.cross8.map(v => +(v * 120).toFixed(1)),
+        medical_device_cleared: false,
+        neural_implant_interface_cleared: false,
+        tokens_used: 0
+      };
+      document.getElementById("jsonOut").textContent = JSON.stringify(sampleFrame, null, 2);
+    }
+
+    requestAnimationFrame(drawAll);
+  }
+
+  applyPresetDefaults("whale");
+  requestAnimationFrame(drawAll);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="icon" href="data:,"/>
+<title>Zoe Dreamwork Engine — Offline REM Recombination &amp; Morning Dream Cards</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #152036;
+    --panel2: #0f172a;
+    --stage: #0a101d;
+    --border: #2b3d59;
+    --ink: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --mint: #34d399;
+    --gold: #eab34b;
+    --pink: #f35670;
+    --violet: #c084fc;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: var(--mono); min-height: 100vh; overflow-x: hidden;
+  }
+  header {
+    background: var(--panel); border-bottom: 2px solid var(--violet);
+    padding: 12px 16px; display: flex; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .brand { font-weight: bold; font-size: 14px; color: var(--gold); text-decoration: none; letter-spacing: 0.04em; }
+  .nav-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; }
+  .nav-links a {
+    color: var(--cyan); text-decoration: none; border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 6px;
+  }
+  .nav-links a:hover { border-color: var(--cyan); background: #172a45; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 14px; }
+  .firewall-banner {
+    background: var(--panel2); border: 1px solid var(--mint); border-radius: 10px;
+    padding: 10px 14px; margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .firewall-banner h1 { margin: 0; font-size: 16px; color: var(--ink); }
+  .firewall-banner p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid var(--border); background: #172238; color: var(--mint);
+  }
+  .pill.warn { color: var(--pink); border-color: var(--pink); }
+  .pill.gold { color: var(--gold); border-color: var(--gold); }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 14px; align-items: start; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; min-width: 0;
+  }
+  .card + .card { margin-top: 14px; }
+  .card h2 { margin: 0 0 8px; font-size: 14px; color: var(--cyan); }
+  .hint { margin: 0 0 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font-size: 12px; }
+  label { color: var(--muted); font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+  select, input[type=text], input[type=number], input[type=range], button.btn {
+    font-family: inherit; font-size: 12px; max-width: 100%;
+  }
+  select, input[type=text], input[type=number] {
+    background: var(--stage); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px;
+  }
+  input[type=text] { flex: 1; min-width: 180px; }
+  button.btn {
+    background: #1d3557; color: var(--ink); border: 1px solid #355070;
+    border-radius: 6px; padding: 6px 10px; cursor: pointer; font-weight: bold;
+  }
+  button.btn:hover { border-color: var(--cyan); }
+  button.btn.primary { background: var(--cyan); color: #08101c; border-color: var(--cyan); }
+  button.btn.gold { background: var(--gold); color: #08101c; border-color: var(--gold); }
+  button.btn.mint { background: var(--mint); color: #08101c; border-color: var(--mint); }
+  button.btn.pink { background: var(--pink); color: #fff; border-color: var(--pink); }
+  button.btn.violet { background: var(--violet); color: #08101c; border-color: var(--violet); }
+  .seed-list { display: flex; flex-direction: column; gap: 6px; max-height: 250px; overflow-y: auto; margin-bottom: 10px; }
+  .seed-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px;
+  }
+  .seed-tag { font-weight: bold; min-width: 72px; }
+  .seed-motif { flex: 1; color: var(--ink); overflow-wrap: anywhere; }
+  .seed-metrics { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .metrics-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px;
+  }
+  .metric-box {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+  }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-size: 15px; font-weight: bold; color: var(--cyan); margin-top: 2px; }
+  .verdict-box {
+    padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel2); margin-bottom: 10px; font-size: 12px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .verdict-badge { font-weight: bold; padding: 3px 8px; border-radius: 6px; font-size: 11px; }
+  .verdict-badge.consensus { background: #0f3a2e; color: var(--mint); border: 1px solid var(--mint); }
+  .verdict-badge.echo { background: #3f1521; color: var(--pink); border: 1px solid var(--pink); }
+  .verdict-badge.abstain { background: #332510; color: var(--gold); border: 1px solid var(--gold); }
+  .cand-list { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; }
+  .cand-item {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  }
+  .cand-item.echo { border-color: var(--pink); background: #21121d; }
+  .cand-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-weight: bold; color: var(--gold); margin-bottom: 4px; }
+  .cand-item.echo .cand-head { color: var(--pink); }
+  .cand-meta { font-size: 11px; color: var(--cyan); margin-bottom: 4px; }
+  .canvas-box {
+    background: var(--stage); border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  canvas { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #070c17; cursor: pointer; }
+  pre.json-out {
+    margin: 0; min-height: 150px; max-height: 260px; overflow: auto;
+    background: #040911; color: #7dd3fc; border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; font-size: 11px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .svg-preview-box {
+    margin-top: 8px; background: #040911; border: 1px solid var(--border); border-radius: 6px; padding: 6px;
+  }
+  .svg-preview-box svg { width: 100%; height: auto; display: block; }
+  footer {
+    margin-top: 16px; padding: 12px 14px; font-size: 11px; color: var(--muted);
+    border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  @media (max-width: 900px) {
+    .grid2 { grid-template-columns: minmax(0, 1fr); }
+    .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html">ZOE DREAMWORK ENGINE · R8 OFFLINE REM STUDIO</a>
+  <nav class="nav-links" aria-label="Dreamwork Navigation">
+    <a href="index.html">&larr; Unified Hub</a>
+    <a href="hypercard_adventure.html">R3 HyperCard Adventure</a>
+    <a href="music_box.html">R1 Music Box</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <section class="firewall-banner" aria-label="Epistemic Dream Firewall Status">
+    <div>
+      <h1>"Dreamwork makes the Teamwork" — Offline REM Consolidation &amp; Morning Dream Cards</h1>
+      <p>Cross-domain recombination across the 9 canonical Zoe Sisters using Kloster A_tau(p), Theorem 15 D_K/C_K echo detection, and SHA-256 sealed JSON capsules.</p>
+    </div>
+    <div class="badges" id="firewallBadges">
+      <span class="pill gold">lane="dream_proposal"</span>
+      <span class="pill">executed=False</span>
+      <span class="pill">belief_updated=False</span>
+      <span class="pill">sentience_claimed=False</span>
+      <span class="pill">cure_claim=False</span>
+      <span class="pill">tokens_used=0</span>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <div>
+      <div class="card">
+        <h2>1 · 9-Sister Seed &amp; Motif Editor</h2>
+        <p class="hint">Add seeds across the 9 hexagonal sisters, or load a preset to compare coherent cross-domain synthesis against an echo-chamber trap.</p>
+        <div class="row">
+          <button type="button" class="btn gold" id="presetFrontier">Cross-Domain Frontier</button>
+          <button type="button" class="btn pink" id="presetEcho">Echo Chamber Trap</button>
+          <button type="button" class="btn mint" id="presetBioMech">Bio-Mechanical V2</button>
+        </div>
+        <div class="row">
+          <select id="sisterSelect" aria-label="Select Sister"></select>
+          <input type="text" id="motifInput" placeholder="Enter motif (e.g. samara wing cam)" aria-label="Seed Motif"/>
+          <button type="button" class="btn primary" id="addSeedBtn">+ Add Seed</button>
+          <button type="button" class="btn" id="clearSeedsBtn">Clear</button>
+        </div>
+        <div class="row">
+          <label>RNG Seed: <input type="number" id="rngSeedInput" value="7" style="width:76px;"/></label>
+          <label>tau: <input type="range" id="tauSlider" min="0.02" max="0.25" step="0.01" value="0.08"/> <span id="tauVal">0.08</span></label>
+          <button type="button" class="btn violet" id="runSweepBtn">Run REM Sweep</button>
+        </div>
+        <div class="seed-list" id="seedsList" aria-label="Active Dream Seeds"></div>
+      </div>
+
+      <div class="card">
+        <h2>2 · Theorem 15 &amp; A_tau(p) Recombination Diagnostics</h2>
+        <div class="verdict-box">
+          <span>Global Theorem 15 Verdict: <span id="verdictBadge" class="verdict-badge consensus">COORDINATE_CONSENSUS</span></span>
+          <span id="echoStatusText" style="color:var(--mint);font-size:11px;">No echo loops detected</span>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-label">Diversity D_K</div>
+            <div class="metric-val" id="metricDk">0.0000</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Coherence C_K</div>
+            <div class="metric-val" id="metricCk">0.0000</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Pool A_tau(p)</div>
+            <div class="metric-val" id="metricAtau">0</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Echo Loops</div>
+            <div class="metric-val" id="metricEcho">0</div>
+          </div>
+        </div>
+        <div class="cand-list" id="candidatesList" aria-label="REM Synthesis Candidates"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>3 · 9-Sister Constellation Map (Click Hex to Select Sister)</h2>
+        <div class="canvas-box">
+          <canvas id="constellationCanvas" width="600" height="330" aria-label="9-Sister Constellation Canvas"></canvas>
+          <div class="row" style="width:100%;justify-content:space-between;margin-bottom:0;">
+            <span id="constellationStatus" style="font-size:11px;color:var(--muted);">Click any sister hex to select it in the seed editor</span>
+            <button type="button" class="btn mint" id="exportSvgBtn">Export Constellation .SVG</button>
+          </div>
+        </div>
+        <div class="svg-preview-box" id="constellationSvgWrap" aria-label="Constellation SVG Preview"></div>
+      </div>
+
+      <div class="card">
+        <h2>4 · SHA-256 Sealed Morning Dream Card (.JSON)</h2>
+        <div class="row">
+          <button type="button" class="btn primary" id="exportJsonBtn">Export Morning Dream Card .JSON</button>
+          <button type="button" class="btn gold" id="verifySealBtn">Verify Seal</button>
+          <span id="sealStatus" style="font-size:11px;color:var(--mint);">Sealed (tamper_evidence_only=True)</span>
+        </div>
+        <pre id="dreamCardJson" class="json-out" aria-label="Sealed Morning Dream Card JSON"></pre>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Zoe Creative 6-Pack (+2) · R8 Dreamwork Studio · Pure Browser ES6 + FIPS 180-4 SHA-256</span>
+    <span>Advisory Only · lane="dream_proposal" · Zero External CDNs · Zero Autoplay</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const CANONICAL_SISTERS = [
+    { id: 'zoe',   slot: 1, q:  0, r:  0, s:  0, signet: 'ruby',   face: 'ᵔᵕᵔ', color: '#f35670', domain: 'PROJECT_MANAGEMENT',        realm: 'stem',       motifs: ['honeycomb', 'petal', 'synthesis'] },
+    { id: 'gemma', slot: 2, q:  0, r: -1, s:  1, signet: 'gem3',   face: '◈◡◈', color: '#f01a2a', domain: 'PRODUCT_DESIGN_AND_PLANNING', realm: 'drafting',   motifs: ['vector', 'blueprint', 'metafile'] },
+    { id: 'tosi',  slot: 3, q:  1, r: -1, s:  0, signet: 'atari',  face: '▸◡◂', color: '#00a859', domain: 'PROJECT_MANAGEMENT',        realm: 'forge',      motifs: ['twistlock', '68000', 'bayonet'] },
+    { id: 'mono',  slot: 4, q:  2, r: -1, s: -1, signet: 'sm124',  face: '■_■', color: '#e2e8f0', domain: 'POSTPRODUCTION_MANAGEMENT', realm: 'watchtower', motifs: ['1-bit', 'sha256', 'audit'] },
+    { id: 'tetra', slot: 5, q:  1, r:  0, s: -1, signet: 'tetris', face: '▣◡▣', color: '#36e0f4', domain: 'PRODUCT_DESIGN_AND_PLANNING', realm: 'lattice',    motifs: ['lattice', 'girih', 'polyhedron'] },
+    { id: 'eliza', slot: 6, q:  0, r:  1, s: -1, signet: 'dos',    face: '>_<', color: '#48ff84', domain: 'HUMAN_MODEL',               realm: 'hearth',     motifs: ['phosphor', 'offline', 'forth'] },
+    { id: 'sage',  slot: 7, q: -1, r:  1, s:  0, signet: 'hat',    face: '✧◡✧', color: '#f8cc30', domain: 'DESIGN_PARAMETERS',         realm: 'library',    motifs: ['kloster', 'theorem15', 'proof'] },
+    { id: 'flora', slot: 8, q: -2, r:  1, s:  1, signet: 'sprout', face: '✿◡✿', color: '#76eea5', domain: 'MATERIAL_DESIGN',           realm: 'darkroom',   motifs: ['radiolarian', 'phyllotaxis', 'samara'] },
+    { id: 'lumen', slot: 9, q: -1, r:  0, s:  1, signet: 'prism',  face: '✦◡✦', color: '#d946ef', domain: 'POSTPRODUCTION_MANAGEMENT', realm: 'prism',      motifs: ['sid6581', 'kaleidoscope', 'braille'] }
+  ];
+
+  const SISTER_BY_ID = Object.fromEntries(CANONICAL_SISTERS.map(s => [s.id, s]));
+  const HEX_DIRS = [
+    ['N', 0, -1], ['NE', 1, -1], ['SE', 1, 0],
+    ['S', 0, 1], ['SW', -1, 1], ['NW', -1, 0]
+  ];
+
+  const PRESETS = {
+    frontier: [
+      { sister: 'zoe',   motif: 'petal honeycomb cadence poem' },
+      { sister: 'mono',  motif: '1-bit sha256 manifold audit' },
+      { sister: 'flora', motif: 'haeckel radiolarian phyllotaxis samara' },
+      { sister: 'gemma', motif: 'gem vdi artline vector symmetry' }
+    ],
+    echo: [
+      { sister: 'zoe',   motif: 'identical echo motif loop' },
+      { sister: 'gemma', motif: 'identical echo motif loop' },
+      { sister: 'tosi',  motif: 'identical echo motif loop' }
+    ],
+    biomech: [
+      { sister: 'flora', motif: 'maple samara autorotation wing' },
+      { sister: 'tetra', motif: 'voronoi honeycomb structural lattice' },
+      { sister: 'tosi',  motif: '72mm twistlock bayonet collar' }
+    ]
+  };
+
+  // Pure-JS synchronous FIPS 180-4 SHA-256 (works identically offline and over HTTP)
+  const SHA_K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ]);
+
+  function sha256Bytes(bytes) {
+    const bitLen = bytes.length * 8;
+    const totalLen = Math.ceil((bytes.length + 9) / 64) * 64;
+    const padded = new Uint8Array(totalLen);
+    padded.set(bytes);
+    padded[bytes.length] = 0x80;
+    const dv = new DataView(padded.buffer);
+    dv.setUint32(totalLen - 8, Math.floor(bitLen / 0x100000000), false);
+    dv.setUint32(totalLen - 4, bitLen >>> 0, false);
+
+    let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+    let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    const w = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+    for (let off = 0; off < totalLen; off += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ ((~e) & g);
+        const temp1 = (h + S1 + ch + SHA_K[i] + w[i]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+    }
+    const out = new Uint8Array(32);
+    const odv = new DataView(out.buffer);
+    [h0, h1, h2, h3, h4, h5, h6, h7].forEach((val, idx) => odv.setUint32(idx * 4, val, false));
+    return out;
+  }
+
+  const TEXT_ENC = new TextEncoder();
+  function sha256HexStr(str) {
+    const digest = sha256Bytes(TEXT_ENC.encode(str));
+    return Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  // Canonical JSON serializer matching Python creative_common.canonical_json_bytes
+  function canonicalJsonNumber(num) {
+    if (!Number.isFinite(num)) throw new Error('Non-finite number forbidden in canonical JSON');
+    const v = Object.is(num, -0) || num === 0 ? 0 : num;
+    if (Number.isInteger(v) && Math.abs(v) < 1e15) return String(v);
+    const av = Math.abs(v);
+    if (av > 0 && av < 1e-4) {
+      return v.toExponential().replace(/e([+-])(\d)$/, 'e$10$2');
+    }
+    return String(v);
+  }
+
+  function canonicalJsonString(val) {
+    if (val === null) return 'null';
+    if (typeof val === 'boolean') return val ? 'true' : 'false';
+    if (typeof val === 'number') return canonicalJsonNumber(val);
+    if (typeof val === 'string') return JSON.stringify(val);
+    if (Array.isArray(val)) return '[' + val.map(canonicalJsonString).join(',') + ']';
+    if (typeof val === 'object') {
+      const keys = Object.keys(val).sort();
+      return '{' + keys.map(k => JSON.stringify(k) + ':' + canonicalJsonString(val[k])).join(',') + '}';
+    }
+    throw new Error('Unsupported canonical JSON value');
+  }
+
+  function normalizeCleanNumbers(val) {
+    if (val === null || typeof val === 'boolean' || typeof val === 'string') return val;
+    if (typeof val === 'number') {
+      if (!Number.isFinite(val)) throw new Error('Non-finite float');
+      if (val === 0) return 0;
+      if (Number.isInteger(val)) return val;
+      return Math.round(val * 1e6) / 1e6;
+    }
+    if (Array.isArray(val)) return val.map(normalizeCleanNumbers);
+    if (typeof val === 'object') {
+      const out = {};
+      for (const k of Object.keys(val)) out[k] = normalizeCleanNumbers(val[k]);
+      return out;
+    }
+    return val;
+  }
+
+  function sealDreamCard(payload) {
+    const clean = normalizeCleanNumbers(payload);
+    delete clean.sha256;
+    clean.tamper_evidence_only = true;
+    clean.authentication_proof = false;
+    clean.sha256 = sha256HexStr(canonicalJsonString(clean));
+    return clean;
+  }
+
+  function verifyDreamCardSeal(card) {
+    if (!card || typeof card !== 'object') return false;
+    if (typeof card.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(card.sha256)) return false;
+    if (card.tamper_evidence_only !== true || card.authentication_proof !== false) return false;
+    const preimage = {};
+    for (const k of Object.keys(card)) {
+      if (k !== 'sha256') preimage[k] = card[k];
+    }
+    return sha256HexStr(canonicalJsonString(preimage)) === card.sha256;
+  }
+
+  // Hex grid helpers
+  function hexDistance(aId, bId) {
+    const a = SISTER_BY_ID[aId], b = SISTER_BY_ID[bId];
+    return (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.s - b.s)) / 2;
+  }
+
+  function hexNeighbors(id) {
+    const src = SISTER_BY_ID[id];
+    const found = [];
+    for (const [, dq, dr] of HEX_DIRS) {
+      const match = CANONICAL_SISTERS.find(s => s.q === src.q + dq && s.r === src.r + dr);
+      if (match) found.push(match);
+    }
+    found.sort((a, b) => a.slot - b.slot);
+    return found.map(s => s.id);
+  }
+
+  function hexShortestPath(srcId, dstId) {
+    if (srcId === dstId) return [srcId];
+    const queue = [[srcId]];
+    const visited = new Set([srcId]);
+    while (queue.length > 0) {
+      const path = queue.shift();
+      const cur = path[path.length - 1];
+      for (const nxt of hexNeighbors(cur)) {
+        if (visited.has(nxt)) continue;
+        const nextPath = path.concat([nxt]);
+        if (nxt === dstId) return nextPath;
+        visited.add(nxt);
+        queue.push(nextPath);
+      }
+    }
+    return [srcId, dstId];
+  }
+
+  // Kloster A_tau(p), entropy, surprise & Theorem 15 arbitration
+  function normalizeMotifKey(motif) {
+    const toks = (String(motif).toLowerCase().match(/[a-z0-9]+/g) || []);
+    return toks.length ? toks.join(' ') : String(motif).trim().toLowerCase();
+  }
+
+  function motifToSimplex(motif, nBins = 12) {
+    const norm = normalizeMotifKey(motif);
+    let toks = norm.match(/[a-z0-9]+/g) || [norm || 'empty'];
+    toks = toks.slice(0, 16);
+    const span = nBins - 2;
+    const mb = new Array(span).fill(0);
+    toks.forEach((tok, idx) => {
+      const d = sha256Bytes(TEXT_ENC.encode('tok:' + tok));
+      const b1 = d[0] % span;
+      const b2 = (b1 + 1 + (d[1] % Math.max(1, span - 1))) % span;
+      const b3 = (b2 + 1 + (d[2] % Math.max(1, span - 1))) % span;
+      const sc = idx < 6 ? 1.0 : 0.5;
+      mb[b1] += 1.15 * sc;
+      mb[b2] += 0.65 * sc;
+      mb[b3] += 0.35 * sc;
+    });
+    const pd = sha256Bytes(TEXT_ENC.encode('phrase:' + norm));
+    const pb1 = pd[4] % span;
+    const pb2 = (pb1 + 1 + (pd[5] % Math.max(1, span - 1))) % span;
+    mb[pb1] += 0.9;
+    mb[pb2] += 0.5;
+
+    const mSum = mb.reduce((a, b) => a + b, 0);
+    const weights = new Array(nBins).fill(0);
+    weights[0] = 3.0;
+    weights[1] = 1.6;
+    if (mSum > 0) {
+      for (let i = 0; i < span; i++) weights[2 + i] = 2.6 * (mb[i] / mSum);
+    }
+    const tot = weights.reduce((a, b) => a + b, 0);
+    const tail = weights.slice(1).map(w => Math.round((w / tot) * 1e6) / 1e6);
+    const tailSum = tail.reduce((a, b) => a + b, 0);
+    const head = Math.round((1.0 - tailSum) * 1e6) / 1e6;
+    return [head, ...tail];
+  }
+
+  function accessibleVolume(probs, tau = 0.08) {
+    return probs.filter(p => p > tau).length;
+  }
+
+  function shannonEntropy(probs) {
+    let h = 0;
+    for (const p of probs) if (p > 0) h -= p * Math.log(p);
+    return Math.max(0, h);
+  }
+
+  function wordSurpriseBits(p) {
+    return (-Math.log(p + 1e-15)) / Math.LN2;
+  }
+
+  function theorem15Arbitrate(agentVectors, tau = 0.08) {
+    const k = agentVectors.length;
+    if (k === 0) {
+      return {
+        contract: 'zoe-kloster-theorem15/v1',
+        verdict: 'ABSTAIN', reason: 'empty_or_zero_vectors',
+        quorum_met: false, k_agents: 0, effective_agents: 0,
+        d_k: 0, coherence_c_k: 0, m2_bar: 0, m2_pool: 0, jsd: 0,
+        a_tau_pool: 0, accessible_volumes: [],
+        echo_chamber_detected: false, abstained: true
+      };
+    }
+    const nDim = agentVectors[0].length;
+    const w = 1 / k;
+    const pBar = new Array(nDim).fill(0);
+    for (let j = 0; j < nDim; j++) {
+      for (let i = 0; i < k; i++) pBar[j] += w * agentVectors[i][j];
+    }
+    let m2Bar = 0;
+    for (let i = 0; i < k; i++) {
+      let rowSq = 0;
+      for (let j = 0; j < nDim; j++) rowSq += agentVectors[i][j] * agentVectors[i][j];
+      m2Bar += w * rowSq;
+    }
+    const m2Pool = pBar.reduce((acc, x) => acc + x * x, 0);
+    const dK = Math.max(0, m2Bar - m2Pool);
+    const hPool = shannonEntropy(pBar);
+    const hEachMean = agentVectors.reduce((acc, r) => acc + w * shannonEntropy(r), 0);
+    const jsd = Math.max(0, hPool - hEachMean);
+    const denom = m2Bar - 1 / nDim;
+    const cK = denom <= 1e-12 ? 1.0 : Math.min(1.0, Math.max(0.0, (m2Pool - 1 / nDim) / denom));
+    const excessMean = Math.max(0, m2Bar - 1 / nDim);
+    const excessPool = Math.max(0, m2Pool - 1 / nDim);
+
+    let verdict = 'COORDINATE_CONSENSUS', reason = 'coherent_diverse_consensus';
+    let abstained = false, echoDetected = false;
+    if (nDim === 1) {
+      verdict = 'ABSTAIN'; reason = 'degenerate_1d_simplex'; abstained = true;
+    } else if (excessPool <= 1e-9 || excessMean <= 1e-9) {
+      verdict = 'ABSTAIN'; reason = 'uniform_uninformative_consensus'; abstained = true;
+    } else if (k < 2) {
+      verdict = 'ABSTAIN'; reason = 'insufficient_quorum'; abstained = true;
+    } else if (dK <= 1e-9) {
+      verdict = 'ECHO_CHAMBER_WARNING'; reason = 'zero_diversity_echo_chamber'; echoDetected = true;
+    } else if (cK < 0.45) {
+      verdict = 'ABSTAIN'; reason = 'rogue_or_bluff_low_coherence'; abstained = true;
+    }
+
+    return {
+      contract: 'zoe-kloster-theorem15/v1',
+      verdict, reason,
+      quorum_met: k >= 2,
+      k_agents: k, effective_agents: k,
+      d_k: Math.round(dK * 1e6) / 1e6,
+      coherence_c_k: Math.round(cK * 1e6) / 1e6,
+      m2_bar: Math.round(m2Bar * 1e6) / 1e6,
+      m2_pool: Math.round(m2Pool * 1e6) / 1e6,
+      jsd: Math.round(jsd * 1e6) / 1e6,
+      a_tau_pool: accessibleVolume(pBar, tau),
+      accessible_volumes: agentVectors.map(v => accessibleVolume(v, tau)),
+      echo_chamber_detected: echoDetected,
+      abstained
+    };
+  }
+
+  function makePrng(seed) {
+    let a = (Number(seed) >>> 0) || 1;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // State
+  let activeSeeds = PRESETS.frontier.map(s => ({ ...s }));
+  let selectedSister = 'zoe';
+  let lastCard = null;
+  let lastSvg = '';
+
+  const sisterSelect = document.getElementById('sisterSelect');
+  CANONICAL_SISTERS.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = `${s.slot}. ${s.id} (${s.q},${s.r}) · ${s.realm}`;
+    sisterSelect.appendChild(opt);
+  });
+
+  function runDreamworkSweep() {
+    const rngSeed = parseInt(document.getElementById('rngSeedInput').value || '7', 10) || 0;
+    const tau = Math.round(parseFloat(document.getElementById('tauSlider').value || '0.08') * 100) / 100;
+    const prng = makePrng(rngSeed);
+
+    const enriched = activeSeeds.map((item, idx) => {
+      const sis = SISTER_BY_ID[item.sister];
+      const vec = motifToSimplex(item.motif);
+      const maxP = Math.max(...vec);
+      return {
+        seed_index: idx,
+        sister: sis.id,
+        slot: sis.slot,
+        q: sis.q,
+        r: sis.r,
+        realm: sis.realm,
+        motif: String(item.motif).trim().slice(0, 240) || sis.motifs[0],
+        motif_norm: normalizeMotifKey(item.motif),
+        a_tau: accessibleVolume(vec, tau),
+        shannon_entropy: Math.round(shannonEntropy(vec) * 1e6) / 1e6,
+        word_surprise_bits: Math.round(wordSurpriseBits(maxP) * 1e6) / 1e6,
+        simplex: vec
+      };
+    });
+
+    const vectors = enriched.map(e => e.simplex);
+    const t15 = theorem15Arbitrate(vectors, tau);
+    const motifCounts = {};
+    enriched.forEach(e => { motifCounts[e.motif_norm] = (motifCounts[e.motif_norm] || 0) + 1; });
+
+    const candidates = [];
+    const echoLoops = [];
+
+    if (enriched.length >= 2) {
+      let pidx = 0;
+      for (let i = 0; i < enriched.length; i++) {
+        for (let j = i + 1; j < enriched.length; j++) {
+          pidx++;
+          const sa = enriched[i], sb = enriched[j];
+          const dist = hexDistance(sa.sister, sb.sister);
+          const bridge = hexShortestPath(sa.sister, sb.sister);
+          const pt15 = theorem15Arbitrate([sa.simplex, sb.simplex], tau);
+          const pBlend = sa.simplex.map((v, k) => 0.5 * (v + sb.simplex[k]));
+          const aBlend = accessibleVolume(pBlend, tau);
+          const sameMotif = sa.motif_norm === sb.motif_norm;
+          const isEcho = Boolean(pt15.echo_chamber_detected || sameMotif);
+          const recombType = dist === 0 ? (isEcho ? 'same_sister_echo' : 'intra_petal_synthesis')
+            : (dist === 1 ? 'adjacent_hex_rem' : 'cross_petal_rem_bridge');
+          const jitter = prng() * 1e-6;
+          const novelty = isEcho ? 0 : Math.round((pt15.d_k * 120 + pt15.coherence_c_k * 0.55 + aBlend * 0.12 + 0.1 * Math.min(dist, 4) + jitter) * 1e6) / 1e6;
+          const title = isEcho
+            ? `ECHO LOOP: ${sa.sister} == ${sb.sister}`
+            : `${sa.sister} x ${sb.sister} (${recombType.replace(/_/g, ' ')})`;
+          const proposal = isEcho
+            ? `ECHO_CHAMBER_WARNING: '${sa.motif}' repeats verbatim across ${sa.sister} and ${sb.sister} (D_K=${pt15.d_k}).`
+            : `REM synthesis bridging ${sa.sister} (${sa.realm}: '${sa.motif}') & ${sb.sister} (${sb.realm}: '${sb.motif}') via [${bridge.join(' -> ')}] [A_tau=${aBlend}, D_K=${pt15.d_k}].`;
+
+          const cand = {
+            candidate_id: `rem-${sa.sister}-${sb.sister}-${String(pidx).padStart(2, '0')}`,
+            sisters: [sa.sister, sb.sister],
+            bridge_path: bridge,
+            hex_distance: dist,
+            recombination_type: recombType,
+            motifs: [sa.motif, sb.motif],
+            a_tau: aBlend,
+            d_k: pt15.d_k,
+            coherence_c_k: pt15.coherence_c_k,
+            novelty_score: novelty,
+            verdict: isEcho ? 'ECHO_CHAMBER_WARNING' : pt15.verdict,
+            echo_loop: isEcho,
+            title,
+            proposal
+          };
+          candidates.push(cand);
+          if (isEcho) {
+            echoLoops.push({
+              candidate_id: cand.candidate_id,
+              sisters: cand.sisters,
+              motif: sa.motif,
+              d_k: pt15.d_k,
+              status: 'ECHO_CHAMBER_WARNING'
+            });
+          }
+        }
+      }
+      candidates.sort((a, b) => (a.echo_loop ? 1 : 0) - (b.echo_loop ? 1 : 0) || b.novelty_score - a.novelty_score);
+    }
+
+    const echoWarn = Boolean(t15.echo_chamber_detected || echoLoops.length > 0 || Object.values(motifCounts).some(c => c >= 2));
+    const participants = [];
+    enriched.forEach(e => { if (!participants.includes(e.sister)) participants.push(e.sister); });
+
+    const detInput = canonicalJsonString({
+      seeds: enriched.map(e => ({ sister: e.sister, motif: e.motif })),
+      rng_seed: rngSeed,
+      tau
+    });
+    const detHex = sha256HexStr(detInput);
+    const cardId = `dream-${detHex.slice(0, 12)}`;
+
+    const hexRoutes = {};
+    participants.forEach(p => { hexRoutes[p] = hexShortestPath('zoe', p); });
+
+    const rawCard = {
+      contract: 'zoe-dreamwork-card/v1',
+      card_id: cardId,
+      run_id: `dw-${detHex.slice(0, 12)}`,
+      goal: 'Offline REM cross-domain recombination across the 9 canonical sisters',
+      mode: 'offline_dreamwork',
+      rng_seed: rngSeed,
+      tau,
+      participants,
+      hex_routes: hexRoutes,
+      seeds: enriched.map(({ simplex, motif_norm, ...rest }) => rest),
+      candidates: candidates.slice(0, 12),
+      echo_loops: echoLoops,
+      echo_chamber_warning: echoWarn,
+      theorem15: t15,
+      teamwork_handoff: {
+        contract: 'zoe-teamwork-proposal-handoff/v1',
+        run_id: `dw-${detHex.slice(0, 12)}`,
+        participants,
+        routes: hexRoutes,
+        gate_verdict: t15.verdict,
+        advisory_only: true,
+        clinical_action_authorized: false
+      },
+      // Epistemic Dream Firewall applied LAST
+      lane: 'dream_proposal',
+      executed: false,
+      belief_updated: false,
+      sentience_claimed: false,
+      cure_claim: false,
+      tokens_used: 0
+    };
+
+    lastCard = sealDreamCard(rawCard);
+    lastSvg = buildConstellationSvg(lastCard);
+    renderUi(enriched);
+  }
+
+  function sisterXY(q, r, cx, cy, size) {
+    return [cx + size * 1.5 * q, cy + size * Math.sqrt(3) * (r + q * 0.5)];
+  }
+
+  function buildConstellationSvg(card) {
+    const w = 680, h = 360, cx = 340, cy = 178, size = 46;
+    const activeSet = new Set(card.participants || []);
+    const coords = {};
+    CANONICAL_SISTERS.forEach(s => { coords[s.id] = sisterXY(s.q, s.r, cx, cy, size); });
+    const esc = str => String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const hexPts = (x, y, rad) => {
+      const pts = [];
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI / 3) * k;
+        pts.push(`${(x + rad * Math.cos(a)).toFixed(1)},${(y + rad * Math.sin(a)).toFixed(1)}`);
+      }
+      return pts.join(' ');
+    };
+    const svgNs = 'http' + '://www.w3.org/2000/svg';
+    const out = [
+      `<svg xmlns="${svgNs}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`,
+      `<rect width="${w}" height="${h}" fill="#08101f" rx="10"/>`,
+      `<rect x="6" y="6" width="${w - 12}" height="${h - 12}" fill="none" stroke="#2b3d59" rx="8"/>`
+    ];
+    const seen = new Set();
+    CANONICAL_SISTERS.forEach(s => {
+      const [x1, y1] = coords[s.id];
+      hexNeighbors(s.id).forEach(nbr => {
+        const key = [s.id, nbr].sort().join(':');
+        if (seen.has(key)) return;
+        seen.add(key);
+        const [x2, y2] = coords[nbr];
+        out.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#1e2d45" stroke-width="1.2" stroke-dasharray="4 3"/>`);
+      });
+    });
+    (card.candidates || []).slice(0, 8).forEach((cand, idx) => {
+      const [sa, sb] = cand.sisters;
+      if (!coords[sa] || !coords[sb] || sa === sb) return;
+      const [x1, y1] = coords[sa], [x2, y2] = coords[sb];
+      const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5 + (idx % 2 === 0 ? -14 : 14);
+      const col = cand.echo_loop ? '#f35670' : (idx === 0 ? '#38bdf8' : '#34d399');
+      const dash = cand.echo_loop ? ' stroke-dasharray="5 3"' : '';
+      out.push(`<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${idx === 0 ? 2.6 : 1.6}"${dash}/>`);
+    });
+    CANONICAL_SISTERS.forEach(s => {
+      const [sx, sy] = coords[s.id];
+      const act = activeSet.has(s.id);
+      out.push(`<polygon points="${hexPts(sx, sy, 31)}" fill="${act ? '#182844' : '#0c1526'}" stroke="${act ? s.color : '#334766'}" stroke-width="${act ? 2.5 : 1.2}"/>`);
+      out.push(`<text x="${sx.toFixed(1)}" y="${(sy - 5).toFixed(1)}" fill="${s.color}" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">${esc(s.id)}</text>`);
+      out.push(`<text x="${sx.toFixed(1)}" y="${(sy + 9).toFixed(1)}" fill="#e2e8f0" font-family="monospace" font-size="10" text-anchor="middle">${esc(s.face)}</text>`);
+      out.push(`<text x="${sx.toFixed(1)}" y="${(sy + 21).toFixed(1)}" fill="#94a3b8" font-family="monospace" font-size="8" text-anchor="middle">(${s.q},${s.r})</text>`);
+    });
+    out.push(`<text x="18" y="24" fill="#eab34b" font-family="monospace" font-size="12" font-weight="bold">${esc(card.card_id)} | ${esc(card.theorem15.verdict)}</text>`);
+    if (card.echo_chamber_warning) {
+      out.push(`<text x="${w - 18}" y="24" fill="#f35670" font-family="monospace" font-size="11" font-weight="bold" text-anchor="end">ECHO_CHAMBER_WARNING</text>`);
+    }
+    out.push(`<text x="18" y="${h - 14}" fill="#34d399" font-family="monospace" font-size="10">lane=dream_proposal | executed=False | D_K=${card.theorem15.d_k} | sha256=${esc(card.sha256.slice(0, 12))}</text>`);
+    out.push('</svg>');
+    return out.join('\n');
+  }
+
+  function renderCanvas(card) {
+    const cv = document.getElementById('constellationCanvas');
+    const ctx = cv.getContext('2d');
+    const w = cv.width, h = cv.height, cx = w * 0.5, cy = h * 0.52, size = 43;
+    ctx.fillStyle = '#070c17';
+    ctx.fillRect(0, 0, w, h);
+
+    const activeSet = new Set(card.participants || []);
+    const coords = {};
+    CANONICAL_SISTERS.forEach(s => { coords[s.id] = sisterXY(s.q, s.r, cx, cy, size); });
+
+    // Adjacency lines
+    ctx.strokeStyle = '#1e2d45';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 3]);
+    CANONICAL_SISTERS.forEach(s => {
+      const [x1, y1] = coords[s.id];
+      hexNeighbors(s.id).forEach(n => {
+        if (s.id < n) {
+          const [x2, y2] = coords[n];
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        }
+      });
+    });
+    ctx.setLineDash([]);
+
+    // REM arcs
+    (card.candidates || []).slice(0, 8).forEach((cand, idx) => {
+      const [sa, sb] = cand.sisters;
+      if (!coords[sa] || !coords[sb] || sa === sb) return;
+      const [x1, y1] = coords[sa], [x2, y2] = coords[sb];
+      const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5 + (idx % 2 === 0 ? -14 : 14);
+      ctx.strokeStyle = cand.echo_loop ? '#f35670' : (idx === 0 ? '#38bdf8' : '#34d399');
+      ctx.lineWidth = idx === 0 ? 2.6 : 1.5;
+      if (cand.echo_loop) ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+      ctx.setLineDash([]);
+    });
+
+    // Sister hex nodes
+    CANONICAL_SISTERS.forEach(s => {
+      const [sx, sy] = coords[s.id];
+      const act = activeSet.has(s.id);
+      const isSel = selectedSister === s.id;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI / 3) * k;
+        const px = sx + 28 * Math.cos(a), py = sy + 28 * Math.sin(a);
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = act ? '#182844' : '#0c1526';
+      ctx.fill();
+      ctx.strokeStyle = isSel ? '#eab34b' : (act ? s.color : '#334766');
+      ctx.lineWidth = isSel ? 3 : (act ? 2.2 : 1.2);
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = s.color;
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(s.id, sx, sy - 4);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '10px monospace';
+      ctx.fillText(s.face, sx, sy + 9);
+    });
+  }
+
+  function renderUi(enriched) {
+    // Seeds list
+    const listEl = document.getElementById('seedsList');
+    listEl.innerHTML = '';
+    if (enriched.length === 0) {
+      listEl.innerHTML = '<div class="hint" style="margin:4px 0;">No active seeds. Add a seed or pick a preset.</div>';
+    } else {
+      enriched.forEach((s, idx) => {
+        const div = document.createElement('div');
+        div.className = 'seed-item';
+        const tag = document.createElement('span');
+        tag.className = 'seed-tag';
+        tag.style.color = SISTER_BY_ID[s.sister].color;
+        tag.textContent = `${s.sister} (${s.q},${s.r})`;
+        const txt = document.createElement('span');
+        txt.className = 'seed-motif';
+        txt.textContent = s.motif;
+        const met = document.createElement('span');
+        met.className = 'seed-metrics';
+        met.textContent = `A_tau=${s.a_tau}`;
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'btn pink';
+        rm.style.padding = '2px 7px';
+        rm.textContent = 'x';
+        rm.addEventListener('click', () => {
+          activeSeeds.splice(idx, 1);
+          runDreamworkSweep();
+        });
+        div.append(tag, txt, met, rm);
+        listEl.appendChild(div);
+      });
+    }
+
+    const t15 = lastCard.theorem15;
+    const vBadge = document.getElementById('verdictBadge');
+    vBadge.textContent = t15.verdict;
+    vBadge.className = 'verdict-badge ' + (
+      t15.verdict === 'COORDINATE_CONSENSUS' ? 'consensus'
+      : (t15.verdict === 'ECHO_CHAMBER_WARNING' ? 'echo' : 'abstain')
+    );
+
+    const echoText = document.getElementById('echoStatusText');
+    if (lastCard.echo_chamber_warning) {
+      echoText.textContent = `ECHO_CHAMBER_WARNING (${lastCard.echo_loops.length} echo loop(s) flagged)`;
+      echoText.style.color = 'var(--pink)';
+    } else {
+      echoText.textContent = 'No echo loops detected';
+      echoText.style.color = 'var(--mint)';
+    }
+
+    document.getElementById('metricDk').textContent = Number(t15.d_k).toFixed(5);
+    document.getElementById('metricCk').textContent = Number(t15.coherence_c_k).toFixed(4);
+    document.getElementById('metricAtau').textContent = String(t15.a_tau_pool);
+    document.getElementById('metricEcho').textContent = String(lastCard.echo_loops.length);
+
+    const cList = document.getElementById('candidatesList');
+    cList.innerHTML = '';
+    if (lastCard.candidates.length === 0) {
+      cList.innerHTML = '<div class="hint">Add at least 2 seeds to run cross-domain REM recombination.</div>';
+    } else {
+      lastCard.candidates.forEach(c => {
+        const el = document.createElement('div');
+        el.className = 'cand-item' + (c.echo_loop ? ' echo' : '');
+        const head = document.createElement('div');
+        head.className = 'cand-head';
+        head.innerHTML = '';
+        const tSpan = document.createElement('span');
+        tSpan.textContent = c.title;
+        const sSpan = document.createElement('span');
+        sSpan.textContent = c.echo_loop ? 'ECHO_LOOP' : `novelty=${c.novelty_score.toFixed(3)}`;
+        head.append(tSpan, sSpan);
+        const meta = document.createElement('div');
+        meta.className = 'cand-meta';
+        meta.textContent = `A_tau=${c.a_tau} · D_K=${c.d_k} · C_K=${c.coherence_c_k} · Bridge: ${c.bridge_path.join(' -> ')}`;
+        const prop = document.createElement('div');
+        prop.textContent = c.proposal;
+        el.append(head, meta, prop);
+        cList.appendChild(el);
+      });
+    }
+
+    renderCanvas(lastCard);
+    document.getElementById('constellationSvgWrap').innerHTML = lastSvg;
+    document.getElementById('dreamCardJson').textContent = JSON.stringify(lastCard, null, 2);
+    const ok = verifyDreamCardSeal(lastCard);
+    document.getElementById('sealStatus').textContent = ok
+      ? `SHA-256 Verified: ${lastCard.sha256.slice(0, 16)}... (tamper_evidence_only=True)`
+      : 'Seal Verification Failed!';
+    document.getElementById('sealStatus').style.color = ok ? 'var(--mint)' : 'var(--pink)';
+  }
+
+  function triggerDownload(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // Event listeners
+  document.getElementById('presetFrontier').addEventListener('click', () => {
+    activeSeeds = PRESETS.frontier.map(s => ({ ...s }));
+    runDreamworkSweep();
+  });
+  document.getElementById('presetEcho').addEventListener('click', () => {
+    activeSeeds = PRESETS.echo.map(s => ({ ...s }));
+    runDreamworkSweep();
+  });
+  document.getElementById('presetBioMech').addEventListener('click', () => {
+    activeSeeds = PRESETS.biomech.map(s => ({ ...s }));
+    runDreamworkSweep();
+  });
+
+  document.getElementById('addSeedBtn').addEventListener('click', () => {
+    const sister = sisterSelect.value;
+    const motifEl = document.getElementById('motifInput');
+    const motif = motifEl.value.trim() || SISTER_BY_ID[sister].motifs[0];
+    activeSeeds.push({ sister, motif });
+    motifEl.value = '';
+    runDreamworkSweep();
+  });
+
+  document.getElementById('clearSeedsBtn').addEventListener('click', () => {
+    activeSeeds = [];
+    runDreamworkSweep();
+  });
+
+  document.getElementById('tauSlider').addEventListener('input', e => {
+    document.getElementById('tauVal').textContent = e.target.value;
+    runDreamworkSweep();
+  });
+  document.getElementById('runSweepBtn').addEventListener('click', runDreamworkSweep);
+
+  document.getElementById('constellationCanvas').addEventListener('click', e => {
+    const cv = e.currentTarget;
+    const rect = cv.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * cv.width;
+    const y = ((e.clientY - rect.top) / rect.height) * cv.height;
+    let best = null, bestD = 9999;
+    CANONICAL_SISTERS.forEach(s => {
+      const [sx, sy] = sisterXY(s.q, s.r, cv.width * 0.5, cv.height * 0.52, 43);
+      const d = Math.hypot(x - sx, y - sy);
+      if (d < 34 && d < bestD) { best = s; bestD = d; }
+    });
+    if (best) {
+      selectedSister = best.id;
+      sisterSelect.value = best.id;
+      document.getElementById('constellationStatus').textContent =
+        `Selected ${best.id} (${best.q},${best.r}) · ${best.realm} · signet=${best.signet}`;
+      renderCanvas(lastCard);
+    }
+  });
+
+  document.getElementById('exportSvgBtn').addEventListener('click', () => {
+    runDreamworkSweep();
+    triggerDownload('dream_constellation.svg', lastSvg, 'image/svg+xml');
+  });
+
+  document.getElementById('exportJsonBtn').addEventListener('click', () => {
+    runDreamworkSweep();
+    triggerDownload('morning_dream_card.json', JSON.stringify(lastCard, null, 2) + '\n', 'application/json');
+  });
+
+  document.getElementById('verifySealBtn').addEventListener('click', () => {
+    try {
+      const parsed = JSON.parse(document.getElementById('dreamCardJson').textContent);
+      const ok = verifyDreamCardSeal(parsed);
+      document.getElementById('sealStatus').textContent = ok
+        ? `SHA-256 Seal VALID (${parsed.sha256.slice(0, 16)}...)`
+        : 'SHA-256 Seal INVALID (tamper detected!)';
+      document.getElementById('sealStatus').style.color = ok ? 'var(--mint)' : 'var(--pink)';
+    } catch (err) {
+      document.getElementById('sealStatus').textContent = `JSON Parse Error: ${err.message}`;
+      document.getElementById('sealStatus').style.color = 'var(--pink)';
+    }
+  });
+
+  runDreamworkSweep();
+})();
+</script>
+</body>
+</html>

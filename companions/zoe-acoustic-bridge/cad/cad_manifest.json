@@ -1,0 +1,31 @@
+{
+  "name": "zoe_acoustic_horn",
+  "topology": {
+    "file": "zoe_acoustic_horn.stl",
+    "triangles": 2448,
+    "volume_cm3": 87.41,
+    "bbox_mm": [
+      72.0,
+      72.0,
+      40.5
+    ],
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_tris": 0,
+    "watertight_manifold": true
+  },
+  "files": [
+    "zoe_acoustic_horn.stl",
+    "zoe_acoustic_horn.scad",
+    "zoe_acoustic_horn.dxf",
+    "acoustic_horn_blueprint.png"
+  ],
+  "safety": {
+    "medical_device_cleared": false,
+    "neural_implant_interface_cleared": false,
+    "clinical_action_authorized": false,
+    "sentience_claimed": false,
+    "executed": false,
+    "tokens_used": 0
+  }
+}

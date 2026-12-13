@@ -1,0 +1,22 @@
+{
+  "zoe-voice": {
+    "description": "Local voice synthesis and speech interaction bridge for Zoe Desktop",
+    "upstream_sha": "9847252c2c8b6e4ed936d56808c545f2c4432c59",
+    "files_imported": 68
+  },
+  "zoe-acoustic-bridge": {
+    "description": "Audible and ultrasonic waveguide cross-modal bridge",
+    "upstream_sha": "09c8e87236e070622cb54973c0da520df99c4b7d",
+    "files_imported": 15
+  },
+  "zoe-frontier-cinema": {
+    "description": "Narrated scientific cinema and visual rendering companion pane",
+    "upstream_sha": "33f3572eabbfc03269ddf0a7976030c7c2d41bed",
+    "files_imported": 5
+  },
+  "zoe-creative-6pack": {
+    "description": "Creative studio companion pack (Living Music Box, Twist-Lock & visual instruments)",
+    "upstream_sha": "f4387e343d111f322442921428c285384b59fa18",
+    "files_imported": 44
+  }
+}

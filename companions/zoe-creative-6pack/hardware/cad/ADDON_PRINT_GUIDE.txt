@@ -1,0 +1,70 @@
+================================================================================
+  ZOE WORKSTATION V2 — PART 4: BIOMIMETIC TWIST-LOCK SNAP-ON ECOSYSTEM
+  3 Watertight Binary .STL Parts · 3 Parametric .SCAD Files · 3D CAD Viewer
+================================================================================
+
+SCALE & 1:1 TWIST-LOCK MATING ARCHITECTURE
+--------------------------------------------------------------------------------
+  All Part 4 Snap-On Accessories (14, 15, 16) are modeled at 1:1 functional
+  scale and embed the exact 72.0 mm 3-lead Biomimetic Hermit-Shell Twist-Lock
+  male bayonet collar from stl_watertight.build_male_twistlock_bayonet(),
+  oriented along -Z via rigid transform (x, -y, 14.4 - z) so outward user
+  hardware (solar bezel, rotary spindle/switch wells, heatsink/SMA boss) sits
+  upright on +Z:
+
+    * Male Flange OD          : 72.0 mm (73.1 mm across 36x 0.55 mm knurls)
+                                at z = 11.0..14.4 mm (3.4 mm flange height)
+    * Male Bayonet Neck OD    : 46.0 mm (r = 23.0 mm) at z = 0.0..11.4 mm
+                                (0.35 mm radial clearance in 02's 46.7 mm ID)
+    * Coaxial Pass-Through    : 18.0 mm ID (r = 9.0 mm) through bayonet; expands
+                                to 18.4 mm inside pod bodies (mates 07 18.5 mm)
+    * 3x Helical Ramp Lugs    : 48.0 deg arc each @ 120 deg spacing, r = 22.2..
+                                28.2 mm (0.40 mm radial clearance in 02's
+                                57.2 mm chamber, 12.0 deg entry bay clearance,
+                                1.2 mm radial lead taper, 1.5 mm helical pull)
+    * Twist Engagement        : Drop straight into 02_twistlock_receiver_female
+                                and rotate 45 deg clockwise to lock flush on 07
+    * Radial Envelope Limit   : r_max <= 40.00 mm (80.0 mm max OD), ensuring
+                                >= 2.5 mm 360-deg clearance from 07 Mast Yoke
+                                (y_max = -42.5 mm), 03 Pen-Clicker (y_min =
+                                43.0 mm), and 07 Wing Hinge Cleats (|x| >= 73.5)
+
+RECOMMENDED FDM 3D-PRINT SETTINGS (0.4 mm Nozzle · PrusaSlicer / Bambu / Cura)
+--------------------------------------------------------------------------------
+  Materials         : PETG-CF, PA12 Nylon, or Tough PLA+
+                      (PETG-CF or PA12 recommended for outdoor solar/SDR heat)
+  Layer Height      : 0.16 mm (critical for clean 1.5 mm helical lug ramps)
+  Perimeters/Walls  : 4 walls (1.6 mm wall thickness) · 35% Gyroid infill
+  Orientation       : Print upright on z = 0 (-Z bayonet neck facing buildplate)
+  Supports          : Tree supports touching buildplate ONLY under the
+                      z = 11.0 mm 72 mm flange overhang (matching Part 02).
+                      Keep top solar pocket (14), switch wells (15), and
+                      heatsink fins / SMA boss (16) support-free.
+  Clearance Built   : 0.35-0.40 mm radial / 0.50 mm axial engineered into the
+                      CAD geometry — print at 100% scale with zero XY scaling.
+
+OFF-THE-SHELF HARDWARE & ELECTRONICS BOM (PART 4)
+--------------------------------------------------------------------------------
+  Part 14 — Field Solar / LiFePO4 Battery Puck:
+    - 1x 48 x 48 mm monocrystalline solar panel (5V / 6V potted epoxy cell)
+    - 1x or 2x 18650 LiFePO4 (3.2V) cells + TP5000 / CN3791 solar MPPT charger
+    - 1x Coaxial pogo-pin / USB-C 5V feed harness routed via 18 mm center bore
+
+  Part 15 — Tactile Rotary Encoder & Mechanical Macro-Dial Pod:
+    - 1x EC11 or optical rotary encoder (24 detents, 6 mm D-shaft)
+    - 4x Kailh Choc / Cherry MX tactile mechanical switches (14 x 14 mm wells)
+    - 1x RP2040 / Pro Micro I2C/USB-HID controller routed via 18 mm center bore
+
+  Part 16 — Rugged Comms / SDR Antenna Pod:
+    - 1x Compact RTL-SDR / LoRa RF transceiver PCB
+    - 1x SMA / RP-SMA bulkhead jack (mounts in 3.2 mm / 19.05 mm hex boss)
+    - 1x Short shielded USB-C / RG316 coaxial pigtail via 18 mm center bore
+
+VERIFIED PART MANIFEST — PART 4 (14-16) · 0 OPEN / 0 NON-MANIFOLD / 0 DEGENERATE
+--------------------------------------------------------------------------------
+  14_twistlock_solar_battery_puck.stl     79.1 x  79.1 x 38.0 mm  (105.09 cm3, 6228 tris, open=0, deg=0)
+  15_twistlock_rotary_macro_dial.stl      80.0 x  80.0 x 40.5 mm  ( 97.50 cm3, 5564 tris, open=0, deg=0)
+  16_twistlock_comms_sdr_pod.stl          78.0 x  78.0 x 54.0 mm  (133.56 cm3, 5484 tris, open=0, deg=0)
+
+Open cad_viewer.html in any modern browser for interactive 3D orbit, Z-slice
+cross-section inspection, and live 72 mm Bayonet Mating Gauge verification!
