@@ -4208,7 +4208,12 @@ class UnifiedZoeRuntime:
             if os.environ.get("ANTHROPIC_API_KEY") and primary_norm_id != "anthropic-claude-sonnet-4":
                 return "anthropic-claude-sonnet-4", True
 
-        local_pref = ("smollm2-135m", "eliza-gear1", "qwen2.5-0.5b")
+        # ZOE_FUZZY_TRACE_V26: Prioritize true cross-family Qwen4 <-> Gemma-4 local refereeing
+        local_pref = (
+            ("qwen4-35b-a3b", "qwen2.5-0.5b", "smollm2-135m", "eliza-gear1")
+            if ("gemma" in str(primary_norm_id).lower() or "gemini" in str(primary_norm_id).lower())
+            else ("gemma-4-e4b", "gemma-4-26b", "smollm2-135m", "eliza-gear1", "qwen2.5-0.5b")
+        )
         by_id = {m["id"]: m for m in models}
         for lid in local_pref:
             if lid == primary_norm_id:
