@@ -1,10 +1,7 @@
-# ABL∀TION + GEM Commercial Integration Pointer
+# ABL∀TION + GEM (Commercial Perpetual License)
 
-`ABL∀TION + GEM` is distributed separately as a **$200 one-time perpetual commercial license**
-(individuals and teams included, keep forever, future updates included, zero subscriptions)
-at [https://www.nuclide-research.com/ablation/](https://www.nuclide-research.com/ablation/).
+`ABL∀TION + GEM` is a commercial binary reverse-engineering and formal verification platform by **Nuclide Research** (**$200 one-time perpetual license**, individuals and teams included, zero subscriptions).
 
-**Zoe** itself is **100% free and open source (`$0.00`, `GPL-3.0`)** and runs standalone without
-`ABL∀TION` installed. When a licensed local `ABL∀TION` checkout is present at `$ZOE_ABLATION_ROOT`,
-`~/ablation`, or `~/research/ablation`, Zoe automatically links its read-only defensive binary
-and equation-partitioned slice bridges.
+- **Purchase & Download:** https://www.nuclide-research.com/ablation/
+- **Licensed Integration with Free Zoe:** Set `ZOE_ABLATION_ROOT=/path/to/ablation` (or place your licensed checkout at `~/ablation`), and Zoe automatically unlocks licensed binary lifters and `PartitionedAgentWrapper`.
+- **Standalone Free Zoe:** Zoe runs 100% free (`$0.00`, `GPL-3.0`) without `ABL∀TION` installed.

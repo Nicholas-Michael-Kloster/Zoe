@@ -35,7 +35,7 @@
     },
     "cerotto": {
       "path": "components/cerotto",
-      "repository": "https://github.com/Nicholas-Michael-Kloster/cerotto",
+      "repository": "https://www.nuclide-research.com/ablation/",
       "revision": "b73d399b638b4de8a0a9829b17c95203c5deaabd"
     },
     "next-token-predictability": {
@@ -52,7 +52,7 @@
     },
     "kevlar": {
       "path": "components/kevlar",
-      "repository": "https://github.com/Nicholas-Michael-Kloster/kevlar",
+      "repository": "https://www.nuclide-research.com/ablation/",
       "revision": "8ac3e0181e98572d6c41f964385393aa441a5f2a"
     },
     "pdf-signature-toolkit": {

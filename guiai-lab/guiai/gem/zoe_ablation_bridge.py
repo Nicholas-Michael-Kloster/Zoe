@@ -88,6 +88,54 @@ def resolve_external_ablation_root(repo_root: Path | None = None) -> Path | None
     return None
 
 
+def resolve_external_cerotto_root(repo_root: Path | None = None) -> Path | None:
+    """Locate an installed commercial CEROTTO checkout without bundling commercial code in public Zoe."""
+    root = Path(repo_root).resolve() if repo_root is not None else _DEFAULT_REPO_ROOT
+    home = Path.home()
+    candidates: list[Path] = []
+    env_p = os.environ.get("ZOE_CEROTTO_ROOT", "").strip() or os.environ.get("CEROTTO_ROOT", "").strip()
+    if env_p:
+        candidates.append(Path(env_p).expanduser())
+    candidates.extend([
+        root / "components" / "cerotto",
+        root.parent / "cerotto",
+        home / "cerotto",
+        home / "research" / "cerotto",
+    ])
+    for cand in candidates:
+        try:
+            rc = cand.resolve()
+            if (rc / "cerotto_gem" / "__init__.py").is_file() or (rc / "src" / "main.c").is_file():
+                return rc
+        except OSError:
+            continue
+    return None
+
+
+def resolve_external_kevlar_root(repo_root: Path | None = None) -> Path | None:
+    """Locate an installed commercial KEVLAR checkout without bundling commercial code in public Zoe."""
+    root = Path(repo_root).resolve() if repo_root is not None else _DEFAULT_REPO_ROOT
+    home = Path.home()
+    candidates: list[Path] = []
+    env_p = os.environ.get("ZOE_KEVLAR_ROOT", "").strip() or os.environ.get("KEVLAR_ROOT", "").strip()
+    if env_p:
+        candidates.append(Path(env_p).expanduser())
+    candidates.extend([
+        root / "components" / "kevlar",
+        root.parent / "kevlar",
+        home / "kevlar",
+        home / "research" / "kevlar",
+    ])
+    for cand in candidates:
+        try:
+            rc = cand.resolve()
+            if (rc / "policy.py").is_file() and (rc / "kevlar.py").is_file():
+                return rc
+        except OSError:
+            continue
+    return None
+
+
 def _ensure_ablation_sys_path(repo_root: Path | None = None) -> Path:
     """Prepend discovered licensed ABLATION root to `sys.path[0]` when present."""
     root = Path(repo_root).resolve() if repo_root is not None else _DEFAULT_REPO_ROOT

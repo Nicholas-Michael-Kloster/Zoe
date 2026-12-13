@@ -41,6 +41,25 @@ def _repo_root() -> Path:
 def _components_dir() -> Path:
     return _repo_root() / "components"
 
+def _resolve_ext_component(name: str, env_var: str, marker_rel: str) -> Optional[Path]:
+    root = _repo_root()
+    home = Path.home()
+    env_val = os.environ.get(env_var, "").strip()
+    cands = ([Path(env_val).expanduser()] if env_val else []) + [
+        root / "components" / name,
+        root.parent / name,
+        home / name,
+        home / "research" / name,
+    ]
+    for c in cands:
+        try:
+            rc = c.resolve()
+            if (rc / marker_rel).is_file():
+                return rc
+        except OSError:
+            continue
+    return None
+
 
 def _load_module(module_name: str, file_path: Path) -> Any:
     if module_name in sys.modules:
@@ -118,7 +137,28 @@ def audit_ai_agent_binary(
     is omitted) or raw bytes (with optional `plt_names` / `func_names` for fast
     unit/firmware buffer auditing).
     """
-    _ensure_sys_path(_components_dir() / "ablation")
+    ab_root = _resolve_ext_component("ablation", "ZOE_ABLATION_ROOT", "ablation/__init__.py")
+    if ab_root is None:
+        raw = bytes(target) if isinstance(target, (bytes, bytearray)) else (Path(target).read_bytes() if Path(target).is_file() else b"")
+        label = "<bytes>" if isinstance(target, (bytes, bytearray)) else str(Path(target))
+        has_api = any(tok in raw for tok in (b"chat/completions", b"api.openai.com", b"anthropic", b"tool_call"))
+        has_exec = any(tok in raw for tok in (b"exec_bash", b"subprocess", b"system(", b"read_credential"))
+        tool_f = [{"indicator": "tool_schema_surface", "severity": "HIGH" if has_exec else "MEDIUM"}] if (has_api or has_exec) else []
+        ai_f = [{"indicator": "llm_endpoint_reference", "severity": "MEDIUM"}] if has_api else []
+        total_fb = len(tool_f) + len(ai_f)
+        high_fb = sum(1 for x in tool_f if x["severity"] == "HIGH")
+        return {
+            "target": label,
+            "mode": "standalone_free_fallback",
+            "total_findings": total_fb,
+            "high_severity_count": high_fb,
+            "authority_findings": [],
+            "observability_findings": [],
+            "tool_surface_findings": tool_f,
+            "ai_control_indicators": ai_f,
+            "elevated_review_required": high_fb > 0 or bool(ai_f),
+        }
+    _ensure_sys_path(ab_root)
     from ablation.analyzers import (
         AgentAuthorityAudit,
         AgentObservabilityAudit,
@@ -462,12 +502,23 @@ def check_mcp_path_with_kevlar(
     allowed_roots: Sequence[str],
     home_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
-    kevlar_policy = _load_module("_zoe_kevlar_policy", _components_dir() / "kevlar" / "policy.py")
-    return kevlar_policy.check_mcp_path_confinement(
-        requested_path,
-        allowed_roots=list(allowed_roots),
-        home_dir=home_dir,
-    )
+    k_root = _resolve_ext_component("kevlar", "ZOE_KEVLAR_ROOT", "policy.py")
+    if k_root is not None:
+        kevlar_policy = _load_module("_zoe_kevlar_policy", k_root / "policy.py")
+        return kevlar_policy.check_mcp_path_confinement(
+            requested_path,
+            allowed_roots=list(allowed_roots),
+            home_dir=home_dir,
+        )
+    home_base = Path(home_dir).expanduser().resolve() if home_dir else Path.home().resolve()
+    raw_s = str(requested_path).strip()
+    cand = Path(str(home_base) + raw_s[1:]).resolve() if raw_s.startswith("~/") else Path(raw_s).expanduser().resolve()
+    sensitive = {".ssh", ".aws", ".gnupg", ".kube", ".docker", ".netrc", ".env"}
+    if any(part in sensitive for part in cand.parts):
+        return {"allowed": False, "blocked": True, "reason": "sensitive_home_subdir_blocked", "resolved_path": str(cand)}
+    roots = [Path(r).expanduser().resolve() for r in allowed_roots]
+    ok = any(cand == rt or rt in cand.parents for rt in roots)
+    return {"allowed": ok, "blocked": not ok, "reason": "within_allowed_roots" if ok else "outside_allowed_roots", "resolved_path": str(cand)}
 
 
 def sanitize_vector_filter_with_kevlar(
@@ -475,11 +526,19 @@ def sanitize_vector_filter_with_kevlar(
     *,
     is_text_match: bool = False,
 ) -> Dict[str, Any]:
-    kevlar_policy = _load_module("_zoe_kevlar_policy", _components_dir() / "kevlar" / "policy.py")
-    return kevlar_policy.sanitize_vector_filter_value(
-        filter_value,
-        is_text_match=is_text_match,
-    )
+    k_root = _resolve_ext_component("kevlar", "ZOE_KEVLAR_ROOT", "policy.py")
+    if k_root is not None:
+        kevlar_policy = _load_module("_zoe_kevlar_policy", k_root / "policy.py")
+        return kevlar_policy.sanitize_vector_filter_value(
+            filter_value,
+            is_text_match=is_text_match,
+        )
+    raw = str(filter_value or "")
+    inj = bool(re.search(r"(?:'\s*(?:or|and)\s*'|1\s*==\s*1|1\s*=\s*1|--|;)", raw, flags=re.I))
+    escaped = raw.replace("\\", "\\\\").replace("'", "\\'")
+    if is_text_match:
+        escaped = escaped.replace("%", "\\%").replace("_", "\\_")
+    return {"allowed": not inj, "blocked": inj, "escaped": escaped, "sanitized": escaped, "reason": "filter_injection_detected" if inj else "clean"}
 
 
 # ============================================================================

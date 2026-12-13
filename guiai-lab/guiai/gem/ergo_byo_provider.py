@@ -196,9 +196,17 @@ def redact_secrets(text: str) -> tuple[str, list[str]]:
 
 
 def _load_kevlar_policy(repo_root: Path | None = None) -> Any | None:
-    """Load `components/kevlar/policy.py` in isolation for CDR prompt gating."""
+    """Load external licensed `kevlar/policy.py` if present; gracefully return None in standalone free Zoe."""
     root = Path(repo_root).resolve() if repo_root else _DEFAULT_REPO_ROOT
-    pol_path = root / "components" / "kevlar" / "policy.py"
+    home = Path.home()
+    env_k = os.environ.get("ZOE_KEVLAR_ROOT", "").strip() or os.environ.get("KEVLAR_ROOT", "").strip()
+    cands = ([Path(env_k).expanduser()] if env_k else []) + [
+        root / "components" / "kevlar",
+        root.parent / "kevlar",
+        home / "kevlar",
+        home / "research" / "kevlar",
+    ]
+    pol_path = next(((c / "policy.py") for c in cands if (c / "policy.py").is_file()), root / "components" / "kevlar" / "policy.py")
     if not pol_path.is_file():
         return None
     mod_name = "_zoe_ergo_kevlar_policy"

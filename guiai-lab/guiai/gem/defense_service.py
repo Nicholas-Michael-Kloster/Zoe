@@ -43,7 +43,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .ablation_self_audit import run_commit_self_audit
 from .ergo_byo_provider import build_ergo_gated_payload, resolve_ergo_byo_profile
 from .unified import _stage_executable_if_noexec
-from .zoe_ablation_bridge import AblationBridge, resolve_external_ablation_root
+from .zoe_ablation_bridge import AblationBridge, resolve_external_ablation_root, resolve_external_cerotto_root, resolve_external_kevlar_root
 
 DEFENSE_CONTRACT: str = "zoe-unified-defense/v1"
 DEFAULT_HOST: str = "127.0.0.1"
@@ -379,8 +379,10 @@ class UnifiedDefenseService:
         }
 
     def _load_kevlar_policy(self) -> Any:
-        path = self._comp_dir("components/kevlar/policy.py")
-        return _load_module_isolated("_zoe_defense_kevlar_policy", path)
+        k_dir = resolve_external_kevlar_root(self.repo_root)
+        if k_dir is None:
+            raise FileNotFoundError("Commercial KEVLAR ($79 at https://www.nuclide-research.com/ablation/) is not installed locally")
+        return _load_module_isolated("_zoe_defense_kevlar_policy", k_dir / "policy.py")
 
     def _load_mcp_security(self) -> tuple[Any, Any]:
         ablation_dir = resolve_external_ablation_root(self.repo_root)
@@ -399,7 +401,9 @@ class UnifiedDefenseService:
         return injection_gate
 
     def _probe_cerotto(self) -> dict[str, Any]:
-        c_dir = self._comp_dir("components/cerotto")
+        c_dir = resolve_external_cerotto_root(self.repo_root)
+        if c_dir is None:
+            raise FileNotFoundError("Commercial CEROTTO ($149 at https://www.nuclide-research.com/ablation/) is not installed locally")
         _ensure_sys_path(c_dir)
         bin_path = c_dir / "build" / "cerotto"
         staged_bin = _stage_executable_if_noexec(bin_path, "cerotto") if bin_path.is_file() else None

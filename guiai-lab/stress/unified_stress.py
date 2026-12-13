@@ -104,7 +104,7 @@ class UnifiedSourceCase(unittest.TestCase):
             "kevlar", {"mode": "audit", "tool_count": 2},
             scope="synthetic unit-test observation", source="unified test fixture",
         )
-        self.assertEqual(observation["trust_context"]["repository"], "https://github.com/Nicholas-Michael-Kloster/kevlar")
+        self.assertEqual(observation["trust_context"]["repository"], "https://www.nuclide-research.com/ablation/")
         self.assertEqual(observation["trust_context"]["source"], "unified test fixture")
         self.assertFalse(observation["stability_context"]["runtime_verified"])
         self.assertFalse(observation["belief_updated"])

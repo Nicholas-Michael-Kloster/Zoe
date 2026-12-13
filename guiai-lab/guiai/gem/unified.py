@@ -45,10 +45,10 @@ COMPONENTS = (
     Component("brain", "BRAIN GEM", "brain-gem", "https://github.com/Nicholas-Michael-Kloster/brain-gem", "7420a8f0d8d2c370a72b76d93defcc7fb585b913", "Standalone Bayesian field notebook and chambered memory", "brain_gem/field.py", ("",), "brain_gem", ("field",)),
     Component("hpux-tools", "HP-UX Tools", "hpux-tools", "https://github.com/Nicholas-Michael-Kloster/Zoe", None, "Zoe-managed HP-UX SOM debugging and PA-RISC emulation", "hpux_tools/cli.py", ("",), "hpux_tools.cli", ("doctor",), use_caller_cwd=True),
     Component("life", "Zoe Life", "guiai-lab", "https://github.com/Nicholas-Michael-Kloster/Zoe", None, "Conway's Game of Life, cellular automata, and reproducible scenes", "guiai/gem/life.py", ("",), "guiai.gem.life_view", use_caller_cwd=True),
-    Component("cerotto", "Cerotto GEM", "cerotto", "https://github.com/Nicholas-Michael-Kloster/cerotto", "b73d399b638b4de8a0a9829b17c95203c5deaabd", "Guarded forensic cases, native C engine, timelines, and vault evidence", "cerotto_gem/cli.py", ("",), "cerotto_gem"),
+    Component("cerotto", "Cerotto GEM", "cerotto", "https://www.nuclide-research.com/ablation/", "b73d399b638b4de8a0a9829b17c95203c5deaabd", "Guarded forensic cases, native C engine, timelines, and vault evidence", "cerotto_gem/cli.py", ("",), "cerotto_gem"),
     Component("research", "Research GEM", "next-token-predictability", "https://github.com/Nicholas-Michael-Kloster/next-token-predictability", "79575d94325a43b5dbbef17d38bc1cb1d56d9321", "Accessible-volume research, evidence packs, and mirrored workbench", "evidence/master-gem/conformance.json", ("",), "gem", ("os",), "graphics-environment-manager"),
     Component("autonomy", "Zoe Autonomy", "Zoe-Autonomy", "https://github.com/Nicholas-Michael-Kloster/Zoe-Autonomy", "0b6b8da9986c31d356fbe8aeb7c9f646ede03429", "Full self-governing decisions, measured self-reflection, soroban working memory, shared visual perception, and evidence", "src/zoe_autonomy/experiment.py", ("src", "../../guiai-lab"), "zoe_autonomy.cli", ("run",)),
-    Component("kevlar", "Kevlar MCP firewall", "kevlar", "https://github.com/Nicholas-Michael-Kloster/kevlar", "8ac3e0181e98572d6c41f964385393aa441a5f2a", "MCP proxy firewall, content disarm, policy enforcement, and audit evidence", "kevlar.py", ("",), "kevlar", ("--help",)),
+    Component("kevlar", "Kevlar MCP firewall", "kevlar", "https://www.nuclide-research.com/ablation/", "8ac3e0181e98572d6c41f964385393aa441a5f2a", "MCP proxy firewall, content disarm, policy enforcement, and audit evidence", "kevlar.py", ("",), "kevlar", ("--help",)),
     Component("pdf", "PDF Signature Toolkit", "pdf-signature-toolkit", "https://github.com/Nicholas-Michael-Kloster/pdf-signature-toolkit", "1198165962958c5132130f3854626ff39c333941", "Reproducible source integrity records and detached PDF signatures", "pdf_signature_toolkit/verify.py", ("",), "pdf_signature_toolkit.verify", ("--help",)),
     Component("neurogarden", "Neurogarden Agent Logging", "agent-logging-system", "https://github.com/Nicholas-Michael-Kloster/Zoe", None, "OT-inspired oversight, Trinity verification, cited learning, and teaching tools", "agent_logging_system/adapters/neurogarden_adapter.py", ("",), "", (), None, True),
     Component("chalkboard", "Chalkboard library", "Chalkboard", "https://github.com/Nicholas-Michael-Kloster/Chalkboard", "63646eb15737d822316073ba1f2114c608571c72", "Reusable ideas, templates, and prompts for knowledge engineering", "README.md", ("",), "", (), None, True),
@@ -226,6 +226,7 @@ class ComponentRegistry:
             "ablation": "ZOE_ABLATION_ROOT",
             "gem-lab": "ZOE_ABLATION_ROOT",
             "cerotto": "ZOE_CEROTTO_ROOT",
+            "kevlar": "ZOE_KEVLAR_ROOT",
             "chalkboard": "ZOE_CHALKBOARD_ROOT",
         }
         host_variable = host_variables.get(identifier)
@@ -237,14 +238,20 @@ class ComponentRegistry:
                 if (package_root / component.anchor).is_file():
                     path = package_root
             mode = "zoe"
-        elif (bundled / "README.md").is_file():
+        elif (bundled / component.anchor).is_file():
             path = bundled
             mode = "bundled"
         elif host is not None and (host / component.anchor).is_file():
             path = host
             mode = "host"
-        elif (external / "README.md").is_file():
+        elif (external / component.anchor).is_file():
             path = external
+            mode = "external"
+        elif (Path.home() / checkout / component.anchor).is_file():
+            path = (Path.home() / checkout).resolve()
+            mode = "external"
+        elif (Path.home() / "research" / checkout / component.anchor).is_file():
+            path = (Path.home() / "research" / checkout).resolve()
             mode = "external"
         else:
             path = bundled

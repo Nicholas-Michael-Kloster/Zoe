@@ -235,7 +235,7 @@
     {
       "id": "cerotto-gem",
       "directory": "cerotto",
-      "repository": "https://github.com/Nicholas-Michael-Kloster/cerotto",
+      "repository": "https://www.nuclide-research.com/ablation/",
       "revision": "b73d399b638b4de8a0a9829b17c95203c5deaabd",
       "module": "cerotto_gem.cli",
       "python_path": ".",
