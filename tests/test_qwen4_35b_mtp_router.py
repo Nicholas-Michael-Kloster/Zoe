@@ -45,3 +45,23 @@ def test_provision_qwen4_35b_mtp_plan_json() -> None:
     assert prof["max_native_ctx"] == 1_048_576
     assert "mtp-Qwen4-35B-A3B" in prof["mtp_file"]
     assert len(prof["shards"]) == 2
+
+
+def test_serve_command_ladder_avoids_hardcoded_ngl_99(tmp_path: Path) -> None:
+    """Tier 1 omits -ngl 99 so llama.cpp common_fit_params auto-fits Vulkan memory, and Tier 2 falls back to -ngl 0."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("prov_qwen4", REPO_ROOT / "scripts" / "provision_qwen4_35b_mtp.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    prof = mod.select_qwen4_profile(31.2)
+    (tmp_path / "Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf").write_bytes(b"gguf")
+    (tmp_path / "mtp-Qwen4-35B-A3B-Q4_K.gguf").write_bytes(b"gguf")
+    ladder = mod.build_serve_command_ladder("/usr/bin/llama-server", prof, tmp_path, port=8088)
+    assert len(ladder) == 3
+    t1_name, t1_cmd = ladder[0]
+    t2_name, t2_cmd = ladder[1]
+    assert "-ngl" not in t1_cmd
+    assert "--lazy-mode" in t1_cmd and "-md" in t1_cmd
+    assert "-ngl" in t2_cmd and t2_cmd[t2_cmd.index("-ngl") + 1] == "0"
