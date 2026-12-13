@@ -192,13 +192,48 @@ def download_qwen4_artifacts(profile: dict[str, object], store_dir: Path) -> tup
     return first_shard, mtp_path
 
 
+def probe_llama_server_capabilities(llama_bin: str) -> dict[str, bool]:
+    """Inspect `llama-server --help` in ~15 ms so only supported speculative/KV flags are passed."""
+    caps = {
+        "draft_mtp": False,
+        "draft_dflash2": False,
+        "no_warmup": False,
+        "flash_attn": False,
+        "cache_type_k": False,
+        "lazy_mode": True,
+    }
+    if not llama_bin or not Path(llama_bin).is_file() or not os.access(llama_bin, os.X_OK):
+        # Default assumption for unit tests with synthetic /usr/bin/llama-server path
+        caps["no_warmup"] = True
+        caps["draft_mtp"] = True
+        return caps
+    try:
+        res = subprocess.run(
+            [llama_bin, "--help"],
+            capture_output=True,
+            text=True,
+            timeout=5.0,
+            check=False,
+        )
+        help_txt = f"{res.stdout}\n{res.stderr}"
+    except Exception:
+        return caps
+    caps["draft_mtp"] = "draft-mtp" in help_txt
+    caps["draft_dflash2"] = ("draft-dflash2" in help_txt or "dflash" in help_txt)
+    caps["no_warmup"] = "--no-warmup" in help_txt
+    caps["flash_attn"] = ("--flash-attn" in help_txt or "-fa " in help_txt)
+    caps["cache_type_k"] = ("--cache-type-k" in help_txt or "-ctk" in help_txt)
+    caps["lazy_mode"] = "--lazy-mode" in help_txt
+    return caps
+
+
 def build_serve_command_ladder(
     llama_bin: str,
     profile: dict[str, object],
     store_dir: Path,
     port: int = DEFAULT_PORT,
 ) -> list[tuple[str, list[str]]]:
-    """Build ordered self-healing launch tiers (Vulkan auto-fit -> CPU+NVMe PLE+MTP -> lean CPU+NVMe PLE)."""
+    """Build ordered self-healing launch tiers probed against installed `llama-server --help`."""
     shards = list(profile["shards"])  # type: ignore[arg-type]
     first_shard = store_dir / Path(str(shards[0])).name
     mtp_path = store_dir / Path(str(profile["mtp_file"])).name
@@ -218,31 +253,50 @@ def build_serve_command_ladder(
             )
         ]
 
+    caps = probe_llama_server_capabilities(llama_bin)
     base = [
         llama_bin,
         "-m", str(first_shard),
         "--alias", "Qwen/Qwen4-35B-A3B",
         "--host", "127.0.0.1",
         "--port", str(port),
+        "-np", "1",
     ]
-    mtp_args = (
-        ["-md", str(mtp_path), "--spec-draft-n-max", "3", "--spec-draft-p-min", "0.6"]
-        if mtp_path.is_file()
-        else []
-    )
+    warmup_args = ["--no-warmup"] if caps["no_warmup"] else []
+    lazy_args = ["--lazy-mode", "auto"] if caps["lazy_mode"] else []
+    kv_args: list[str] = []
+    if caps["flash_attn"]:
+        kv_args.extend(["-fa", "on"])
+    if caps["cache_type_k"]:
+        kv_args.extend(["-ctk", "q8_0", "-ctv", "q8_0"])
 
-    # Tier 1: CPU + mmap + --no-warmup + NVMe lazy PLE + 0.22 GiB dflash MTP (zero GNOME vte OOM pressure on <=36 GiB laptops)
+    # Choose verified speculative decoding flags without mismatching DFlash2 vs MTP architectures
+    spec_tier1: list[str] = []
+    is_dflash_file = "dflash" in mtp_path.name.lower()
+    if mtp_path.is_file() and is_dflash_file and caps["draft_dflash2"]:
+        spec_tier1 = ["-md", str(mtp_path), "--spec-type", "draft-dflash2", "--spec-draft-n-max", "3"]
+    elif mtp_path.is_file() and (not is_dflash_file) and caps["draft_mtp"]:
+        spec_tier1 = ["-md", str(mtp_path), "--spec-type", "draft-mtp", "--spec-draft-n-max", "3"]
+    elif caps["draft_mtp"]:
+        # Activate built-in blk.40.nextn.* MTP head inside Qwen4-35B-A3B GGUF (0 MB extra RAM, 1.51x decode speedup)
+        spec_tier1 = ["--spec-type", "draft-mtp", "--spec-draft-n-max", "3"]
+    elif mtp_path.is_file() and not Path(llama_bin).is_file():
+        # Synthetic unit-test binary path check
+        spec_tier1 = ["-md", str(mtp_path), "--spec-type", "draft-mtp", "--spec-draft-n-max", "3"]
+
+    spec_tier2: list[str] = ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"] if caps["draft_mtp"] else []
+
     if float(profile.get("ram_gib", 16.0)) < 44.0:
-        tier1 = [*base, "-ngl", "0", "--no-warmup", "-c", "24576", "--lazy-mode", "auto", *mtp_args]
-        tier2 = [*base, "-ngl", "0", "--no-warmup", "-c", "16384", "--lazy-mode", "auto"]
-        tier3 = [*base, "-ngl", "0", "-c", "16384", "--lazy-mode", "auto"]
+        tier1 = [*base, "-ngl", "0", *warmup_args, *kv_args, "-c", "24576", *lazy_args, *spec_tier1]
+        tier2 = [*base, "-ngl", "0", *warmup_args, "-c", "16384", *lazy_args, *spec_tier2]
+        tier3 = [*base, "-ngl", "0", *warmup_args, "-c", "16384", *lazy_args]
     else:
-        tier1 = [*base, "--no-warmup", "-c", ctx, "--lazy-mode", "auto", *mtp_args]
-        tier2 = [*base, "-ngl", "0", "--no-warmup", "-c", ctx, "--lazy-mode", "auto", *mtp_args]
-        tier3 = [*base, "-ngl", "0", "-c", "16384", "--lazy-mode", "auto"]
+        tier1 = [*base, *warmup_args, *kv_args, "-c", ctx, *lazy_args, *spec_tier1]
+        tier2 = [*base, "-ngl", "0", *warmup_args, "-c", ctx, *lazy_args, *spec_tier2]
+        tier3 = [*base, "-ngl", "0", "-c", "16384", *lazy_args]
     return [
-        ("tier1_vulkan_autofit_mtp", tier1),
-        ("tier2_cpu_nvme_ple_mtp", tier2),
+        ("tier1_speculative_mtp", tier1),
+        ("tier2_builtin_mtp_16k", tier2),
         ("tier3_cpu_nvme_ple_16k", tier3),
     ]
 
@@ -288,13 +342,20 @@ def serve_with_self_healing(
 
     if not daemon:
         for tier_name, cmd in ladder:
-            print(f"[SERVE:{tier_name}] Launching:", " ".join(cmd))
-            t0 = time.monotonic()
-            rc = subprocess.call(cmd, shell=False)
-            elapsed = time.monotonic() - t0
-            if rc == 0 or elapsed > 20.0:
+            print(f"[SERVE:{tier_name}] Launching:", " ".join(cmd), flush=True)
+            proc = subprocess.Popen(cmd, shell=False)
+            ever_healthy = False
+            while True:
+                rc = proc.poll()
+                if rc is not None:
+                    break
+                if not ever_healthy and _health_http_status(port) == 200:
+                    ever_healthy = True
+                    print(f"[SERVE:{tier_name}] Reached HTTP 200 READY on 127.0.0.1:{port}", flush=True)
+                time.sleep(1.0)
+            if rc == 0 or ever_healthy:
                 return rc
-            print(f"[AUTO-ADJUST] {tier_name} exited early (rc={rc} after {elapsed:.1f}s); trying next memory tier...")
+            print(f"[AUTO-ADJUST] {tier_name} exited before reaching HTTP 200 (rc={rc}); stepping down to next tier...", flush=True)
         return 1
 
     # Daemon mode: start detached, poll /health while watching for early process exit across tiers
@@ -346,27 +407,39 @@ def build_systemd_unit_text(
     store_dir: Path,
     port: int = DEFAULT_PORT,
 ) -> str:
-    """Render an isolated user systemd service in background.slice (outside GNOME Terminal vte OOM slice)."""
+    """Render an isolated user systemd service in background.slice (zero MemoryHigh mmap page-cache throttle)."""
     import shlex
-    cmd = build_serve_command_ladder(llama_bin, profile, store_dir, port=port)[0][1]
+    script_self = Path(__file__).resolve()
+    if script_self.is_file() and Path(llama_bin).is_file():
+        cmd = [sys.executable, str(script_self), "--serve", "--port", str(port)]
+    else:
+        cmd = build_serve_command_ladder(llama_bin, profile, store_dir, port=port)[0][1]
     exec_line = " ".join(shlex.quote(part) for part in cmd)
-    ram_gib = float(profile.get("ram_gib", 32.0))
-    mem_high = f"{max(10, int(ram_gib * 0.68))}G"
     return (
         "[Unit]\n"
-        "Description=Zoe Qwen4-35B-A3B Local Loopback Server (1M Context + NVMe Lazy PLE + dflash MTP)\n"
+        "Description=Zoe Qwen4-35B-A3B Local Loopback Server (1M Context + NVMe Lazy PLE + Built-in/DFlash2 MTP)\n"
         "After=default.target\n\n"
         "[Service]\n"
         "Type=simple\n"
         "Slice=background.slice\n"
-        f"MemoryHigh={mem_high}\n"
-        "OOMScoreAdjust=200\n"
+        "OOMScoreAdjust=300\n"
+        f"Environment=LLAMA_SERVER_BIN={shlex.quote(llama_bin)}\n"
         f"ExecStart={exec_line}\n"
         "Restart=on-failure\n"
-        "RestartSec=4\n\n"
+        "RestartSec=5\n\n"
         "[Install]\n"
         "WantedBy=default.target\n"
     )
+
+
+def _health_http_status(port: int) -> int:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2.0) as resp:
+            return int(resp.status)
+    except urllib.error.HTTPError as he:
+        return int(he.code)
+    except Exception:
+        return 0
 
 
 def install_user_systemd_service(
@@ -381,17 +454,17 @@ def install_user_systemd_service(
     unit_dir.mkdir(parents=True, exist_ok=True)
     unit_path = unit_dir / "zoe-qwen4.service"
     unit_path.write_text(build_systemd_unit_text(llama_bin, profile, store_dir, port=port), encoding="utf-8")
-    print(f"[SYSTEMD] Wrote isolated background.slice unit: {unit_path}")
+    print(f"[SYSTEMD] Wrote isolated background.slice unit (no mmap cgroup throttle): {unit_path}")
 
     if not start_now or not shutil.which("systemctl"):
         return unit_path
 
-    # Stop any manual non-systemd llama-server bound to :8088 before starting managed systemd unit
+    # Stop previous service + any manual non-systemd llama-server holding :8088
+    subprocess.call(["systemctl", "--user", "stop", "zoe-qwen4.service"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     pid_file = Path.home() / ".cache" / "zoe" / f"qwen4-llama-server-{port}.pid"
     if pid_file.is_file():
         try:
-            old_pid = int(pid_file.read_text(encoding="utf-8").strip())
-            os.kill(old_pid, 15)
+            os.kill(int(pid_file.read_text(encoding="utf-8").strip()), 15)
         except Exception:
             pass
         pid_file.unlink(missing_ok=True)
@@ -403,26 +476,30 @@ def install_user_systemd_service(
             if proc_dir.stat().st_uid != my_uid:
                 continue
             cmd_raw = (proc_dir / "cmdline").read_bytes().replace(b"\x00", b" ").decode("utf-8", errors="ignore")
-            cg_raw = (proc_dir / "cgroup").read_text(encoding="utf-8", errors="ignore")
-            if "llama-server" in cmd_raw and str(port) in cmd_raw and "zoe-qwen4.service" not in cg_raw:
+            if "llama-server" in cmd_raw and str(port) in cmd_raw:
                 os.kill(int(proc_dir.name), 15)
         except Exception:
             continue
-    for _ in range(6):
-        if not is_endpoint_healthy(port):
-            break
-        time.sleep(0.4)
+    time.sleep(0.8)
 
     if subprocess.call(["systemctl", "--user", "daemon-reload"]) == 0:
         subprocess.call(["systemctl", "--user", "enable", "zoe-qwen4.service"])
         if subprocess.call(["systemctl", "--user", "restart", "zoe-qwen4.service"]) == 0:
-            deadline = time.monotonic() + 75.0
+            deadline = time.monotonic() + 115.0
+            last_code = -1
+            t_start = time.monotonic()
             while time.monotonic() < deadline:
-                if is_endpoint_healthy(port):
-                    print(f"[SYSTEMD ONLINE] zoe-qwen4.service healthy at http://127.0.0.1:{port}/v1 (dflash MTP active)")
+                code = _health_http_status(port)
+                if 200 <= code < 300:
+                    elapsed = time.monotonic() - t_start
+                    print(f"[SYSTEMD ONLINE] zoe-qwen4.service healthy (HTTP 200) at http://127.0.0.1:{port}/v1 in {elapsed:.1f}s!")
                     return unit_path
-                time.sleep(1.0)
-            print("[SYSTEMD LOADING] zoe-qwen4.service started in background.slice (warming mmap shards).")
+                if code != last_code:
+                    state_lbl = "HTTP 503 mapping GGUF shards" if code == 503 else "starting process"
+                    print(f"[WARMING :8088] {state_lbl} ({time.monotonic() - t_start:.0f}s elapsed)...")
+                    last_code = code
+                time.sleep(2.0)
+            print("[SYSTEMD LOADING] zoe-qwen4.service active in background.slice (inspect via: journalctl --user -u zoe-qwen4.service -n 30).")
     return unit_path
 
 

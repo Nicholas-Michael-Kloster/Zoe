@@ -63,9 +63,9 @@ def test_serve_command_ladder_avoids_hardcoded_ngl_99(tmp_path: Path) -> None:
     assert len(ladder) == 3
     _t1_name, t1_cmd = ladder[0]
     assert "99" not in t1_cmd
-    assert "--no-warmup" in t1_cmd and "--lazy-mode" in t1_cmd and "-md" in t1_cmd
+    assert "--no-warmup" in t1_cmd and "--lazy-mode" in t1_cmd and ("--spec-type" in t1_cmd or "-md" in t1_cmd)
     unit_txt = mod.build_systemd_unit_text("/usr/bin/llama-server", prof, tmp_path, port=8088)
-    assert "Slice=background.slice" in unit_txt and "MemoryHigh=" in unit_txt
+    assert "Slice=background.slice" in unit_txt and "MemoryHigh=" not in unit_txt and "OOMScoreAdjust=" in unit_txt
 
 
 def test_zoe_desktop_partition_status_and_evaluate_api() -> None:
