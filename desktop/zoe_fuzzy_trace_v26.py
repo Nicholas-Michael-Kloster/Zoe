@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zoe v26 Fuzzy-Trace Theory + Operational Metacognition Runtime Engine (Pure Python Stdlib).
+"""Zoe v27 Fuzzy-Trace Theory + Operational Metacognition Runtime Engine (Pure Python Stdlib).
 
 Operationalizes Paper #27 (NISTIR 8367 Psychological Foundations of Explainability & Interpretability
 in AI via Accessible Volume and Operational Metacognition) and Paper #26 (Qwen4-35B-A3B White-Box
@@ -121,6 +121,7 @@ _NEGATION_WORDS: frozenset[str] = frozenset(
 _AFFIRM_WORDS: frozenset[str] = frozenset(
     {"yes", "confirmed", "valid", "safe", "approved", "verified", "true", "pass", "passed", "allow", "allowed"}
 )
+_SYMBOLIC_FAMILIES: frozenset[str] = frozenset({"local_eliza", "symbolic_rule", "eliza"})
 _STOPWORDS: frozenset[str] = frozenset(
     {
         "the", "and", "for", "that", "this", "with", "from", "are", "was", "were", "have", "has", "had",
@@ -143,7 +144,9 @@ def strip_em_dashes_v26(text: str | None) -> str:
         .replace("\u2013", "-")
         .replace("  -  ", " - ")
     )
-    return re.sub(r"[ \t]{2,}", " ", cleaned).strip()
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\s+([.,;:!?])", r"\1", cleaned)
+    return cleaned.strip()
 
 
 def _tokenize_content(text: str) -> list[str]:
@@ -791,12 +794,16 @@ def pick_cross_family_verifier_id(primary_model_id: str, *, catalog_models: Sequ
         primary_family = "other_local"
         preferred = ("qwen4-35b-a3b", "gemma-4-e4b", "smollm2-135m", "eliza-gear1")
 
+    # Always attempt gemma-4-e4b / qwen4-35b-a3b first when catalog was not loopback-probed
     by_id = {str(m.get("id")): m for m in (catalog_models or ()) if isinstance(m, Mapping) and m.get("id")}
     chosen = preferred[0]
     if by_id:
         for cand in preferred:
             if cand == pid:
                 continue
+            if cand in ("gemma-4-e4b", "qwen4-35b-a3b"):
+                chosen = cand
+                break
             info = by_id.get(cand)
             if cand == "eliza-gear1" or (info and info.get("available")):
                 chosen = cand
@@ -846,16 +853,28 @@ def evaluate_qwen4_gemma4_thm15(
     fam_a = (primary_family or "local_qwen").strip().lower()
     fam_b = (secondary_family or "google").strip().lower()
     cross_family = fam_a != fam_b
+    is_symbolic_fallback = (
+        fam_b in _SYMBOLIC_FAMILIES
+        or "eliza" in str(secondary_model_id).lower()
+        or fam_a in _SYMBOLIC_FAMILIES
+        or "eliza" in str(primary_model_id).lower()
+    )
 
     same_family_echo = (not cross_family) and (coherence_ck > 0.92) and (diversity_dk < 0.01)
-    cross_family_split = cross_family and (
-        diversity_dk > 0.16 or sem["numeric_conflict"] or sem["polarity_conflict"]
-    ) and (primary_phi4 >= 0.50)
+    if is_symbolic_fallback:
+        # Symbolic ELIZA Gear-1 fallback only triggers a hold on explicit numeric or polarity contradiction
+        cross_family_split = bool(sem["numeric_conflict"] or sem["polarity_conflict"])
+    else:
+        cross_family_split = cross_family and (
+            diversity_dk > 0.16 or sem["numeric_conflict"] or sem["polarity_conflict"]
+        ) and (primary_phi4 >= 0.50)
 
     if same_family_echo:
         verdict = "SAME_FAMILY_ECHO_WARNING"
     elif cross_family_split:
         verdict = "CROSS_FAMILY_SPLIT_HOLD"
+    elif is_symbolic_fallback:
+        verdict = "SYMBOLIC_FALLBACK_ADVISORY"
     elif cross_family:
         verdict = "CROSS_FAMILY_VERIFIED"
     else:
@@ -869,6 +888,7 @@ def evaluate_qwen4_gemma4_thm15(
         "secondary_model_id": secondary_model_id,
         "secondary_family": fam_b,
         "cross_family": cross_family,
+        "symbolic_fallback_used": is_symbolic_fallback,
         "coherence_c_k": round(coherence_ck, 6),
         "diversity_d_k": round(diversity_dk, 6),
         "mean_purity_m2": round(mean_m2, 6),

@@ -2134,10 +2134,23 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                 _s_fam = _s_spec.family if _s_spec is not None else ("google" if "gemma" in _s_id.lower() else "other_local")
                 _s_rep = str(locals().get("sec_reply"))
             elif zmr is not None and hasattr(zmr, "run_cross_family_thm15_check"):
+                _cached_primary = zmr.AdapterResult(
+                    ok=True,
+                    model_id=_p_id,
+                    resolved_model_id=_p_id,
+                    model_used=str(locals().get("model_used") or _p_id),
+                    provider_used=str(locals().get("provider_used") or "local_loopback"),
+                    backend_type="openai_compatible_loopback",
+                    status="ok",
+                    reply=reply,
+                    top_logprobs=locals().get("top_probs_map"),
+                )
                 _xf_res = zmr.run_cross_family_thm15_check(
                     zmr.ModelRouter(),
                     _p_id,
                     [{"role": "user", "content": prompt}],
+                    primary_result=_cached_primary,
+                    verifier_model_id=(str(payload["secondary_model_id"]) if payload.get("secondary_model_id") else None),
                     allow_cloud_escalation=allow_cloud_escalation,
                 )
                 _v26_thm15 = _xf_res["thm15_referee"]

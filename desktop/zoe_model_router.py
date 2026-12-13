@@ -2471,7 +2471,7 @@ def invoke_model_adapter(
         if spec.id in ("gemma-4-e4b", "gemma-4-26b") and not quarantined:
             gemma_tag = "gemma4:e4b" if spec.id == "gemma-4-e4b" else "gemma4:26b"
             ollama_probe = probes.get("ollama_11434", {})
-            if transport is not None or ollama_probe.get("available") or env_map.get("OLLAMA_HOST") or env_map.get("OLLAMA_BASE_URL"):
+            if transport is not None or (not ollama_probe.get("probed")) or ollama_probe.get("available") or env_map.get("OLLAMA_HOST") or env_map.get("OLLAMA_BASE_URL"):
                 ollama_base = (env_map.get("OLLAMA_BASE_URL") or env_map.get("OLLAMA_HOST") or DEFAULT_OLLAMA_URL).strip()
                 if "://" not in ollama_base:
                     ollama_base = f"http://{ollama_base}"
@@ -3731,7 +3731,7 @@ def run_cross_family_thm15_check(
     if verifier_model_id:
         v_id = normalize_model_id(verifier_model_id)
     else:
-        cat = router.catalog(probe_loopback=False)
+        cat = router.list_catalog(probe_loopback=False)
         pick = zft.pick_cross_family_verifier_id(p_res.resolved_model_id or str(primary_model_id), catalog_models=cat.get("models"))
         v_id = pick["verifier_model_id"]
 
