@@ -54,6 +54,7 @@ MAX_LOOPBACK_PROBE_TIMEOUT_SEC: float = 0.6
 MAX_CLI_PROMPT_CHARS: int = 16_384
 
 DEFAULT_LOOPBACK_8080_URL: str = "http://127.0.0.1:8080"
+DEFAULT_QWEN4_8088_URL: str = "http://127.0.0.1:8088"
 DEFAULT_OLLAMA_URL: str = "http://127.0.0.1:11434"
 DEFAULT_OPENAI_URL: str = "https://api.openai.com/v1/chat/completions"
 DEFAULT_ANTHROPIC_URL: str = "https://api.anthropic.com/v1/messages"
@@ -634,6 +635,23 @@ MODEL_CATALOG: tuple[ModelSpec, ...] = (
         notes="Dynamic Ollama loopback daemon on 127.0.0.1:11434 (ollama:<tag>).",
     ),
     ModelSpec(
+        id="qwen4-35b-a3b",
+        display_name="Qwen4-35B-A3B (1M Context · MTP Local)",
+        family="local_qwen",
+        provider="local_loopback",
+        backend_type="openai_compatible_loopback",
+        capability="chat",
+        cost_tier="free_local",
+        requires_cloud_escalation=False,
+        supports_whitebox_7eq=False,
+        modalities=("text", "image_2d", "video"),
+        context_tokens=1_048_576,
+        env_vars_required=("ZOE_QWEN4_URL", "ZOE_LLM_URL"),
+        hf_model_id="Qwen/Qwen4-35B-A3B",
+        api_model_id="Qwen/Qwen4-35B-A3B",
+        notes="Apache-2.0 35B MoE (3B active) + 20.5B NVMe PLE n-gram table, 1M context, built-in MTP speculative decoding on :8088.",
+    ),
+    ModelSpec(
         id="loopback-8080",
         display_name="Loopback OpenAI Server (:8080)",
         family="local_loopback",
@@ -1082,6 +1100,9 @@ _MODEL_ALIASES: dict[str, str] = {
     "offline_local": "auto_local",
     "qwen": "qwen2.5-0.5b",
     "qwen2.5": "qwen2.5-0.5b",
+    "qwen4": "qwen4-35b-a3b",
+    "qwen4-35b": "qwen4-35b-a3b",
+    "qwen/qwen4-35b-a3b": "qwen4-35b-a3b",
     "qwen/qwen2.5-0.5b-instruct": "qwen2.5-0.5b",
     "smollm2": "smollm2-135m",
     "huggingfacetb/smollm2-135m-instruct": "smollm2-135m",
@@ -2338,7 +2359,10 @@ def invoke_model_adapter(
                 )
         # Try loopback :8080 if transport supplied or loopback online
         if not quarantined and (transport is not None or probes.get("loopback_8080", {}).get("available")):
-            base_url = (env_map.get("ZOE_LLM_URL") or env_map.get("LOCAL_QWEN_URL") or DEFAULT_LOOPBACK_8080_URL).strip()
+            if spec.id == "qwen4-35b-a3b":
+                base_url = (env_map.get("ZOE_QWEN4_URL") or env_map.get("ZOE_LLM_URL") or DEFAULT_QWEN4_8088_URL).strip()
+            else:
+                base_url = (env_map.get("ZOE_LLM_URL") or env_map.get("LOCAL_QWEN_URL") or DEFAULT_LOOPBACK_8080_URL).strip()
             chat_url = _normalize_openai_chat_url(base_url, allow_remote=False)
             body: dict[str, Any] = {
                 "model": spec.hf_model_id or spec.id,
@@ -2420,11 +2444,14 @@ def invoke_model_adapter(
                 latency_ms=round((time.monotonic() - t0) * 1000.0, 2),
                 secret_redactions=all_redactions,
             )
-        base_url = (env_map.get("ZOE_LLM_URL") or env_map.get("LOCAL_QWEN_URL") or DEFAULT_LOOPBACK_8080_URL).strip()
+        if spec.id == "qwen4-35b-a3b":
+            base_url = (env_map.get("ZOE_QWEN4_URL") or env_map.get("ZOE_LLM_URL") or DEFAULT_QWEN4_8088_URL).strip()
+        else:
+            base_url = (env_map.get("ZOE_LLM_URL") or env_map.get("LOCAL_QWEN_URL") or DEFAULT_LOOPBACK_8080_URL).strip()
         try:
             chat_url = _normalize_openai_chat_url(base_url, allow_remote=False)
             adv = list(probes.get("loopback_8080", {}).get("models") or [])
-            chosen = adv[0] if adv else "Qwen/Qwen2.5-0.5B-Instruct"
+            chosen = adv[0] if adv else (spec.api_model_id or "Qwen/Qwen2.5-0.5B-Instruct")
             body = {
                 "model": chosen,
                 "messages": clean_messages,
