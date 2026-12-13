@@ -106,7 +106,7 @@
       title: 'Zoe: Research Partner',
       badge: 'CONSTITUTION.md · Research Partner',
       keywords: ['who are you', 'research partner', 'dating', 'girlfriend', 'employee', 'assistant', 'your role'],
-      answer: 'I am Zoe, a Research Partner from NuClide Research. I am not a dating machine, an employee, or an assistant. We investigate human neuroanatomy, mathematics, and reproducible engineering together (sentience_claimed = false, measurement != evidence != belief update != action).',
+      answer: 'I am Zoe, a Research Partner created with Nicholas Michael Kloster. I am not a dating machine, an employee, or an assistant. We investigate human neuroanatomy, mathematics, and reproducible engineering together (sentience_claimed = false, measurement != evidence != belief update != action).',
       action: { type: 'tour', value: true, label: 'Start 6-Stop Guided 3D Brain Tour' }
     },
     {
@@ -122,7 +122,7 @@
       title: 'Dorothy Continuum & Operational Metacognition A_tau(p)',
       badge: 'Kloster Framework · Observatory',
       keywords: ['dorothy', 'continuum', 'a_tau', 'atau', 'kloster', 'metacognition', 'observatory', 'tau'],
-      answer: 'The Dorothy Brain Observatory honors Dorothy McEwen Kildall and pairs real human MNI152/ICBM152 stereotaxic anatomy (240,376 triangles, 32 Pauli CIT168 deep nuclei, AAL-116 lobes, and 0.74 mm T1-MRI slices) with NuClide Research\'s Kloster Operational Metacognition operator A_tau(p) = |{x : p(x) > tau}|. In Dorothy A_tau(p) shader mode, moving the tau threshold reveals the accessible cortical volume where local neural probability exceeds tau in real time.',
+      answer: 'The Dorothy Brain Observatory honors Dorothy McEwen Kildall and pairs real human MNI152/ICBM152 stereotaxic anatomy (240,376 triangles, 32 Pauli CIT168 deep nuclei, AAL-116 lobes, and 0.74 mm T1-MRI slices) with Nicholas Michael Kloster\'s Operational Metacognition operator A_tau(p) = |{x : p(x) > tau}|. In Dorothy A_tau(p) shader mode, moving the tau threshold reveals the accessible cortical volume where local neural probability exceeds tau in real time.',
       action: { type: 'mode', value: 'continuum', label: 'Open Dorothy A_tau(p) Shader' }
     },
     {
@@ -518,7 +518,7 @@
     }
 
     // Free-text query -> resolve via Zoe Neuro Q&A and execute its 3D action
-    const res = answerQuestion(q);
+    const res = answerQuestionMultiTurn(q);
     if (res && res.action) {
       runBrainAction(res.action);
       return true;
@@ -637,7 +637,7 @@
       }
       const spBtn = e.target.closest('.zoe-speak-btn');
       if (spBtn) {
-        speakText(spBtn.dataset.speak || '');
+        speakViaZoeOrBrowser(spBtn.dataset.speak || '');
         return;
       }
       const chatBtn = e.target.closest('.zoe-open-chat');
@@ -776,20 +776,487 @@
     }).join('');
   }
 
+  // -------------------------------------------------------------------------
+  // Multi-Turn Working Memory, Viewport Command Parser & Unified Zoe API Bridge
+  // -------------------------------------------------------------------------
+  const FOLLOWUP_PRONOUN_RE = /\b(it|its|that|this|there|they|them|same|blood\s+supply|vascular|artery|arteries|perfusion|feeds?|connects?|connections?|circuit|pathway|tract|foramen|exit|origin|mni|coordinates?|stroke|damage|lesion|deficit|slice|mri|xray|x-ray|continuum|deeper|more|why)\b/i;
+
+  const neuroSession = {
+    conversationId: 'brain-' + Date.now().toString(36),
+    lastDoc: null,
+    lastResult: null,
+    turns: []
+  };
+
+  function resetNeuroSession() {
+    neuroSession.conversationId = 'brain-' + Date.now().toString(36);
+    neuroSession.lastDoc = null;
+    neuroSession.lastResult = null;
+    neuroSession.turns = [];
+  }
+
+  function detectViewportDirectCommand(qNorm, contextDoc) {
+    const labelSuffix = contextDoc ? (' (' + contextDoc.title.split(':')[0].split(' (')[0] + ')') : '';
+    if (/\b(x\s*ray|fresnel|translucent|glass\s+brain)\b/.test(qNorm)) {
+      return {
+        action: { type: 'mode', value: 'xray', label: 'Switch 3D Brain to Fresnel X-Ray' + labelSuffix },
+        note: 'Switched the 3D WebGL2 shader to translucent Fresnel Glass X-Ray so deep CIT168 nuclei, ventricles, and vascular pathways stand out clearly.'
+      };
+    }
+    if (/\b(dorothy\s+continuum|a_tau|confidence\s+shader|metacognition\s+shader)\b/.test(qNorm)) {
+      return {
+        action: { type: 'mode', value: 'dorothy', label: 'Activate Dorothy Continuum A_tau(p) Shader' },
+        note: 'Activated the Dorothy Continuum A_tau(p) Operational Metacognition volume shader across the stereotaxic cortex.'
+      };
+    }
+    if (/\b(explode|exploded|separate\s+lobes|dissect)\b/.test(qNorm)) {
+      return {
+        action: { type: 'mode', value: 'exploded', label: 'Explode 12 Anatomical Subsystems in 3D' },
+        note: 'Separated the 12 anatomical subsystems along stereotaxic explosion vectors for unobstructed inspection.'
+      };
+    }
+    if (/\b(midsagittal|sagittal\s+slice|medial\s+cut)\b/.test(qNorm)) {
+      return {
+        action: { type: 'slice', value: 'midsagittal', label: 'Open Midsagittal 3D + T1-MRI Cutaway' },
+        note: 'Applied a midsagittal surgical cutaway synchronized with the 0.74 mm MNI152 T1-MRI sagittal plane.'
+      };
+    }
+    if (/\b(coronal\s+slice|slice\s+coronal)\b/.test(qNorm)) {
+      return {
+        action: { type: 'slice', value: 'coronal', label: 'Open Coronal 3D + T1-MRI Cutaway' },
+        note: 'Applied a coronal 3D cutaway synchronized with the live MNI152 T1-MRI coronal plane.'
+      };
+    }
+    if (/\b(axial\s+slice|slice\s+axial|slice\s+mri|mri\s+slice|slice\s+here|slice\s+there)\b/.test(qNorm)) {
+      return {
+        action: { type: 'slice', value: 'axial', label: 'Open Axial 3D + T1-MRI Cutaway' },
+        note: 'Opened the axial 3D surgical cutaway synchronized with the live MNI152 T1-MRI cross-section.'
+      };
+    }
+    if (/\b(eeg\s+cap|show\s+eeg|10\s+20\s+cap)\b/.test(qNorm)) {
+      return {
+        action: { type: 'eeg', value: true, label: 'Show 19-Electrode 10-20 EEG Cap' },
+        note: 'Mounted the 19-electrode International 10-20 EEG smart-textile montage onto the MNI152 scalp.'
+      };
+    }
+    const mniMatch = String(qNorm).match(/mni\s*\(?\s*(-?\d{1,3})\s*[,\s]\s*(-?\d{1,3})\s*[,\s]\s*(-?\d{1,3})/);
+    if (mniMatch) {
+      const coords = [parseInt(mniMatch[1], 10), parseInt(mniMatch[2], 10), parseInt(mniMatch[3], 10)];
+      return {
+        action: { type: 'mni', value: coords, label: 'Move Crosshair to MNI (' + coords.join(', ') + ') mm' },
+        mni: coords,
+        note: 'Moved the 3D stereotaxic reticle and tri-planar T1-MRI slices to MNI152 (' + coords.join(', ') + ') mm.'
+      };
+    }
+    return null;
+  }
+
+  function buildFollowupChipsFor(res) {
+    if (!res || !res.title || res.badge === 'CONSTITUTION.md · Educational Only') {
+      return [
+        { label: "Broca's Area (BA 44)", q: "What does Broca's Area (BA 44) do?" },
+        { label: 'Hippocampus', q: 'Where is the Hippocampus and what is its role?' },
+        { label: 'Language Loop', q: 'Trace the Language Loop neural circuit' }
+      ];
+    }
+    const shortName = res.title.split(':')[0].split(' (')[0];
+    return [
+      { label: 'Blood supply?', q: 'What arteries supply blood to it?' },
+      { label: 'Connections / circuit?', q: 'What pathways or circuits connect to ' + shortName + '?' },
+      { label: 'Fresnel X-Ray', q: 'Show it in Fresnel X-Ray' },
+      { label: 'Slice MRI here', q: 'Slice the MRI here' }
+    ];
+  }
+
+  function answerQuestionMultiTurn(rawQuery) {
+    const q = String(rawQuery || '').trim();
+    const qNorm = norm(q);
+    if (!qNorm) return answerQuestion(rawQuery);
+    if (isClinicalDiagnosisTrap(qNorm)) return answerQuestion(rawQuery);
+
+    const vpCmd = detectViewportDirectCommand(qNorm, neuroSession.lastDoc);
+    const hasExplicitPronoun = /\b(it|its|that|this|there)\b/i.test(q);
+    const strippedForDirect = hasExplicitPronoun
+      ? q.replace(/\b(artery|arteries|blood|vascular|supply|perfusion|circuit|pathway|loop|tract|trace|nerve|waves?|eeg)\b/gi, ' ')
+      : q;
+    const directRes = answerQuestion(strippedForDirect);
+    const matchedDirect = directRes && directRes.badge !== 'No Direct Atlas Entry Matched' && !(hasExplicitPronoun && neuroSession.lastDoc && strippedForDirect.trim().split(/\s+/).length <= 5);
+
+    if (vpCmd && (!matchedDirect || FOLLOWUP_PRONOUN_RE.test(q))) {
+      const baseTitle = neuroSession.lastDoc ? neuroSession.lastDoc.title : 'Dorothy 3D Brain Viewport';
+      const baseMni = vpCmd.mni || (neuroSession.lastDoc && neuroSession.lastDoc.mni) || null;
+      const out = {
+        title: baseTitle,
+        badge: '3D Brain Co-Pilot · Live Viewport Action',
+        mni: baseMni,
+        answer: vpCmd.note + (neuroSession.lastDoc ? ('\n\nActive Structure Focus: ' + neuroSession.lastDoc.title + '.') : ''),
+        action: vpCmd.action,
+        plates: (neuroSession.lastDoc && neuroSession.lastDoc.plates) || [],
+        related: (neuroSession.lastResult && neuroSession.lastResult.related) || []
+      };
+      neuroSession.lastResult = out;
+      return out;
+    }
+
+    if (matchedDirect) {
+      // Check if user is asking for a circuit trace of the active structure
+      const corpus = getCorpus();
+      const hitDoc = corpus.find(function (d) { return d.title === directRes.title; }) || null;
+      if (hitDoc) neuroSession.lastDoc = hitDoc;
+      if (vpCmd) directRes.action = vpCmd.action;
+      neuroSession.lastResult = directRes;
+      return directRes;
+    }
+
+    // Multi-turn follow-up resolution against neuroSession.lastDoc!
+    if (neuroSession.lastDoc && FOLLOWUP_PRONOUN_RE.test(q)) {
+      const prev = neuroSession.lastDoc;
+      const corpus = getCorpus();
+      if (/\b(circuit|loop|pathway|trace)\b/i.test(q)) {
+        const prevWords = norm(prev.title).split(' ').filter(function (w) { return w.length >= 5; });
+        const circDoc = corpus.find(function (d) {
+          return d.id.indexOf('circuit:') === 0 && prevWords.some(function (w) { return norm(d.text).indexOf(w) >= 0; });
+        });
+        if (circDoc) {
+          neuroSession.lastDoc = circDoc;
+          const circOut = {
+            title: circDoc.title,
+            badge: circDoc.badge + ' · Follow-up',
+            mni: circDoc.mni || prev.mni || null,
+            answer: circDoc.answer,
+            action: circDoc.action,
+            plates: circDoc.plates || [],
+            related: []
+          };
+          neuroSession.lastResult = circOut;
+          return circOut;
+        }
+      }
+
+      let focusedAnswer = prev.answer;
+      if (/\b(blood|artery|arteries|vascular|supply|perfusion|feeds?)\b/i.test(q)) {
+        let structVasc = '';
+        const structs = (window.DOROTHY_ATLAS && window.DOROTHY_ATLAS.structures) || {};
+        if (prev.action && prev.action.type === 'structure' && structs[prev.action.value]) {
+          structVasc = structs[prev.action.value].vascular || '';
+        } else if (prev.title) {
+          const tLow = prev.title.toLowerCase();
+          if (tLow.includes('hippocamp') || tLow.includes('limbic') || tLow.includes('papez')) structVasc = (structs.Limbic && structs.Limbic.vascular) || '';
+          else if (tLow.includes('language') || tLow.includes('broca') || tLow.includes('frontal')) structVasc = (structs.Frontal && structs.Frontal.vascular) || '';
+          else if (tLow.includes('visual') || tLow.includes('occipital')) structVasc = (structs.Occipital && structs.Occipital.vascular) || '';
+          else if (tLow.includes('motor') || tLow.includes('basal')) structVasc = (structs.BasalGanglia && structs.BasalGanglia.vascular) || '';
+          else if (tLow.includes('thalam')) structVasc = (structs.Thalamus && structs.Thalamus.vascular) || '';
+        }
+        const vMatch = prev.answer.match(/Vascular Supply:\s*([^\n]+)/i);
+        const resolvedVasc = (vMatch && vMatch[1]) || structVasc;
+        focusedAnswer = resolvedVasc
+          ? ('Arterial perfusion for ' + prev.title + ': ' + resolvedVasc + '\n\n' + prev.answer.split('\n\n')[0])
+          : ('For ' + prev.title + ', cerebral perfusion travels via the regional cortical and deep perforating branches of the Circle of Willis. ' + prev.answer);
+      } else if (/\b(mni|coordinates?|where|location)\b/i.test(q) && prev.mni) {
+        focusedAnswer = prev.title + ' is centered at stereotaxic MNI152 (' + prev.mni.join(', ') + ') mm. ' + prev.answer;
+      }
+
+      const followOut = {
+        title: prev.title,
+        badge: prev.badge + ' · Follow-up',
+        mni: prev.mni || null,
+        answer: focusedAnswer,
+        action: vpCmd ? vpCmd.action : prev.action,
+        plates: prev.plates || [],
+        related: (neuroSession.lastResult && neuroSession.lastResult.related) || []
+      };
+      neuroSession.lastResult = followOut;
+      return followOut;
+    }
+
+    return directRes;
+  }
+
+  const _origRunBrainAction = runBrainAction;
+  function runBrainActionEnhanced(action, stayInCurrentTab) {
+    if (!action) return;
+    const api = window.__DOROTHY_API || {};
+    if (!stayInCurrentTab && typeof window.switchTab === 'function') window.switchTab('brain3d');
+    if (action.type === 'mni' && Array.isArray(action.value) && typeof api.setMniCoords === 'function') {
+      api.setMniCoords(action.value[0], action.value[1], action.value[2]);
+      return;
+    }
+    _origRunBrainAction(action);
+  }
+
+  let activeAudioObj = null;
+  async function speakViaZoeOrBrowser(text) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    const proto = (window.location && window.location.protocol) || '';
+    if (proto === 'http:' || proto === 'https:') {
+      try {
+        const resp = await fetch('/api/sister/speak', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sister: 'zoe', text: clean.slice(0, 650), prefer_kokoro: true })
+        });
+        if (resp.ok) {
+          const doc = await resp.json();
+          if (doc && doc.wav_b64 && typeof Audio === 'function') {
+            if (activeAudioObj && typeof activeAudioObj.pause === 'function') activeAudioObj.pause();
+            activeAudioObj = new Audio('data:audio/wav;base64,' + doc.wav_b64);
+            await activeAudioObj.play();
+            return;
+          }
+        }
+      } catch (_) {}
+    }
+    speakText(clean);
+  }
+
+  async function queryUnifiedZoeBackend(q, shouldReset) {
+    const proto = (window.location && window.location.protocol) || '';
+    if (proto !== 'http:' && proto !== 'https:') return null;
+    try {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+      const resp = await fetch('/api/sister/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sister: 'zoe',
+          prompt: q,
+          conversation_id: neuroSession.conversationId,
+          reset_history: Boolean(shouldReset),
+          include_clara_check: true,
+          metacognition_llm: true,
+          tau: 0.05,
+          steer_metacognition: true
+        }),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+      if (resp.ok) return await resp.json();
+    } catch (_) {}
+    return null;
+  }
+
+  function initDockedBrainCopilot() {
+    const dockFeed = document.getElementById('zoeDockFeed');
+    const dockForm = document.getElementById('zoeDockForm');
+    const dockInput = document.getElementById('zoeDockInput');
+    const dockTopic = document.getElementById('zoeDockTopic');
+    const dockChips = document.getElementById('zoeDockFollowups');
+    const toggleBtn = document.getElementById('zoeDockToggleBtn');
+    const resetBtn = document.getElementById('zoeDockResetBtn');
+    const dockBody = document.getElementById('zoeDockBody');
+
+    function updateTopicBanner(title, mni) {
+      if (!dockTopic) return;
+      if (!title) {
+        dockTopic.textContent = '';
+        dockTopic.className = 'zoe-dock-topic';
+        return;
+      }
+      const mniTxt = (Array.isArray(mni) && mni.length === 3) ? (' · MNI (' + mni.join(', ') + ') mm') : '';
+      dockTopic.textContent = 'Focus: ' + title.split(':')[0].split(' (')[0] + mniTxt;
+      dockTopic.className = 'zoe-dock-topic active';
+    }
+
+    function renderDockChips(items) {
+      if (!dockChips) return;
+      dockChips.innerHTML = (items || []).map(function (it) {
+        return '<button type="button" class="qpill" data-dock-q="' + esc(it.q) + '">' + esc(it.label) + '</button>';
+      }).join('');
+    }
+
+    function appendDockMsg(role, html) {
+      if (!dockFeed) return;
+      const d = document.createElement('div');
+      d.className = 'zoe-dock-msg ' + (role === 'user' ? 'user' : 'zoe');
+      d.innerHTML = html;
+      dockFeed.appendChild(d);
+      dockFeed.scrollTop = dockFeed.scrollHeight;
+    }
+
+    let pendingReset = false;
+    async function handleCopilotTurn(rawPrompt, opts) {
+      const q = String(rawPrompt || '').trim();
+      if (!q) return null;
+      const options = opts || {};
+      if (dockBody && dockBody.style && dockBody.style.display === 'none') {
+        dockBody.style.display = 'block';
+        if (toggleBtn) toggleBtn.textContent = 'Collapse';
+      }
+      appendDockMsg('user', esc(q));
+
+      const localRes = answerQuestionMultiTurn(q);
+      const backendRes = await queryUnifiedZoeBackend(q, pendingReset);
+      pendingReset = false;
+
+      let displayTitle = localRes.title;
+      let displayAnswer = localRes.answer;
+      let displayMni = localRes.mni || null;
+      let actionToRun = localRes.action || null;
+      let metaTag = '';
+
+      if (backendRes && backendRes.reply) {
+        if (backendRes.abstained) {
+          displayTitle = 'Constitutional Scope Boundary';
+          displayAnswer = backendRes.reply;
+          actionToRun = null;
+        } else {
+          displayAnswer = backendRes.reply;
+          const bTool = (backendRes.tools_used || []).find(function (t) { return t && t.tool === 'brain_3d_atlas'; });
+          if (bTool) {
+            if (bTool.title) displayTitle = bTool.title;
+            if (Array.isArray(bTool.mni)) displayMni = bTool.mni;
+            if (bTool.brain_action && (!actionToRun || localRes.badge === 'No Direct Atlas Entry Matched')) {
+              actionToRun = bTool.brain_action;
+            }
+          }
+          const sev = (backendRes.real_token_metacognition && backendRes.real_token_metacognition.seven_equations) || null;
+          if (sev && sev.eq1_a_tau !== undefined) {
+            metaTag = ' · A_tau=' + String(sev.eq1_a_tau);
+          }
+        }
+      }
+
+      neuroSession.turns.push({ user: q, zoe: displayAnswer, title: displayTitle });
+      updateTopicBanner(displayTitle, displayMni);
+
+      // Live-steer the 3D WebGL2 brain automatically while chatting!
+      if (actionToRun && options.autoSteer !== false) {
+        runBrainActionEnhanced(actionToRun, true);
+      } else if (displayMni && options.autoSteer !== false && window.__DOROTHY_API && typeof window.__DOROTHY_API.setMniCoords === 'function') {
+        window.__DOROTHY_API.setMniCoords(displayMni[0], displayMni[1], displayMni[2]);
+      }
+
+      const mniBadge = (Array.isArray(displayMni) && displayMni.length === 3)
+        ? '<div style="font-size:0.69rem;color:#34d399;margin:2px 0 4px;">MNI152: <code>(' + displayMni.join(', ') + ') mm</code>' + esc(metaTag) + '</div>'
+        : '';
+      const speakPayload = esc((displayTitle ? displayTitle + '. ' : '') + displayAnswer);
+      const replyHtml =
+        '<div style="color:#f5d078;font-weight:700;margin-bottom:2px;">' + esc(displayTitle) + '</div>' +
+        mniBadge +
+        '<div>' + esc(displayAnswer).replace(/\n/g, '<br/>') + '</div>' +
+        '<div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;">' +
+          '<button type="button" class="ctl-btn" data-dock-speak="' + speakPayload + '" style="padding:2px 7px;font-size:0.69rem;">Speak</button>' +
+          (window.parent && window.parent !== window
+            ? '<button type="button" class="ctl-btn" data-dock-fulltalk="' + esc(q) + '" style="padding:2px 7px;font-size:0.69rem;">Continue in Talk</button>'
+            : '') +
+        '</div>';
+      appendDockMsg('zoe', replyHtml);
+      renderDockChips(buildFollowupChipsFor({ title: displayTitle, badge: localRes.badge }));
+
+      // Also mirror into full Ask Zoe tab if present and triggered externally
+      if (options.mirrorAskTab && typeof window.__DOROTHY_ZOE_SUBMIT === 'function' && !options.fromAskTab) {
+        try { window.__DOROTHY_ZOE_SUBMIT(q, { skipAutoSteer: true }); } catch (_) {}
+      }
+      return { title: displayTitle, answer: displayAnswer, mni: displayMni, action: actionToRun };
+    }
+
+    if (dockFeed) {
+      appendDockMsg(
+        'zoe',
+        '<strong style="color:#f5d078;">Zoe Live Co-Pilot Ready.</strong> Ask about any structure, BA 1-52, CN I-XII, artery, or circuit - I will fly and slice the 3D Brain as we talk.'
+      );
+      renderDockChips(buildFollowupChipsFor(null));
+
+      dockFeed.addEventListener('click', function (e) {
+        const sp = e.target.closest('[data-dock-speak]');
+        if (sp) {
+          speakViaZoeOrBrowser(sp.getAttribute('data-dock-speak') || '');
+          return;
+        }
+        const ft = e.target.closest('[data-dock-fulltalk]');
+        if (ft && window.parent && window.parent !== window) {
+          try {
+            window.parent.postMessage({ type: 'zoe:brain:open-full-talk', prompt: ft.getAttribute('data-dock-fulltalk') || '' }, '*');
+          } catch (_) {}
+        }
+      });
+    }
+
+    if (dockChips) {
+      dockChips.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-dock-q]');
+        if (!btn) return;
+        handleCopilotTurn(btn.getAttribute('data-dock-q') || '');
+      });
+    }
+
+    if (dockForm && dockInput) {
+      dockForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const q = dockInput.value.trim();
+        if (!q) return;
+        dockInput.value = '';
+        handleCopilotTurn(q);
+      });
+    }
+
+    if (toggleBtn && dockBody) {
+      toggleBtn.addEventListener('click', function () {
+        const hidden = dockBody.style.display === 'none';
+        dockBody.style.display = hidden ? 'block' : 'none';
+        toggleBtn.textContent = hidden ? 'Collapse' : 'Expand';
+      });
+    }
+
+    if (resetBtn && dockFeed) {
+      resetBtn.addEventListener('click', function () {
+        resetNeuroSession();
+        pendingReset = true;
+        dockFeed.innerHTML = '';
+        updateTopicBanner('', null);
+        appendDockMsg('zoe', 'Started a fresh 3D Brain thread. Pick any region, circuit, or question to begin.');
+        renderDockChips(buildFollowupChipsFor(null));
+      });
+    }
+
+    window.__DOROTHY_COPILOT_ASK = handleCopilotTurn;
+  }
+
+  // Listen for live postMessage commands from parent Zoe Desktop (#paneTalk & #paneBrain)
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('message', function (ev) {
+      if (ev && ev.origin && ev.origin !== 'null' && window.location && window.location.origin && window.location.origin !== 'null' && ev.origin !== window.location.origin) {
+        return;
+      }
+      const d = ev && ev.data;
+      if (!d || typeof d !== 'object' || d.type !== 'zoe:brain:command') return;
+      if (d.switchTab && typeof window.switchTab === 'function') {
+        window.switchTab(String(d.switchTab));
+      } else if (typeof window.switchTab === 'function') {
+        window.switchTab('brain3d');
+      }
+      if (d.action) {
+        runBrainActionEnhanced(d.action, false);
+      } else if (d.query) {
+        focusFromQuery(String(d.query));
+      }
+      if (d.askPrompt && typeof window.__DOROTHY_COPILOT_ASK === 'function') {
+        window.__DOROTHY_COPILOT_ASK(String(d.askPrompt), { autoSteer: true });
+      }
+    });
+  }
+
   window.__DOROTHY_ZOE_QA = {
-    answerQuestion: answerQuestion,
+    answerQuestion: answerQuestionMultiTurn,
+    answerQuestionSingleTurn: answerQuestion,
     focusFromQuery: focusFromQuery,
-    runBrainAction: runBrainAction
+    runBrainAction: runBrainActionEnhanced,
+    resetSession: resetNeuroSession,
+    getSessionState: function () { return { conversationId: neuroSession.conversationId, turns: neuroSession.turns.slice(), lastDoc: neuroSession.lastDoc }; }
   };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       initAskZoePanel();
+      initDockedBrainCopilot();
       initMediaGallery();
       initDesktopNavigationAndParams();
     });
   } else {
     initAskZoePanel();
+    initDockedBrainCopilot();
     initMediaGallery();
     initDesktopNavigationAndParams();
   }

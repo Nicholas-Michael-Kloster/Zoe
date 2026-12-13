@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
-<title>Dorothy 3D Brain Observatory</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Dorothy 3D Brain"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#070b12"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"/>
+<link rel="icon" type="image/svg+xml" href="assets/dorothy-icon.svg"/>
+<title>Dorothy Brain Observatory: Interactive 3D Human Brain, Real MNI152 MRI, Verified Plates &amp; Research Vault</title>
 <style>
   :root {
     --bg: #070b12;
@@ -18,268 +26,280 @@
     --rose: #fb7185;
   }
   * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--text);
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; line-height: 1.42;
-    -webkit-tap-highlight-color: transparent;
-  }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; line-height: 1.45; }
   a { color: var(--cyan); text-decoration: none; }
-  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  a:hover { text-decoration: underline; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .skip-link { position: absolute; left: -9999px; top: 8px; background: var(--gold); color: #070b12; padding: 8px 14px; font-weight: 700; border-radius: 6px; z-index: 2000; }
+  .skip-link:focus { left: 10px; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 
+  /* Top Command Bar */
   .topbar {
-    background: rgba(14, 20, 32, 0.96); border-bottom: 1px solid var(--border);
-    display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px;
-    position: sticky; top: 0; z-index: 500;
+    height: 54px; background: rgba(14, 20, 32, 0.96); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 14px; padding: 0 16px; position: sticky; top: 0; z-index: 500;
   }
-  .tabs { display: flex; gap: 5px; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tab-btn {
-    background: transparent; border: 1px solid var(--border); color: var(--muted);
-    padding: 6px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
-    white-space: nowrap; flex-shrink: 0;
-  }
-  .tab-btn.active { color: var(--gold); background: var(--panel-2); border-color: var(--cyan); }
+  .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 65%, #b45309); box-shadow: 0 0 12px rgba(245, 208, 120, 0.7); }
+  .brand h1 { margin: 0; font-size: 1.02rem; font-weight: 700; color: var(--gold); letter-spacing: 0.01em; }
+  .brand small { display: block; font-size: 0.7rem; color: var(--muted); font-weight: 400; margin-top: -2px; }
 
-  .gsearch-wrap { flex: 1; min-width: 155px; position: relative; }
+  .tabs { display: flex; gap: 6px; margin-left: 8px; }
+  .tab-btn {
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    padding: 7px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--panel-2); }
+  .tab-btn.active { color: var(--gold); background: var(--panel-2); border-color: var(--border); }
+
+  .gsearch-wrap { margin-left: auto; position: relative; width: 290px; }
   .gsearch-wrap input {
     width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
-    border-radius: 999px; padding: 6px 12px; font-size: 0.8rem;
+    border-radius: 8px; padding: 7px 11px; font-size: 0.85rem;
   }
   .gdrop {
-    display: none; position: absolute; right: 0; left: 0; top: 36px; max-height: 280px; overflow-y: auto;
-    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-    box-shadow: 0 14px 36px rgba(0,0,0,0.72); z-index: 900;
+    display: none; position: absolute; right: 0; top: 38px; width: 340px; max-height: 360px; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 14px 40px rgba(0,0,0,0.65); z-index: 900;
   }
   .g-item { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #1b263b; color: var(--text); padding: 9px 12px; cursor: pointer; }
-  .g-item strong { display: block; font-size: 0.83rem; color: var(--gold); }
-  .g-item span { font-size: 0.73rem; color: var(--muted); }
-  .g-empty { padding: 12px; font-size: 0.82rem; color: var(--muted); }
+  .g-item:hover { background: var(--panel-2); }
+  .g-item strong { display: block; font-size: 0.85rem; color: var(--gold); }
+  .g-item span { font-size: 0.75rem; color: var(--muted); }
+  .g-empty { padding: 12px; font-size: 0.84rem; color: var(--muted); }
 
+  /* Tab Panels */
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
-  #panel-brain3d.active { display: grid; grid-template-columns: 270px 1fr 310px; min-height: calc(100vh - 54px); }
+  #panel-brain3d.active { display: grid; grid-template-columns: 286px 1fr 336px; height: calc(100vh - 54px); overflow: hidden; }
 
-  .dock { background: var(--panel); border-right: 1px solid var(--border); overflow-y: auto; padding: 12px; font-size: 0.82rem; }
+  /* Left & Right Docks */
+  .dock { background: var(--panel); border-right: 1px solid var(--border); overflow-y: auto; padding: 12px; font-size: 0.84rem; }
   .dock-right { border-right: 0; border-left: 1px solid var(--border); }
-  .sec-title { font-size: 0.72rem; letter-spacing: 0.05em; color: var(--gold); font-weight: 700; margin: 14px 0 8px; text-transform: uppercase; }
+  .sec-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); font-weight: 700; margin: 14px 0 8px; }
   .sec-title:first-child { margin-top: 2px; }
 
-  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
   .btn-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
   .ctl-btn {
-    background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 9px;
-    padding: 7px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer; text-align: center;
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 7px;
+    padding: 6px 7px; font-size: 0.76rem; font-weight: 600; cursor: pointer; transition: 0.14s; text-align: center;
   }
+  .ctl-btn:hover { border-color: var(--cyan); color: #fff; }
   .ctl-btn.active { background: #1a3352; border-color: var(--cyan); color: var(--gold); }
 
   .slider-row { margin: 8px 0; }
-  .slider-row label { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); margin-bottom: 3px; }
+  .slider-row label { display: flex; justify-content: space-between; font-size: 0.77rem; color: var(--muted); margin-bottom: 3px; }
   .slider-row label b { color: var(--text); }
-  .slider-row input[type=range] { width: 100%; accent-color: var(--cyan); }
+  .slider-row input[type=range] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
 
-  .tau-box { display: none; background: #101d31; border: 1px solid #244572; border-radius: 9px; padding: 8px 10px; margin-top: 8px; }
-  .tau-readout { font-size: 0.74rem; color: var(--emerald); font-family: ui-monospace, monospace; margin-top: 4px; }
+  .tau-box { display: none; background: #101d31; border: 1px solid #244572; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+  .tau-readout { font-size: 0.75rem; color: var(--emerald); font-family: ui-monospace, monospace; margin-top: 4px; }
 
   .chk-list { display: grid; grid-template-columns: 1fr; gap: 4px; }
-  .chk-list label { display: flex; align-items: center; gap: 7px; font-size: 0.78rem; color: var(--text); padding: 3px 4px; border-radius: 5px; }
-  .chk-list input[type=checkbox] { accent-color: var(--cyan); width: 16px; height: 16px; }
+  .chk-list label { display: flex; align-items: center; gap: 7px; font-size: 0.78rem; color: var(--text); cursor: pointer; padding: 2px 4px; border-radius: 4px; }
+  .chk-list label:hover { background: var(--panel-2); }
+  .chk-list input[type=checkbox] { accent-color: var(--cyan); }
   .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 
+  /* Center 3D Viewport + HUD + Real MRI Strip */
   .stage-wrap { position: relative; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 45%, #111d32 0%, #090f1b 52%, #05080f 100%); overflow: hidden; }
-  #viewport3d { flex: 1; position: relative; min-height: 360px; overflow: hidden; touch-action: none; }
+  #viewport3d { flex: 1; position: relative; min-height: 300px; overflow: hidden; touch-action: none; }
   #viewport3d canvas:not(#compass3d) { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
-  #compass3d { display: block; width: 68px; height: 68px; }
+  #compass3d { display: block; width: 76px; height: 76px; }
 
   #calloutLayer { position: absolute; inset: 0; pointer-events: none; z-index: 15; display: none; overflow: hidden; }
   .callout-pill {
     position: absolute; top: 0; left: 0; pointer-events: auto; cursor: pointer;
-    background: rgba(10, 17, 30, 0.88); color: #f5d078; border: 1px solid rgba(56, 189, 248, 0.65);
-    border-radius: 999px; padding: 3px 9px; font-size: 0.7rem; font-weight: 700; white-space: nowrap;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    background: rgba(10, 17, 30, 0.86); color: #f5d078; border: 1px solid rgba(56, 189, 248, 0.65);
+    border-radius: 999px; padding: 3px 9px; font-size: 0.72rem; font-weight: 700; white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55); transition: background 0.15s, border-color 0.15s;
   }
+  .callout-pill:hover { background: #18345a; border-color: #f5d078; color: #fff; }
+
   .legend-box {
-    display: none; position: absolute; bottom: 32px; right: 10px; z-index: 20; pointer-events: none;
-    background: rgba(7, 11, 18, 0.84); border: 1px solid var(--border);
-    border-radius: 9px; padding: 6px 9px; font-size: 0.68rem; color: var(--muted); min-width: 165px;
+    display: none; position: absolute; bottom: 34px; right: 12px; z-index: 20; pointer-events: none;
+    background: rgba(7, 11, 18, 0.82); backdrop-filter: blur(6px); border: 1px solid var(--border);
+    border-radius: 9px; padding: 7px 10px; font-size: 0.71rem; color: var(--muted); min-width: 195px;
   }
-  .leg-t { color: var(--gold); font-weight: 700; margin-bottom: 3px; font-size: 0.7rem; }
-  .leg-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
-  .leg-bar { height: 6px; border-radius: 4px; background: linear-gradient(90deg, #252b3b 0%, #0cc7fa 38%, #f2d433 72%, #ff1f61 100%); margin: 3px 0; }
+  .leg-t { color: var(--gold); font-weight: 700; margin-bottom: 4px; font-size: 0.72rem; }
+  .leg-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+  .leg-bar { height: 7px; border-radius: 4px; background: linear-gradient(90deg, #252b3b 0%, #0cc7fa 38%, #f2d433 72%, #ff1f61 100%); margin: 4px 0; }
+
   .tour-banner {
-    display: none; position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 25;
+    display: none; position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 25;
     background: rgba(14, 23, 38, 0.94); border: 1px solid var(--gold); border-radius: 10px;
-    padding: 7px 10px; align-items: center; gap: 8px; box-shadow: 0 10px 28px rgba(0,0,0,0.65); max-width: 94%;
+    padding: 8px 14px; align-items: center; gap: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.65); max-width: 92%;
   }
-  .tour-banner strong { display: block; color: var(--gold); font-size: 0.78rem; }
-  .tour-banner span { display: block; color: var(--text); font-size: 0.72rem; }
+  .tour-banner strong { display: block; color: var(--gold); font-size: 0.82rem; }
+  .tour-banner span { display: block; color: var(--text); font-size: 0.74rem; }
 
   .hud-tl {
-    position: absolute; top: 8px; left: 8px; pointer-events: none; z-index: 20;
-    background: rgba(7, 11, 18, 0.76); border: 1px solid var(--border);
-    border-radius: 10px; padding: 5px 9px; font-size: 0.72rem; max-width: calc(100% - 16px);
+    position: absolute; top: 12px; left: 12px; pointer-events: none; z-index: 20;
+    background: rgba(7, 11, 18, 0.78); backdrop-filter: blur(6px); border: 1px solid var(--border);
+    border-radius: 9px; padding: 7px 11px; font-size: 0.76rem;
   }
-  .hud-mni { font-family: ui-monospace, monospace; font-weight: 700; color: var(--gold); font-size: 0.78rem; }
-  .hud-meta { color: var(--muted); font-size: 0.68rem; margin-top: 1px; }
+  .hud-mni { font-family: ui-monospace, monospace; font-weight: 700; color: var(--gold); font-size: 0.84rem; }
+  .hud-meta { color: var(--muted); font-size: 0.72rem; margin-top: 2px; }
 
-  .stage-bar {
-    display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
-    background: rgba(10, 16, 28, 0.94); border-top: 1px solid var(--border);
-    padding: 7px 8px;
-  }
-  .stage-bar .ctl-btn { padding: 6px 10px; font-size: 0.73rem; border-radius: 999px; }
+  .hud-tr { position: absolute; top: 12px; right: 12px; z-index: 20; display: flex; gap: 6px; }
   .hud-hint {
-    position: absolute; bottom: 8px; left: 10px; right: 10px; pointer-events: none; z-index: 20;
-    background: rgba(7,11,18,0.68); color: var(--muted); font-size: 0.69rem; padding: 4px 8px; border-radius: 8px;
-    text-align: center;
+    position: absolute; bottom: 8px; left: 12px; pointer-events: none; z-index: 20;
+    background: rgba(7,11,18,0.68); color: var(--muted); font-size: 0.71rem; padding: 4px 8px; border-radius: 6px;
   }
   #hoverTip {
     display: none; position: absolute; pointer-events: none; z-index: 30;
     background: rgba(14, 20, 32, 0.94); color: var(--gold); border: 1px solid var(--cyan);
-    padding: 5px 9px; border-radius: 7px; font-size: 0.74rem; font-weight: 600; white-space: nowrap;
+    padding: 5px 9px; border-radius: 6px; font-size: 0.76rem; font-weight: 600; white-space: nowrap;
   }
 
+  /* Synchronized Real MNI152 Tri-Planar MRI Strip */
   .mri-strip {
-    background: #05080f; border-top: 1px solid var(--border); padding: 8px 10px;
-    display: flex; flex-direction: column; gap: 6px;
+    background: #05080f; border-top: 1px solid var(--border); padding: 8px 12px;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
   }
   .mri-strip.collapsed { display: none; }
-  .mri-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: center; }
-  .mri-cell { text-align: center; }
-  .mri-cell canvas {
-    width: 100%; max-width: 148px; aspect-ratio: 1 / 1; height: auto;
-    border: 1px solid #263652; border-radius: 8px; cursor: crosshair; background: #000; display: block; margin: 0 auto;
+  .mri-strip canvas {
+    width: 148px; height: 148px; border: 1px solid #263652; border-radius: 6px; cursor: crosshair; background: #000;
   }
-  .mri-cell small { display: block; margin-top: 3px; font-size: 0.66rem; color: var(--muted); font-family: ui-monospace, monospace; }
-  .mri-cmaps { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; }
-  .mri-cmaps .ctl-btn { padding: 4px 8px; font-size: 0.68rem; border-radius: 999px; }
+  .mri-info { max-width: 190px; font-size: 0.73rem; color: var(--muted); }
+  .mri-info strong { color: var(--gold); display: block; margin-bottom: 4px; font-size: 0.78rem; }
 
-  .qselect { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 9px; font-size: 0.8rem; margin-bottom: 8px; }
-  .quick-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+  /* Right Inspector */
+  .qselect { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 7px 8px; font-size: 0.79rem; margin-bottom: 8px; }
+  .quick-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
   .qpill {
     background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); border-radius: 999px;
-    padding: 4px 9px; font-size: 0.72rem; cursor: pointer;
+    padding: 3px 8px; font-size: 0.71rem; cursor: pointer;
   }
-  .qpill:hover, .qpill:active { color: var(--gold); border-color: var(--gold); }
+  .qpill:hover { color: var(--gold); border-color: var(--gold); }
 
   .insp-badge { display: inline-block; background: #142842; color: var(--cyan); border: 1px solid #224470; border-radius: 999px; padding: 2px 9px; font-size: 0.72rem; font-weight: 700; margin-bottom: 6px; }
-  .insp-title { margin: 0 0 6px; font-size: 1rem; color: var(--gold); }
-  .insp-mni { font-size: 0.75rem; color: var(--muted); margin-bottom: 8px; }
+  .insp-title { margin: 0 0 6px; font-size: 1.05rem; color: var(--gold); }
+  .insp-mni { font-size: 0.76rem; color: var(--muted); margin-bottom: 8px; }
   .insp-mni code { color: var(--emerald); background: #0a1424; padding: 2px 6px; border-radius: 4px; }
   .insp-desc { font-size: 0.83rem; color: #d5dfec; margin: 0 0 10px; }
   .insp-kv { font-size: 0.79rem; color: var(--muted); margin-bottom: 8px; }
   .insp-kv strong { color: var(--text); }
   .insp-block { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
-  .insp-block h4 { margin: 0 0 8px; font-size: 0.75rem; color: var(--gold); text-transform: uppercase; }
+  .insp-block h4 { margin: 0 0 8px; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gold); }
   .mini-plates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .mini-plate {
-    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 5px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 5px;
     color: var(--text); text-align: left; cursor: pointer;
   }
+  .mini-plate:hover { border-color: var(--gold); }
   .mini-plate img { width: 100%; height: 74px; object-fit: contain; background: #fff; border-radius: 4px; display: block; margin-bottom: 4px; }
   .mini-plate span { display: block; font-size: 0.69rem; color: var(--muted); line-height: 1.25; }
+  .mini-books { display: flex; flex-direction: column; gap: 6px; }
+  .mini-book { background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px; font-size: 0.76rem; }
+  .mini-book strong { display: block; color: var(--text); margin-bottom: 2px; }
+  .mini-book .meta { color: var(--muted); font-size: 0.71rem; }
 
-  .page-wrap { max-width: 1200px; margin: 0 auto; padding: 14px 12px 48px; }
-  .page-head { border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
-  .page-head h2 { margin: 0 0 5px; color: var(--gold); font-size: 1.15rem; }
-  .page-head p { margin: 0; color: var(--muted); font-size: 0.82rem; }
+  /* Content Pages (Tabs 2, 3, 4) */
+  .page-wrap { max-width: 1400px; margin: 0 auto; padding: 24px 20px 60px; }
+  .page-head { border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+  .page-head h2 { margin: 0 0 6px; color: var(--gold); font-size: 1.45rem; }
+  .page-head p { margin: 0; color: var(--muted); max-width: 920px; }
 
   .poster-banner {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
-    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 16px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 18px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin-bottom: 22px;
   }
-  .poster-banner img { width: 100%; max-width: 240px; height: 150px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; }
-  .poster-banner h3 { margin: 0 0 5px; color: var(--gold); font-size: 0.98rem; }
+  .poster-banner img { width: 240px; height: 160px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; }
+  .poster-banner h3 { margin: 0 0 6px; color: var(--gold); }
 
-  .plates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; }
+  .plates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
   .plate-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
-  .plate-img-wrap { background: #fff; padding: 8px; height: 190px; display: flex; align-items: center; justify-content: center; cursor: zoom-in; }
+  .plate-img-wrap { background: #fff; padding: 10px; height: 220px; display: flex; align-items: center; justify-content: center; cursor: zoom-in; }
   .plate-img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
-  .plate-meta { padding: 11px 12px; flex: 1; display: flex; flex-direction: column; }
-  .pill-cat { align-self: flex-start; background: #142842; color: var(--cyan); font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; }
-  .plate-meta h3 { margin: 0 0 5px; font-size: 0.92rem; color: var(--text); }
-  .plate-meta p { margin: 0 0 7px; font-size: 0.8rem; color: var(--muted); flex: 1; }
-  .credit { font-size: 0.7rem; color: #7c90ad; }
+  .plate-meta { padding: 12px 14px; flex: 1; display: flex; flex-direction: column; }
+  .pill-cat { align-self: flex-start; background: #142842; color: var(--cyan); font-size: 0.71rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; }
+  .plate-meta h3 { margin: 0 0 6px; font-size: 0.96rem; color: var(--text); }
+  .plate-meta p { margin: 0 0 8px; font-size: 0.82rem; color: var(--muted); flex: 1; }
+  .credit { font-size: 0.72rem; color: #7c90ad; }
 
-  .video-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; margin-bottom: 18px; }
-  .video-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
-  .video-card video { width: 100%; max-height: 360px; background: #04070d; display: block; }
-
-  .zoe-qa-shell { display: flex; flex-direction: column; gap: 8px; }
-  #zoeNeuroChips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 2px; }
-  #zoeNeuroChips .qpill { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; padding: 8px 10px; border-radius: 14px; }
-  .zoe-feed { display: flex; flex-direction: column; gap: 10px; max-height: 46dvh; overflow-y: auto; padding: 2px; }
-  .zoe-msg { border-radius: 14px; padding: 11px 13px; border: 1px solid var(--border); background: var(--panel); }
-  .zoe-msg-user { align-self: flex-end; max-width: 86%; background: #162b4a; border-color: #2c5282; color: #f8fafc; }
-  .zoe-msg-zoe { align-self: flex-start; width: 100%; }
-  .zoe-msg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
-  .zoe-msg-head strong { color: var(--gold); font-size: 0.94rem; }
-  .zoe-mni { font-size: 0.74rem; color: var(--muted); margin-bottom: 6px; }
-  .zoe-mni code { color: var(--emerald); background: #0a1424; padding: 2px 6px; border-radius: 4px; }
-  .zoe-msg-body { font-size: 0.84rem; color: #dbe5f3; line-height: 1.48; }
-  .zoe-msg-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
-  .zoe-rel { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; font-size: 0.73rem; color: var(--muted); }
-  .zoe-scope { font-size: 0.67rem; color: #7c90ad; margin-top: 7px; }
-  .zoe-form { display: flex; gap: 7px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 7px; }
-  .zoe-form input { flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; font-size: 0.84rem; }
-  .zoe-form button { background: #1d4ed8; color: #fff; border: 0; border-radius: 9px; padding: 9px 14px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
-
-  .enc-sec { margin-bottom: 26px; }
-  .enc-sec h3 { color: var(--gold); margin: 0 0 8px; font-size: 1rem; }
+  /* Encyclopedia Tables */
+  .enc-sec { margin-bottom: 34px; }
+  .enc-sec h3 { color: var(--gold); margin: 0 0 10px; font-size: 1.15rem; }
   .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
-  table { width: 100%; border-collapse: collapse; font-size: 0.79rem; }
-  th, td { text-align: left; padding: 8px 9px; border-bottom: 1px solid #1a2538; vertical-align: top; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid #1a2538; vertical-align: top; }
   thead th { background: var(--panel-2); color: var(--gold); font-weight: 700; }
-  .btn-sm { background: #163050; color: var(--gold); border: 1px solid #2b5485; border-radius: 7px; padding: 5px 9px; font-size: 0.74rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
-  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
-  .honesty-box { background: #121c2d; border-left: 4px solid var(--gold); border-radius: 8px; padding: 12px 14px; margin: 12px 0 18px; font-size: 0.81rem; color: #d5dfec; }
+  .btn-sm { background: #163050; color: var(--gold); border: 1px solid #2b5485; border-radius: 6px; padding: 4px 9px; font-size: 0.76rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn-sm:hover { background: #1f4470; }
+  .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; vertical-align: middle; }
+  .honesty-box { background: #121c2d; border-left: 4px solid var(--gold); border-radius: 8px; padding: 14px 18px; margin: 18px 0 26px; font-size: 0.88rem; color: #d5dfec; }
 
+  /* Vault Tab */
+  .cad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-bottom: 24px; }
+  .cad-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .cad-card strong { display: block; color: var(--gold); font-size: 0.9rem; margin-bottom: 4px; }
+  .cad-card .meta { font-size: 0.75rem; color: var(--muted); margin-bottom: 8px; }
+  .cad-links { display: flex; gap: 10px; font-size: 0.8rem; font-weight: 600; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .toolbar input, .toolbar select { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; font-size: 0.86rem; }
+  .toolbar input { flex: 1; min-width: 220px; }
+
+  .vault-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin-bottom: 26px; }
+  .fig-tile {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 6px;
+    text-align: left; cursor: pointer; color: var(--text);
+  }
+  .fig-tile:hover { border-color: var(--gold); }
+  .fig-tile img { width: 100%; height: 132px; object-fit: contain; background: #fff; border-radius: 5px; display: block; margin-bottom: 5px; }
+  .fig-tile span { display: block; font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; }
+
+  .pdf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; margin-bottom: 28px; }
+  .pdf-chip {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; font-size: 0.8rem; color: var(--text);
+  }
+  .pdf-chip:hover { border-color: var(--cyan); text-decoration: none; }
+  .pdf-chip small { color: var(--gold); white-space: nowrap; font-weight: 600; }
+
+  .st { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; text-transform: capitalize; }
+  .st-complete { background: #133926; color: #6ee7b7; }
+  .st-partial { background: #47320a; color: #fcd34d; }
+  .st-pending { background: #222c3c; color: #94a3b8; }
+
+  /* Lightbox */
   #lightbox {
-    display: none; position: fixed; inset: 0; background: rgba(4, 7, 12, 0.94); z-index: 3000;
-    flex-direction: column; align-items: center; justify-content: center; padding: 18px;
+    display: none; position: fixed; inset: 0; background: rgba(4, 7, 12, 0.92); z-index: 3000;
+    flex-direction: column; align-items: center; justify-content: center; padding: 24px;
   }
   #lightbox.open { display: flex; }
-  #lb-close { position: absolute; top: 14px; right: 16px; background: var(--gold); color: #070b12; border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
-  #lb-img { max-width: 94vw; max-height: 70vh; background: #fff; border-radius: 8px; padding: 5px; object-fit: contain; }
-  #lb-caption { max-width: 92vw; text-align: center; margin-top: 10px; }
+  #lb-close { position: absolute; top: 18px; right: 24px; background: var(--gold); color: #070b12; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+  #lb-img { max-width: 92vw; max-height: 76vh; background: #fff; border-radius: 8px; padding: 6px; object-fit: contain; }
+  #lb-caption { max-width: 900px; text-align: center; margin-top: 12px; }
 
   .mobile-only { display: none; }
+  .mobile-hint { display: none; }
 
-  /* Safe-area & touch ergonomics across Google Pixel, Apple iOS (iPhone), Apple Fold & iPad */
-  .topbar {
-    padding-top: max(8px, env(safe-area-inset-top));
-    padding-left: max(10px, env(safe-area-inset-left));
-    padding-right: max(10px, env(safe-area-inset-right));
-  }
-  .page-wrap {
-    padding-bottom: max(48px, calc(28px + env(safe-area-inset-bottom)));
-    padding-left: max(12px, env(safe-area-inset-left));
-    padding-right: max(12px, env(safe-area-inset-right));
-  }
-  .tab-btn, .ctl-btn, .qpill, .btn-sm { min-height: 36px; touch-action: manipulation; }
-  .zoe-form input, .gsearch-wrap input { font-size: 16px; }
-  .zoe-feed, .dock, .tabs { -webkit-overflow-scrolling: touch; }
+  /* Ask Zoe Neuroscience Q&A + Videos & Gallery */
+  .zoe-qa-shell { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  #zoeNeuroChips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 4px; }
+  #zoeNeuroChips .qpill { padding: 8px 12px; border-radius: 14px; text-align: center; font-size: 0.8rem; }
+  .zoe-feed { display: flex; flex-direction: column; gap: 10px; max-height: 54vh; overflow-y: auto; padding: 4px 2px; }
+  .zoe-msg { border-radius: 14px; padding: 12px 14px; border: 1px solid var(--border); background: var(--panel); }
+  .zoe-msg-user { align-self: flex-end; max-width: 84%; background: #162b4a; border-color: #2c5282; color: #f8fafc; }
+  .zoe-msg-zoe { align-self: flex-start; width: 100%; }
+  .zoe-msg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .zoe-msg-head strong { color: var(--gold); font-size: 0.96rem; }
+  .zoe-mni { font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; }
+  .zoe-mni code { color: var(--emerald); background: #0a1424; padding: 2px 6px; border-radius: 4px; }
+  .zoe-msg-body { font-size: 0.86rem; color: #dbe5f3; line-height: 1.5; }
+  .zoe-msg-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .zoe-rel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 0.75rem; color: var(--muted); }
+  .zoe-scope { font-size: 0.69rem; color: #7c90ad; margin-top: 8px; }
+  .zoe-form { display: flex; gap: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 8px; }
+  .zoe-form input { flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; font-size: 0.88rem; }
+  .zoe-form button { background: #1d4ed8; color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 700; cursor: pointer; }
+  .video-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .video-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .video-card video { width: 100%; max-height: 360px; background: #04070d; display: block; }
+  .video-card .plate-meta { padding: 12px 14px; }
 
-  /* Unfolded Apple Fold / Pixel Fold & iPad Portrait (2-pane split respecting fold crease) */
-  @media (min-width: 681px) and (max-width: 1080px) {
-    .mobile-only { display: inline-block; }
-    #panel-brain3d.active {
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(270px, 0.95fr);
-      min-height: calc(100dvh - 54px);
-    }
-    .stage-wrap { order: 1; }
-    #viewport3d { min-height: 420px; }
-    .dock-controls {
-      order: 3; grid-column: 1 / -1; border-right: 0; border-top: 1px solid var(--border); display: none;
-    }
-    .dock-controls.open { display: block; }
-    .dock-right { order: 2; border-left: 1px solid var(--border); max-height: calc(100dvh - 54px); }
-    .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .plates-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-
-  /* Hardware Dual-Segment Foldable Hinge Awareness (Apple Fold / Pixel Fold unfolded) */
   @media (horizontal-viewport-segments: 2) {
     #panel-brain3d.active {
       display: grid;
@@ -288,63 +308,163 @@
     }
   }
 
-  /* Compact Phones: Google Pixel & Apple iPhone Portrait */
-  @media (max-width: 680px) {
+  @media (max-width: 1120px) {
+    #panel-brain3d.active { grid-template-columns: 240px 1fr; height: auto; min-height: calc(100dvh - 54px); }
+    .dock-right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--border); }
+  }
+
+  @media (max-width: 960px) {
+    body { padding-bottom: env(safe-area-inset-bottom); -webkit-tap-highlight-color: transparent; }
     .mobile-only { display: inline-block; }
-    #panel-brain3d.active { display: flex; flex-direction: column; height: auto; }
+    .desktop-hint { display: none; }
+    .mobile-hint { display: inline; }
+    .topbar {
+      height: auto; flex-wrap: wrap; gap: 6px;
+      padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    }
+    .brand small { display: none; }
+    .brand h1 { font-size: 0.94rem; }
+    .tabs { margin-left: 0; flex-wrap: wrap; gap: 4px; width: 100%; }
+    .tab-btn { padding: 5px 9px; font-size: 0.74rem; white-space: nowrap; border: 1px solid var(--border); border-radius: 999px; }
+    .gsearch-wrap { width: 100%; margin-left: 0; }
+    .gdrop { width: 100%; left: 0; right: 0; }
+    #panel-brain3d.active { display: flex; flex-direction: column; height: auto; overflow: visible; }
     .stage-wrap { order: 1; }
-    #viewport3d { height: 52dvh; min-height: 310px; max-height: 460px; flex: none; }
+    #viewport3d { height: 50vh; min-height: 320px; max-height: 460px; flex: none; }
+    .hud-tl { top: 8px; left: 8px; padding: 5px 9px; max-width: calc(100% - 16px); }
+    .hud-tr {
+      position: static; justify-content: center; flex-wrap: wrap; gap: 6px;
+      background: rgba(10, 16, 28, 0.94); border-top: 1px solid var(--border);
+      padding: 7px 10px;
+    }
+    .hud-tr .ctl-btn { border-radius: 999px; padding: 6px 11px; font-size: 0.75rem; }
+    .hud-hint { left: 10px; right: 10px; text-align: center; font-size: 0.68rem; }
+    .mri-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 10px; }
+    .mri-strip canvas { width: 100%; max-width: 148px; height: auto; aspect-ratio: 1 / 1; margin: 0 auto; display: block; }
+    .mri-info { display: none; }
     .dock-controls { order: 2; border-right: 0; border-top: 1px solid var(--border); display: none; }
     .dock-controls.open { display: block; }
     .dock-right { order: 3; border-left: 0; border-top: 1px solid var(--border); }
-    .tab-btn { min-height: 40px; padding: 7px 12px; font-size: 0.78rem; }
-    .stage-bar .ctl-btn { min-height: 38px; padding: 6px 11px; }
-    .video-grid { grid-template-columns: 1fr; }
-    .plates-grid { grid-template-columns: 1fr; }
-    .zoe-feed { max-height: 54dvh; }
   }
 
-  /* iPad Landscape & Large Tablets: Full 3-Column Observatory */
-  @media (min-width: 1081px) {
-    #panel-brain3d.active {
-      display: grid;
-      grid-template-columns: 265px 1fr 310px;
-      min-height: calc(100dvh - 54px);
-    }
-    .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Live Docked Zoe 3D Brain Co-Pilot */
+  .zoe-dock-copilot {
+    background: linear-gradient(180deg, rgba(16, 29, 49, 0.96), rgba(11, 18, 31, 0.96));
+    border: 1px solid #284b7a;
+    border-radius: 10px;
+    padding: 9px 10px;
+    margin-bottom: 12px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+  .zoe-dock-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .zoe-dock-head strong {
+    color: var(--gold);
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+  }
+  .zoe-dock-topic {
+    font-size: 0.7rem;
+    color: var(--emerald);
+    margin-bottom: 6px;
+    display: none;
+  }
+  .zoe-dock-topic.active { display: block; }
+  .zoe-dock-feed {
+    max-height: 225px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 7px;
+    padding-right: 2px;
+  }
+  .zoe-dock-msg {
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 0.76rem;
+    line-height: 1.38;
+  }
+  .zoe-dock-msg.user {
+    background: #18304f;
+    color: #fff;
+    align-self: flex-end;
+    max-width: 92%;
+  }
+  .zoe-dock-msg.zoe {
+    background: #0b1322;
+    border: 1px solid #1f3352;
+    color: #dbe7f7;
+  }
+  .zoe-dock-form {
+    display: flex;
+    gap: 5px;
+  }
+  .zoe-dock-form input {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 0.76rem;
+  }
+  .zoe-dock-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
   }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#mainContent">Skip to main content</a>
 <div id="srLive" class="sr-only" role="status" aria-live="polite"></div>
 
 <header class="topbar">
-  <nav class="tabs" role="tablist" aria-label="Dorothy Observatory workspaces">
+  <div class="brand">
+    <span class="brand-dot" aria-hidden="true"></span>
+    <div>
+      <h1>Dorothy Brain Observatory</h1>
+      <small id="brandSub">MNI152 3D Brain · Real T1-MRI · 10–20 EEG Cap · 5 Circuits · .STL/Blender 5 · Dorothy A_tau(p)</small>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Observatory workspaces">
     <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="brain3d">3D Brain</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="biomechanics">Physics &amp; Sweeps</button>
     <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="askzoe">Ask Zoe</button>
     <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="media">Videos &amp; Gallery</button>
-    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="plates">Plates</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="plates">Verified Plates</button>
     <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="encyclopedia">Atlas</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="vault">Library &amp; CAD</button>
   </nav>
   <div class="gsearch-wrap">
-    <label for="globalSearch" class="sr-only">Search brain structures, Brodmann areas, or cranial nerves</label>
-    <input id="globalSearch" type="search" placeholder="Jump to BA 44, Thalamus, CN X..." autocomplete="off"/>
+    <label for="globalSearch" class="sr-only">Search brain structures, Brodmann areas, cranial nerves, or textbooks</label>
+    <input id="globalSearch" type="search" placeholder="Jump to BA 44, Thalamus, CN X, MRI..." autocomplete="off"/>
     <div id="globalResults" class="gdrop" role="listbox" aria-label="Quick jump search results"></div>
   </div>
 </header>
 
 <main id="mainContent">
-  <section id="panel-brain3d" class="tab-panel active" role="tabpanel" aria-label="Interactive 3D navigable human brain">
+  <!-- ═══════════════════ TAB 1: 3D NAVIGABLE BRAIN ═══════════════════ -->
+  <section id="panel-brain3d" class="tab-panel active" role="tabpanel" aria-label="Interactive 3D Navigable Human Brain">
     <aside id="controlsDock" class="dock dock-controls" aria-label="3D brain rendering and dissection controls">
       <div class="sec-title">Rendering Mode</div>
       <div class="btn-grid">
-        <button type="button" class="ctl-btn active" data-mode="tissue">Tissue SSS</button>
+        <button type="button" class="ctl-btn active" data-mode="tissue">Anatomical Tissue</button>
         <button type="button" class="ctl-btn" data-mode="lobe">Lobe Atlas</button>
-        <button type="button" class="ctl-btn" data-mode="aal">AAL-116</button>
+        <button type="button" class="ctl-btn" data-mode="aal">AAL-116 Parcels</button>
         <button type="button" class="ctl-btn" data-mode="xray">Glass X-Ray</button>
-        <button type="button" class="ctl-btn" data-mode="connectome">Connectome</button>
-        <button type="button" class="ctl-btn" data-mode="continuum">Dorothy A_tau</button>
-        <button type="button" class="ctl-btn" data-mode="cad" style="grid-column:1/-1;">CAD Wireframe</button>
+        <button type="button" class="ctl-btn" data-mode="connectome">Connectome Neon</button>
+        <button type="button" class="ctl-btn" data-mode="continuum">Dorothy A_tau(p)</button>
+        <button type="button" class="ctl-btn" data-mode="biomech">Biomechanics Lab</button>
+        <button type="button" class="ctl-btn" data-mode="cad">CAD Wireframe</button>
       </div>
 
       <div id="tauBox" class="tau-box">
@@ -353,6 +473,63 @@
           <input id="sliderTau" type="range" min="10" max="95" value="62"/>
         </div>
         <div id="tauReadout" class="tau-readout">A_tau(p) computing...</div>
+      </div>
+
+      <div id="biomechBox" class="tau-box" style="border-color:#38bdf8;background:#0b1729;">
+        <div style="font-size:0.72rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">Coupled Physics Workbench</div>
+        <label for="bmScenario" class="sr-only">Biomechanics Physics Model</label>
+        <select id="bmScenario" class="qselect" style="margin-bottom:6px;">
+          <option value="coup_contrecoup">Coup–Contrecoup Impact</option>
+          <option value="viscoelastic_strain">Viscoelastic Strain (Zener SLS)</option>
+          <option value="monro_kellie_icp">Monro–Kellie ICP / CSF</option>
+          <option value="mass_effect_invasion">Mass-Effect &amp; Invasion (Lamé + F-K)</option>
+        </select>
+        <label for="bmImpactDir" class="sr-only">Impact Acceleration Vector</label>
+        <select id="bmImpactDir" class="qselect" style="margin-bottom:6px;">
+          <option value="frontal">Vector: Frontal → Occipital</option>
+          <option value="occipital">Vector: Occipital → Frontal</option>
+          <option value="left_temporal">Vector: Left Temporal → Right</option>
+          <option value="oblique">Vector: Right Oblique</option>
+        </select>
+        <div class="btn-grid" style="margin-bottom:6px;">
+          <button type="button" class="ctl-btn" id="bmBtnPause">Play Wave</button>
+          <button type="button" class="ctl-btn" id="bmBtnSliceFocus">Slice Cross-Sec</button>
+          <button type="button" class="ctl-btn" id="bmBtnFocusCrosshair" style="grid-column:1/-1;">Move Mass Focus to 3D Crosshair</button>
+        </div>
+        <div class="slider-row"><label for="bmTimeMs"><span>Freeze-Frame Time t</span><b id="lbl-bmTimeMs">18.0 ms</b></label><input id="bmTimeMs" type="range" min="0" max="600" value="180"/></div>
+        <div class="slider-row"><label for="bmDeform"><span>3D Mesh Displacement</span><b id="lbl-bmDeform">1.5×</b></label><input id="bmDeform" type="range" min="0" max="40" value="15"/></div>
+        <div class="slider-row"><label for="bmG0"><span>Tissue Modulus G₀</span><b id="lbl-bmG0">1.85 kPa</b></label><input id="bmG0" type="range" min="50" max="380" value="185"/></div>
+        <div class="slider-row"><label for="bmGRatio"><span>Viscoelastic G_∞/G₀</span><b id="lbl-bmGRatio">0.32</b></label><input id="bmGRatio" type="range" min="20" max="55" value="32"/></div>
+        <div class="slider-row"><label for="bmAccelG"><span>Linear Impact Load</span><b id="lbl-bmAccelG">140 g</b></label><input id="bmAccelG" type="range" min="5" max="240" value="140"/></div>
+        <div class="slider-row"><label for="bmRotRad"><span>Rotational Accel α</span><b id="lbl-bmRotRad">5200 rad/s²</b></label><input id="bmRotRad" type="range" min="100" max="9800" step="100" value="5200"/></div>
+        <div class="slider-row"><label for="bmPVI"><span>Marmarou PVI</span><b id="lbl-bmPVI">26.0 mL</b></label><input id="bmPVI" type="range" min="60" max="360" value="260"/></div>
+        <div class="slider-row"><label for="bmROut"><span>CSF Resistance R_out</span><b id="lbl-bmROut">8.5</b></label><input id="bmROut" type="range" min="50" max="200" value="85"/></div>
+        <div class="slider-row"><label for="bmMassR"><span>Mass Radius a</span><b id="lbl-bmMassR">15.0 mm</b></label><input id="bmMassR" type="range" min="0" max="260" value="150"/></div>
+        <div class="slider-row"><label for="bmFkRatio"><span>F-K Ratio D/ρ</span><b id="lbl-bmFkRatio">2.5 mm²</b></label><input id="bmFkRatio" type="range" min="5" max="120" value="25"/></div>
+        <div id="bmLiveReadout" style="margin-top:8px;padding-top:7px;border-top:1px solid #1e3a5f;">Computing...</div>
+      </div>
+
+      <div class="sec-title">Camera Views</div>
+      <div class="btn-grid btn-grid-3">
+        <button type="button" class="ctl-btn" data-preset="hero">3/4 Hero</button>
+        <button type="button" class="ctl-btn" data-preset="left">Left Lat</button>
+        <button type="button" class="ctl-btn" data-preset="right">Right Lat</button>
+        <button type="button" class="ctl-btn" data-preset="sagittal">Sagittal Cut</button>
+        <button type="button" class="ctl-btn" data-preset="dorsal">Dorsal Top</button>
+        <button type="button" class="ctl-btn" data-preset="ventral">Ventral CN</button>
+        <button type="button" class="ctl-btn" data-preset="posterior">Posterior</button>
+        <button type="button" class="ctl-btn" data-preset="deep">Deep Nuclei</button>
+        <button type="button" class="ctl-btn" id="btnAutoOrbit">Auto-Orbit</button>
+      </div>
+
+      <div class="sec-title">Dissection &amp; Opacity</div>
+      <div class="slider-row">
+        <label for="sliderOpacity"><span>Cortex Opacity</span><b id="lblOpacity">100%</b></label>
+        <input id="sliderOpacity" type="range" min="0" max="100" value="100"/>
+      </div>
+      <div class="slider-row">
+        <label for="sliderExplode"><span>Exploded Dissection</span><b id="lblExplode">0%</b></label>
+        <input id="sliderExplode" type="range" min="0" max="100" value="0"/>
       </div>
 
       <div class="sec-title">Functional Neural Circuits</div>
@@ -372,30 +549,7 @@
         <button type="button" class="ctl-btn" data-vasc="basilar">Basilar / Stem</button>
       </div>
 
-      <div class="sec-title">Camera Views</div>
-      <div class="btn-grid btn-grid-3">
-        <button type="button" class="ctl-btn" data-preset="hero">3/4 Hero</button>
-        <button type="button" class="ctl-btn" data-preset="left">Left Lat</button>
-        <button type="button" class="ctl-btn" data-preset="right">Right Lat</button>
-        <button type="button" class="ctl-btn" data-preset="sagittal">Sagittal</button>
-        <button type="button" class="ctl-btn" data-preset="dorsal">Dorsal</button>
-        <button type="button" class="ctl-btn" data-preset="ventral">Ventral</button>
-        <button type="button" class="ctl-btn" data-preset="posterior">Posterior</button>
-        <button type="button" class="ctl-btn" data-preset="deep">Deep Nuclei</button>
-        <button type="button" class="ctl-btn" id="btnAutoOrbit">Auto-Orbit</button>
-      </div>
-
-      <div class="sec-title">Dissection &amp; Opacity</div>
-      <div class="slider-row">
-        <label for="sliderOpacity"><span>Cortex Opacity</span><b id="lblOpacity">100%</b></label>
-        <input id="sliderOpacity" type="range" min="0" max="100" value="100"/>
-      </div>
-      <div class="slider-row">
-        <label for="sliderExplode"><span>Exploded Dissection</span><b id="lblExplode">0%</b></label>
-        <input id="sliderExplode" type="range" min="0" max="100" value="0"/>
-      </div>
-
-      <div class="sec-title">3D Textured MRI Slicing</div>
+      <div class="sec-title">3D Slice Planes (Synced to MRI)</div>
       <div class="btn-grid" style="margin-bottom:6px;">
         <button type="button" class="ctl-btn" data-slice="sag">Mid-Sagittal</button>
         <button type="button" class="ctl-btn" data-slice="cor">Mid-Coronal</button>
@@ -406,35 +560,35 @@
         <label><input type="checkbox" id="chkClip"/> Enable Live 3D MRI Clipping</label>
       </div>
       <div class="slider-row">
-        <label for="clipX"><span>Sagittal X</span><b id="lbl-clipX">-72 mm</b></label>
+        <label for="clipX"><span>Sagittal X (L↔R)</span><b id="lbl-clipX">-72 mm</b></label>
         <input id="clipX" type="range" min="-72" max="72" value="-72"/>
       </div>
       <div class="slider-row">
-        <label for="clipY"><span>Coronal Y</span><b id="lbl-clipY">72 mm</b></label>
+        <label for="clipY"><span>Coronal Y (P↔A)</span><b id="lbl-clipY">72 mm</b></label>
         <input id="clipY" type="range" min="-104" max="72" value="72"/>
       </div>
       <div class="slider-row">
-        <label for="clipZ"><span>Axial Z</span><b id="lbl-clipZ">82 mm</b></label>
+        <label for="clipZ"><span>Axial Z (I↔S)</span><b id="lbl-clipZ">82 mm</b></label>
         <input id="clipZ" type="range" min="-64" max="82" value="82"/>
       </div>
 
       <div class="sec-title">Anatomical Layers</div>
       <div class="chk-list">
-        <label><input type="checkbox" id="chk-cortexL" checked/><span class="dot" style="background:#deb8ae"></span> Left Cortex (ICBM152)</label>
-        <label><input type="checkbox" id="chk-cortexR" checked/><span class="dot" style="background:#deb8ae"></span> Right Cortex (ICBM152)</label>
-        <label><input type="checkbox" id="chk-cerebellum" checked/><span class="dot" style="background:#c49080"></span> Cerebellum &amp; Vermis</label>
-        <label><input type="checkbox" id="chk-brainstem" checked/><span class="dot" style="background:#d9c2b2"></span> Brainstem</label>
+        <label><input type="checkbox" id="chk-cortexL" checked/><span class="dot" style="background:#deb8ae"></span> Left Cerebral Cortex (ICBM152)</label>
+        <label><input type="checkbox" id="chk-cortexR" checked/><span class="dot" style="background:#deb8ae"></span> Right Cerebral Cortex (ICBM152)</label>
+        <label><input type="checkbox" id="chk-cerebellum" checked/><span class="dot" style="background:#c49080"></span> Cerebellum &amp; Vermis (AAL-116)</label>
+        <label><input type="checkbox" id="chk-brainstem" checked/><span class="dot" style="background:#d9c2b2"></span> Brainstem (Midbrain/Pons/Medulla)</label>
         <label><input type="checkbox" id="chk-callosum" checked/><span class="dot" style="background:#f4ece1"></span> Corpus Callosum</label>
         <label><input type="checkbox" id="chk-ventricles" checked/><span class="dot" style="background:#38bdf8"></span> Ventricular System (CSF)</label>
-        <label><input type="checkbox" id="chk-thalamus" checked/><span class="dot" style="background:#f2b83d"></span> Thalamus</label>
-        <label><input type="checkbox" id="chk-limbic" checked/><span class="dot" style="background:#34d399"></span> Hippocampus &amp; Amygdala</label>
-        <label><input type="checkbox" id="chk-cit168" checked/><span class="dot" style="background:#6366f1"></span> CIT168 Deep Nuclei (32)</label>
-        <label><input type="checkbox" id="chk-vascular" checked/><span class="dot" style="background:#ef4444"></span> Circle of Willis</label>
-        <label><input type="checkbox" id="chk-cranial" checked/><span class="dot" style="background:#fde047"></span> Cranial Nerves (CN I-XII)</label>
+        <label><input type="checkbox" id="chk-thalamus" checked/><span class="dot" style="background:#f2b83d"></span> Thalamus (AAL Real Mesh)</label>
+        <label><input type="checkbox" id="chk-limbic" checked/><span class="dot" style="background:#34d399"></span> Hippocampus, Amygdala &amp; Fornix</label>
+        <label><input type="checkbox" id="chk-cit168" checked/><span class="dot" style="background:#6366f1"></span> CIT168 Subcortical Nuclei (32)</label>
+        <label><input type="checkbox" id="chk-vascular" checked/><span class="dot" style="background:#ef4444"></span> Circle of Willis &amp; Arteries</label>
+        <label><input type="checkbox" id="chk-cranial" checked/><span class="dot" style="background:#fde047"></span> Cranial Nerves (CN I–XII)</label>
         <label><input type="checkbox" id="chk-tracts" checked/><span class="dot" style="background:#22c55e"></span> DTI White-Matter Tracts</label>
-        <label><input type="checkbox" id="chkPulses" checked/><span class="dot" style="background:#ffffff"></span> Neural Pulses</label>
-        <label><input type="checkbox" id="chk-pins"/><span class="dot" style="background:#f5d078"></span> Brodmann Landmark Pins (52)</label>
-        <label><input type="checkbox" id="chk-eegCap"/><span class="dot" style="background:#38bdf8"></span> 10-20 EEG Smart-Textile Cap (19)</label>
+        <label><input type="checkbox" id="chkPulses" checked/><span class="dot" style="background:#ffffff"></span> Animated Neural Pulses</label>
+        <label><input type="checkbox" id="chk-pins"/><span class="dot" style="background:#f5d078"></span> 3D Brodmann Landmark Pins (52)</label>
+        <label><input type="checkbox" id="chk-eegCap"/><span class="dot" style="background:#38bdf8"></span> 10–20 EEG Smart-Textile Cap (19)</label>
       </div>
     </aside>
 
@@ -444,7 +598,7 @@
           <div id="hudMni" class="hud-mni">MNI (0, -14, 6) mm</div>
           <div id="hudMeta" class="hud-meta">Loading real MNI152/ICBM152 meshes...</div>
         </div>
-        <div id="caliperBadge" style="display:none;position:absolute;top:58px;left:8px;right:8px;z-index:22;background:rgba(10,20,36,0.94);border:1px solid #38bdf8;color:#e6edf7;border-radius:8px;padding:6px 9px;font-size:0.72rem;font-family:ui-monospace,monospace;"></div>
+        <div id="caliperBadge" style="display:none;position:absolute;top:68px;left:12px;z-index:22;background:rgba(10,20,36,0.94);border:1px solid #38bdf8;color:#e6edf7;border-radius:8px;padding:6px 10px;font-size:0.76rem;font-family:ui-monospace,monospace;box-shadow:0 4px 16px rgba(0,0,0,0.45);"></div>
         <div id="calloutLayer" aria-label="Floating 3D anatomical callouts"></div>
         <div id="tourBanner" class="tour-banner" role="region" aria-label="Guided brain tour narration">
           <div><strong id="tourTitle"></strong><span id="tourNote"></span></div>
@@ -452,44 +606,57 @@
           <button type="button" class="ctl-btn" id="btnTourStop">Stop</button>
         </div>
         <div id="legendBox" class="legend-box" aria-hidden="true"></div>
-        <canvas id="compass3d" width="68" height="68" aria-hidden="true" style="position:absolute;bottom:30px;left:10px;z-index:20;pointer-events:none;"></canvas>
-        <div class="hud-hint">Drag to orbit · Pinch to zoom · Tap any structure to inspect</div>
+        <canvas id="compass3d" width="76" height="76" aria-hidden="true" title="3D Anatomical Orientation Compass (A=Anterior, P=Posterior, L=Left, R=Right, S=Superior, I=Inferior)" style="position:absolute;bottom:34px;left:12px;z-index:20;pointer-events:none;"></canvas>
+        <div class="hud-hint"><span class="desktop-hint">Drag: Orbit · Shift/Right-Drag: Pan · Scroll: Zoom · Click any structure to inspect · WASD/Arrows: Keyboard Orbit · R: Reset</span><span class="mobile-hint">Drag to orbit · Pinch to zoom · Tap any structure to inspect</span></div>
         <div id="hoverTip"></div>
       </div>
 
-      <div class="stage-bar" role="toolbar" aria-label="3D viewport quick tools">
+      <div class="hud-tr" role="toolbar" aria-label="3D viewport quick tools">
         <button type="button" class="ctl-btn" id="btnTour">Guided Tour</button>
         <button type="button" class="ctl-btn" id="btnMeasure">Measure mm</button>
         <button type="button" class="ctl-btn" id="btnLabels3D">3D Labels</button>
-        <button type="button" class="ctl-btn mobile-only" id="btnToggleControls">Controls</button>
-        <button type="button" class="ctl-btn" id="btnToggleMri">Hide MRI</button>
+        <button type="button" class="ctl-btn mobile-only" id="btnMobileControls">Controls</button>
+        <button type="button" class="ctl-btn" id="btnSnapshot">Save PNG</button>
+        <button type="button" class="ctl-btn" id="btnToggleMri">Hide MRI Strip</button>
       </div>
 
       <section id="mriStrip" class="mri-strip" aria-label="Synchronized real MNI152 T1 MRI slices">
-        <div class="mri-row">
-          <div class="mri-cell">
-            <canvas id="mriAxial" width="160" height="160" title="Tap axial MNI152 slice"></canvas>
-            <small>Axial</small>
+        <canvas id="mriAxial" width="160" height="160" title="Click Axial MNI152 T1 MRI slice to move 3D crosshair"></canvas>
+        <canvas id="mriCoronal" width="160" height="160" title="Click Coronal MNI152 T1 MRI slice to move 3D crosshair"></canvas>
+        <canvas id="mriSagittal" width="160" height="160" title="Click Sagittal MNI152 T1 MRI slice to move 3D crosshair"></canvas>
+        <div class="mri-info">
+          <strong>Live MNI152 T1-MRI</strong>
+          Real 0.74 mm human brain MRI volume synchronized with 3D textured cutting planes &amp; stereotaxic reticle.
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
+            <button type="button" class="ctl-btn active" data-mricmap="t1" style="padding:3px 7px;font-size:0.68rem;">T1 Gray</button>
+            <button type="button" class="ctl-btn" data-mricmap="t2" style="padding:3px 7px;font-size:0.68rem;">T2 Invert</button>
+            <button type="button" class="ctl-btn" data-mricmap="hot" style="padding:3px 7px;font-size:0.68rem;">fMRI Hot</button>
+            <button type="button" class="ctl-btn" data-mricmap="viridis" style="padding:3px 7px;font-size:0.68rem;">Viridis</button>
           </div>
-          <div class="mri-cell">
-            <canvas id="mriCoronal" width="160" height="160" title="Tap coronal MNI152 slice"></canvas>
-            <small>Coronal</small>
-          </div>
-          <div class="mri-cell">
-            <canvas id="mriSagittal" width="160" height="160" title="Tap sagittal MNI152 slice"></canvas>
-            <small>Sagittal</small>
-          </div>
-        </div>
-        <div class="mri-cmaps">
-          <button type="button" class="ctl-btn active" data-mricmap="t1">T1 Gray</button>
-          <button type="button" class="ctl-btn" data-mricmap="t2">T2 Invert</button>
-          <button type="button" class="ctl-btn" data-mricmap="hot">fMRI Hot</button>
-          <button type="button" class="ctl-btn" data-mricmap="viridis">Viridis</button>
         </div>
       </section>
     </div>
 
-    <aside class="dock dock-right" aria-label="Selected structure details">
+    <aside class="dock dock-right" aria-label="Selected structure details and linked library">
+      <section id="zoeDockCopilot" class="zoe-dock-copilot" aria-label="Zoe Live 3D Brain Conversation Co-Pilot">
+        <div class="zoe-dock-head">
+          <strong>Zoe 3D Brain Co-Pilot</strong>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="ctl-btn" id="zoeDockResetBtn" title="Start fresh brain thread" style="padding:2px 6px;font-size:0.68rem;">New</button>
+            <button type="button" class="ctl-btn" id="zoeDockToggleBtn" style="padding:2px 6px;font-size:0.68rem;">Collapse</button>
+          </div>
+        </div>
+        <div id="zoeDockTopic" class="zoe-dock-topic"></div>
+        <div id="zoeDockBody">
+          <div id="zoeDockFeed" class="zoe-dock-feed" aria-live="polite"></div>
+          <form id="zoeDockForm" class="zoe-dock-form">
+            <label for="zoeDockInput" class="sr-only">Talk back and forth with Zoe while steering the 3D Brain</label>
+            <input id="zoeDockInput" type="text" placeholder="Ask Zoe or say 'blood supply?', 'trace circuit', 'x-ray'..." autocomplete="off"/>
+            <button type="submit" class="btn-sm">Send</button>
+          </form>
+          <div id="zoeDockFollowups" class="zoe-dock-chips"></div>
+        </div>
+      </section>
       <div class="sec-title">Quick Navigation</div>
       <label for="baQuickSelect" class="sr-only">Jump to Brodmann Area</label>
       <select id="baQuickSelect" class="qselect"></select>
@@ -498,6 +665,114 @@
     </aside>
   </section>
 
+  <!-- ═══════════════════ TAB 2: PHYSICS & METACOGNITION SWEEP WORKBENCH ═══════════════════ -->
+  <section id="panel-biomechanics" class="tab-panel" role="tabpanel" aria-label="Coupled Brain Biomechanics and Operational Metacognition Sweep Workbench">
+    <div class="page-wrap">
+      <div class="page-head">
+        <h2>Zoe × Dorothy Coupled Biomechanics &amp; Continuum Sweep Workbench</h2>
+        <p>Connects Kloster's Operational Metacognition sweep engine (<code>A_τ(p)</code>, spectral filtration <code>M₄¹ᐟ⁴</code>, Theorem 13 anytime stopping, Theorem 15 3-solver consensus, CERN coherent spike-rejection trigger, and NSA CNSA 2.0 SHA-384 provenance sealing) directly with the real 112,001-vertex MNI152 / ICBM152 / AAL-116 / CIT168 stereotaxic geometry.</p>
+      </div>
+
+      <div class="honesty-box">
+        <strong>Epistemic &amp; Clinical Scope Notice:</strong> This is an open computational continuum-mechanics and mathematical verification workbench built on population neuroimaging templates (MNI152 / ICBM152 / AAL-116 / CIT168). <code>clinical_diagnostic_claim = false</code>, <code>cure_claim = false</code>, <code>patient_specific = false</code>, <code>copyrighted_text_in_repo = false</code>. High-uncertainty regimes are explicitly flagged <strong>ABSTAIN / GATHER_MORE</strong> by Theorem 15 consensus rather than extrapolated.
+      </div>
+
+      <div id="bmKpiGrid" class="cad-grid" style="grid-template-columns:repeat(auto-fit,minmax(195px,1fr));"></div>
+
+      <div class="enc-sec">
+        <h3>Interactive 512-Run Coupled Sensitivity Sweep &amp; Theorem 15 Uncertainty Map</h3>
+        <p style="color:var(--muted);font-size:0.84rem;margin:0 0 10px;">Every dot is an independent 3-solver continuum evaluation across all 16 MNI152 compartments (Viscoelastic Zener SLS vs Linear Elastic vs Anisotropic Poroviscoelastic). <strong>Hover</strong> any run to inspect parameters; <strong>click any run</strong> to load its exact perturbation directly onto the 3D MNI152 Brain with live cross-section clipping.</p>
+        <div class="toolbar">
+          <label for="bmSweepScenario" class="sr-only">Filter sweep by physics model</label>
+          <select id="bmSweepScenario">
+            <option value="all">All 4 Physics Models (512 Runs)</option>
+            <option value="viscoelastic_strain">Viscoelastic Strain (Zener SLS)</option>
+            <option value="coup_contrecoup">Coup–Contrecoup Impact</option>
+            <option value="monro_kellie_icp">Monro–Kellie ICP / CSF</option>
+            <option value="mass_effect_invasion">Mass-Effect &amp; Invasion (Lamé + F-K)</option>
+          </select>
+          <label for="bmSweepVerdict" class="sr-only">Filter sweep by Zoe metacognition verdict</label>
+          <select id="bmSweepVerdict">
+            <option value="all">All Zoe Verdicts</option>
+            <option value="DECIDE_LOCALIZED">Confident Localized</option>
+            <option value="GATHER_MORE">Gather More</option>
+            <option value="ABSTAIN_MODEL_UNCERTAINTY">Abstain (Model Uncertainty)</option>
+          </select>
+          <label for="bmSweepXAxis" class="sr-only">Choose horizontal sweep metric</label>
+          <select id="bmSweepXAxis">
+            <option value="mps">X-Axis: Peak Principal Strain (MPS)</option>
+            <option value="icp">X-Axis: Intracranial Pressure (mmHg)</option>
+            <option value="mls">X-Axis: Midline Shift (mm)</option>
+          </select>
+          <button type="button" class="btn-sm" onclick="window.switchTab('brain3d');window.__DOROTHY_API.setRenderMode('biomech');">Open Live 3D Biomechanics Lab →</button>
+        </div>
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;">
+          <canvas id="bmSweepCanvas" width="1120" height="360" style="width:100%;height:auto;display:block;border-radius:8px;cursor:crosshair;"></canvas>
+          <div id="bmSweepHover" style="margin-top:8px;font-size:0.79rem;font-family:ui-monospace,monospace;color:#cfe8ff;min-height:38px;">Hover over any of the 512 sweep points to inspect exact continuum outputs &amp; Zoe Theorem 15 consensus metrics. Click any point to load it on the 3D brain.</div>
+        </div>
+      </div>
+
+      <div class="enc-sec">
+        <h3>Verified Analytical Benchmarks (Zener SLS Viscoelasticity &amp; Marmarou Monro–Kellie ICP)</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;">
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;">
+            <canvas id="bmZenerCanvas" width="540" height="240" style="width:100%;height:auto;display:block;border-radius:6px;"></canvas>
+          </div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;">
+            <canvas id="bmMarmarouCanvas" width="540" height="240" style="width:100%;height:auto;display:block;border-radius:6px;"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="enc-sec">
+        <h3>SymPy Symbolic Proofs, Analytical Benchmarks &amp; Reproducible Negative Controls</h3>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Check / Benchmark</th><th>Mathematical &amp; Experimental Grounding</th><th>Measured Result</th><th>Status</th></tr></thead>
+          <tbody id="bmBenchTable"></tbody>
+        </table></div>
+        <div id="bmSealBox" class="honesty-box" style="margin-top:14px;border-left-color:var(--cyan);font-family:ui-monospace,monospace;font-size:0.76rem;word-break:break-all;"></div>
+      </div>
+
+      <div class="enc-sec">
+        <h3>Computed Verification &amp; 10,000-Variant Pediatric Discovery Plates</h3>
+        <div class="poster-banner" style="margin-bottom:14px;">
+          <img src="previews/zoe_biomechanics_workbench_plate.png" alt="6-panel Zoe x Dorothy Biomechanics Workbench computed verification plate" style="width:320px;height:194px;object-fit:cover;" onclick="window.openLightbox('previews/zoe_biomechanics_workbench_plate.png', 'Zoe x Dorothy Biomechanics Workbench Verification Plate', '6-panel computed plate: Zener SLS relaxation, Marmarou Monro-Kellie ICP/CPP, 512-run Theorem 15 uncertainty sweep, CERN spike rejection, Theorem 13/15 negative controls, and CNSA 2.0 seal.')"/>
+          <div>
+            <h3>Offline Verification &amp; Negative Controls Plate</h3>
+            <p style="margin:0 0 10px;color:var(--muted);">Reproducible offline via <code>python3 scripts/verify_dorothy_biomechanics_workbench.py</code> with 0 cloud tokens and exact SymPy 1.14.0 residuals = 0.</p>
+            <a class="btn-sm" href="previews/zoe_biomechanics_workbench_plate.png" target="_blank" rel="noopener">Open Full-Resolution Plate (PNG)</a>
+          </div>
+        </div>
+        <div class="poster-banner">
+          <img src="previews/zoe_dorothy_pediatric_discovery.png" alt="6-panel Zoe x Dorothy 10,000-Variant Pediatric and Adult Discovery Engine plate" style="width:320px;height:194px;object-fit:cover;" onclick="window.openLightbox('previews/zoe_dorothy_pediatric_discovery.png', 'Zoe x Dorothy 10,000-Variant Pediatric & Adult Discovery Plate', '269,000+ coupled variants/sec: SymPy-proved 3.25x Shapiro pediatric PVI sensitivity, paired 1-yr vs 35-yr 10 mL control (40.1 vs 11.4 mmHg), hidden deep-shear & bridging-vein discovery, and 0% zero-load / 98.8% scramble negative controls.')"/>
+          <div>
+            <h3>Shared-Environment 10,000-Variant Pediatric &amp; Adult Discovery Plate</h3>
+            <p style="margin:0 0 10px;color:var(--muted);">Reproducible offline via <code>python3 scripts/verify_zoe_dorothy_discovery.py</code> (&gt;260,000 variants/sec in Python + live &gt;1,000 variants/sec browser scanner inside the 3D Brain right dock).</p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <a class="btn-sm" href="previews/zoe_dorothy_pediatric_discovery.png" target="_blank" rel="noopener">Open Full-Resolution Plate (PNG)</a>
+              <button type="button" class="btn-sm" onclick="window.switchTab('brain3d');window.__DOROTHY_API.setRenderMode('biomech');">Launch Zoe 3D Co-Pilot →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="enc-sec">
+        <h3>Open Peer-Reviewed Literature &amp; Dorothy 135-Book Study Bibliography Anchors</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;">
+          <div>
+            <h4 style="margin:0 0 8px;color:var(--cyan);font-size:0.86rem;">Open Peer-Reviewed Continuum &amp; Neuro-Mechanics Literature</h4>
+            <div id="bmLitList" class="mini-books"></div>
+          </div>
+          <div>
+            <h4 style="margin:0 0 8px;color:var(--gold);font-size:0.86rem;">Matched Dorothy 135-Book Study Bibliography (Citations Only · 0 Copyrighted Text)</h4>
+            <div id="bmBibAnchors" class="mini-books"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ TAB 3: ASK ZOE NEUROSCIENCE Q&A ═══════════════════ -->
   <section id="panel-askzoe" class="tab-panel" role="tabpanel" aria-label="Ask Zoe Brain and Neuroscience Questions">
     <div class="page-wrap">
       <div class="page-head">
@@ -508,19 +783,29 @@
         <div id="zoeNeuroFeed" class="zoe-feed" aria-live="polite"></div>
         <form id="zoeNeuroForm" class="zoe-form">
           <label for="zoeNeuroInput" class="sr-only">Ask Zoe a brain or neuroscience question</label>
-          <input id="zoeNeuroInput" type="text" placeholder="Ask about Broca, Hippocampus, CN X, EEG..." autocomplete="off"/>
+          <input id="zoeNeuroInput" type="text" placeholder="Ask about Broca's Area, Hippocampus, CN X, MCA stroke, EEG waves..." autocomplete="off"/>
           <button type="submit">Ask Zoe</button>
         </form>
       </div>
     </div>
   </section>
 
+  <!-- ═══════════════════ TAB 3: VIDEOS & HD OBSERVATORY GALLERY ═══════════════════ -->
   <section id="panel-media" class="tab-panel" role="tabpanel" aria-label="Dorothy Brain Videos and High-Resolution Gallery">
     <div class="page-wrap">
       <div class="page-head">
         <h2>Videos &amp; Gallery</h2>
       </div>
       <div class="video-grid">
+        <article class="video-card">
+          <video controls playsinline preload="metadata" poster="previews/desktop_zoe_home_centerpiece.png">
+            <source src="previews/zoe_app_research_partner_tour.mp4" type="video/mp4"/>
+          </video>
+          <div class="plate-meta">
+            <span class="pill-cat">Live Pixel 7 Walkthrough · 23s</span>
+            <h3>Zoe Research Partner &amp; Dorothy 3D Brain App Tour</h3>
+          </div>
+        </article>
         <article class="video-card">
           <video controls playsinline preload="metadata" poster="previews/01_hero_tissue.jpg">
             <source src="previews/dorothy_observatory_reel.mp4" type="video/mp4"/>
@@ -535,7 +820,7 @@
             <source src="previews/dorothy_brain_tour.mp4" type="video/mp4"/>
           </video>
           <div class="plate-meta">
-            <span class="pill-cat">Walkthrough · 28s</span>
+            <span class="pill-cat">Deep Shader Tour · 28s</span>
             <h3>Interactive Mobile 3D Brain Tour</h3>
           </div>
         </article>
@@ -544,91 +829,152 @@
     </div>
   </section>
 
-  <section id="panel-plates" class="tab-panel" role="tabpanel" aria-label="Verified anatomical plates">
+  <!-- ═══════════════════ TAB 4: VERIFIED PLATES & POSTER ═══════════════════ -->
+  <section id="panel-plates" class="tab-panel" role="tabpanel" aria-label="Verified Anatomical Plates and Wall Poster">
     <div class="page-wrap">
       <div class="page-head">
-        <h2>Verified Anatomical Plates &amp; Wall Chart</h2>
-        <p>Public-domain, CC-BY medical illustrations, and audited custom vector diagrams. Tap any plate to zoom full-screen.</p>
+        <h2>Verified Anatomical Plates &amp; Ultra-HD Wall Chart</h2>
+        <p>Every plate below is a peer-reviewed public-domain, CC-BY medical illustration, or audited custom vector diagram from the Human Brain Atlas, with zero AI-hallucinated anatomical labels. Click any plate to zoom full-screen.</p>
       </div>
+
       <div class="poster-banner">
-        <img src="plates/COMPLETE_HUMAN_BRAIN_MAP_POSTER.jpg" alt="Complete Human Brain Map master wall-chart poster" data-lb-src="plates/COMPLETE_HUMAN_BRAIN_MAP_POSTER.jpg" data-lb-title="Complete Human Brain Map Poster" data-lb-desc="12 verified anatomical plates arranged in a 4x3 master human neuroanatomy wall chart."/>
+        <img src="plates/COMPLETE_HUMAN_BRAIN_MAP_POSTER.png" alt="Complete Human Brain Map 4800 by 3200 master wall-chart poster" onclick="window.openLightbox('plates/COMPLETE_HUMAN_BRAIN_MAP_POSTER.png', 'Complete Human Brain Map Poster (4800 x 3200)', '12 verified anatomical plates arranged in a printable ultra-HD 4x3 editorial wall chart.')"/>
         <div>
-          <h3>Complete Human Brain Map Wall Chart</h3>
-          <p style="margin:0;color:var(--muted);font-size:0.82rem;">Tap the chart to inspect lateral/medial gyri, Brodmann areas, cranial nerves I-XII, basal ganglia, limbic system, ventricles, Circle of Willis, vascular territories, DTI tracts, and cerebellum.</p>
+          <h3>Complete Human Brain Map: 4800 × 3200 Ultra-HD Wall Chart</h3>
+          <p style="margin:0 0 10px;color:var(--muted);">Printable 4×3 master wall-chart poster uniting lateral/medial gyri, Brodmann areas, cranial nerves I–XII, basal ganglia, limbic system, ventricles, Circle of Willis, vascular territories, DTI tractography, and cerebellar anatomy.</p>
+          <a class="btn-sm" href="plates/COMPLETE_HUMAN_BRAIN_MAP_POSTER.png" target="_blank" rel="noopener">Open Full-Resolution Poster (PNG)</a>
         </div>
       </div>
+
       <div id="platesGrid" class="plates-grid"></div>
     </div>
   </section>
 
-  <section id="panel-encyclopedia" class="tab-panel" role="tabpanel" aria-label="Neuroanatomy reference tables">
+  <!-- ═══════════════════ TAB 3: NEUROANATOMY ENCYCLOPEDIA ═══════════════════ -->
+  <section id="panel-encyclopedia" class="tab-panel" role="tabpanel" aria-label="Complete Neuroanatomy Reference Tables">
     <div class="page-wrap">
       <div class="page-head">
-        <h2>Verified Human Neuroanatomy Reference</h2>
-        <p>Tap <strong>Fly to 3D</strong> on any Brodmann area or cranial nerve to glide directly to its exact MNI152 coordinate.</p>
+        <h2>Complete Verified Human Neuroanatomy Reference</h2>
+        <p>I'm maintaining strict scientific accuracy across every entry below: click <strong>Fly to 3D</strong> on any Brodmann area or cranial nerve to glide directly to its exact MNI152 stereotaxic coordinate in the 3D Explorer.</p>
       </div>
 
       <div class="honesty-box">
-        <strong>Scientific Scope Note:</strong> This observatory unites real human stereotaxic MRI templates (ICBM152, AAL-116, Pauli CIT168 subcortical atlas, MNI152 T1 volume) with classical macroanatomy and cytoarchitecture. Educational research reference only, not for clinical diagnosis.
+        <strong>Scientific Scope &amp; Honesty Note:</strong> This observatory unites real human stereotaxic MRI templates (ICBM152, AAL-116, Pauli CIT168 subcortical atlas, MNI152 T1 volume) with verified classical macroanatomy and cytoarchitecture. A complete single-synapse whole-brain human connectome (~86 billion neurons, ~100 trillion synapses) does not yet exist in neuroscience; nanoscale electron-microscopy reconstructions such as the H01 dataset currently cover cubic-millimeter cortical samples. All Brodmann comparative numbering notes (BA 12, 13–16, 48–51) are explicitly preserved.
       </div>
 
       <div class="enc-sec">
-        <h3>All 52 Brodmann Cytoarchitectonic Areas (MNI152)</h3>
+        <h3>All 52 Brodmann Cytoarchitectonic Areas (MNI152 Coordinates)</h3>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>Area</th><th>Lobe</th><th>Region</th><th>MNI</th><th>Function</th><th>3D</th></tr></thead>
+          <thead><tr><th>Area</th><th>Lobe</th><th>Anatomical Region</th><th>MNI (mm)</th><th>Verified Function &amp; Notes</th><th>3D</th></tr></thead>
           <tbody id="tblBrodmann"></tbody>
         </table></div>
       </div>
 
       <div class="enc-sec">
-        <h3>All 12 Cranial Nerves (CN I-XII)</h3>
+        <h3>All 12 Cranial Nerves (CN I–XII)</h3>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>Nerve</th><th>Name</th><th>Modality</th><th>Origin</th><th>Foramen</th><th>Function</th><th>3D</th></tr></thead>
+          <thead><tr><th>Nerve</th><th>Name</th><th>Modality</th><th>Anatomical Origin</th><th>Skull Foramen</th><th>Verified Function</th><th>3D</th></tr></thead>
           <tbody id="tblCranial"></tbody>
         </table></div>
       </div>
 
       <div class="enc-sec">
-        <h3>Major White-Matter DTI Pathways</h3>
+        <h3>Major White-Matter DTI Tractography Pathways</h3>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>Tract</th><th>Class</th><th>Connections</th><th>Function</th></tr></thead>
+          <thead><tr><th>Tract</th><th>Class &amp; DTI Color</th><th>Connections</th><th>Function</th></tr></thead>
           <tbody id="tblTracts"></tbody>
         </table></div>
       </div>
 
       <div class="enc-sec">
-        <h3>Cerebrovascular Arterial Territories</h3>
+        <h3>Cerebrovascular Arterial Territories &amp; Venous Sinuses</h3>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>Vessel</th><th>Circulation</th><th>Territory</th><th>Clinical Localization</th></tr></thead>
+          <thead><tr><th>Vessel</th><th>Circulation</th><th>Anatomical Territory</th><th>Clinical Stroke Localization</th></tr></thead>
           <tbody id="tblVascular"></tbody>
         </table></div>
       </div>
 
       <div class="enc-sec">
-        <h3>Six-Layer Neocortical Cytoarchitecture</h3>
+        <h3>Six-Layer Neocortical Cytoarchitecture (Layers I–VI)</h3>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>Layer</th><th>Name</th><th>Cells</th><th>Input / Output</th></tr></thead>
+          <thead><tr><th>Layer</th><th>Name</th><th>Principal Cell Types</th><th>Primary Input / Output</th></tr></thead>
           <tbody id="tblLayers"></tbody>
         </table></div>
       </div>
 
       <div class="enc-sec">
-        <h3>Major Neuromodulatory Systems</h3>
+        <h3>Major Neuromodulatory &amp; Fast Neurotransmitter Systems</h3>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>Neurotransmitter</th><th>Origins</th><th>Pathways &amp; Role</th></tr></thead>
+          <thead><tr><th>Neurotransmitter</th><th>Principal Origins</th><th>Pathways &amp; Functional Role</th></tr></thead>
           <tbody id="tblModulators"></tbody>
         </table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ TAB 4: DOROTHY LIBRARY & 13,665-FIGURE VAULT ═══════════════════ -->
+  <section id="panel-vault" class="tab-panel" role="tabpanel" aria-label="Dorothy Research Library, CAD 3D Models and Figure Vault">
+    <div class="page-wrap">
+      <div class="page-head">
+        <h2 id="vaultTitle">Dorothy Brain Library, CAD / 3D-Print Exports &amp; Open-Source Catalog</h2>
+        <p>Standard <code>.OBJ</code> / <code>.PLY</code> / <code>.STL</code> (3D-printing) MNI152 brain meshes and a 1-click Blender 4/5 Python auto-importer ready for Blender 5, ZBrush, AutoCAD 2027, Unity 6, Unreal Engine 5, Godot 4, and Dorothy's Neurogarden, alongside the 6-pillar O'Reilly and NIRMT research reading list.</p>
+      </div>
+
+      <div class="enc-sec">
+        <h3>Ready-to-Import 3D Brain Meshes (.OBJ, .PLY &amp; .STL in MNI152 Millimeters + Blender 5 Script)</h3>
+        <div id="cadGrid" class="cad-grid"></div>
+      </div>
+
+      <div class="enc-sec">
+        <h3 id="vaultFiguresHeading">Research Figure Vault &amp; Bibliographic Catalog</h3>
+        <div class="toolbar">
+          <label for="vaultPillar" class="sr-only">Filter figures by library pillar</label>
+          <select id="vaultPillar"></select>
+          <label for="vaultImgSearch" class="sr-only">Search figures by book slug or filename</label>
+          <input id="vaultImgSearch" type="search" placeholder="Search 13,665 figures by book title (e.g. cerebellum, vulkan, autocad, blender, mri, textile)..."/>
+          <button type="button" class="btn-sm" id="btnVaultPrev">Previous 48</button>
+          <button type="button" class="btn-sm" id="btnVaultNext">Next 48</button>
+          <span id="vaultPageInfo" style="font-size:0.8rem;color:var(--muted);"></span>
+        </div>
+        <div id="vaultGrid" class="vault-grid"></div>
+      </div>
+
+      <div class="enc-sec">
+        <h3>O'Reilly 6-Pillar Textbooks (<span id="vaultBookCount"></span>)</h3>
+        <div class="toolbar">
+          <label for="bookSearch" class="sr-only">Search O'Reilly books</label>
+          <input id="bookSearch" type="search" placeholder="Filter O'Reilly textbooks by title, publisher, ISBN, or status..."/>
+          <label for="bookPillar" class="sr-only">Filter books by pillar</label>
+          <select id="bookPillar">
+            <option value="">All 6 Pillars</option>
+            <option value="00-human-brain">00: Human Brain &amp; Neuroimaging</option>
+            <option value="01-science-imaging">01: Science &amp; Medical Imaging</option>
+            <option value="02-3d-modeling">02: 3D Modeling &amp; Graphics</option>
+            <option value="03-video-game-design">03: Video Game Design &amp; Engines</option>
+            <option value="04-autocad-cad">04: AutoCAD &amp; Engineering CAD</option>
+            <option value="05-biomechanics-textiles">05: Biomechanics &amp; Textiles</option>
+          </select>
+        </div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Pillar</th><th>Title</th><th>Year</th><th>Publisher</th><th>Chapters</th><th>Images</th><th>Status</th><th>Book</th></tr></thead>
+          <tbody id="tblBooks"></tbody>
+        </table></div>
+      </div>
+
+      <div class="enc-sec">
+        <h3>NIRMT Textile &amp; Biomechanical Engineering PDFs (<span id="nirmtCount"></span>)</h3>
+        <div id="nirmtGrid" class="pdf-grid"></div>
       </div>
     </div>
   </section>
 </main>
 
 <div id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lb-title">
-  <button id="lb-close" type="button" onclick="window.closeLightbox()" aria-label="Close enlarged figure">Close</button>
+  <button id="lb-close" type="button" onclick="window.closeLightbox()" aria-label="Close enlarged figure">Close (Esc)</button>
   <img id="lb-img" alt=""/>
   <div id="lb-caption">
-    <h3 id="lb-title" style="margin:0 0 6px;color:#f5d078;font-size:1rem;"></h3>
-    <p id="lb-desc" style="margin:0;color:#d1d5db;font-size:0.84rem;"></p>
+    <h3 id="lb-title" style="margin:0 0 6px;color:#f5d078;"></h3>
+    <p id="lb-desc" style="margin:0;color:#d1d5db;font-size:0.9rem;"></p>
   </div>
 </div>
 
@@ -636,17 +982,26 @@
 <script src="data/brain_meshes.js"></script>
 <script src="data/atlas_encyclopedia.js"></script>
 <script src="data/library_vault.js"></script>
+<script src="data/biomechanics_benchmarks.js"></script>
+<script src="data/zoe_discovery_catalog.js"></script>
 <script src="assets/observatory.js"></script>
+<script src="assets/biomechanics_workbench.js"></script>
+<script src="assets/zoe_3d_copilot.js"></script>
 <script src="assets/zoe_neuro_qa.js"></script>
 <script>
   (function () {
-    const btn = document.getElementById('btnToggleControls');
+    const btn = document.getElementById('btnMobileControls');
     const dock = document.getElementById('controlsDock');
     if (btn && dock) {
       btn.addEventListener('click', function () {
         const open = dock.classList.toggle('open');
         btn.classList.toggle('active', open);
         btn.textContent = open ? 'Hide Controls' : 'Controls';
+      });
+    }
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
       });
     }
   })();

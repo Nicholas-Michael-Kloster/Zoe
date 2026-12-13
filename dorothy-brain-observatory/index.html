@@ -346,6 +346,81 @@
     .dock-controls.open { display: block; }
     .dock-right { order: 3; border-left: 0; border-top: 1px solid var(--border); }
   }
+
+  /* Live Docked Zoe 3D Brain Co-Pilot */
+  .zoe-dock-copilot {
+    background: linear-gradient(180deg, rgba(16, 29, 49, 0.96), rgba(11, 18, 31, 0.96));
+    border: 1px solid #284b7a;
+    border-radius: 10px;
+    padding: 9px 10px;
+    margin-bottom: 12px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+  .zoe-dock-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .zoe-dock-head strong {
+    color: var(--gold);
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+  }
+  .zoe-dock-topic {
+    font-size: 0.7rem;
+    color: var(--emerald);
+    margin-bottom: 6px;
+    display: none;
+  }
+  .zoe-dock-topic.active { display: block; }
+  .zoe-dock-feed {
+    max-height: 225px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 7px;
+    padding-right: 2px;
+  }
+  .zoe-dock-msg {
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 0.76rem;
+    line-height: 1.38;
+  }
+  .zoe-dock-msg.user {
+    background: #18304f;
+    color: #fff;
+    align-self: flex-end;
+    max-width: 92%;
+  }
+  .zoe-dock-msg.zoe {
+    background: #0b1322;
+    border: 1px solid #1f3352;
+    color: #dbe7f7;
+  }
+  .zoe-dock-form {
+    display: flex;
+    gap: 5px;
+  }
+  .zoe-dock-form input {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 0.76rem;
+  }
+  .zoe-dock-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+  }
 </style>
 </head>
 <body>
@@ -563,6 +638,25 @@
     </div>
 
     <aside class="dock dock-right" aria-label="Selected structure details and linked library">
+      <section id="zoeDockCopilot" class="zoe-dock-copilot" aria-label="Zoe Live 3D Brain Conversation Co-Pilot">
+        <div class="zoe-dock-head">
+          <strong>Zoe 3D Brain Co-Pilot</strong>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="ctl-btn" id="zoeDockResetBtn" title="Start fresh brain thread" style="padding:2px 6px;font-size:0.68rem;">New</button>
+            <button type="button" class="ctl-btn" id="zoeDockToggleBtn" style="padding:2px 6px;font-size:0.68rem;">Collapse</button>
+          </div>
+        </div>
+        <div id="zoeDockTopic" class="zoe-dock-topic"></div>
+        <div id="zoeDockBody">
+          <div id="zoeDockFeed" class="zoe-dock-feed" aria-live="polite"></div>
+          <form id="zoeDockForm" class="zoe-dock-form">
+            <label for="zoeDockInput" class="sr-only">Talk back and forth with Zoe while steering the 3D Brain</label>
+            <input id="zoeDockInput" type="text" placeholder="Ask Zoe or say 'blood supply?', 'trace circuit', 'x-ray'..." autocomplete="off"/>
+            <button type="submit" class="btn-sm">Send</button>
+          </form>
+          <div id="zoeDockFollowups" class="zoe-dock-chips"></div>
+        </div>
+      </section>
       <div class="sec-title">Quick Navigation</div>
       <label for="baQuickSelect" class="sr-only">Jump to Brodmann Area</label>
       <select id="baQuickSelect" class="qselect"></select>

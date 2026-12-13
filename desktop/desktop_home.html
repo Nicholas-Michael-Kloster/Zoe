@@ -1182,6 +1182,38 @@
     font-size: 0.74rem;
     font-weight: 600;
   }
+    .gemini-brain-jump-btn {
+      appearance: none;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(14, 34, 58, 0.88);
+      color: #f5d078;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+    .gemini-brain-jump-btn:hover {
+      background: rgba(24, 56, 94, 0.96);
+      border-color: #f5d078;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .talk-topic-continuity {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0 8px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(20, 32, 52, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #cfe4ff;
+      font-size: 0.76rem;
+      width: fit-content;
+    }
+    .talk-topic-continuity.is-visible { display: inline-flex; }
   .gemini-send-circle {
     display: inline-flex;
     align-items: center;
@@ -3727,6 +3759,53 @@ Glioblastoma botanical screening lane</textarea></label>
 
     let pendingResetHistory = false;
     let chatInFlight = false;
+    let activeConversationId = 'desk-' + Date.now().toString(36);
+    let pendingBrainCommands = [];
+
+    function postCommandToBrainFrame(cmd) {
+      const frame = document.getElementById('frameBrain');
+      if (!frame) return false;
+      const msg = Object.assign({ type: 'zoe:brain:command' }, cmd || {});
+      const curSrc = String(frame.getAttribute ? (frame.getAttribute('src') || '') : (frame.src || ''));
+      if (!curSrc || curSrc === 'about:blank') {
+        pendingBrainCommands.push(msg);
+        if (typeof frame.addEventListener === 'function' && !frame.__zoeLoadBound) {
+          frame.__zoeLoadBound = true;
+          frame.addEventListener('load', function () {
+            setTimeout(function () {
+              const q = pendingBrainCommands.splice(0, pendingBrainCommands.length);
+              q.forEach(function (m) {
+                try { if (frame.contentWindow) frame.contentWindow.postMessage(m, '*'); } catch (e) {}
+              });
+            }, 220);
+          });
+        }
+        frame.src = '/brain/index.html';
+        return true;
+      }
+      try {
+        if (frame.contentWindow && typeof frame.contentWindow.postMessage === 'function') {
+          frame.contentWindow.postMessage(msg, '*');
+          return true;
+        }
+      } catch (e) {}
+      pendingBrainCommands.push(msg);
+      return false;
+    }
+
+    function openBrainAndSteer(opts) {
+      if (typeof switchUnifiedPane === 'function') switchUnifiedPane('brain');
+      const wrap = document.getElementById('brainInlineWrap');
+      const cardBtn = document.getElementById('brainModeCardBtn');
+      const inlBtn = document.getElementById('brainModeInlineBtn');
+      if (wrap && wrap.style) wrap.style.display = 'block';
+      if (inlBtn && inlBtn.classList) inlBtn.classList.add('is-active');
+      if (cardBtn && cardBtn.classList) cardBtn.classList.remove('is-active');
+      postCommandToBrainFrame(opts || {});
+      if (wrap && typeof wrap.scrollIntoView === 'function') {
+        try { wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+      }
+    }
 
     function scrollChatToBottom(targetEl) {
       try {
@@ -3872,6 +3951,26 @@ Glioblastoma botanical screening lane</textarea></label>
           tPill.className = 'gemini-tool-pill';
           tPill.textContent = noEmDash(String(tItem.label));
           actionsRow.appendChild(tPill);
+          if (tItem.brain_query || tItem.brain_action) {
+            const jumpBtn = document.createElement('button');
+            jumpBtn.type = 'button';
+            jumpBtn.className = 'gemini-brain-jump-btn';
+            const actLbl = (tItem.brain_action && tItem.brain_action.label)
+              ? String(tItem.brain_action.label)
+              : ('Open ' + String(tItem.label).replace(/^3D Brain\s*·\s*/, '') + ' in 3D Brain');
+            const mniPart = (Array.isArray(tItem.mni) && tItem.mni.length === 3)
+              ? (' · MNI (' + tItem.mni.join(', ') + ')')
+              : '';
+            jumpBtn.textContent = noEmDash(actLbl + mniPart);
+            jumpBtn.addEventListener('click', function () {
+              openBrainAndSteer({
+                action: tItem.brain_action || null,
+                query: tItem.brain_query || '',
+                askPrompt: ''
+              });
+            });
+            actionsRow.appendChild(jumpBtn);
+          }
         });
       }
 
@@ -4059,6 +4158,7 @@ Glioblastoma botanical screening lane</textarea></label>
               tau: tauVal,
               steer_metacognition: true,
               reset_history: shouldReset,
+              conversation_id: activeConversationId,
               allow_cloud_escalation: allowCloudEsc,
               consensus_mode: consensusMode
             };
@@ -4103,6 +4203,9 @@ Glioblastoma botanical screening lane</textarea></label>
           prompt: prompt
         });
         renderLiveEquationTelemetry(res);
+        if (res && res.conversation_context && res.conversation_context.active_topic && micHint) {
+          micHint.dataset.activeTopic = noEmDash(String(res.conversation_context.active_topic));
+        }
         if (autoSpeakEl.checked) {
           speakSisterText(res.reply, persona, voiceBadge);
         }
@@ -4114,7 +4217,8 @@ Glioblastoma botanical screening lane</textarea></label>
           sendBtn.textContent = 'Send';
         }
         if (micHint) {
-          micHint.textContent = 'Nuclide Research · Zoe + you run locally at $0.00 with 7-Eq Operational Metacognition (Advisory only).';
+          const activeTop = (micHint.dataset && micHint.dataset.activeTopic) ? (' · Active focus: ' + micHint.dataset.activeTopic) : '';
+          micHint.textContent = noEmDash('Nuclide Research · Zoe + you ($0.00 local 7-Eq Operational Metacognition)' + activeTop);
         }
         if (chatInput && typeof chatInput.focus === 'function') {
           chatInput.focus();
@@ -4999,12 +5103,44 @@ Glioblastoma botanical screening lane</textarea></label>
     askForm.addEventListener('submit', function (e) {
       e.preventDefault();
       const q = (askInput.value || '').trim();
-      if (!q) {
-        window.location.href = '/brain/index.html?tab=askzoe';
-        return;
-      }
-      window.location.href = '/brain/index.html?tab=askzoe&q=' + encodeURIComponent(q);
+      if (askInput) askInput.value = '';
+      openBrainAndSteer(q ? { askPrompt: q, openCopilot: true } : { openCopilot: true });
     });
+    document.querySelectorAll('#paneBrain .topic-btn, #paneBrain .btn-gold, #paneBrain .btn-sub, #paneBrain .hero-visual').forEach(function (lnk) {
+      lnk.addEventListener('click', function (e) {
+        if (e && (e.metaKey || e.ctrlKey || e.shiftKey)) return;
+        const href = String((lnk.getAttribute && lnk.getAttribute('href')) || '');
+        if (href.indexOf('/brain/index.html') !== 0) return;
+        e.preventDefault();
+        const qIdx = href.indexOf('?');
+        let tab = 'brain3d';
+        let q = '';
+        if (qIdx >= 0) {
+          try {
+            const sp = new URLSearchParams(href.slice(qIdx + 1));
+            tab = sp.get('tab') || 'brain3d';
+            q = sp.get('q') || '';
+          } catch (_) {}
+        }
+        if (q) {
+          openBrainAndSteer({ askPrompt: q, openCopilot: true });
+        } else if (tab === 'askzoe') {
+          openBrainAndSteer({ openCopilot: true });
+        } else {
+          openBrainAndSteer({ switchTab: tab });
+        }
+      });
+    });
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('message', function (ev) {
+        const d = ev && ev.data;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'zoe:brain:open-full-talk' && d.prompt) {
+          switchUnifiedPane('talk');
+          sendChatPrompt(String(d.prompt));
+        }
+      });
+    }
 
     const UNIFIED_PANE_IDS = {
       talk: 'paneTalk',
@@ -5496,6 +5632,7 @@ Glioblastoma botanical screening lane</textarea></label>
           const heroEl = document.getElementById('geminiHero');
           if (heroEl && heroEl.classList) heroEl.classList.remove('is-hidden');
           pendingResetHistory = true;
+          activeConversationId = 'desk-' + Date.now().toString(36);
           stopAllSpeech();
           toggleStudioDrawer(false);
           if (chatInput && typeof chatInput.focus === 'function') chatInput.focus();

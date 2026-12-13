@@ -2126,17 +2126,603 @@ def try_sympy_math_tool(prompt: str) -> dict[str, Any] | None:
 # ---------------------------------------------------------------------------
 
 
-def _try_brain_atlas_tool(prompt: str) -> dict[str, Any] | None:
+
+# ---------------------------------------------------------------------------
+# Full 130+ Entry Stereotaxic DOROTHY_ATLAS Loader & Multi-Turn Focus Engine
+# ---------------------------------------------------------------------------
+
+_DOROTHY_ATLAS_LOCK = threading.Lock()
+_CACHED_DOROTHY_CORPUS: list[dict[str, Any]] | None = None
+
+_ROMAN_CN_MAP: dict[str, int] = {
+    "i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6,
+    "vii": 7, "viii": 8, "ix": 9, "x": 10, "xi": 11, "xii": 12,
+}
+
+_NEURO_STOP_WORDS: frozenset[str] = frozenset({
+    "the", "a", "an", "is", "are", "was", "were", "what", "where", "how", "why",
+    "who", "which", "does", "do", "did", "can", "could", "would", "should", "tell",
+    "me", "us", "about", "explain", "show", "in", "on", "at", "to", "for", "of",
+    "with", "and", "or", "from", "by", "as", "it", "its", "that", "this", "there",
+    "their", "they", "them", "please", "zoe", "brain", "area", "region", "part",
+    "more", "deeper", "detail", "details", "into", "go", "lets", "let", "we",
+})
+
+_ANAPHORA_CUE_RE = re.compile(
+    r"\b(?:it|its|that|this|there|they|them|same|above|previous|"
+    r"blood\s+supply|vascular|arter(?:y|ies)|perfusion|feeds?|suppl(?:y|ies)|"
+    r"connect(?:s|ed|ions?)?|tracts?|pathways?|circuits?|loops?|projects?|"
+    r"foramen|exit|origin|modality|mni|coordinates?|stereotaxic|where\s+is|"
+    r"damage[ds]?|lesions?|strokes?|ischemi[ac]|occlusions?|deficits?|injur(?:y|ed)|"
+    r"slice|mri|cutaway|xray|x-ray|continuum|shader|fly|zoom|focus|"
+    r"go\s+deeper|tell\s+me\s+more|more\s+about|why|how\s+does)\b",
+    re.IGNORECASE,
+)
+
+_STRUCTURE_ALIASES: dict[str, tuple[str, ...]] = {
+    "Limbic": ("hippocampus", "hippocampal", "amygdala", "limbic", "entorhinal", "parahippocampal", "papez"),
+    "Frontal": ("frontal lobe", "prefrontal", "motor cortex", "precentral"),
+    "Parietal": ("parietal lobe", "somatosensory", "postcentral", "homunculus"),
+    "Temporal": ("temporal lobe", "heschl", "fusiform"),
+    "Occipital": ("occipital lobe", "visual cortex", "calcarine", "striate"),
+    "Insula": ("insula", "insular", "island of reil", "interoception"),
+    "Cerebellum": ("cerebellum", "cerebellar", "vermis", "purkinje", "dentate"),
+    "Brainstem": ("brainstem", "midbrain", "pons", "medulla"),
+    "Thalamus": ("thalamus", "thalamic", "diencephalon", "pulvinar", "geniculate", "lgn", "mgn"),
+    "BasalGanglia": ("basal ganglia", "striatum", "caudate", "putamen", "pallidus", "substantia nigra", "subthalamic", "cit168", "accumbens"),
+    "CorpusCallosum": ("corpus callosum", "callosum", "splenium", "genu", "interhemispheric"),
+    "Ventricles": ("ventricle", "ventricles", "ventricular", "csf", "cerebrospinal", "choroid plexus", "aqueduct"),
+    "Vascular": ("circle of willis", "willis", "cerebral arterial", "internal carotid", "vertebrobasilar"),
+    "CranialNerves": ("cranial nerves",),
+    "WhiteMatter": ("white matter", "connectome", "tractography", "dti"),
+}
+
+
+def _norm_neuro_text(text: str) -> str:
+    return re.sub(r"[^a-z0-9\s\-]", " ", str(text or "").lower()).replace("-", " ")
+
+
+def _parse_dorothy_atlas_json(repo_root: Path | None = None) -> dict[str, Any]:
+    root = repo_root or Path(__file__).resolve().parents[1]
+    candidates = (
+        root / "dorothy-brain-observatory" / "data" / "atlas_encyclopedia.js",
+        Path(__file__).resolve().parents[1] / "dorothy-brain-observatory" / "data" / "atlas_encyclopedia.js",
+    )
+    for cand in candidates:
+        if cand.is_file():
+            try:
+                raw = cand.read_text(encoding="utf-8")
+                eq_idx = raw.find("=")
+                brace_idx = raw.find("{", eq_idx if eq_idx >= 0 else 0)
+                end_idx = raw.rfind("}")
+                if brace_idx >= 0 and end_idx > brace_idx:
+                    return dict(json.loads(raw[brace_idx : end_idx + 1]))
+            except Exception:
+                continue
+    return {}
+
+
+def load_dorothy_atlas_corpus(repo_root: Path | None = None) -> list[dict[str, Any]]:
+    """Build or return the cached 130+ entry stereotaxic Dorothy 3D Brain corpus (0 tokens)."""
+    global _CACHED_DOROTHY_CORPUS
+    with _DOROTHY_ATLAS_LOCK:
+        if _CACHED_DOROTHY_CORPUS is not None:
+            return _CACHED_DOROTHY_CORPUS
+
+        atlas = _parse_dorothy_atlas_json(repo_root)
+        docs: list[dict[str, Any]] = []
+
+        # 1. Major 3D Structures (15)
+        structures = atlas.get("structures") or {}
+        if isinstance(structures, Mapping):
+            for key, s in structures.items():
+                if not isinstance(s, Mapping):
+                    continue
+                title = _clean_no_em_dash(str(s.get("title") or key))
+                summary = _clean_no_em_dash(str(s.get("summary") or ""))
+                vascular = _clean_no_em_dash(str(s.get("vascular") or ""))
+                mni = list(s.get("mni")) if isinstance(s.get("mni"), (list, tuple)) and len(s.get("mni")) == 3 else None
+                aliases = " ".join(_STRUCTURE_ALIASES.get(str(key), ()))
+                docs.append({
+                    "id": f"structure:{key}",
+                    "kind": "structure",
+                    "title": title,
+                    "short_label": title.split(" (")[0],
+                    "summary": summary,
+                    "vascular": vascular,
+                    "connections": "",
+                    "clinical": "",
+                    "mni": mni,
+                    "aliases": _STRUCTURE_ALIASES.get(str(key), ()),
+                    "search_text": _norm_neuro_text(f"{title} {key} {aliases} {s.get('sys', '')} {summary} {vascular}"),
+                    "brain_query": f"structure:{key}",
+                    "brain_action": {"type": "structure", "value": str(key), "label": f"Fly to {title.split(' (')[0]} in 3D"},
+                })
+
+        # 2. All 52 Brodmann Areas
+        for idx, b in enumerate(atlas.get("brodmann") or ()):
+            if not isinstance(b, Mapping):
+                continue
+            ba_str = _clean_no_em_dash(str(b.get("ba") or ""))
+            region = _clean_no_em_dash(str(b.get("region") or ""))
+            lobe = _clean_no_em_dash(str(b.get("lobe") or ""))
+            desc = _clean_no_em_dash(str(b.get("desc") or ""))
+            mni = list(b.get("mni")) if isinstance(b.get("mni"), (list, tuple)) and len(b.get("mni")) == 3 else None
+            title = f"Brodmann Area {ba_str} ({region})"
+            extra_aliases: list[str] = []
+            if "44" in ba_str or "broca" in region.lower():
+                extra_aliases.extend(("broca", "broca's area", "pars opercularis"))
+            if "22" in ba_str or "wernicke" in region.lower():
+                extra_aliases.extend(("wernicke", "wernicke's area"))
+            docs.append({
+                "id": f"ba:{idx}",
+                "kind": "brodmann",
+                "ba_nums": tuple(re.findall(r"\d+", ba_str)),
+                "title": title,
+                "short_label": f"BA {ba_str} · {region.split(' (')[0]}",
+                "summary": f"{desc} Located in the {lobe} lobe ({region}).",
+                "vascular": (
+                    "Middle Cerebral Artery (lateral divisions)"
+                    if lobe.lower() in ("frontal", "parietal", "temporal", "insula")
+                    else "Posterior / Anterior Cerebral Artery cortical branches"
+                ),
+                "connections": f"{lobe} lobe cortical association & thalamocortical projection network.",
+                "clinical": "",
+                "mni": mni,
+                "aliases": tuple(extra_aliases),
+                "search_text": _norm_neuro_text(f"ba {ba_str} brodmann {ba_str} {lobe} {region} {desc} {' '.join(extra_aliases)}"),
+                "brain_query": f"ba:{idx}",
+                "brain_action": {"type": "brodmann", "value": idx, "label": f"Fly to BA {ba_str} in 3D"},
+            })
+
+        # 3. All 12 Cranial Nerves
+        for idx, c in enumerate(atlas.get("cranialNerves") or ()):
+            if not isinstance(c, Mapping):
+                continue
+            num = idx + 1
+            cid = _clean_no_em_dash(str(c.get("id") or f"CN {num}"))
+            cname = _clean_no_em_dash(str(c.get("name") or ""))
+            fn = _clean_no_em_dash(str(c.get("fn") or ""))
+            origin = _clean_no_em_dash(str(c.get("origin") or ""))
+            foramen = _clean_no_em_dash(str(c.get("foramen") or ""))
+            modality = _clean_no_em_dash(str(c.get("modality") or ""))
+            mni = list(c.get("mni")) if isinstance(c.get("mni"), (list, tuple)) and len(c.get("mni")) == 3 else None
+            title = f"{cid}: {cname} Nerve"
+            docs.append({
+                "id": f"cn:{idx}",
+                "kind": "cranial",
+                "cn_num": num,
+                "title": title,
+                "short_label": f"{cid} ({cname})",
+                "summary": f"{fn} Modality: {modality}.",
+                "vascular": "Vasa nervorum from vertebrobasilar and internal carotid cranial branches.",
+                "connections": f"Origin: {origin}. Skull Exit Foramen: {foramen}.",
+                "clinical": f"Foramen: {foramen}; Brainstem/Forebrain origin: {origin}.",
+                "mni": mni,
+                "aliases": (cname.lower(), f"{cname.lower()} nerve", cid.lower()),
+                "search_text": _norm_neuro_text(f"{cid} cn {num} cranial nerve {num} {cname} {modality} {origin} {foramen} {fn}"),
+                "brain_query": f"cn:{idx}",
+                "brain_action": {"type": "cranial", "value": idx, "label": f"Fly to {cid} ({cname}) in 3D"},
+            })
+
+        # 4. Functional Neural Circuits (5)
+        for circ in atlas.get("circuits") or ():
+            if not isinstance(circ, Mapping):
+                continue
+            cid = str(circ.get("id") or "")
+            cname = _clean_no_em_dash(str(circ.get("name") or cid))
+            csum = _clean_no_em_dash(str(circ.get("summary") or ""))
+            band = _clean_no_em_dash(str(circ.get("band") or ""))
+            nodes = circ.get("nodes") or ()
+            node_chain = " -> ".join(_clean_no_em_dash(str(n.get("name") or "")) for n in nodes if isinstance(n, Mapping))
+            first_mni = None
+            for n in nodes:
+                if isinstance(n, Mapping) and isinstance(n.get("mni"), (list, tuple)) and len(n.get("mni")) == 3:
+                    first_mni = list(n["mni"])
+                    break
+            docs.append({
+                "id": f"circuit:{cid}",
+                "kind": "circuit",
+                "title": cname,
+                "short_label": cname.split(" (")[0],
+                "summary": csum,
+                "vascular": "",
+                "connections": f"Synaptic sequence: {node_chain}. Dominant rhythm: {band}.",
+                "clinical": "",
+                "mni": first_mni,
+                "aliases": (f"{cid} circuit", f"{cid} loop", cname.split(" (")[0].lower()),
+                "search_text": _norm_neuro_text(f"{cid} {cname} {band} {csum} {node_chain} circuit loop pathway"),
+                "brain_query": f"circuit:{cid}",
+                "brain_action": {"type": "circuit", "value": cid, "label": f"Simulate {cname.split(' (')[0]} in 3D"},
+            })
+
+        # 5. Cerebrovascular Stroke Territory Simulators (4) & Major Vessels (5)
+        for vt in atlas.get("vascularTerritories") or ():
+            if not isinstance(vt, Mapping):
+                continue
+            vid = str(vt.get("id") or "")
+            vname = _clean_no_em_dash(str(vt.get("name") or vid))
+            artery = _clean_no_em_dash(str(vt.get("artery") or ""))
+            ba_cov = _clean_no_em_dash(str(vt.get("brodmann") or ""))
+            deficit = _clean_no_em_dash(str(vt.get("deficit") or ""))
+            rehab = _clean_no_em_dash(str(vt.get("rehab") or ""))
+            mni = list(vt.get("mni")) if isinstance(vt.get("mni"), (list, tuple)) and len(vt.get("mni")) == 3 else None
+            docs.append({
+                "id": f"vasc:{vid}",
+                "kind": "vasc",
+                "title": vname,
+                "short_label": vname.split(" (")[0],
+                "summary": f"Primary vessel: {artery} ({ba_cov}).",
+                "vascular": f"{artery} supplying {ba_cov}.",
+                "connections": rehab,
+                "clinical": f"Educational localization profile: {deficit} Plasticity/rehab context: {rehab}",
+                "mni": mni,
+                "aliases": (vid.lower(), f"{vid.lower()} stroke", f"{vid.lower()} territory"),
+                "search_text": _norm_neuro_text(f"{vid} {vname} {artery} {ba_cov} {deficit} {rehab} stroke vascular territory occlusion"),
+                "brain_query": f"vasc:{vid}",
+                "brain_action": {"type": "vasc", "value": vid, "label": f"Highlight {vname.split(' (')[0]} in 3D"},
+            })
+
+        for idx, v in enumerate(atlas.get("vascular") or ()):
+            if not isinstance(v, Mapping):
+                continue
+            vname = _clean_no_em_dash(str(v.get("name") or ""))
+            terr = _clean_no_em_dash(str(v.get("territory") or ""))
+            clin = _clean_no_em_dash(str(v.get("clinical") or ""))
+            src = _clean_no_em_dash(str(v.get("src") or ""))
+            docs.append({
+                "id": f"artery:{idx}",
+                "kind": "artery",
+                "title": vname,
+                "short_label": vname.split(" (")[0],
+                "summary": f"{vname} ({src}) perfuses: {terr}.",
+                "vascular": f"Origin: {src}. Perfusion territory: {terr}.",
+                "connections": "",
+                "clinical": f"Classical localization: {clin}",
+                "mni": [0, -2, -16],
+                "aliases": (vname.lower(),),
+                "search_text": _norm_neuro_text(f"{vname} {src} {terr} {clin} artery sinus cerebral blood"),
+                "brain_query": "structure:Vascular",
+                "brain_action": {"type": "structure", "value": "Vascular", "label": "Fly to Circle of Willis in 3D"},
+            })
+
+        # 6. DTI White-Matter Tracts (10)
+        for tr in atlas.get("tracts") or ():
+            if not isinstance(tr, Mapping):
+                continue
+            tid = str(tr.get("id") or "")
+            tname = _clean_no_em_dash(str(tr.get("name") or tid))
+            tfn = _clean_no_em_dash(str(tr.get("fn") or ""))
+            conn = _clean_no_em_dash(str(tr.get("connects") or ""))
+            tdir = _clean_no_em_dash(str(tr.get("dir") or ""))
+            docs.append({
+                "id": f"tract:{tid}",
+                "kind": "tract",
+                "title": tname,
+                "short_label": tname.split(" (")[0],
+                "summary": tfn,
+                "vascular": "Deep medullary penetrating and lenticulostriate arterioles.",
+                "connections": f"Connects: {conn} (DTI direction: {tdir}).",
+                "clinical": "",
+                "mni": [-26, -12, 24],
+                "aliases": (tname.split(" (")[0].lower(), "arcuate fasciculus" if tid == "af" else tname.lower()),
+                "search_text": _norm_neuro_text(f"{tid} {tname} {tr.get('cls', '')} {tdir} {conn} {tfn} tract fasciculus white matter"),
+                "brain_query": "structure:WhiteMatter",
+                "brain_action": {"type": "structure", "value": "WhiteMatter", "label": "View DTI White-Matter Tracts in 3D"},
+            })
+
+        # 7. Neuromodulators (5), 6 Cortical Layers, and 19 10-20 EEG Electrodes
+        for idx, nm in enumerate(atlas.get("neuromodulators") or ()):
+            if not isinstance(nm, Mapping):
+                continue
+            nname = _clean_no_em_dash(str(nm.get("name") or ""))
+            orig = _clean_no_em_dash(str(nm.get("origins") or ""))
+            pathw = _clean_no_em_dash(str(nm.get("pathways") or ""))
+            docs.append({
+                "id": f"mod:{idx}",
+                "kind": "neuromodulator",
+                "title": f"{nname} Neuromodulator System",
+                "short_label": nname.split(" (")[0],
+                "summary": f"Principal nuclei of origin: {orig}. {pathw}",
+                "vascular": "",
+                "connections": pathw,
+                "clinical": "",
+                "mni": [-18, -2, -2],
+                "aliases": (nname.split(" (")[0].lower(),),
+                "search_text": _norm_neuro_text(f"{nname} {orig} {pathw} neurotransmitter neuromodulator"),
+                "brain_query": "structure:BasalGanglia",
+                "brain_action": {"type": "structure", "value": "BasalGanglia", "label": "Inspect Deep Subcortical Nuclei in 3D"},
+            })
+
+        layers_raw = atlas.get("corticalLayers") or ()
+        if layers_raw:
+            lsum = "; ".join(
+                _clean_no_em_dash(f"Layer {l.get('layer')} ({l.get('name')}): {l.get('io')} [{l.get('cells')}]")
+                for l in layers_raw if isinstance(l, Mapping)
+            )
+            docs.append({
+                "id": "layers:all",
+                "kind": "layers",
+                "title": "Six-Layer Neocortical Cytoarchitecture (Layers I-VI)",
+                "short_label": "Cortical Layers I-VI",
+                "summary": lsum,
+                "vascular": "Pial surface cortical penetrating arterioles across Layers I-VI.",
+                "connections": "Layer IV receives specific thalamic input; Layers II/III project corticocortically; Layer V projects subcortically/spinally; Layer VI feeds back to thalamus.",
+                "clinical": "",
+                "mni": [-38, -16, 56],
+                "aliases": ("cortical layers", "betz cells", "stria of gennari", "six layers", "cytoarchitecture"),
+                "search_text": _norm_neuro_text(f"cortical layers neocortex cytoarchitecture betz cells stria of gennari {lsum}"),
+                "brain_query": "ba:1",
+                "brain_action": {"type": "brodmann", "value": 1, "label": "Fly to Primary Motor Cortex (Layer V Betz)"},
+            })
+
+        for el in atlas.get("eeg1020") or ():
+            if not isinstance(el, Mapping):
+                continue
+            eid = _clean_no_em_dash(str(el.get("id") or ""))
+            eba = _clean_no_em_dash(str(el.get("ba") or ""))
+            eband = _clean_no_em_dash(str(el.get("band") or ""))
+            efn = _clean_no_em_dash(str(el.get("fn") or ""))
+            mni = list(el.get("mni")) if isinstance(el.get("mni"), (list, tuple)) and len(el.get("mni")) == 3 else None
+            docs.append({
+                "id": f"eeg:{eid}",
+                "kind": "eeg",
+                "eeg_id": eid.lower(),
+                "title": f"10-20 EEG Electrode {eid} ({eba})",
+                "short_label": f"EEG {eid}",
+                "summary": f"{efn} Underlying cortex: {eba}. Dominant oscillation band: {eband}.",
+                "vascular": "",
+                "connections": f"Scalp 10-20 projection over {eba} ({eband}).",
+                "clinical": "",
+                "mni": mni,
+                "aliases": (f"eeg {eid.lower()}", f"electrode {eid.lower()}"),
+                "search_text": _norm_neuro_text(f"eeg 10 20 electrode {eid} {eba} {eband} {efn} brain waves"),
+                "brain_query": "eeg",
+                "brain_action": {"type": "eeg", "value": True, "label": "Show 10-20 EEG Cap on 3D Brain"},
+            })
+
+        # Fallback seed from _BRAIN_ATLAS_REGIONS if atlas file was absent
+        if not docs:
+            for key, info in _BRAIN_ATLAS_REGIONS.items():
+                docs.append({
+                    "id": f"legacy:{key}",
+                    "kind": "structure",
+                    "title": info["label"],
+                    "short_label": info["label"].split(" (")[0],
+                    "summary": info["summary"],
+                    "vascular": "",
+                    "connections": "",
+                    "clinical": "",
+                    "mni": None,
+                    "aliases": (key,),
+                    "search_text": _norm_neuro_text(f"{key} {info['label']} {info['summary']}"),
+                    "brain_query": info["query"],
+                    "brain_action": {"type": "query", "value": info["query"], "label": f"View {info['label'].split(' (')[0]} in 3D"},
+                })
+
+        _CACHED_DOROTHY_CORPUS = docs
+        return docs
+
+
+def _detect_requested_neuro_facet(prompt: str) -> str:
     low = prompt.lower()
-    for key, info in _BRAIN_ATLAS_REGIONS.items():
-        if key in low:
-            return {
-                "tool": "brain_3d_atlas",
-                "label": f"3D Brain · {info['label'].split(' (')[0]}",
-                "context": f"Dorothy 3D Brain Observatory ({info['label']}): {info['summary']}",
-                "brain_query": info["query"],
-            }
+    if any(w in low for w in ("blood", "artery", "arteries", "vascular", "perfusion", "supply", "supplies", "feeds", "vein", "sinus")):
+        return "vascular"
+    if any(w in low for w in ("connect", "tract", "fasciculus", "circuit", "pathway", "loop", "project", "foramen", "exit", "origin", "synap")):
+        return "connections"
+    if any(w in low for w in ("stroke", "damage", "lesion", "injury", "deficit", "occlusion", "ischemi", "aphasia")):
+        return "clinical"
+    if any(w in low for w in ("mni", "coordinate", "stereotaxic", "where is", "location", "mm", "slice", "mri")):
+        return "mni"
+    return "overview"
+
+
+def _detect_viewport_override_action(prompt: str, base_doc: Mapping[str, Any]) -> dict[str, Any]:
+    low = prompt.lower()
+    if any(w in low for w in ("x-ray", "xray", "fresnel", "translucent", "deep nuclei")):
+        return {"type": "mode", "value": "xray", "label": f"Switch 3D Brain to Fresnel X-Ray ({base_doc['short_label']})"}
+    if any(w in low for w in ("dorothy continuum", "a_tau", "confidence shader", "continuum")):
+        return {"type": "mode", "value": "dorothy", "label": "Activate Dorothy Continuum A_tau(p) 3D Shader"}
+    if any(w in low for w in ("midsagittal", "sagittal slice", "cutaway")):
+        return {"type": "slice", "value": "midsagittal", "label": "Slice 3D Brain Midsagittally"}
+    if any(w in low for w in ("coronal", "coronal slice")):
+        return {"type": "slice", "value": "coronal", "label": "Open Coronal T1-MRI Cutaway"}
+    if any(w in low for w in ("axial", "axial slice", "slice mri", "mri slice")):
+        return {"type": "slice", "value": "axial", "label": "Open Axial T1-MRI Cutaway"}
+    if "eeg" in low and "cap" in low:
+        return {"type": "eeg", "value": True, "label": "Show 19-Electrode 10-20 EEG Cap"}
+    return dict(base_doc.get("brain_action") or {"type": "query", "value": base_doc.get("brain_query", ""), "label": f"View {base_doc['short_label']} in 3D"})
+
+
+def _format_neuro_doc_for_facet(doc: Mapping[str, Any], prompt: str, *, is_followup: bool = False) -> dict[str, Any]:
+    facet = _detect_requested_neuro_facet(prompt)
+    title = str(doc["title"])
+    mni = doc.get("mni")
+    mni_txt = f"MNI152 ({mni[0]}, {mni[1]}, {mni[2]}) mm" if isinstance(mni, list) and len(mni) == 3 else ""
+    vascular = str(doc.get("vascular") or "").strip()
+    connections = str(doc.get("connections") or "").strip()
+    clinical = str(doc.get("clinical") or "").strip()
+    summary = str(doc.get("summary") or "").strip()
+
+    if facet == "vascular" and vascular:
+        detail = f"For {title}, arterial perfusion comes from: {vascular}"
+        if clinical:
+            detail += f" {clinical}"
+        if mni_txt:
+            detail += f" Stereotaxic anchor: {mni_txt}."
+    elif facet == "connections" and connections:
+        detail = f"For {title}, key pathways and anatomical links: {connections}"
+        if summary and len(connections) < 120:
+            detail += f" {summary}"
+    elif facet == "clinical" and (clinical or vascular):
+        detail = f"In educational neuroanatomy localization for {title}: {clinical or summary}"
+        if vascular and vascular not in detail:
+            detail += f" Primary vascular supply: {vascular}"
+    elif facet == "mni" and mni_txt:
+        detail = f"{title} is anchored at stereotaxic {mni_txt}. {summary}"
+        if vascular:
+            detail += f" Vascular supply: {vascular}"
+    else:
+        detail = f"{title}" + (f" [{mni_txt}]" if mni_txt else "") + f": {summary}"
+        if vascular and len(detail) < 280:
+            detail += f" Vascular supply: {vascular}"
+        elif connections and len(detail) < 280:
+            detail += f" {connections}"
+
+    action = _detect_viewport_override_action(prompt, doc)
+    if action.get('type') == 'mode' and action.get('value') == 'xray':
+        detail = f"Switched 3D view focus to translucent Fresnel Glass X-Ray for {title}" + (f" [{mni_txt}]" if mni_txt else "") + f" so deep subcortical nuclei, vessels, and tracts stand out clearly. {summary}"
+    elif action.get('type') == 'mode' and action.get('value') == 'dorothy':
+        detail = f"Activated the Dorothy Continuum A_tau(p) metacognitive volume shader over {title}. {summary}"
+    elif action.get('type') == 'slice':
+        detail = f"Aligned the {action.get('value')} 3D surgical cutaway and 0.74 mm MNI152 T1-MRI plane across {title}" + (f" at {mni_txt}" if mni_txt else "") + f". {summary}"
+    return {
+        "tool": "brain_3d_atlas",
+        "label": f"3D Brain · {doc['short_label']}" + (" (follow-up)" if is_followup else ""),
+        "context": _clean_no_em_dash(f"Dorothy 3D Brain Observatory - {detail}"),
+        "facet_answer": _clean_no_em_dash(detail),
+        "facet": facet,
+        "title": _clean_no_em_dash(title),
+        "brain_query": str(doc["brain_query"]),
+        "brain_action": action,
+        "mni": mni,
+        "entry_id": str(doc["id"]),
+        "raw_doc": dict(doc),
+    }
+
+
+def _score_dorothy_atlas_query(
+    prompt: str,
+    *,
+    repo_root: Path | None = None,
+    active_brain_entry: Mapping[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Match a user turn against all 130+ Dorothy 3D Brain entries, with anaphora fallback to active_brain_entry."""
+    low = prompt.lower().strip()
+    if not low:
+        return None
+
+    # Fast exact legacy check first so canonical region names always score strongly
+    q_norm = _norm_neuro_text(low)
+    tokens = [t for t in q_norm.split() if len(t) > 1 and t not in _NEURO_STOP_WORDS]
+    corpus = load_dorothy_atlas_corpus(repo_root)
+
+    ba_match = re.search(r"\b(?:ba|brodmann(?:\s+area)?)\s*(\d{1,2})\b", q_norm)
+    cn_match = re.search(r"\b(?:cn|cranial\s+nerve)\s*(xii|xi|x|ix|viii|vii|vi|iv|v|iii|ii|i|\d{1,2})\b", q_norm)
+    eeg_match = re.search(r"\b(fp1|fp2|f7|f3|fz|f4|f8|t3|c3|cz|c4|t4|t5|p3|pz|p4|t6|o1|o2)\b", q_norm)
+
+    best_doc: Mapping[str, Any] | None = None
+    best_score = 0.0
+
+    wants_circuit = any(w in q_norm for w in ("circuit", "loop", "pathway", "trace", "synaptic"))
+    wants_stroke = any(w in q_norm for w in ("stroke", "territory", "occlusion", "ischemia", "infarct"))
+
+    for doc in corpus:
+        score = 0.0
+        kind = doc.get("kind")
+        title_norm = _norm_neuro_text(doc["title"])
+        stext = doc["search_text"]
+
+        if ba_match and kind == "brodmann":
+            if ba_match.group(1) in (doc.get("ba_nums") or ()):
+                score += 80.0
+        if cn_match and kind == "cranial":
+            raw_cn = cn_match.group(1)
+            cn_num = _ROMAN_CN_MAP.get(raw_cn) or (int(raw_cn) if raw_cn.isdigit() else 0)
+            if doc.get("cn_num") == cn_num:
+                score += 85.0
+        if eeg_match and kind == "eeg":
+            if doc.get("eeg_id") == eeg_match.group(1):
+                score += 80.0
+
+        for alias in doc.get("aliases") or ():
+            al_norm = _norm_neuro_text(alias).strip()
+            if al_norm and re.search(r"\b" + re.escape(al_norm) + r"\b", q_norm):
+                score += 42.0
+
+        for legacy_key in _BRAIN_ATLAS_REGIONS:
+            if re.search(r"\b" + re.escape(legacy_key) + r"\w*\b", q_norm):
+                if legacy_key in stext:
+                    if legacy_key == "broca" and doc.get("id") == "ba:38":
+                        score += 48.0
+                    elif legacy_key == "wernicke" and doc.get("id") == "ba:16":
+                        score += 48.0
+                    elif legacy_key in ("hippocampus", "amygdala") and doc.get("id") == "structure:Limbic":
+                        score += 46.0
+                    elif legacy_key == "vagus" and doc.get("cn_num") == 10:
+                        score += 52.0
+                    elif legacy_key == "willis" and doc.get("id") == "structure:Vascular":
+                        score += 48.0
+                    elif legacy_key == "prefrontal" and doc.get("id") == "structure:Frontal":
+                        score += 45.0
+                    elif legacy_key == "callosum" and doc.get("id") == "structure:CorpusCallosum":
+                        score += 48.0
+                    elif kind == "structure":
+                        score += 36.0
+
+        for tok in tokens:
+            if len(tok) < 3:
+                continue
+            if re.search(r"\b" + re.escape(tok) + r"\b", title_norm):
+                score += 15.0
+            elif len(tok) >= 5 and tok in title_norm:
+                score += 10.0
+            elif re.search(r"\b" + re.escape(tok) + r"\b", stext):
+                score += 4.5
+
+        if score > 0:
+            if wants_circuit and kind == "circuit":
+                score += 18.0
+            if wants_stroke and kind == "vasc":
+                score += 18.0
+
+        if score > best_score:
+            best_score = score
+            best_doc = doc
+
+    has_pronoun_ref = bool(re.search(r"\b(?:it|its|that|this|there)\b", low))
+    if has_pronoun_ref and active_brain_entry and isinstance(active_brain_entry, Mapping) and best_score < 40.0:
+        # Generic noun overlap ("functional circuit", "arteries", "blood supply") with an explicit pronoun ("its", "it")
+        # should bind to active_brain_entry rather than jumping to an unrelated circuit or vessel!
+        best_doc = None
+        best_score = 0.0
+
+    if best_doc is not None and best_score >= 14.0:
+        # If user asked specifically to "trace its circuit" while on Broca/Wernicke/Hippocampus, upgrade to matching circuit
+        if wants_circuit and best_doc.get("kind") != "circuit":
+            for cdoc in corpus:
+                if cdoc.get("kind") == "circuit" and any(
+                    tok in cdoc["search_text"] for tok in _norm_neuro_text(best_doc["title"]).split() if len(tok) >= 5
+                ):
+                    return _format_neuro_doc_for_facet(cdoc, prompt, is_followup=False)
+        return _format_neuro_doc_for_facet(best_doc, prompt, is_followup=False)
+
+    # Multi-Turn Coreference / Anaphora Fallback: bind active_brain_entry from conversation session!
+    if active_brain_entry and isinstance(active_brain_entry, Mapping) and _ANAPHORA_CUE_RE.search(low):
+        raw_doc = active_brain_entry.get("raw_doc") if isinstance(active_brain_entry.get("raw_doc"), Mapping) else active_brain_entry
+        if wants_circuit and raw_doc.get("kind") != "circuit":
+            for cdoc in corpus:
+                if cdoc.get("kind") == "circuit" and any(
+                    tok in cdoc["search_text"] for tok in _norm_neuro_text(str(raw_doc.get("title", ""))).split() if len(tok) >= 5
+                ):
+                    return _format_neuro_doc_for_facet(cdoc, prompt, is_followup=True)
+        if raw_doc.get("title") and raw_doc.get("brain_query"):
+            return _format_neuro_doc_for_facet(raw_doc, prompt, is_followup=True)
+
     return None
+
+
+def _try_brain_atlas_tool(
+    prompt: str,
+    *,
+    repo_root: Path | None = None,
+    active_brain_entry: Mapping[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    return _score_dorothy_atlas_query(
+        prompt,
+        repo_root=repo_root,
+        active_brain_entry=active_brain_entry,
+    )
 
 
 def _try_equations_tool(prompt: str) -> dict[str, Any] | None:
@@ -2234,15 +2820,22 @@ def _try_dorothy_library_tool(prompt: str, repo_root: Path | None) -> dict[str, 
 
 
 @kevlar_tool_gate(domain="local_read", reversible=True)
-def run_local_tool_router(prompt: str, repo_root: Path | None = None) -> list[dict[str, Any]]:
-    """Run all 0-token local deterministic grounding tools on a user prompt (< 20 ms)."""
+def run_local_tool_router(
+    prompt: str,
+    repo_root: Path | None = None,
+    *,
+    active_brain_entry: Mapping[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Run all 0-token local deterministic grounding tools on a user prompt (< 20 ms) with multi-turn focus."""
     bridge_local_python_paths(repo_root)
     used: list[dict[str, Any]] = []
+    brain_item = _try_brain_atlas_tool(prompt, repo_root=repo_root, active_brain_entry=active_brain_entry)
+    lib_query = f"{prompt} {brain_item['title']}" if (brain_item and brain_item.get("label", "").endswith("(follow-up)")) else prompt
     for item in (
         try_sympy_math_tool(prompt),
-        _try_brain_atlas_tool(prompt),
+        brain_item,
         _try_equations_tool(prompt),
-        _try_dorothy_library_tool(prompt, repo_root),
+        _try_dorothy_library_tool(lib_query, repo_root),
     ):
         if item is not None:
             used.append(item)
@@ -3242,6 +3835,7 @@ class UnifiedZoeRuntime:
 
         self._history_lock = threading.Lock()
         self._history: dict[str, deque[tuple[str, str]]] = {}
+        self._sessions: dict[str, dict[str, Any]] = {}
 
         self.edge_bridge = EdgeKernelBridge()
         self.calibrator = StaticMetacogCalibrator()
@@ -3368,6 +3962,90 @@ class UnifiedZoeRuntime:
             "safety_invariants": dict(SAFETY_INVARIANTS),
         }
 
+    def _session_bucket_key(self, sister_key: str, conversation_id: str = "default") -> str:
+        cid = re.sub(r"[^a-zA-Z0-9_\-:.]", "_", str(conversation_id or "default").strip())[:96] or "default"
+        skey = str(sister_key or "zoe").strip().lower() or "zoe"
+        return skey if cid == "default" else f"{cid}::{skey}"
+
+    def get_session_snapshot(
+        self,
+        sister_key: str,
+        *,
+        conversation_id: str = "default",
+        reset_history: bool = False,
+    ) -> dict[str, Any]:
+        """Return thread-safe snapshot of multi-turn history and active working-memory entity."""
+        bkey = self._session_bucket_key(sister_key, conversation_id)
+        with self._history_lock:
+            if reset_history:
+                self._history[bkey] = deque(maxlen=12)
+                self._sessions[bkey] = {
+                    "turns": deque(maxlen=12),
+                    "active_brain_entry": None,
+                    "active_topic": None,
+                    "turn_count": 0,
+                }
+            sess = self._sessions.get(bkey)
+            if sess is None:
+                existing_turns = deque(self._history.get(bkey, ()), maxlen=12)
+                sess = {
+                    "turns": existing_turns,
+                    "active_brain_entry": None,
+                    "active_topic": None,
+                    "turn_count": len(existing_turns),
+                }
+                self._sessions[bkey] = sess
+            return {
+                "bucket_key": bkey,
+                "turns": list(sess["turns"]),
+                "active_brain_entry": dict(sess["active_brain_entry"]) if isinstance(sess.get("active_brain_entry"), Mapping) else None,
+                "active_topic": sess.get("active_topic"),
+                "turn_count": int(sess.get("turn_count", 0)),
+            }
+
+    def record_session_turn(
+        self,
+        sister_key: str,
+        prompt: str,
+        reply: str,
+        *,
+        conversation_id: str = "default",
+        tools_used: Sequence[Mapping[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Persist a completed (user, assistant) turn and update active working-memory entity."""
+        bkey = self._session_bucket_key(sister_key, conversation_id)
+        clean_u = _clean_no_em_dash(prompt)[:500]
+        clean_a = _clean_no_em_dash(reply)[:900]
+        with self._history_lock:
+            hbuf = self._history.setdefault(bkey, deque(maxlen=12))
+            hbuf.append((clean_u, clean_a))
+            sess = self._sessions.setdefault(
+                bkey,
+                {"turns": deque(maxlen=12), "active_brain_entry": None, "active_topic": None, "turn_count": 0},
+            )
+            sess["turns"].append((clean_u, clean_a))
+            sess["turn_count"] = int(sess.get("turn_count", 0)) + 1
+            for t in tools_used or ():
+                if not isinstance(t, Mapping):
+                    continue
+                if t.get("tool") == "brain_3d_atlas" and t.get("brain_query"):
+                    sess["active_brain_entry"] = dict(t)
+                    sess["active_topic"] = str(t.get("title") or t.get("label") or "")
+                elif t.get("tool") == "sympy_math":
+                    sess["active_topic"] = str(t.get("label") or "SymPy math")
+                elif t.get("tool") == "equations_17" and not sess.get("active_topic"):
+                    sess["active_topic"] = "17 Live Operational Metacognition Equations"
+            return {
+                "conversation_id": str(conversation_id or "default"),
+                "turn_index": int(sess["turn_count"]),
+                "active_topic": sess.get("active_topic"),
+                "active_brain_query": (
+                    sess["active_brain_entry"].get("brain_query")
+                    if isinstance(sess.get("active_brain_entry"), Mapping)
+                    else None
+                ),
+            }
+
     def inprocess_runner(self, spec: Any, messages: list[dict[str, str]], opts: Mapping[str, Any]) -> dict[str, Any]:
         """Adapter callback passed to ModelRouter for in-process white-box HF causal LMs."""
         hf_id = getattr(spec, "hf_model_id", None) or (spec.get("hf_model_id") if isinstance(spec, Mapping) else None) or MODEL_ID
@@ -3376,8 +4054,8 @@ class UnifiedZoeRuntime:
             raise RuntimeError(f"Failed to load local HF engine {hf_id}: {self._llm_error or 'unavailable'}")
         doc = engine.chat(
             messages,
-            max_tokens=int(opts.get("max_tokens", 75)),
-            temperature=float(opts.get("temperature", 0.6)),
+            max_tokens=int(opts.get("max_tokens", 140)),
+            temperature=float(opts.get("temperature", 0.55)),
             metacognition=True,
             tau=float(opts.get("tau", 0.05)),
             steer_metacognition=bool(opts.get("steer_metacognition", True)),
@@ -3403,32 +4081,45 @@ class UnifiedZoeRuntime:
         model_id: str | None = None,
         sever_user_token_idx: int | None = None,
         mutate_history: bool = True,
+        conversation_id: str = "default",
+        precomputed_tools: list[dict[str, Any]] | None = None,
     ) -> tuple[str | None, dict[str, Any] | None, list[dict[str, Any]]]:
-        """Run local tools + in-process HF causal LM with all 7 live Operational Metacognition equations."""
-        tools_used = run_local_tool_router(prompt, repo_root=repo_root)
+        """Run local tools + in-process HF causal LM with multi-turn working memory and all 7 live equations."""
+        key = str(persona["key"])
+        snap = self.get_session_snapshot(key, conversation_id=conversation_id, reset_history=reset_history)
+        tools_used = (
+            list(precomputed_tools)
+            if precomputed_tools is not None
+            else run_local_tool_router(
+                prompt,
+                repo_root=repo_root,
+                active_brain_entry=snap.get("active_brain_entry"),
+            )
+        )
         target_hf = str(model_id or MODEL_ID).strip() or MODEL_ID
         engine = self._ensure_llm_loaded(target_hf)
         if engine is None:
             return None, None, tools_used
 
-        key = str(persona["key"])
-        with self._history_lock:
-            if reset_history:
-                self._history[key] = deque(maxlen=8)
-            hist = list(self._history.get(key, ()))
-
+        hist = list(snap.get("turns") or ())
         tool_grounding = ""
         if tools_used:
-            joined = " ".join(t["context"] for t in tools_used[:2])[:220]
-            tool_grounding = f" Verified local fact: {joined}"
+            joined = " | ".join(str(t.get("context") or "") for t in tools_used[:3])[:720]
+            tool_grounding = f" Verified local facts to weave in naturally: {joined}"
+        elif snap.get("active_topic"):
+            tool_grounding = f" Active conversation topic with Nick: {snap['active_topic']}."
+
+        word_count = len(prompt.split())
+        adaptive_max_tokens = 165 if (tools_used or word_count >= 10 or "?" in prompt) else 96
 
         sys_prompt = (
-            f"You are {persona['name']}, Nick's warm offline research partner ({persona['role']}). "
-            "Advisory only, never claim sentience or give medical diagnoses. "
-            f"Reply to Nick in 1 or 2 complete, natural sentences without em dashes.{tool_grounding}"
+            f"You are {persona['name']}, Nick's warm, perceptive research partner ({persona['role']}). "
+            "Advisory only, never claim sentience or give clinical diagnoses. "
+            "Hold a genuine back-and-forth conversation using natural 'we' / 'you and I' collaboration without em dashes or robotic status prefixes. "
+            f"Give concrete specifics (exact coordinates, vessels, or math when provided) in 2 to 4 complete sentences.{tool_grounding}"
         )
         messages: list[dict[str, str]] = [{"role": "system", "content": sys_prompt}]
-        for prev_u, prev_a in hist[-4:]:
+        for prev_u, prev_a in hist[-6:]:
             messages.append({"role": "user", "content": prev_u})
             messages.append({"role": "assistant", "content": prev_a})
         messages.append({"role": "user", "content": prompt})
@@ -3436,8 +4127,8 @@ class UnifiedZoeRuntime:
         try:
             doc = engine.chat(
                 messages,
-                max_tokens=60,
-                temperature=0.6,
+                max_tokens=adaptive_max_tokens,
+                temperature=0.55,
                 metacognition=True,
                 tau=max(0.005, min(0.5, float(tau))),
                 steer_metacognition=bool(steer_metacognition),
@@ -3452,9 +4143,13 @@ class UnifiedZoeRuntime:
         clean_text = _clean_no_em_dash(text)
         meta_live = doc.get("metacognition_live") if isinstance(doc.get("metacognition_live"), dict) else None
         if mutate_history:
-            with self._history_lock:
-                buf = self._history.setdefault(key, deque(maxlen=8))
-                buf.append((prompt[:400], clean_text[:600]))
+            self.record_session_turn(
+                key,
+                prompt,
+                clean_text,
+                conversation_id=conversation_id,
+                tools_used=tools_used,
+            )
         return clean_text, meta_live, tools_used
 
     def _compute_stem_routing(self, prompt: str, *, tau: float) -> dict[str, Any]:

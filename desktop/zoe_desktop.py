@@ -569,28 +569,134 @@ def _evaluate_guard_and_clara(
     return False, "", ""
 
 
+def _sanitize_clara_citation(raw_cited: str) -> str:
+    """Strip noisy README provider banners and raw markdown link brackets from local_cited snippets."""
+    s = str(raw_cited or "").strip()
+    if not s:
+        return ""
+    # Strip trailing provider hint banner emitted by zoe_clara local_cited
+    s = re.sub(r"\s*\(Google DeepMind only:[^)]*\)\s*$", "", s).strip()
+    s = re.sub(r"\*\*\[([^\]]+)\]\([^)]+\)\*\*", r"\1", s)
+    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
+    return _clean_no_em_dash(s)
+
+
+_REPO_DOC_QUERY_RE = re.compile(
+    r"\b(?:constitution\w*|theorem\s*\d+|epistemic|firewall|clara|invariants?|monorepo|"
+    r"components\.lock|kevlar|cerotto|ablation|spatial\s+ir|vdi|soroban|java\s+card|apdu)\b",
+    re.IGNORECASE,
+)
+
+
 def _compose_offline_reply(
     persona: dict[str, Any],
     prompt: str,
     routed_key: str,
     hits: list[str],
     cited_snippet: str,
+    *,
+    tools_used: Sequence[Mapping[str, Any]] | None = None,
+    session_snap: Mapping[str, Any] | None = None,
 ) -> str:
-    """Compose a grounded, zero-em-dash offline reply in the selected persona's voice."""
-    low = prompt.strip().lower()
+    """Compose a natural, multi-turn, tool-grounded peer reply in the selected persona's voice (zero em dashes)."""
+    clean_p = prompt.strip()
+    low = clean_p.lower()
     if "/laugh" in low or low in ("laugh", "haha", "hehe"):
         idx = len(prompt) % len(persona["laugh_quips"])
         return _clean_no_em_dash(persona["laugh_quips"][idx])
-    lead = f"{persona['name']} [{persona['signet']}, coord {persona['coord']}]: "
-    if cited_snippet and persona["key"] in ("zoe", "clara", "sage"):
-        return _clean_no_em_dash(f"{lead}{cited_snippet}")
+
+    turns = list((session_snap or {}).get("turns") or ())
+    active_topic = str((session_snap or {}).get("active_topic") or "").strip()
+    active_brain = (session_snap or {}).get("active_brain_entry")
+    p_name = persona["name"]
+    p_key = persona["key"]
+
+    # 1. Grounded Local Tool Synthesis (SymPy, 130+ Stereotaxic 3D Brain Atlas, 17 Equations, 135-Book Library)
+    parts: list[str] = []
+    brain_hook = ""
+    for t in tools_used or ():
+        if not isinstance(t, Mapping):
+            continue
+        t_name = str(t.get("tool") or "")
+        if t_name == "sympy_math":
+            ctx = str(t.get("context") or t.get("label") or "").strip()
+            parts.append(ctx if ctx.endswith(".") else f"{ctx}.")
+        elif t_name == "brain_3d_atlas":
+            ans = str(t.get("facet_answer") or t.get("context") or "").strip()
+            if ans.startswith("Dorothy 3D Brain Observatory - "):
+                ans = ans[len("Dorothy 3D Brain Observatory - ") :]
+            parts.append(ans if ans.endswith(".") else f"{ans}.")
+            facet = str(t.get("facet") or "overview")
+            b_title = str(t.get("title") or "this structure").split(" (")[0]
+            if facet == "overview":
+                brain_hook = f"Want to check {b_title}'s arterial blood supply, trace its synaptic circuit, or fly to it in the 3D Brain?"
+            elif facet == "vascular":
+                brain_hook = f"We can also highlight {b_title}'s perfusion territory or slice the MNI152 T1-MRI right across it."
+            elif facet == "connections":
+                brain_hook = f"Tap the 3D Brain chip below anytime to animate {b_title} live in WebGL2."
+        elif t_name == "equations_17":
+            ctx = str(t.get("context") or "").strip()
+            parts.append(ctx if ctx.endswith(".") else f"{ctx}.")
+        elif t_name == "dorothy_library":
+            ctx = str(t.get("context") or "").strip()
+            if ctx:
+                parts.append(f"From our local reference shelf: {ctx}.")
+
+    if parts:
+        body = " ".join(parts)
+        if brain_hook:
+            body += f" {brain_hook}"
+        return _clean_no_em_dash(body)
+
+    # 2. Conversational Greetings, Memory Recall & Follow-Up Continuity (Prioritized ahead of static README snippets!)
+    if re.match(r"^(?:hi|hey|hello|good\s+(?:morning|afternoon|evening)|yo|howdy)\b", low) and len(clean_p.split()) <= 9:
+        if turns:
+            topic_note = f" We still have {active_topic} open whenever you want to dive back in." if active_topic else ""
+            return _clean_no_em_dash(f"Hey Nick - right here with you.{topic_note} What should we explore or build next?")
+        return _clean_no_em_dash(
+            f"Hey Nick! {p_name} here ({persona['role']}). We can talk through ideas back and forth, explore any region or circuit in the 3D Brain, or work through math and code together. What is on your mind?"
+        )
+
+    if any(p in low for p in ("what were we talking about", "remind me", "our last", "previous turn", "earlier")):
+        if turns:
+            last_u, _ = turns[-1]
+            topic_clause = f" centered on {active_topic}" if active_topic else ""
+            return _clean_no_em_dash(
+                f"On our last turn{topic_clause}, you asked '{last_u[:110]}'. Want to keep pulling on that thread or pivot to a new angle?"
+            )
+        return _clean_no_em_dash("We are at the start of a fresh thread right now. Pick any topic, brain region, or architecture problem and let's dig in.")
+
+    if active_topic and len(clean_p.split()) <= 10 and any(w in low for w in ("why", "how", "more", "next", "else", "compare", "and", "what about")):
+        if isinstance(active_brain, Mapping) and active_brain.get("title"):
+            b_title = str(active_brain["title"])
+            v_txt = str((active_brain.get("raw_doc") or {}).get("vascular") or "")
+            c_txt = str((active_brain.get("raw_doc") or {}).get("connections") or "")
+            extra = v_txt or c_txt or str(active_brain.get("facet_answer") or "")
+            return _clean_no_em_dash(
+                f"Staying with {b_title}: {extra} Would you like to compare it with a neighboring region or inspect its MNI152 MRI slice?"
+            )
+        return _clean_no_em_dash(
+            f"Continuing on {active_topic}: from my {persona['domain']} lens, let's break '{clean_p[:110]}' into concrete mechanisms we can test or verify step by step."
+        )
+
+    # 3. Scoped Repository / Constitutional Citations (only when explicitly asking about repo architecture/theorems)
+    clean_cited = _sanitize_clara_citation(cited_snippet)
+    if clean_cited and p_key in ("zoe", "clara", "sage") and (_REPO_DOC_QUERY_RE.search(clean_p) or p_key == "clara"):
+        return _clean_no_em_dash(f"{p_name}: {clean_cited}")
+
     route_hint = ""
-    if routed_key != persona["key"] and persona["key"] != "clara":
-        route_hint = f" (Domain signal also touches {routed_key.title()}: {', '.join(hits[:3]) or 'general'}.)"
-    reply = (
-        f"{lead}Working offline at $0.00 (0 cloud tokens) in {persona['domain']}. "
-        f"For '{prompt[:120]}', my local stance is grounded verification without external actions.{route_hint}"
-    )
+    if routed_key != p_key and p_key != "clara" and hits:
+        route_hint = f" If we want a second angle, {routed_key.title()} tracks {', '.join(hits[:3])} closely too."
+
+    if p_key == "zoe":
+        reply = (
+            f"Looking at '{clean_p[:130]}' together: my focus in {persona['domain']} is keeping our reasoning concrete, testable, and grounded.{route_hint} "
+            "Tell me which piece you want to zoom in on first - architecture, live 3D Brain anatomy, or exact math."
+        )
+    else:
+        reply = (
+            f"{p_name} ({persona['role']}): Looking at '{clean_p[:130]}' through {persona['domain']}, let's map the key invariants and test the concrete trade-offs together.{route_hint}"
+        )
     return _clean_no_em_dash(reply)
 
 
@@ -1369,6 +1475,7 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
     use_metacog_llm = bool(payload.get("metacognition_llm", False))
     steer_metacog = bool(payload.get("steer_metacognition", True))
     reset_history = bool(payload.get("reset_history", False))
+    conversation_id = _opt_str_field(payload, "conversation_id", "default").strip()[:96] or "default"
     allow_cloud_escalation = _opt_bool_field(payload, "allow_cloud_escalation", False)
     consensus_mode = _opt_bool_field(payload, "consensus_mode", False)
 
@@ -1478,15 +1585,34 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
             "verdict": "ABSTAIN",
         }
     else:
-        # 1. Active @kevlar_tool_gate around Local Tool Router
+        no_spawn = os.environ.get("ZOE_STACK_NO_SPAWN", "").strip().lower() in ("1", "true", "yes")
+        rt = ub.get_unified_runtime() if (ub is not None and hasattr(ub, "get_unified_runtime")) else None
+        session_snap: dict[str, Any] = (
+            rt.get_session_snapshot(persona["key"], conversation_id=conversation_id, reset_history=reset_history)
+            if (rt is not None and hasattr(rt, "get_session_snapshot"))
+            else {"turns": [], "active_brain_entry": None, "active_topic": None, "turn_count": 0}
+        )
+        raw_tools: list[dict[str, Any]] = []
+
+        # 1. Active @kevlar_tool_gate around Multi-Turn Local Tool Router
         if not is_laugh_cmd and ub is not None and hasattr(ub, "run_local_tool_router"):
             try:
-                raw_tools = ub.run_local_tool_router(prompt, repo_root=repo_root)
+                try:
+                    raw_tools = ub.run_local_tool_router(
+                        prompt,
+                        repo_root=repo_root,
+                        active_brain_entry=session_snap.get("active_brain_entry"),
+                    )
+                except TypeError:
+                    raw_tools = ub.run_local_tool_router(prompt, repo_root=repo_root)
                 tools_used = [
                     {
                         "tool": str(t["tool"]),
                         "label": _clean_no_em_dash(str(t["label"])),
                         **({"brain_query": str(t["brain_query"])} if "brain_query" in t else {}),
+                        **({"brain_action": dict(t["brain_action"])} if isinstance(t.get("brain_action"), Mapping) else {}),
+                        **({"mni": list(t["mni"])} if isinstance(t.get("mni"), list) else {}),
+                        **({"title": _clean_no_em_dash(str(t["title"]))} if "title" in t else {}),
                     }
                     for t in raw_tools
                 ]
@@ -1502,23 +1628,21 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                         "strong_evidence": False,
                     }
 
-        no_spawn = os.environ.get("ZOE_STACK_NO_SPAWN", "").strip().lower() in ("1", "true", "yes")
-        rt = ub.get_unified_runtime() if (ub is not None and hasattr(ub, "get_unified_runtime")) else None
-
-        # 2. Primary Model Dispatch
+        # 2. Primary Model Dispatch (with Unified Multi-Turn Session History across ALL models)
         if blocked:
             reply = f"{persona['name']} [KevlarToolGate ABSTAIN]: Tool execution blocked fail-closed ({kevlar_gate_doc['reason']})."
         elif req_model_id is not None and zmr is not None:
-            tool_ctx = " ".join(t.get("label", "") for t in tools_used[:2])
+            tool_ctx = " | ".join(str(t.get("context") or t.get("label") or "") for t in raw_tools[:3])[:680]
             sys_msg = (
                 f"You are {persona['name']}, Nick's collaborative research partner ({persona['role']}). "
-                "Advisory only, never claim sentience or give clinical diagnoses. Use 'we' / 'you + I' framing without em dashes."
-                + (f" Local tools: {tool_ctx}." if tool_ctx else "")
+                "Advisory only, never claim sentience or give clinical diagnoses. Use warm 'we' / 'you + I' back-and-forth framing without em dashes."
+                + (f" Verified local context: {tool_ctx}." if tool_ctx else "")
             )
-            messages = [
-                {"role": "system", "content": sys_msg},
-                {"role": "user", "content": prompt},
-            ]
+            messages: list[dict[str, str]] = [{"role": "system", "content": sys_msg}]
+            for prev_u, prev_a in list(session_snap.get("turns") or ())[-6:]:
+                messages.append({"role": "user", "content": str(prev_u)})
+                messages.append({"role": "assistant", "content": str(prev_a)})
+            messages.append({"role": "user", "content": prompt})
             raw_res = zmr.invoke_model_adapter(
                 req_model_id,
                 messages,
@@ -1552,7 +1676,7 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                 chat_mode = "offline_local"
                 reply = (
                     f"[Cloud Escalation OFF - $0.00 offline local] {req_model_id} requires Cloud Escalation. "
-                    + _compose_offline_reply(persona, prompt, routed_key, hits, cited)
+                    + _compose_offline_reply(persona, prompt, routed_key, hits, cited, tools_used=raw_tools, session_snap=session_snap)
                 )
             elif not res_fields["ok"]:
                 model_used = res_fields["model_used"]
@@ -1562,6 +1686,10 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                 reply = f"{persona['name']} [{req_model_id} unavailable]: {_clean_no_em_dash(err_txt)}"
             else:
                 reply = res_fields["reply"]
+                if res_fields["resolved_model_id"] == "eliza-gear1" and (raw_tools or session_snap.get("turns")):
+                    reply = _compose_offline_reply(
+                        persona, prompt, routed_key, hits, cited, tools_used=raw_tools, session_snap=session_snap
+                    )
                 model_used = res_fields["model_used"]
                 provider_used = res_fields["provider_used"]
                 cloud_escalated = res_fields["cloud_escalated"]
@@ -1599,9 +1727,12 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                     prompt=prompt,
                     tau=tau_val,
                     steer_metacognition=steer_metacog,
-                    reset_history=reset_history,
+                    reset_history=False,
                     repo_root=repo_root,
                     sever_user_token_idx=sever_user_token_idx,
+                    mutate_history=False,
+                    conversation_id=conversation_id,
+                    precomputed_tools=raw_tools,
                 )
                 if llm_reply:
                     chat_mode = "metacognition_inprocess_qwen"
@@ -1623,9 +1754,9 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                     provider_used = "local_loopback"
                     primary_norm_id = "qwen2.5-0.5b"
                     network_calls_made = 1
-            reply = llm_reply if llm_reply else _compose_offline_reply(persona, prompt, routed_key, hits, cited)
+            reply = llm_reply if llm_reply else _compose_offline_reply(persona, prompt, routed_key, hits, cited, tools_used=raw_tools, session_snap=session_snap)
         else:
-            reply = _compose_offline_reply(persona, prompt, routed_key, hits, cited)
+            reply = _compose_offline_reply(persona, prompt, routed_key, hits, cited, tools_used=raw_tools, session_snap=session_snap)
             chat_mode = "offline_local"
             model_used = "offline-local"
             provider_used = "local_inprocess"
@@ -1760,7 +1891,7 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
             sec_label = sec_fields["model_used"]
             if sec_label == model_used:
                 sec_label = f"{sec_id}-verifier"
-            sec_reply = sec_fields["reply"] or _compose_offline_reply(persona, prompt, routed_key, hits, cited)
+            sec_reply = sec_fields["reply"] or _compose_offline_reply(persona, prompt, routed_key, hits, cited, tools_used=raw_tools, session_snap=session_snap)
             if sec_fields.get("cloud_escalated") or (sec_is_cloud and sec_fields["ok"] and allow_cloud_escalation):
                 escalated = True
                 cloud_escalated = True
@@ -1913,6 +2044,21 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                 repo_root=repo_root,
             )
 
+    if not blocked and not is_laugh_cmd and rt is not None and hasattr(rt, "record_session_turn"):
+        response["conversation_context"] = rt.record_session_turn(
+            persona["key"],
+            prompt,
+            reply,
+            conversation_id=conversation_id,
+            tools_used=raw_tools,
+        )
+    else:
+        response["conversation_context"] = {
+            "conversation_id": conversation_id,
+            "turn_index": int(session_snap.get("turn_count", 0)) if not blocked else 0,
+            "active_topic": session_snap.get("active_topic") if not blocked else None,
+            "active_brain_query": None,
+        }
     return response
 
 
