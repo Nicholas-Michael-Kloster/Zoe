@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Automated verification suite for Zoe v28 NISTIR 8367 Fuzzy-Trace + 120s Qwen4 (:8088) timeout upgrade."""
+"""Automated verification suite for Zoe v29 NISTIR 8367 Fuzzy-Trace + Qwen4 (:8088) trace-free white-box router."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ import zoe_model_router as zmr  # type: ignore
 import zoe_desktop as zd  # type: ignore
 
 
-class TestZoeFuzzyTraceV28(unittest.TestCase):
+class TestZoeFuzzyTraceV29(unittest.TestCase):
     def test_01_eq17_adaptive_tau_star_and_eq18_topk_bounds(self) -> None:
         low = zft.compute_adaptive_tau_star("Quick TL;DR bottom line on our afternoon schedule?", adaptive_enabled=True)
         high = zft.compute_adaptive_tau_star(
@@ -50,6 +50,7 @@ class TestZoeFuzzyTraceV28(unittest.TestCase):
 
         def fake_qwen4_transport(url: str, headers: dict, body: dict) -> dict:
             self.assertEqual(body.get("top_logprobs"), 16)
+            self.assertEqual(body.get("chat_template_kwargs"), {"enable_thinking": False})
             return {
                 "choices": [
                     {
@@ -186,6 +187,7 @@ class TestZoeFuzzyTraceV28(unittest.TestCase):
             if ":8088" in url:
                 self.assertEqual(timeout_sec, 120.0)
                 self.assertEqual(body.get("max_tokens"), 224)
+                self.assertEqual(body.get("chat_template_kwargs"), {"enable_thinking": False})
                 return {
                     "choices": [
                         {
@@ -255,6 +257,35 @@ class TestZoeFuzzyTraceV28(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_07_llama_server_reasoning_content_and_think_tag_extraction(self) -> None:
+        # 1. llama-server --reasoning-format deepseek/auto when max_tokens finishes inside <think>
+        resp_reasoning_only = {
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "content": "",
+                        "reasoning_content": "1. Analyze Paper #26 receipt.\nEdmonds-Karp min-cut reduced paid tokens by 91.26% across 64 binaries.",
+                    }
+                }
+            ]
+        }
+        extracted = zmr._extract_chat_text(resp_reasoning_only)
+        self.assertEqual(extracted, "Edmonds-Karp min-cut reduced paid tokens by 91.26% across 64 binaries.")
+
+        # 2. Inline <think>...</think> followed by final answer
+        resp_inline_think = {
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "content": "<think>\nChecking benchmark numbers...\n</think>\n\nPaid tokens dropped by 91.26%.",
+                    }
+                }
+            ]
+        }
+        self.assertEqual(zmr._extract_chat_text(resp_inline_think), "Paid tokens dropped by 91.26%.")
 
 
 if __name__ == "__main__":

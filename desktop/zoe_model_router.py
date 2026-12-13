@@ -1892,13 +1892,26 @@ def _extract_chat_text(resp_obj: Mapping[str, Any]) -> str:
         return resp_obj["reply"].strip()
     if isinstance(resp_obj.get("text"), str) and resp_obj["text"].strip():
         return resp_obj["text"].strip()
-    # OpenAI / OpenRouter / xAI / loopback :8080
+    # OpenAI / OpenRouter / xAI / loopback :8080 & :8088 llama-server (with <think> / reasoning_content support)
     choices = resp_obj.get("choices")
     if isinstance(choices, list) and choices and isinstance(choices[0], Mapping):
         msg = choices[0].get("message")
-        if isinstance(msg, Mapping) and isinstance(msg.get("content"), str):
-            return msg["content"].strip()
-        if isinstance(choices[0].get("text"), str):
+        if isinstance(msg, Mapping):
+            raw_c = msg.get("content")
+            if isinstance(raw_c, str) and raw_c.strip():
+                stripped_c = re.sub(r"(?is)^\s*<think>.*?</think>\s*", "", raw_c).strip()
+                if stripped_c:
+                    return stripped_c
+                inner_c = re.sub(r"(?is)</?think>", "", raw_c).strip()
+                if inner_c:
+                    return inner_c
+            for r_key in ("reasoning_content", "reasoning"):
+                raw_r = msg.get(r_key)
+                if isinstance(raw_r, str) and raw_r.strip():
+                    clean_r = re.sub(r"(?is)</?think>", "", raw_r).strip()
+                    lines_r = [ln.strip(" -*\t") for ln in clean_r.splitlines() if ln.strip(" -*\t")]
+                    return (lines_r[-1] if lines_r else clean_r)[:1200]
+        if isinstance(choices[0].get("text"), str) and choices[0]["text"].strip():
             return choices[0]["text"].strip()
     # Ollama /api/chat
     msg_top = resp_obj.get("message")
@@ -2573,6 +2586,8 @@ def invoke_model_adapter(
                 "max_tokens": int(max_tokens),
                 "temperature": float(temperature),
             }
+            if spec.id == "qwen4-35b-a3b" and env_map.get("ZOE_QWEN4_ENABLE_THINKING", "").strip().lower() not in ("1", "true", "yes"):
+                body["chat_template_kwargs"] = {"enable_thinking": False}
             if include_logprobs or spec.id == "qwen4-35b-a3b":
                 body["logprobs"] = True
                 body["top_logprobs"] = 16 if spec.id == "qwen4-35b-a3b" else 5
@@ -2583,9 +2598,9 @@ def invoke_model_adapter(
                 try:
                     resp_obj = _hardened_http_post_json(chat_url, headers, body, allow_remote=False, timeout_sec=loopback_timeout)
                 except urllib.error.HTTPError as http_err:
-                    if http_err.code != 400 or "logprobs" not in body:
+                    if http_err.code != 400 or not any(k in body for k in ("logprobs", "chat_template_kwargs")):
                         raise
-                    fallback_body = {k: v for k, v in body.items() if k not in ("logprobs", "top_logprobs")}
+                    fallback_body = {k: v for k, v in body.items() if k not in ("logprobs", "top_logprobs", "chat_template_kwargs")}
                     resp_obj = _hardened_http_post_json(chat_url, headers, fallback_body, allow_remote=False, timeout_sec=loopback_timeout)
             reply_txt = _sanitize_output(_extract_chat_text(resp_obj))
             if not reply_txt:
