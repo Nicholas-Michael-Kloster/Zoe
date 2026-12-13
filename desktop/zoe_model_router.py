@@ -643,7 +643,7 @@ MODEL_CATALOG: tuple[ModelSpec, ...] = (
         capability="chat",
         cost_tier="free_local",
         requires_cloud_escalation=False,
-        supports_whitebox_7eq=True,
+        supports_whitebox_7eq=False,
         modalities=("text", "image_2d", "video"),
         context_tokens=1_048_576,
         env_vars_required=("ZOE_QWEN4_URL", "ZOE_LLM_URL"),
@@ -2453,66 +2453,18 @@ def invoke_model_adapter(
                     secret_redactions=all_redactions,
                 )
             except Exception as exc:
-                if spec.id not in ("gemma-4-e4b", "gemma-4-26b"):
-                    return AdapterResult(
-                        ok=False,
-                        model_id=raw_id,
-                        resolved_model_id=spec.id,
-                        model_used=spec.hf_model_id or spec.id,
-                        provider_used="local_loopback",
-                        backend_type="local_inprocess",
-                        status="daemon_offline",
-                        error=_sanitize_output(f"Local loopback failed ({type(exc).__name__}): {exc}"),
-                        latency_ms=round((time.monotonic() - t0) * 1000.0, 2),
-                        secret_redactions=all_redactions,
-                    )
-                _loopback_8080_err = exc
-        # ZOE_FUZZY_TRACE_V26: $0.00 local Ollama fallback for Gemma-4 cross-family refereeing
-        if spec.id in ("gemma-4-e4b", "gemma-4-26b") and not quarantined:
-            gemma_tag = "gemma4:e4b" if spec.id == "gemma-4-e4b" else "gemma4:26b"
-            ollama_probe = probes.get("ollama_11434", {})
-            if transport is not None or ollama_probe.get("available") or env_map.get("OLLAMA_HOST") or env_map.get("OLLAMA_BASE_URL"):
-                ollama_base = (env_map.get("OLLAMA_BASE_URL") or env_map.get("OLLAMA_HOST") or DEFAULT_OLLAMA_URL).strip()
-                if "://" not in ollama_base:
-                    ollama_base = f"http://{ollama_base}"
-                try:
-                    chat_url = validate_endpoint_url(ollama_base.rstrip("/") + "/api/chat", allow_remote=False)
-                    body = {"model": gemma_tag, "stream": False, "messages": clean_messages}
-                    headers = {"Content-Type": "application/json", "Accept": "application/json"}
-                    resp_obj = (
-                        transport(chat_url, headers, _redact_nested(body))
-                        if transport is not None
-                        else _hardened_http_post_json(chat_url, headers, body, allow_remote=False, timeout_sec=bounded_timeout)
-                    )
-                    reply_txt = _sanitize_output(_extract_chat_text(resp_obj))
-                    if reply_txt:
-                        return AdapterResult(
-                            ok=True,
-                            model_id=raw_id,
-                            resolved_model_id=spec.id,
-                            model_used=gemma_tag,
-                            provider_used="local_ollama",
-                            backend_type="ollama",
-                            status="ok",
-                            reply=reply_txt,
-                            network_calls_made=1,
-                            latency_ms=round((time.monotonic() - t0) * 1000.0, 2),
-                            secret_redactions=all_redactions,
-                        )
-                except Exception as ollama_exc:
-                    if "_loopback_8080_err" in locals():
-                        return AdapterResult(
-                            ok=False,
-                            model_id=raw_id,
-                            resolved_model_id=spec.id,
-                            model_used=spec.hf_model_id or spec.id,
-                            provider_used="local_loopback",
-                            backend_type="local_inprocess",
-                            status="daemon_offline",
-                            error=_sanitize_output(f"Local loopback & Ollama failed ({type(ollama_exc).__name__}): {ollama_exc}"),
-                            latency_ms=round((time.monotonic() - t0) * 1000.0, 2),
-                            secret_redactions=all_redactions,
-                        )
+                return AdapterResult(
+                    ok=False,
+                    model_id=raw_id,
+                    resolved_model_id=spec.id,
+                    model_used=spec.hf_model_id or spec.id,
+                    provider_used="local_loopback",
+                    backend_type="local_inprocess",
+                    status="daemon_offline",
+                    error=_sanitize_output(f"Local loopback failed ({type(exc).__name__}): {exc}"),
+                    latency_ms=round((time.monotonic() - t0) * 1000.0, 2),
+                    secret_redactions=all_redactions,
+                )
         return AdapterResult(
             ok=False,
             model_id=raw_id,
@@ -2521,7 +2473,7 @@ def invoke_model_adapter(
             provider_used="local_inprocess",
             backend_type="local_inprocess",
             status="backend_unprovisioned",
-            error=f"Model {spec.id} requires an inprocess_runner callback, loopback :8080, or local Ollama server.",
+            error=f"Model {spec.id} requires an inprocess_runner callback or loopback :8080 server.",
             latency_ms=round((time.monotonic() - t0) * 1000.0, 2),
             secret_redactions=all_redactions,
         )
@@ -2575,12 +2527,6 @@ def invoke_model_adapter(
             if not reply_txt:
                 raise ValueError("Empty reply from loopback server")
             steps, top_lp, lp_src = _extract_logprobs_from_response(resp_obj)
-            wb_ok = bool(spec.supports_whitebox_7eq or top_lp)
-            tomo_src = (
-                "whitebox_qwen4_top16"
-                if (spec.id == "qwen4-35b-a3b" and top_lp)
-                else ("whitebox_openai_logprobs" if top_lp else "blackbox_simplex_proxy")
-            )
             return AdapterResult(
                 ok=True,
                 model_id=raw_id,
@@ -2591,11 +2537,9 @@ def invoke_model_adapter(
                 status="ok",
                 reply=reply_txt,
                 network_calls_made=1,
-                supports_whitebox_7eq=wb_ok,
-                tomography_source=tomo_src,
                 logprobs=steps,
                 top_logprobs=top_lp,
-                logprob_source="whitebox_full" if top_lp else lp_src,
+                logprob_source=lp_src,
                 latency_ms=round((time.monotonic() - t0) * 1000.0, 2),
                 secret_redactions=all_redactions,
             )
@@ -3691,81 +3635,6 @@ class ModelRouter:
         return invoke_model_adapter(model_id, messages, **kwargs)
 
 
-
-# === ZOE_FUZZY_TRACE_V26_ROUTER_METHODS ===
-def _load_fuzzy_trace_v26():
-    try:
-        from desktop import zoe_fuzzy_trace_v26 as _zft  # type: ignore
-        return _zft
-    except Exception:
-        import importlib.util as _ilu
-        _p = Path(__file__).resolve().parent / "zoe_fuzzy_trace_v26.py"
-        _spec = _ilu.spec_from_file_location("zoe_fuzzy_trace_v26", _p)
-        if _spec is None or _spec.loader is None:
-            raise ImportError(f"Unable to load {_p}")
-        _mod = _ilu.module_from_spec(_spec)
-        _spec.loader.exec_module(_mod)
-        return _mod
-
-
-def compute_router_adaptive_tau_star(prompt: str, **kwargs: Any) -> dict[str, Any]:
-    """Compute EQ-17 adaptive effort threshold tau* and EQ-18 Top-K sharpness bounds."""
-    return _load_fuzzy_trace_v26().compute_adaptive_tau_star(prompt, **kwargs)
-
-
-def run_cross_family_thm15_check(
-    router: ModelRouter,
-    primary_model_id: str,
-    messages: Sequence[Mapping[str, Any]] | str,
-    *,
-    primary_result: AdapterResult | None = None,
-    verifier_model_id: str | None = None,
-    **invoke_kwargs: Any,
-) -> dict[str, Any]:
-    """Execute Qwen4 + Gemma-4 cross-family THM-15 anti-echo-chamber check via ModelRouter."""
-    zft = _load_fuzzy_trace_v26()
-    p_res = primary_result if primary_result is not None else router.invoke(primary_model_id, messages, **invoke_kwargs)
-    p_spec = router.resolve(p_res.resolved_model_id or primary_model_id)
-    p_family = p_spec.family if p_spec is not None else ("google" if "gemma" in str(primary_model_id).lower() else "local_qwen")
-
-    if verifier_model_id:
-        v_id = normalize_model_id(verifier_model_id)
-    else:
-        cat = router.catalog(probe_loopback=False)
-        pick = zft.pick_cross_family_verifier_id(p_res.resolved_model_id or str(primary_model_id), catalog_models=cat.get("models"))
-        v_id = pick["verifier_model_id"]
-
-    v_res = router.invoke(v_id, messages, **invoke_kwargs)
-    if not v_res.ok and v_id != "eliza-gear1" and (p_res.resolved_model_id != "eliza-gear1"):
-        v_res = router.invoke("eliza-gear1", messages, allow_cloud_escalation=False)
-    v_spec = router.resolve(v_res.resolved_model_id or v_id)
-    v_family = v_spec.family if v_spec is not None else ("google" if "gemma" in str(v_id).lower() else "other_local")
-
-    p_probs, _ = zft.extract_top_probs_from_logprobs(p_res.top_logprobs, fallback_text=p_res.reply)
-    v_probs, _ = zft.extract_top_probs_from_logprobs(v_res.top_logprobs, fallback_text=v_res.reply)
-    p_eq18 = zft.compute_eq18_topk_phi4_bounds(p_probs)
-    v_eq18 = zft.compute_eq18_topk_phi4_bounds(v_probs)
-
-    referee = zft.evaluate_qwen4_gemma4_thm15(
-        primary_model_id=p_res.resolved_model_id or str(primary_model_id),
-        primary_family=p_family,
-        primary_reply=p_res.reply,
-        secondary_model_id=v_res.resolved_model_id or v_id,
-        secondary_family=v_family,
-        secondary_reply=v_res.reply,
-        primary_phi4=float(p_eq18["phi4_midpoint"]),
-        secondary_phi4=float(v_eq18["phi4_midpoint"]),
-    )
-    return {
-        "primary": p_res.to_dict(),
-        "verifier": v_res.to_dict(),
-        "thm15_referee": referee,
-    }
-
-
-ModelRouter.compute_tau_star = staticmethod(compute_router_adaptive_tau_star)  # type: ignore[attr-defined]
-ModelRouter.invoke_cross_family_verified = run_cross_family_thm15_check  # type: ignore[attr-defined]
-
 __all__ = [
     "CONTRACT",
     "LOGICAL_ROLE_CHAINS",
@@ -3786,7 +3655,5 @@ __all__ = [
     "normalize_model_id",
     "redact_router_secrets",
     "resolve_logical_role",
-    "compute_router_adaptive_tau_star",
-    "run_cross_family_thm15_check",
     "validate_endpoint_url",
 ]
