@@ -65,3 +65,30 @@ def test_serve_command_ladder_avoids_hardcoded_ngl_99(tmp_path: Path) -> None:
     assert "-ngl" not in t1_cmd
     assert "--lazy-mode" in t1_cmd and "-md" in t1_cmd
     assert "-ngl" in t2_cmd and t2_cmd[t2_cmd.index("-ngl") + 1] == "0"
+
+
+def test_zoe_desktop_partition_status_and_evaluate_api() -> None:
+    """Verify Zoe Desktop /api/zoe/partition/status, /evaluate, and #paneAblation UI elements."""
+    import zoe_desktop as zd
+
+    code_st, st_doc = zd.handle_partition_status(repo_root=REPO_ROOT)
+    assert code_st == 200
+    assert st_doc["contract"] == "zoe-ablation-partition-ui/v1"
+    assert "agy" in st_doc["supported_targets"]
+    assert st_doc["benchmark"]["tokens"]["overall_token_savings_percent"] == 91.26
+
+    code_ev, ev_doc = zd.handle_partition_evaluate(
+        {
+            "mode": "zoe-partition",
+            "escalate_to": "handoff",
+            "prompt": "Two possibilities on indirect vtable dispatch: unknown_sink",
+            "context": {"func_addr": "0x401120", "imports": ["recv", "strcpy", "system"]},
+        },
+        repo_root=REPO_ROOT,
+    )
+    assert code_ev == 200
+    assert ev_doc["decision"]["a_tau"] >= 2
+
+    html = (REPO_ROOT / "desktop" / "desktop_home.html").read_text(encoding="utf-8")
+    for eid in ("partitionModeSelect", "partitionTargetSelect", "partitionSavedVal", "partitionEvalBtn"):
+        assert eid in html
