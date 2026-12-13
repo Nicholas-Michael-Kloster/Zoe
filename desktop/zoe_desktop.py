@@ -1490,12 +1490,39 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
             raise ValueError("sever_user_token_idx must be a non-negative integer or null")
         sever_user_token_idx = int(raw_sever_idx)
 
-    raw_tau = payload.get("tau", 0.05)
+    # ZOE_FUZZY_TRACE_V26: EQ-17 Adaptive tau* scaling + backward-compatible numeric validation
+    _zft_v26 = _load_fuzzy_trace_engine_v26()
+    _adaptive_tau_req = bool(payload.get("adaptive_tau", False))
+    raw_tau = payload.get("tau", "auto" if _adaptive_tau_req else 0.05)
     if isinstance(raw_tau, bool):
         raise ValueError("tau must be numeric, not bool")
-    tau_val = float(raw_tau)
-    if not (0.005 <= tau_val <= 0.5):
-        raise ValueError("tau must be between 0.005 and 0.5")
+    if isinstance(raw_tau, str) and raw_tau.strip().lower() == "auto":
+        _adaptive_tau_req = True
+        _pre_tau_doc = (
+            _zft_v26.compute_adaptive_tau_star(
+                prompt,
+                requested_tau="auto",
+                adaptive_enabled=True,
+                stake_level=(str(payload["stake_level"]) if payload.get("stake_level") is not None else None),
+                allow_cloud_escalation=allow_cloud_escalation,
+            )
+            if _zft_v26 is not None
+            else {"tau_star": 0.05, "effective_tau": 0.05}
+        )
+        tau_val = float(_pre_tau_doc["tau_star"])
+    else:
+        tau_val = float(raw_tau)
+        if not (0.005 <= tau_val <= 0.5):
+            raise ValueError("tau must be between 0.005 and 0.5")
+        if _adaptive_tau_req and _zft_v26 is not None:
+            _pre_tau_doc = _zft_v26.compute_adaptive_tau_star(
+                prompt,
+                requested_tau="auto",
+                adaptive_enabled=True,
+                stake_level=(str(payload["stake_level"]) if payload.get("stake_level") is not None else None),
+                allow_cloud_escalation=allow_cloud_escalation,
+            )
+            tau_val = float(_pre_tau_doc["tau_star"])
 
     zmr = _load_model_router()
     if req_model_id is not None and zmr is not None:
@@ -2059,6 +2086,87 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
             "active_topic": session_snap.get("active_topic") if not blocked else None,
             "active_brain_query": None,
         }
+    # ZOE_FUZZY_TRACE_V26: Attach EQ-17 tau*, EQ-16 Citation Audit, THM-15 Cross-Family Referee, & Parallel Gist+Verbatim Drawer
+    if _zft_v26 is not None:
+        _v26_probs, _ = _zft_v26.extract_top_probs_from_logprobs(locals().get("top_probs_map"), fallback_text=reply)
+        _v26_tau_prof = _zft_v26.compute_adaptive_tau_star(
+            prompt,
+            requested_tau=("auto" if _adaptive_tau_req else tau_val),
+            adaptive_enabled=_adaptive_tau_req,
+            stake_level=(str(payload["stake_level"]) if payload.get("stake_level") is not None else None),
+            allow_cloud_escalation=allow_cloud_escalation,
+            tools_count=len(raw_tools),
+            top_probs=_v26_probs,
+        )
+        _explicit_sources = payload.get("citation_sources")
+        if isinstance(_explicit_sources, (list, tuple)):
+            _v26_sources = [s for s in _explicit_sources if isinstance(s, dict)]
+        else:
+            _v26_sources = []
+            for _idx_c, _c in enumerate(cited or (), start=1):
+                if isinstance(_c, dict):
+                    _v26_sources.append({"id": str(_idx_c), "title": str(_c.get("title") or _c.get("doc") or f"doc_{_idx_c}"), "text": str(_c.get("snippet") or _c.get("summary") or _c.get("title") or "")})
+                elif _c:
+                    _v26_sources.append({"id": str(_idx_c), "title": str(_c), "text": str(_c)})
+            for _t in (raw_tools or ()):
+                if isinstance(_t, dict) and (_t.get("context") or _t.get("label")):
+                    _sid = str(len(_v26_sources) + 1)
+                    _v26_sources.append({"id": _sid, "title": str(_t.get("label") or _t.get("tool") or f"tool_{_sid}"), "text": str(_t.get("context") or _t.get("label") or "")})
+        _v26_cit_audit = _zft_v26.audit_counterfactual_citations_eq16(
+            prompt=prompt,
+            reply=reply,
+            sources=_v26_sources,
+            tau_star=float(_v26_tau_prof["effective_tau"]),
+        )
+        _v26_thm15 = None
+        _want_xfam = bool(payload.get("cross_family_check", False)) or bool(locals().get("consensus_triggered", False)) or (payload.get("secondary_reply") is not None)
+        if _want_xfam and not blocked:
+            _p_id = str(locals().get("primary_norm_id") or req_model_id or "qwen4-35b-a3b")
+            _p_spec = zmr.ModelRouter().resolve(_p_id) if zmr is not None else None
+            _p_fam = _p_spec.family if _p_spec is not None else ("google" if "gemma" in _p_id.lower() else "local_qwen")
+            if payload.get("secondary_reply") is not None:
+                _s_id = str(payload.get("secondary_model_id") or ("qwen4-35b-a3b" if _p_fam == "google" else "gemma-4-e4b"))
+                _s_fam = str(payload.get("secondary_family") or ("local_qwen" if "qwen" in _s_id.lower() else ("google" if "gemma" in _s_id.lower() else "other_local")))
+                _s_rep = str(payload.get("secondary_reply"))
+            elif locals().get("sec_reply") is not None:
+                _s_id = str(locals().get("sec_id") or ("qwen4-35b-a3b" if _p_fam == "google" else "gemma-4-e4b"))
+                _s_spec = zmr.ModelRouter().resolve(_s_id) if zmr is not None else None
+                _s_fam = _s_spec.family if _s_spec is not None else ("google" if "gemma" in _s_id.lower() else "other_local")
+                _s_rep = str(locals().get("sec_reply"))
+            elif zmr is not None and hasattr(zmr, "run_cross_family_thm15_check"):
+                _xf_res = zmr.run_cross_family_thm15_check(
+                    zmr.ModelRouter(),
+                    _p_id,
+                    [{"role": "user", "content": prompt}],
+                    allow_cloud_escalation=allow_cloud_escalation,
+                )
+                _v26_thm15 = _xf_res["thm15_referee"]
+                _s_id, _s_fam, _s_rep = "", "", ""
+            else:
+                _s_id, _s_fam, _s_rep = "gemma-4-e4b", "google", reply
+            if _v26_thm15 is None:
+                _v26_thm15 = _zft_v26.evaluate_qwen4_gemma4_thm15(
+                    primary_model_id=_p_id,
+                    primary_family=_p_fam,
+                    primary_reply=reply,
+                    secondary_model_id=_s_id,
+                    secondary_family=_s_fam,
+                    secondary_reply=_s_rep,
+                    primary_phi4=float(_v26_tau_prof["eq18_topk_bounds"]["phi4_midpoint"]),
+                )
+        _v26_scanner = str((response.get("steering_decision") or {}).get("scanner_state") or "ANSWER")
+        response["adaptive_tau_profile"] = _v26_tau_prof
+        response["citation_audit_eq16"] = _v26_cit_audit
+        response["thm15_cross_family_referee"] = _v26_thm15
+        response["fuzzy_trace_output"] = _zft_v26.build_parallel_gist_verbatim_drawer(
+            prompt=prompt,
+            reply=reply,
+            tau_profile=_v26_tau_prof,
+            citation_audit=_v26_cit_audit,
+            thm15_referee=_v26_thm15,
+            scanner_state=_v26_scanner,
+            top_probs=_v26_probs,
+        )
     return response
 
 
@@ -3465,6 +3573,138 @@ def _is_loopback_origin_value(origin_val: str) -> bool:
     return _is_loopback_host_value(parsed.netloc)
 
 
+
+# === ZOE_FUZZY_TRACE_V26_DESKTOP_HANDLERS ===
+def _load_fuzzy_trace_engine_v26():
+    try:
+        from desktop import zoe_fuzzy_trace_v26 as _zft  # type: ignore
+        return _zft
+    except Exception:
+        import importlib.util as _ilu
+        _p = Path(__file__).resolve().parent / "zoe_fuzzy_trace_v26.py"
+        _spec = _ilu.spec_from_file_location("zoe_fuzzy_trace_v26", _p)
+        if _spec is None or _spec.loader is None:
+            return None
+        _mod = _ilu.module_from_spec(_spec)
+        _spec.loader.exec_module(_mod)
+        return _mod
+
+
+def handle_fuzzy_trace_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """GET /api/fuzzy-trace/status: report v26 NISTIR 8367 Fuzzy-Trace + Operational Metacognition capabilities."""
+    zft = _load_fuzzy_trace_engine_v26()
+    zmr = _load_model_router()
+    qwen4_wb = False
+    gemma4_registered = False
+    if zmr is not None:
+        r = zmr.ModelRouter()
+        q_spec = r.resolve("qwen4-35b-a3b")
+        g_spec = r.resolve("gemma-4-e4b")
+        qwen4_wb = bool(q_spec is not None and q_spec.supports_whitebox_7eq)
+        gemma4_registered = bool(g_spec is not None)
+    return 200, {
+        "ok": zft is not None,
+        "contract": getattr(zft, "CONTRACT_V26", "zoe-fuzzy-trace-metacog/v26"),
+        "paper_ref": "Paper #27 (NISTIR 8367 Fuzzy-Trace Synthesis) + Paper #26 (Qwen4 White-Box Tomography)",
+        "capabilities": {
+            "adaptive_tau_star_eq17": True,
+            "topk_phi4_bounds_eq18": True,
+            "parallel_gist_verbatim_drawer_eq15": True,
+            "counterfactual_citation_auditor_eq16": True,
+            "afl_3pass_framing_scrub_eq13": True,
+            "qwen4_gemma4_thm15_referee": True,
+        },
+        "qwen4_whitebox_7eq_enabled": qwen4_wb,
+        "gemma4_cross_family_registered": gemma4_registered,
+        "cross_family_pair": ["qwen4-35b-a3b", "gemma-4-e4b"],
+        "safety_invariants": dict(getattr(zft, "SAFETY_INVARIANTS_V26", {})),
+    }
+
+
+def handle_fuzzy_trace_evaluate(payload: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """POST /api/fuzzy-trace/evaluate: evaluate EQ-17 tau*, EQ-18 bounds, EQ-16 citation collapse, THM-15, and Gist+Verbatim."""
+    if not isinstance(payload, dict):
+        return 400, {"ok": False, "error": "JSON object payload required"}
+    zft = _load_fuzzy_trace_engine_v26()
+    if zft is None:
+        return 500, {"ok": False, "error": "zoe_fuzzy_trace_v26 engine unavailable"}
+
+    prompt = str(payload.get("prompt") or "").strip()
+    if not prompt:
+        return 400, {"ok": False, "error": "non-empty prompt required"}
+    reply = str(payload.get("reply") or prompt).strip()
+
+    raw_tau = payload.get("tau", "auto")
+    if isinstance(raw_tau, bool):
+        return 400, {"ok": False, "error": "tau must be numeric or 'auto', not bool"}
+    adaptive_flag = bool(payload.get("adaptive_tau", raw_tau == "auto"))
+    if not adaptive_flag and raw_tau != "auto":
+        try:
+            tv = float(raw_tau)
+        except (TypeError, ValueError):
+            return 400, {"ok": False, "error": "tau must be numeric or 'auto'"}
+        if not (0.005 <= tv <= 0.5):
+            return 400, {"ok": False, "error": "tau must be between 0.005 and 0.5"}
+
+    raw_sources = payload.get("citation_sources")
+    clean_sources = [s for s in raw_sources if isinstance(s, dict)] if isinstance(raw_sources, (list, tuple)) else None
+    top_probs, has_wb = zft.extract_top_probs_from_logprobs(payload.get("top_logprobs"), fallback_text=reply)
+    tau_profile = zft.compute_adaptive_tau_star(
+        prompt,
+        requested_tau=raw_tau,
+        adaptive_enabled=adaptive_flag,
+        stake_level=(str(payload["stake_level"]) if payload.get("stake_level") is not None else None),
+        allow_cloud_escalation=bool(payload.get("allow_cloud_escalation", False)),
+        tools_count=len(clean_sources or ()),
+        top_probs=top_probs,
+    )
+    cit_audit = zft.audit_counterfactual_citations_eq16(
+        prompt=prompt,
+        reply=reply,
+        sources=clean_sources,
+        tau_star=float(tau_profile["effective_tau"]),
+    )
+
+    thm15_doc = None
+    if payload.get("secondary_reply") is not None or payload.get("run_thm15", False):
+        p_id = str(payload.get("primary_model_id") or "qwen4-35b-a3b")
+        p_fam = str(payload.get("primary_family") or ("google" if "gemma" in p_id.lower() else "local_qwen"))
+        s_id = str(payload.get("secondary_model_id") or ("qwen4-35b-a3b" if p_fam == "google" else "gemma-4-e4b"))
+        s_fam = str(payload.get("secondary_family") or ("local_qwen" if "qwen" in s_id.lower() else ("google" if "gemma" in s_id.lower() else "other_local")))
+        s_reply = str(payload.get("secondary_reply") if payload.get("secondary_reply") is not None else reply)
+        s_probs, _ = zft.extract_top_probs_from_logprobs(payload.get("secondary_top_logprobs"), fallback_text=s_reply)
+        s_eq18 = zft.compute_eq18_topk_phi4_bounds(s_probs, tau=float(tau_profile["effective_tau"]))
+        thm15_doc = zft.evaluate_qwen4_gemma4_thm15(
+            primary_model_id=p_id,
+            primary_family=p_fam,
+            primary_reply=reply,
+            secondary_model_id=s_id,
+            secondary_family=s_fam,
+            secondary_reply=s_reply,
+            primary_phi4=float(tau_profile["eq18_topk_bounds"]["phi4_midpoint"]),
+            secondary_phi4=float(s_eq18["phi4_midpoint"]),
+        )
+
+    drawer = zft.build_parallel_gist_verbatim_drawer(
+        prompt=prompt,
+        reply=reply,
+        tau_profile=tau_profile,
+        citation_audit=cit_audit,
+        thm15_referee=thm15_doc,
+        scanner_state=str(payload.get("scanner_state") or "ANSWER"),
+        top_probs=top_probs,
+    )
+    return 200, {
+        "ok": True,
+        "contract": zft.CONTRACT_V26,
+        "whitebox_logprobs_used": has_wb,
+        "adaptive_tau_profile": tau_profile,
+        "citation_audit_eq16": cit_audit,
+        "thm15_cross_family_referee": thm15_doc,
+        "fuzzy_trace_output": drawer,
+        "safety_invariants": dict(zft.SAFETY_INVARIANTS_V26),
+    }
+
 _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/sisters": (False, lambda _h, _q: (200, get_sisters_payload())),
     "/api/live-endpoints": (False, lambda _h, _q: (200, probe_live_endpoints())),
@@ -3484,6 +3724,7 @@ _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/sima-facetime/status": (False, lambda h, _q: handle_sima_facetime_status(repo_root=h.repo_root)),
     "/api/workspace/status": (False, lambda h, q: handle_workspace_status(q, repo_root=h.repo_root)),
     "/api/docs-encyclopedia/status": (True, lambda h, q: handle_docs_encyclopedia_status(q, repo_root=h.repo_root)),
+    "/api/fuzzy-trace/status": (True, lambda h, _q: handle_fuzzy_trace_status(repo_root=h.repo_root)),
 }
 
 _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
@@ -3509,6 +3750,7 @@ _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
     "/api/workspace/validate": (_WORKSPACE_MAX_BYTES, False, lambda h, b: handle_workspace_validate(b, repo_root=h.repo_root)),
     "/api/stack/action": (65_536, False, lambda h, b: handle_stack_action(b, repo_root=h.repo_root)),
     "/api/equations/evaluate": (65_536, False, lambda _h, b: handle_equations_evaluate(b)),
+    "/api/fuzzy-trace/evaluate": (262_144, False, lambda h, b: handle_fuzzy_trace_evaluate(b, repo_root=h.repo_root)),
 }
 
 
