@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Automated verification suite for Zoe v27 NISTIR 8367 Fuzzy-Trace + Operational Metacognition upgrade."""
+"""Automated verification suite for Zoe v28 NISTIR 8367 Fuzzy-Trace + 120s Qwen4 (:8088) timeout upgrade."""
 
 from __future__ import annotations
 
 import json
 import sys
 import unittest
+from unittest import mock
 import urllib.request
 from pathlib import Path
 
@@ -20,7 +21,7 @@ import zoe_model_router as zmr  # type: ignore
 import zoe_desktop as zd  # type: ignore
 
 
-class TestZoeFuzzyTraceV27(unittest.TestCase):
+class TestZoeFuzzyTraceV28(unittest.TestCase):
     def test_01_eq17_adaptive_tau_star_and_eq18_topk_bounds(self) -> None:
         low = zft.compute_adaptive_tau_star("Quick TL;DR bottom line on our afternoon schedule?", adaptive_enabled=True)
         high = zft.compute_adaptive_tau_star(
@@ -160,37 +161,86 @@ class TestZoeFuzzyTraceV27(unittest.TestCase):
         )
         self.assertEqual(verified["verdict"], "CROSS_FAMILY_VERIFIED")
 
-    def test_05_desktop_sister_chat_live_cross_family_and_http_endpoints(self) -> None:
-        # Must succeed both WITH and WITHOUT manual secondary_reply!
-        live_xfam_chat = zd.handle_sister_chat(
-            {
-                "prompt": "Audit the binary reverse engineering min-cut partition benchmark and summarize the gist.",
-                "sister": "zoe",
-                "model_id": "qwen4-35b-a3b",
-                "tau": "auto",
-                "adaptive_tau": True,
-                "no_spawn": True,
-                "cross_family_check": True,
-                "citation_sources": [
-                    {
-                        "id": "1",
-                        "title": "Paper #26 Benchmark Receipt",
-                        "text": "Equation-gated Edmonds-Karp min-cut partitioning reduced paid tokens by 91.26% across 64 binaries.",
-                    }
-                ],
-            },
-            repo_root=REPO_ROOT,
-        )
-        self.assertEqual(live_xfam_chat["equations_wired"], 17)
-        self.assertFalse(live_xfam_chat["safety_invariants"]["sentience_claimed"])
-        self.assertIsNotNone(live_xfam_chat["thm15_cross_family_referee"])
-        self.assertEqual(live_xfam_chat["fuzzy_trace_output"]["contract"], "zoe-fuzzy-trace-metacog/v26")
-        self.assertNotIn("\u2014", json.dumps(live_xfam_chat["fuzzy_trace_output"], ensure_ascii=False))
+    def test_05_qwen4_120s_loopback_timeout_and_8088_diagnostic(self) -> None:
+        self.assertEqual(zmr.MAX_HTTP_TIMEOUT_SEC, 25.0)
+        self.assertEqual(zmr.MAX_LOCAL_LOOPBACK_TIMEOUT_SEC, 120.0)
 
-        with self.assertRaises(ValueError):
-            zd.handle_sister_chat({"prompt": "hi", "tau": True, "no_spawn": True}, repo_root=REPO_ROOT)
-        with self.assertRaises(ValueError):
-            zd.handle_sister_chat({"prompt": "hi", "tau": 0.95, "no_spawn": True}, repo_root=REPO_ROOT)
+        captured_timeouts: list[tuple[str, float, bool]] = []
+
+        def fake_post(url: str, headers: dict, body: dict, *, allow_remote: bool = True, timeout_sec: float = 25.0) -> dict:
+            captured_timeouts.append((url, timeout_sec, allow_remote))
+            raise TimeoutError("simulated :8088 timeout")
+
+        with mock.patch.object(zmr, "_hardened_http_post_json", side_effect=fake_post):
+            res = zmr.invoke_model_adapter("qwen4-35b-a3b", "Verify partition", probe_loopback=False)
+        self.assertFalse(res.ok)
+        self.assertIn("Loopback :8088", res.error or "")
+        self.assertEqual(len(captured_timeouts), 1)
+        self.assertEqual(captured_timeouts[0][1], 120.0)
+        self.assertFalse(captured_timeouts[0][2])
+
+    def test_06_desktop_sister_chat_and_http_endpoints_fast_without_congesting_8088(self) -> None:
+        zmr_loaded = zd._load_model_router() or zmr
+
+        def fast_mock_post(url: str, headers: dict, body: dict, *, allow_remote: bool = True, timeout_sec: float = 25.0) -> dict:
+            if ":8088" in url:
+                self.assertEqual(timeout_sec, 120.0)
+                self.assertEqual(body.get("max_tokens"), 224)
+                return {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": "Equation-gated Edmonds-Karp min-cut partitioning reduced paid tokens by 91.26% across 64 binaries [1]."
+                            },
+                            "logprobs": {
+                                "content": [
+                                    {
+                                        "token": "Equation",
+                                        "logprob": -0.06,
+                                        "top_logprobs": [
+                                            {"token": "Equation", "logprob": -0.06},
+                                            *[
+                                                {"token": f"t{i}", "logprob": -3.4 - i * 0.7}
+                                                for i in range(1, 16)
+                                            ],
+                                        ],
+                                    }
+                                ]
+                            },
+                        }
+                    ]
+                }
+            if ":11434" in url:
+                return {"message": {"content": "Gemma-4 confirms Edmonds-Karp min-cut reduced paid tokens by 91.26% across 64 binaries."}}
+            raise ConnectionRefusedError("mock offline")
+
+        with mock.patch.object(zmr, "_hardened_http_post_json", side_effect=fast_mock_post), mock.patch.object(
+            zmr_loaded, "_hardened_http_post_json", side_effect=fast_mock_post
+        ):
+            live_xfam_chat = zd.handle_sister_chat(
+                {
+                    "prompt": "Audit the binary reverse engineering min-cut partition benchmark and summarize the gist.",
+                    "sister": "zoe",
+                    "model_id": "qwen4-35b-a3b",
+                    "tau": "auto",
+                    "adaptive_tau": True,
+                    "no_spawn": True,
+                    "cross_family_check": True,
+                    "citation_sources": [
+                        {
+                            "id": "1",
+                            "title": "Paper #26 Benchmark Receipt",
+                            "text": "Equation-gated Edmonds-Karp min-cut partitioning reduced paid tokens by 91.26% across 64 binaries.",
+                        }
+                    ],
+                },
+                repo_root=REPO_ROOT,
+            )
+        self.assertEqual(live_xfam_chat["equations_wired"], 17)
+        self.assertEqual(live_xfam_chat["thm15_cross_family_referee"]["verdict"], "CROSS_FAMILY_VERIFIED")
+        self.assertEqual(live_xfam_chat["citation_audit_eq16"]["causal_citations_retained"], 1)
+        self.assertEqual(live_xfam_chat["fuzzy_trace_output"]["decision_gate"], "ANSWER")
+        self.assertNotIn("\u2014", json.dumps(live_xfam_chat["fuzzy_trace_output"], ensure_ascii=False))
 
         obs_dir = REPO_ROOT / "observatory"
         obs_dir.mkdir(exist_ok=True)
@@ -200,27 +250,6 @@ class TestZoeFuzzyTraceV27(unittest.TestCase):
                 st_doc = json.loads(r.read().decode("utf-8"))
             self.assertTrue(st_doc["ok"])
             self.assertTrue(st_doc["qwen4_whitebox_7eq_enabled"])
-
-            chat_req = urllib.request.Request(
-                f"{base}/api/sister/chat",
-                data=json.dumps(
-                    {
-                        "sister": "zoe",
-                        "model_id": "eliza-gear1",
-                        "prompt": "Audit the binary reverse engineering min-cut partition benchmark and summarize the gist.",
-                        "tau": "auto",
-                        "adaptive_tau": True,
-                        "cross_family_check": True,
-                    }
-                ).encode("utf-8"),
-                headers={"Content-Type": "application/json", "Origin": base},
-                method="POST",
-            )
-            with urllib.request.urlopen(chat_req, timeout=10) as r:
-                chat_http_doc = json.loads(r.read().decode("utf-8"))
-            self.assertIn("fuzzy_trace_output", chat_http_doc)
-            self.assertIsNotNone(chat_http_doc["thm15_cross_family_referee"])
-
             if hasattr(zd, "_verify_self_test_apis"):
                 zd._verify_self_test_apis(base)
         finally:

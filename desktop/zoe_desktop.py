@@ -1670,6 +1670,11 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                 messages.append({"role": "user", "content": str(prev_u)})
                 messages.append({"role": "assistant", "content": str(prev_a)})
             messages.append({"role": "user", "content": prompt})
+            _req_max_toks_raw = payload.get("max_tokens")
+            if isinstance(_req_max_toks_raw, int) and not isinstance(_req_max_toks_raw, bool):
+                _chat_max_toks = max(16, min(4096, _req_max_toks_raw))
+            else:
+                _chat_max_toks = 224 if "qwen4" in str(req_model_id).lower() else 512
             raw_res = zmr.invoke_model_adapter(
                 req_model_id,
                 messages,
@@ -1677,6 +1682,7 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                 tau=tau_val,
                 steer_metacognition=steer_metacog,
                 probe_loopback=False,
+                max_tokens=_chat_max_toks,
                 inprocess_runner=(rt.inprocess_runner if (rt is not None and not no_spawn) else None),
             )
             res_fields = ub._extract_adapter_fields(raw_res) if ub is not None else {

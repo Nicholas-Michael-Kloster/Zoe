@@ -50,6 +50,7 @@ import urllib.request
 CONTRACT: str = "zoe-model-router/v1"
 MAX_RESPONSE_BYTES: int = 2_097_152
 MAX_HTTP_TIMEOUT_SEC: float = 25.0
+MAX_LOCAL_LOOPBACK_TIMEOUT_SEC: float = 120.0
 MAX_LOOPBACK_PROBE_TIMEOUT_SEC: float = 0.6
 MAX_CLI_PROMPT_CHARS: int = 16_384
 
@@ -1242,7 +1243,8 @@ def _hardened_http_post_json(
     timeout_sec: float = MAX_HTTP_TIMEOUT_SEC,
 ) -> dict[str, Any]:
     validated = validate_endpoint_url(url, allow_remote=allow_remote)
-    bounded = min(max(0.5, float(timeout_sec)), MAX_HTTP_TIMEOUT_SEC)
+    _max_to = MAX_HTTP_TIMEOUT_SEC if allow_remote else max(MAX_LOCAL_LOOPBACK_TIMEOUT_SEC, 300.0)
+    bounded = min(max(0.5, float(timeout_sec)), _max_to)
     safe_body = _redact_nested(dict(body))
     payload_bytes = json.dumps(safe_body).encode("utf-8")
     req = urllib.request.Request(
@@ -2250,7 +2252,15 @@ def invoke_model_adapter(
         )
 
     # 5. Honest missing-weights / missing-credentials / daemon-offline refusal (when no test transport overrides)
-    if not health["available"] and transport is None and inprocess_runner is None:
+    _unprobed_local_daemon = (
+        not probe_loopback
+        and health.get("status") != "misconfigured"
+        and (
+            spec.backend_type in ("openai_compatible_loopback", "ollama")
+            or spec.id in ("gemma-4-e4b", "gemma-4-26b")
+        )
+    )
+    if not health["available"] and not _unprobed_local_daemon and transport is None and inprocess_runner is None:
         return AdapterResult(
             ok=False,
             model_id=raw_id,
@@ -2544,8 +2554,14 @@ def invoke_model_adapter(
             )
         if spec.id == "qwen4-35b-a3b":
             base_url = (env_map.get("ZOE_QWEN4_URL") or env_map.get("ZOE_LLM_URL") or DEFAULT_QWEN4_8088_URL).strip()
+            try:
+                _q4_to = float(env_map.get("ZOE_QWEN4_TIMEOUT_SEC") or MAX_LOCAL_LOOPBACK_TIMEOUT_SEC)
+            except (TypeError, ValueError):
+                _q4_to = MAX_LOCAL_LOOPBACK_TIMEOUT_SEC
+            loopback_timeout = min(300.0, max(bounded_timeout, _q4_to))
         else:
             base_url = (env_map.get("ZOE_LLM_URL") or env_map.get("LOCAL_QWEN_URL") or DEFAULT_LOOPBACK_8080_URL).strip()
+            loopback_timeout = bounded_timeout
         try:
             chat_url = _normalize_openai_chat_url(base_url, allow_remote=False)
             probe_bucket = "qwen4_8088" if spec.id == "qwen4-35b-a3b" else "loopback_8080"
@@ -2565,12 +2581,12 @@ def invoke_model_adapter(
                 resp_obj = transport(chat_url, headers, _redact_nested(body))
             else:
                 try:
-                    resp_obj = _hardened_http_post_json(chat_url, headers, body, allow_remote=False, timeout_sec=bounded_timeout)
+                    resp_obj = _hardened_http_post_json(chat_url, headers, body, allow_remote=False, timeout_sec=loopback_timeout)
                 except urllib.error.HTTPError as http_err:
                     if http_err.code != 400 or "logprobs" not in body:
                         raise
                     fallback_body = {k: v for k, v in body.items() if k not in ("logprobs", "top_logprobs")}
-                    resp_obj = _hardened_http_post_json(chat_url, headers, fallback_body, allow_remote=False, timeout_sec=bounded_timeout)
+                    resp_obj = _hardened_http_post_json(chat_url, headers, fallback_body, allow_remote=False, timeout_sec=loopback_timeout)
             reply_txt = _sanitize_output(_extract_chat_text(resp_obj))
             if not reply_txt:
                 raise ValueError("Empty reply from loopback server")
@@ -2608,7 +2624,9 @@ def invoke_model_adapter(
                 provider_used="local_loopback",
                 backend_type=spec.backend_type,
                 status="daemon_offline",
-                error=_sanitize_output(f"Loopback :8080 unavailable ({type(exc).__name__}): {exc}"),
+                error=_sanitize_output(
+                    f"Loopback {':8088' if spec.id == 'qwen4-35b-a3b' else ':8080'} ({base_url}) unavailable ({type(exc).__name__}): {exc}"
+                ),
                 latency_ms=round((time.monotonic() - t0) * 1000.0, 2),
                 secret_redactions=all_redactions,
             )
@@ -3771,6 +3789,7 @@ __all__ = [
     "LOGICAL_ROLE_CHAINS",
     "MAX_CLI_PROMPT_CHARS",
     "MAX_HTTP_TIMEOUT_SEC",
+    "MAX_LOCAL_LOOPBACK_TIMEOUT_SEC",
     "MAX_LOOPBACK_PROBE_TIMEOUT_SEC",
     "MAX_RESPONSE_BYTES",
     "MODEL_CATALOG",
