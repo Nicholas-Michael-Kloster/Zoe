@@ -76,7 +76,7 @@ def select_qwen4_profile(ram_gib: float) -> dict[str, object]:
                 "UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf",
                 "UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00002-of-00002.gguf",
             ],
-            "mtp_file": "MTP/mtp-Qwen4-35B-A3B-Q4_K.gguf",
+            "mtp_file": "MTP/dflash-Qwen4-35B-A3B-Q4_K_M.gguf",
             "ctx_tokens": 32768,
             "max_native_ctx": 1048576,
         }
@@ -89,7 +89,7 @@ def select_qwen4_profile(ram_gib: float) -> dict[str, object]:
             "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
             "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
         ],
-        "mtp_file": "MTP/mtp-Qwen4-35B-A3B-Q4_K.gguf",
+        "mtp_file": "MTP/dflash-Qwen4-35B-A3B-Q4_K_M.gguf",
         "ctx_tokens": 32768,
         "max_native_ctx": 1048576,
     }
@@ -137,17 +137,30 @@ def _probe_remote_size(url: str) -> int | None:
         return None
 
 
+def _has_gguf_magic(p: Path) -> bool:
+    try:
+        with open(p, "rb") as fh:
+            return fh.read(4) == b"GGUF"
+    except OSError:
+        return False
+
+
 def download_file_resumable(url: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.is_file():
+        local_sz = dest.stat().st_size
+        if local_sz > 1_000_000_000 and _has_gguf_magic(dest):
+            print(f"[ALREADY DOWNLOADED] {dest.name} ({local_sz / (1024**3):.2f} GiB)")
+            return
     remote_sz = _probe_remote_size(url)
     if dest.is_file():
         local_sz = dest.stat().st_size
-        if (remote_sz and local_sz == remote_sz) or (remote_sz is None and local_sz > 1_000_000_000):
+        if (remote_sz and local_sz == remote_sz) or (remote_sz is None and local_sz > 200_000_000 and _has_gguf_magic(dest)):
             print(f"[ALREADY DOWNLOADED] {dest.name} ({local_sz / (1024**3):.2f} GiB)")
             return
     if shutil.which("curl"):
         cmd = [
-            "curl", "-L", "--fail", "-C", "-",
+            "curl", "-L", "--fail", "--connect-timeout", "15", "--progress-bar", "-C", "-",
             "-A", USER_AGENT,
             "-o", str(dest),
             url,
@@ -218,12 +231,15 @@ def build_serve_command_ladder(
         else []
     )
 
-    # Tier 1: Omit hardcoded -ngl so llama.cpp b13171 common_fit_params auto-fits Vulkan iGPU/GPU layers
-    tier1 = [*base, "-c", ctx, "--lazy-mode", "auto", *mtp_args]
-    # Tier 2: Explicit -ngl 0 (0 GPU VRAM required; 3B active MoE runs on CPU + mmap + NVMe lazy PLE + MTP)
-    tier2 = [*base, "-ngl", "0", "-c", ctx, "--lazy-mode", "auto", *mtp_args]
-    # Tier 3: Lean 16K context CPU + NVMe lazy PLE floor
-    tier3 = [*base, "-ngl", "0", "-c", "16384", "--lazy-mode", "auto"]
+    # Tier 1: CPU + mmap + --no-warmup + NVMe lazy PLE + 0.22 GiB dflash MTP (zero GNOME vte OOM pressure on <=36 GiB laptops)
+    if float(profile.get("ram_gib", 16.0)) < 44.0:
+        tier1 = [*base, "-ngl", "0", "--no-warmup", "-c", "24576", "--lazy-mode", "auto", *mtp_args]
+        tier2 = [*base, "-ngl", "0", "--no-warmup", "-c", "16384", "--lazy-mode", "auto"]
+        tier3 = [*base, "-ngl", "0", "-c", "16384", "--lazy-mode", "auto"]
+    else:
+        tier1 = [*base, "--no-warmup", "-c", ctx, "--lazy-mode", "auto", *mtp_args]
+        tier2 = [*base, "-ngl", "0", "--no-warmup", "-c", ctx, "--lazy-mode", "auto", *mtp_args]
+        tier3 = [*base, "-ngl", "0", "-c", "16384", "--lazy-mode", "auto"]
     return [
         ("tier1_vulkan_autofit_mtp", tier1),
         ("tier2_cpu_nvme_ple_mtp", tier2),
@@ -324,12 +340,99 @@ def serve_with_self_healing(
     return 1
 
 
+def build_systemd_unit_text(
+    llama_bin: str,
+    profile: dict[str, object],
+    store_dir: Path,
+    port: int = DEFAULT_PORT,
+) -> str:
+    """Render an isolated user systemd service in background.slice (outside GNOME Terminal vte OOM slice)."""
+    import shlex
+    cmd = build_serve_command_ladder(llama_bin, profile, store_dir, port=port)[0][1]
+    exec_line = " ".join(shlex.quote(part) for part in cmd)
+    ram_gib = float(profile.get("ram_gib", 32.0))
+    mem_high = f"{max(10, int(ram_gib * 0.68))}G"
+    return (
+        "[Unit]\n"
+        "Description=Zoe Qwen4-35B-A3B Local Loopback Server (1M Context + NVMe Lazy PLE + dflash MTP)\n"
+        "After=default.target\n\n"
+        "[Service]\n"
+        "Type=simple\n"
+        "Slice=background.slice\n"
+        f"MemoryHigh={mem_high}\n"
+        "OOMScoreAdjust=200\n"
+        f"ExecStart={exec_line}\n"
+        "Restart=on-failure\n"
+        "RestartSec=4\n\n"
+        "[Install]\n"
+        "WantedBy=default.target\n"
+    )
+
+
+def install_user_systemd_service(
+    llama_bin: str,
+    profile: dict[str, object],
+    store_dir: Path,
+    *,
+    port: int = DEFAULT_PORT,
+    start_now: bool = True,
+) -> Path:
+    unit_dir = Path.home() / ".config" / "systemd" / "user"
+    unit_dir.mkdir(parents=True, exist_ok=True)
+    unit_path = unit_dir / "zoe-qwen4.service"
+    unit_path.write_text(build_systemd_unit_text(llama_bin, profile, store_dir, port=port), encoding="utf-8")
+    print(f"[SYSTEMD] Wrote isolated background.slice unit: {unit_path}")
+
+    if not start_now or not shutil.which("systemctl"):
+        return unit_path
+
+    # Stop any manual non-systemd llama-server bound to :8088 before starting managed systemd unit
+    pid_file = Path.home() / ".cache" / "zoe" / f"qwen4-llama-server-{port}.pid"
+    if pid_file.is_file():
+        try:
+            old_pid = int(pid_file.read_text(encoding="utf-8").strip())
+            os.kill(old_pid, 15)
+        except Exception:
+            pass
+        pid_file.unlink(missing_ok=True)
+    my_uid = os.getuid()
+    for proc_dir in Path("/proc").iterdir():
+        if not proc_dir.name.isdigit():
+            continue
+        try:
+            if proc_dir.stat().st_uid != my_uid:
+                continue
+            cmd_raw = (proc_dir / "cmdline").read_bytes().replace(b"\x00", b" ").decode("utf-8", errors="ignore")
+            cg_raw = (proc_dir / "cgroup").read_text(encoding="utf-8", errors="ignore")
+            if "llama-server" in cmd_raw and str(port) in cmd_raw and "zoe-qwen4.service" not in cg_raw:
+                os.kill(int(proc_dir.name), 15)
+        except Exception:
+            continue
+    for _ in range(6):
+        if not is_endpoint_healthy(port):
+            break
+        time.sleep(0.4)
+
+    if subprocess.call(["systemctl", "--user", "daemon-reload"]) == 0:
+        subprocess.call(["systemctl", "--user", "enable", "zoe-qwen4.service"])
+        if subprocess.call(["systemctl", "--user", "restart", "zoe-qwen4.service"]) == 0:
+            deadline = time.monotonic() + 75.0
+            while time.monotonic() < deadline:
+                if is_endpoint_healthy(port):
+                    print(f"[SYSTEMD ONLINE] zoe-qwen4.service healthy at http://127.0.0.1:{port}/v1 (dflash MTP active)")
+                    return unit_path
+                time.sleep(1.0)
+            print("[SYSTEMD LOADING] zoe-qwen4.service started in background.slice (warming mmap shards).")
+    return unit_path
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Provision and serve Qwen4-35B-A3B (1M Context + MTP) for Zoe & Ablation.")
     ap.add_argument("--plan", action="store_true", help="Print auto-sized RAM quantization plan as JSON")
     ap.add_argument("--download", action="store_true", help="Download/resume GGUF shards + MTP drafter from Hugging Face")
     ap.add_argument("--serve", action="store_true", help="Launch loopback llama-server on 127.0.0.1:8088")
     ap.add_argument("--daemon", action="store_true", help="Run llama-server detached in background and verify /health")
+    ap.add_argument("--install-systemd", action="store_true", help="Install & start isolated ~/.config/systemd/user/zoe-qwen4.service")
     ap.add_argument("--port", type=int, default=DEFAULT_PORT, help="Loopback TCP port (default: 8088)")
     args = ap.parse_args()
 
@@ -348,7 +451,7 @@ def main() -> int:
         "endpoint": f"http://127.0.0.1:{args.port}/v1",
     }
 
-    if args.plan or (not args.download and not args.serve):
+    if args.plan or (not args.download and not args.serve and not args.install_systemd):
         print(json.dumps(plan_doc, indent=2))
         return 0
 
@@ -356,6 +459,12 @@ def main() -> int:
         first_shard, mtp_path = download_qwen4_artifacts(profile, store_dir)
         print(f"[READY] Primary shard: {first_shard}")
         print(f"[READY] MTP drafter  : {mtp_path}")
+
+    if args.install_systemd:
+        if not llama_bin:
+            raise SystemExit('[ERROR] llama-server not found on PATH or ~/bin/llama.cpp.')
+        install_user_systemd_service(llama_bin, profile, store_dir, port=args.port, start_now=True)
+        return 0
 
     if args.serve:
         if not llama_bin:

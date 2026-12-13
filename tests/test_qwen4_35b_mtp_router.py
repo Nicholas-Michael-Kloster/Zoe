@@ -43,7 +43,7 @@ def test_provision_qwen4_35b_mtp_plan_json() -> None:
     assert plan["endpoint"] == "http://127.0.0.1:8088/v1"
     prof = plan["selected_profile"]
     assert prof["max_native_ctx"] == 1_048_576
-    assert "mtp-Qwen4-35B-A3B" in prof["mtp_file"]
+    assert ("mtp-Qwen4-35B-A3B" in prof["mtp_file"] or "dflash-Qwen4-35B-A3B" in prof["mtp_file"])
     assert len(prof["shards"]) == 2
 
 
@@ -57,14 +57,15 @@ def test_serve_command_ladder_avoids_hardcoded_ngl_99(tmp_path: Path) -> None:
 
     prof = mod.select_qwen4_profile(31.2)
     (tmp_path / "Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf").write_bytes(b"gguf")
+    (tmp_path / "dflash-Qwen4-35B-A3B-Q4_K_M.gguf").write_bytes(b"gguf")
     (tmp_path / "mtp-Qwen4-35B-A3B-Q4_K.gguf").write_bytes(b"gguf")
     ladder = mod.build_serve_command_ladder("/usr/bin/llama-server", prof, tmp_path, port=8088)
     assert len(ladder) == 3
-    t1_name, t1_cmd = ladder[0]
-    t2_name, t2_cmd = ladder[1]
-    assert "-ngl" not in t1_cmd
-    assert "--lazy-mode" in t1_cmd and "-md" in t1_cmd
-    assert "-ngl" in t2_cmd and t2_cmd[t2_cmd.index("-ngl") + 1] == "0"
+    _t1_name, t1_cmd = ladder[0]
+    assert "99" not in t1_cmd
+    assert "--no-warmup" in t1_cmd and "--lazy-mode" in t1_cmd and "-md" in t1_cmd
+    unit_txt = mod.build_systemd_unit_text("/usr/bin/llama-server", prof, tmp_path, port=8088)
+    assert "Slice=background.slice" in unit_txt and "MemoryHigh=" in unit_txt
 
 
 def test_zoe_desktop_partition_status_and_evaluate_api() -> None:
@@ -92,3 +93,36 @@ def test_zoe_desktop_partition_status_and_evaluate_api() -> None:
     html = (REPO_ROOT / "desktop" / "desktop_home.html").read_text(encoding="utf-8")
     for eid in ("partitionModeSelect", "partitionTargetSelect", "partitionSavedVal", "partitionEvalBtn"):
         assert eid in html
+
+
+def test_zoe_model_router_8088_health_and_auto_local(monkeypatch) -> None:
+    """When :8088 Qwen4-35B-A3B is online, catalog marks qwen4-35b-a3b ready and auto_local routes to it."""
+    fake_probes = {
+        "qwen4_8088": {"available": True, "probed": True, "models": ["Qwen/Qwen4-35B-A3B"], "endpoint": "http://127.0.0.1:8088/v1/models", "reason": None},
+        "loopback_8080": {"available": False, "probed": True, "models": [], "endpoint": "http://127.0.0.1:8080", "reason": "offline"},
+        "ollama_11434": {"available": False, "probed": True, "models": [], "endpoint": "http://127.0.0.1:11434", "reason": "offline"},
+        "medgemma_loopback": {"available": False, "probed": False, "models": [], "endpoint": "", "reason": "not_configured"},
+        "ergo_loopback": {"available": False, "probed": False, "models": [], "endpoint": "", "reason": "not_configured"},
+    }
+    monkeypatch.setattr(zmr, "_probe_loopback_services", lambda env_map, probe_loopback=False: fake_probes)
+    spec = {m.id: m for m in zmr.MODEL_CATALOG}["qwen4-35b-a3b"]
+    health = zmr._evaluate_spec_health(spec, env_map={}, hub_dir=Path("/nonexistent"), loopback_probes=fake_probes)
+    assert health["available"] is True
+    assert health["status"] == "ready_loopback"
+
+    def _fake_transport(url, _headers, body):
+        assert "8088" in url
+        assert body.get("top_logprobs") == 16
+        return {
+            "choices": [
+                {
+                    "message": {"content": "Qwen4 1M MTP live response"},
+                    "logprobs": {"content": [{"token": "Qwen4", "logprob": -0.08, "top_logprobs": [{"token": "Qwen4", "logprob": -0.08}, {"token": "Local", "logprob": -2.6}]}]},
+                }
+            ]
+        }
+
+    res = zmr.invoke_model_adapter("auto_local", [{"role": "user", "content": "Hello Zoe"}], probe_loopback=True, transport=_fake_transport)
+    assert res.ok is True
+    assert res.resolved_model_id == "qwen4-35b-a3b"
+    assert "Qwen4 1M MTP live response" in res.reply

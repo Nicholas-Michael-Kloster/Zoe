@@ -3214,9 +3214,14 @@ def handle_partition_status(repo_root: Path | None = None) -> tuple[int, dict[st
             except Exception:
                 pass
 
+    unit_p = Path.home() / ".config" / "systemd" / "user" / "zoe-qwen4.service"
+    dflash_p = Path.home() / "research" / "models" / "qwen4-35b-a3b" / "dflash-Qwen4-35B-A3B-Q4_K_M.gguf"
     return 200, {
         "contract": "zoe-ablation-partition-ui/v1",
         "qwen4_8088": qwen_probe,
+        "qwen4_systemd_unit": str(unit_p),
+        "qwen4_systemd_installed": unit_p.is_file(),
+        "qwen4_dflash_mtp_present": dflash_p.is_file(),
         "ledger": ledger,
         "benchmark": bench_summary,
         "supported_modes": ["zoe-auto", "zoe-partition"],

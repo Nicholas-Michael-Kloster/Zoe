@@ -31,7 +31,7 @@ Strict Engineering & Constitutional Invariants:
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 import ipaddress
 import json
 import math
@@ -1292,10 +1292,12 @@ def _probe_loopback_services(
     ollama_url = (env_map.get("OLLAMA_BASE_URL") or env_map.get("OLLAMA_HOST") or DEFAULT_OLLAMA_URL).strip()
     if ollama_url and "://" not in ollama_url:
         ollama_url = f"http://{ollama_url}"
+    qwen4_url = (env_map.get("ZOE_QWEN4_URL") or DEFAULT_QWEN4_8088_URL).strip()
     mg_base_url = (env_map.get("MEDGEMMA_BASE_URL") or "").strip()
     ergo_base_url = (env_map.get("ERGO_BASE_URL") or "").strip()
 
     probes: dict[str, dict[str, Any]] = {
+        "qwen4_8088": {"available": False, "probed": False, "models": [], "endpoint": qwen4_url, "reason": "not_probed"},
         "loopback_8080": {"available": False, "probed": False, "models": [], "endpoint": qwen_url, "reason": "not_probed"},
         "ollama_11434": {"available": False, "probed": False, "models": [], "endpoint": ollama_url, "reason": "not_probed"},
         "medgemma_loopback": {"available": False, "probed": False, "models": [], "endpoint": mg_base_url, "reason": "not_configured"},
@@ -1351,6 +1353,16 @@ def _probe_loopback_services(
                 probes["ergo_loopback"] = {"available": False, "probed": True, "models": [], "endpoint": ergo_base_url, "reason": str(exc)}
         else:
             probes["ergo_loopback"] = {"available": False, "probed": False, "models": [], "endpoint": ergo_base_url, "reason": "remote_https"}
+
+    # 5. Qwen4-35B-A3B :8088 /v1/models (only if loopback)
+    if _is_loopback_url(qwen4_url):
+        try:
+            m4_url = _normalize_v1_models_url(qwen4_url)
+            doc4 = _loopback_http_get_json(m4_url, timeout_sec=MAX_LOOPBACK_PROBE_TIMEOUT_SEC)
+            models4 = [str(item.get("id")) for item in (doc4.get("data") or []) if isinstance(item, Mapping) and item.get("id")]
+            probes["qwen4_8088"] = {"available": True, "probed": True, "models": models4, "endpoint": m4_url, "reason": None}
+        except Exception as exc:
+            probes["qwen4_8088"] = {"available": False, "probed": True, "models": [], "endpoint": qwen4_url, "reason": str(exc)}
 
     return probes
 
@@ -1437,6 +1449,8 @@ def _evaluate_spec_health(
     requires_cloud = base_spec.requires_cloud_escalation
     cost_tier = base_spec.cost_tier
 
+    p8088 = loopback_probes.get("qwen4_8088", {})
+    p8088_models = [str(m).lower() for m in (p8088.get("models") or [])]
     p8080 = loopback_probes.get("loopback_8080", {})
     p8080_models = [str(m).lower() for m in (p8080.get("models") or [])]
     p_ollama = loopback_probes.get("ollama_11434", {})
@@ -1455,7 +1469,10 @@ def _evaluate_spec_health(
         smol_cached = _scan_hf_weights("HuggingFaceTB/SmolLM2-135M-Instruct", hub_dir=hub_dir)["cached"]
         available = True
         configured = True
-        if qwen_cached or smol_cached:
+        if p8088.get("available"):
+            status = "ready_loopback"
+            status_detail = "Offline local default ready via Qwen4-35B-A3B (1M context + MTP on :8088)."
+        elif qwen_cached or smol_cached:
             status = "ready_inprocess"
             chosen = "Qwen2.5-0.5B-Instruct" if qwen_cached else "SmolLM2-135M-Instruct"
             status_detail = f"Offline local default ready ({chosen} cached + Gear-1 Eliza fallback)."
@@ -1534,23 +1551,39 @@ def _evaluate_spec_health(
                 missing_requirements.append("Ollama daemon on 127.0.0.1:11434")
 
     elif spec.backend_type == "openai_compatible_loopback":
-        custom_url = (env_map.get("ZOE_LLM_URL") or env_map.get("LOCAL_QWEN_URL") or "").strip()
-        if custom_url and not _is_loopback_url(custom_url):
-            try:
-                validate_endpoint_url(custom_url, allow_remote=False)
-            except ValueError as exc:
+        if spec.id == "qwen4-35b-a3b":
+            q4_custom = (env_map.get("ZOE_QWEN4_URL") or "").strip()
+            if q4_custom and not _is_loopback_url(q4_custom):
                 status = "misconfigured"
-                status_detail = f"Non-loopback ZOE_LLM_URL/LOCAL_QWEN_URL rejected: {exc}"
+                status_detail = "Non-loopback ZOE_QWEN4_URL rejected."
                 missing_requirements.append("Loopback URL (127.0.0.1/localhost)")
-        elif p8080.get("available"):
-            available = True
-            configured = True
-            status = "ready_loopback"
-            status_detail = f"Loopback :8080 server online ({len(p8080_models)} advertised model(s))."
+            elif p8088.get("available"):
+                available = True
+                configured = True
+                status = "ready_loopback"
+                status_detail = f"Qwen4-35B-A3B 1M MTP server online at :8088 ({len(p8088_models) or 1} model(s))."
+            else:
+                status = "daemon_offline"
+                status_detail = "Qwen4-35B-A3B server (:8088) is offline (start via zoe-qwen4 --serve --daemon)."
+                missing_requirements.append("zoe-qwen4 --serve --daemon on 127.0.0.1:8088")
         else:
-            status = "daemon_offline"
-            status_detail = "Loopback OpenAI-compatible server (:8080) is offline."
-            missing_requirements.append("Loopback server on 127.0.0.1:8080")
+            custom_url = (env_map.get("ZOE_LLM_URL") or env_map.get("LOCAL_QWEN_URL") or "").strip()
+            if custom_url and not _is_loopback_url(custom_url):
+                try:
+                    validate_endpoint_url(custom_url, allow_remote=False)
+                except ValueError as exc:
+                    status = "misconfigured"
+                    status_detail = f"Non-loopback ZOE_LLM_URL/LOCAL_QWEN_URL rejected: {exc}"
+                    missing_requirements.append("Loopback URL (127.0.0.1/localhost)")
+            elif p8080.get("available"):
+                available = True
+                configured = True
+                status = "ready_loopback"
+                status_detail = f"Loopback :8080 server online ({len(p8080_models)} advertised model(s))."
+            else:
+                status = "daemon_offline"
+                status_detail = "Loopback OpenAI-compatible server (:8080) is offline."
+                missing_requirements.append("Loopback server on 127.0.0.1:8080")
 
     elif spec.backend_type == "medgemma_adapter":
         mg_base = (env_map.get("MEDGEMMA_BASE_URL") or "").strip()
@@ -2255,6 +2288,23 @@ def invoke_model_adapter(
 
     # 6b. auto_local virtual router
     if spec.backend_type == "auto_local":
+        if not quarantined and inprocess_runner is None and probes.get("qwen4_8088", {}).get("available"):
+            q4_res = invoke_model_adapter(
+                "qwen4-35b-a3b",
+                clean_messages,
+                allow_cloud_escalation=False,
+                quarantined=quarantined,
+                probe_loopback=probe_loopback,
+                hf_home=hf_home,
+                env=env_map,
+                timeout_sec=bounded_timeout,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                include_logprobs=True,
+                transport=transport,
+            )
+            if q4_res.ok:
+                return replace(q4_res, model_id=raw_id)
         qwen_cached = _scan_hf_weights("Qwen/Qwen2.5-0.5B-Instruct", hub_dir=hub_dir)["cached"]
         smol_cached = _scan_hf_weights("HuggingFaceTB/SmolLM2-135M-Instruct", hub_dir=hub_dir)["cached"]
         if inprocess_runner is not None and (qwen_cached or smol_cached):
@@ -2450,7 +2500,8 @@ def invoke_model_adapter(
             base_url = (env_map.get("ZOE_LLM_URL") or env_map.get("LOCAL_QWEN_URL") or DEFAULT_LOOPBACK_8080_URL).strip()
         try:
             chat_url = _normalize_openai_chat_url(base_url, allow_remote=False)
-            adv = list(probes.get("loopback_8080", {}).get("models") or [])
+            probe_bucket = "qwen4_8088" if spec.id == "qwen4-35b-a3b" else "loopback_8080"
+            adv = list(probes.get(probe_bucket, {}).get("models") or [])
             chosen = adv[0] if adv else (spec.api_model_id or "Qwen/Qwen2.5-0.5B-Instruct")
             body = {
                 "model": chosen,
@@ -2458,15 +2509,20 @@ def invoke_model_adapter(
                 "max_tokens": int(max_tokens),
                 "temperature": float(temperature),
             }
-            if include_logprobs:
+            if include_logprobs or spec.id == "qwen4-35b-a3b":
                 body["logprobs"] = True
-                body["top_logprobs"] = 5
+                body["top_logprobs"] = 16 if spec.id == "qwen4-35b-a3b" else 5
             headers = {"Content-Type": "application/json", "Accept": "application/json"}
-            resp_obj = (
-                transport(chat_url, headers, _redact_nested(body))
-                if transport is not None
-                else _hardened_http_post_json(chat_url, headers, body, allow_remote=False, timeout_sec=bounded_timeout)
-            )
+            if transport is not None:
+                resp_obj = transport(chat_url, headers, _redact_nested(body))
+            else:
+                try:
+                    resp_obj = _hardened_http_post_json(chat_url, headers, body, allow_remote=False, timeout_sec=bounded_timeout)
+                except urllib.error.HTTPError as http_err:
+                    if http_err.code != 400 or "logprobs" not in body:
+                        raise
+                    fallback_body = {k: v for k, v in body.items() if k not in ("logprobs", "top_logprobs")}
+                    resp_obj = _hardened_http_post_json(chat_url, headers, fallback_body, allow_remote=False, timeout_sec=bounded_timeout)
             reply_txt = _sanitize_output(_extract_chat_text(resp_obj))
             if not reply_txt:
                 raise ValueError("Empty reply from loopback server")
