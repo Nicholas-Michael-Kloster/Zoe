@@ -3,10 +3,7 @@
 <a href="docs/METACOGNITION.md"><img src="assets/branding/zoe-github-social-preview-1280x640.png" alt="Zoe Ruth Kloster - Creative Intelligence of Western origin meaning 'life.'" width="100%" /></a>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/edge%20%26%20mobile-Rust%2019%2F19%20%7C%20Swift%2030%2F30%20%7C%20Android%20215%2F215-53A4C2?style=flat-square&labelColor=0E1012" alt="Rust 19/19, Swift 30/30, Android 215/215">
-  <img src="https://img.shields.io/badge/python%20suites-73%2F73%20passed-E9E3D3?style=flat-square&labelColor=0E1012" alt="Python suites 73/73 passed">
-  <img src="https://img.shields.io/badge/integrity-SHA256SUMS.orbit%2047%2F47%20OK-53A4C2?style=flat-square&labelColor=0E1012" alt="SHA256SUMS.orbit 47/47 OK">
-  <img src="https://img.shields.io/badge/license-GPL--3.0%20%7C%20%240.00-2E6E86?style=flat-square&labelColor=0E1012" alt="GPL-3.0 $0.00">
+  <img src="https://komarev.com/ghpvc/?username=Ablation-Tool&color=grey" alt="Profile views">
 </p>
 
 
