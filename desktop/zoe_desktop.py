@@ -1660,10 +1660,24 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
             reply = f"{persona['name']} [KevlarToolGate ABSTAIN]: Tool execution blocked fail-closed ({kevlar_gate_doc['reason']})."
         elif req_model_id is not None and zmr is not None:
             tool_ctx = " | ".join(str(t.get("context") or t.get("label") or "") for t in raw_tools[:3])[:680]
+            _raw_csrc = payload.get("citation_sources")
+            _cite_ctx_lines: list[str] = []
+            if isinstance(_raw_csrc, (list, tuple)):
+                for _idx_s, _s_item in enumerate(_raw_csrc[:8], start=1):
+                    if isinstance(_s_item, dict):
+                        _sid_lbl = str(_s_item.get("id") if _s_item.get("id") is not None else _idx_s)
+                        _stitle = _clean_no_em_dash(str(_s_item.get("title") or f"source_{_sid_lbl}"))
+                        _stxt = str(_s_item.get("text") or _s_item.get("snippet") or "")
+                        if _zft_v26 is not None:
+                            _stxt = _zft_v26.scrub_afl_framing_eq13(_stxt)["scrubbed_text"]
+                        if _stxt:
+                            _cite_ctx_lines.append(f"[{_sid_lbl}] {_stitle}: {_stxt[:420]}")
+            _cite_ctx_str = " | ".join(_cite_ctx_lines)[:1600]
             sys_msg = (
                 f"You are {persona['name']}, Nick's collaborative research partner ({persona['role']}). "
                 "Advisory only, never claim sentience or give clinical diagnoses. Use warm 'we' / 'you + I' back-and-forth framing without em dashes."
                 + (f" Verified local context: {tool_ctx}." if tool_ctx else "")
+                + (f" Verified citation sources (cite [ID] inline only when directly used): {_cite_ctx_str}." if _cite_ctx_str else "")
             )
             messages: list[dict[str, str]] = [{"role": "system", "content": sys_msg}]
             for prev_u, prev_a in list(session_snap.get("turns") or ())[-6:]:
@@ -2151,10 +2165,15 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                     reply=reply,
                     top_logprobs=locals().get("top_probs_map"),
                 )
+                _xf_sys = (
+                    f"You are {persona['name']}'s independent cross-family verifier. "
+                    "Provide a concise 1-2 sentence verification check without em dashes."
+                    + (f" Verified citation sources: {locals().get('_cite_ctx_str')}." if locals().get("_cite_ctx_str") else "")
+                )
                 _xf_res = zmr.run_cross_family_thm15_check(
                     zmr.ModelRouter(),
                     _p_id,
-                    [{"role": "user", "content": prompt}],
+                    [{"role": "system", "content": _xf_sys}, {"role": "user", "content": prompt}],
                     primary_result=_cached_primary,
                     verifier_model_id=(str(payload["secondary_model_id"]) if payload.get("secondary_model_id") else None),
                     allow_cloud_escalation=allow_cloud_escalation,
