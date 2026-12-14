@@ -256,6 +256,25 @@ class TestZoeFuzzyTraceV30(unittest.TestCase):
         self.assertEqual(out["thm15_cross_family_referee"]["verdict"], "CROSS_FAMILY_VERIFIED")
         self.assertEqual(out["fuzzy_trace_output"]["decision_gate"], "ANSWER")
 
+    def test_09_desktop_home_parallel_gist_and_verbatim_drawer_ui(self) -> None:
+        html = (DESKTOP_DIR / "desktop_home.html").read_text(encoding="utf-8")
+        for token in (
+            "fuzzy-gist-card",
+            "verbatim-proof-drawer",
+            "fuzzy_trace_output",
+            "bottom_line_gist",
+            "eq18_topk_bounds",
+            "adaptive_tau_profile",
+            "citation_audit_eq16",
+            "thm15_cross_family_referee",
+            "receipt_sha384",
+            "delta_v_cite",
+        ):
+            self.assertIn(token, html, f"Missing UI token {token} in desktop_home.html")
+        idx = html.index("const fto = extra.fuzzy_trace_output")
+        snippet = html[idx : idx + 6000]
+        self.assertNotIn("\u2014", snippet)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

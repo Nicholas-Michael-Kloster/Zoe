@@ -776,6 +776,104 @@
     gap: 6px;
     font-size: 0.74rem;
   }
+  .fuzzy-gist-card {
+    margin: 4px 0 8px 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(14, 165, 233, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fuzzy-gist-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #7ce8ff;
+  }
+  .fuzzy-gist-text {
+    font-size: 0.94rem;
+    line-height: 1.55;
+    color: var(--ink, #f8fafc);
+  }
+  .verbatim-proof-drawer {
+    margin: 6px 0 8px 0;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: rgba(7, 11, 18, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    font-size: 0.76rem;
+  }
+  .verbatim-proof-drawer > summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: #93c5fd;
+    list-style: disclosure-closed;
+    user-select: none;
+  }
+  .verbatim-proof-drawer[open] > summary {
+    list-style: disclosure-open;
+    margin-bottom: 8px;
+  }
+  .vpd-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .vpd-verbatim-reply {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    font-size: 0.84rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+  .vpd-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 6px;
+  }
+  .vpd-kv {
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: rgba(15, 23, 42, 0.76);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.7rem;
+    line-height: 1.45;
+  }
+  .vpd-kv strong {
+    display: block;
+    color: #7ce8ff;
+    margin-bottom: 2px;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .vpd-cite-row {
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.68);
+    border-left: 3px solid #38bdf8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.7rem;
+  }
+  .vpd-cite-row.causal { border-left-color: #34d399; }
+  .vpd-cite-row.stripped { border-left-color: #f59e0b; }
+  .vpd-receipt {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    word-break: break-all;
+  }
   .metacog-summary {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     color: #7ce8ff;
@@ -1969,6 +2067,11 @@
   html[data-theme="bone"] .eq-live-strip,
   html[data-theme="bone"] .eq-formula-code,
   html[data-theme="bone"] .metacog-card,
+  html[data-theme="bone"] .fuzzy-gist-card,
+  html[data-theme="bone"] .verbatim-proof-drawer,
+  html[data-theme="bone"] .vpd-verbatim-reply,
+  html[data-theme="bone"] .vpd-kv,
+  html[data-theme="bone"] .vpd-cite-row,
   html[data-theme="bone"] .active-sister-card,
   html[data-theme="bone"] .chat-input-bar,
   html[data-theme="bone"] .embed-offline-banner {
@@ -1987,6 +2090,10 @@
   html[data-theme="bone"] .status-pill { background: #FAF7F0; color: #0E1012; }
   html[data-theme="bone"] .triad-hud { background: #FAF7F0; color: #2E6E86; }
   html[data-theme="bone"] .metacog-summary { color: #2E6E86; }
+  html[data-theme="bone"] .fuzzy-gist-head,
+  html[data-theme="bone"] .verbatim-proof-drawer > summary,
+  html[data-theme="bone"] .vpd-kv strong { color: #2E6E86; }
+  html[data-theme="bone"] .fuzzy-gist-text { color: #0E1012; }
   html[data-theme="bone"] .gemini-meta-toggle { background: #FAF7F0; color: #2E6E86; border-color: #2E6E86; }
   html[data-theme="bone"] .rail-wake-btn { background: rgba(46, 110, 134, 0.16); border-color: #2E6E86; color: #0E1012; }
   html[data-theme="bone"] .ablation-squircle-card { background: #0E1012; color: #F5F5F7; }
@@ -3932,9 +4039,152 @@ Glioblastoma botanical screening lane</textarea></label>
       head.appendChild(headBadges);
       box.appendChild(head);
 
-      const body = document.createElement('div');
-      body.textContent = text;
-      box.appendChild(body);
+      const fto = extra.fuzzy_trace_output || null;
+      if (fto && fto.gist_track && fto.gist_track.bottom_line_gist) {
+        const gistTrack = fto.gist_track || {};
+        const vDrawer = fto.verbatim_drawer || {};
+        const eqMetrics = vDrawer.equation_metrics || {};
+        const eq18 = eqMetrics.eq18_topk_bounds || {};
+        const tauProf = extra.adaptive_tau_profile || {};
+        const citeAudit = vDrawer.citation_audit_eq16 || extra.citation_audit_eq16 || null;
+        const thm15 = vDrawer.thm15_cross_family_referee || extra.thm15_cross_family_referee || null;
+
+        const gistCard = document.createElement('div');
+        gistCard.className = 'fuzzy-gist-card';
+        const gistHead = document.createElement('div');
+        gistHead.className = 'fuzzy-gist-head';
+        const gistTitle = document.createElement('span');
+        gistTitle.textContent = noEmDash(
+          'Gist (NISTIR 8367 EQ-15) | Gate: ' + String(fto.decision_gate || scannerState)
+        );
+        const gistMeta = document.createElement('span');
+        gistMeta.textContent = noEmDash(
+          'tau*=' + Number(gistTrack.tau_star !== undefined ? gistTrack.tau_star : (tauProf.tau_star || 0.05)).toFixed(4) +
+          ' | ' + String(gistTrack.stake_tier || tauProf.stake_tier || 'standard') +
+          ' | ' + String(gistTrack.value_ruler_eq07 || tauProf.value_ruler_eq07 || 'phi_band') +
+          ' | V_tau=' + Number(gistTrack.active_situation_volume_v_tau_t || 0).toFixed(3)
+        );
+        gistHead.appendChild(gistTitle);
+        gistHead.appendChild(gistMeta);
+        gistCard.appendChild(gistHead);
+
+        const gistText = document.createElement('div');
+        gistText.className = 'fuzzy-gist-text';
+        gistText.textContent = noEmDash(String(gistTrack.bottom_line_gist));
+        gistCard.appendChild(gistText);
+        box.appendChild(gistCard);
+
+        const drawer = document.createElement('details');
+        drawer.className = 'verbatim-proof-drawer';
+        if (vDrawer.collapsed_by_default === false) drawer.open = true;
+        const summary = document.createElement('summary');
+        const citeTag = citeAudit ? (' | EQ-16: ' + String(citeAudit.status || 'NONE')) : '';
+        const xfTag = thm15 ? (' | THM-15: ' + String(thm15.verdict || 'NOT_RUN')) : '';
+        summary.textContent = noEmDash('Verbatim & Proof Drawer' + citeTag + xfTag);
+        drawer.appendChild(summary);
+
+        const vBody = document.createElement('div');
+        vBody.className = 'vpd-body';
+
+        const verbText = String(vDrawer.verbatim_reply || text || '');
+        if (verbText) {
+          const verbEl = document.createElement('div');
+          verbEl.className = 'vpd-verbatim-reply';
+          verbEl.textContent = noEmDash(verbText);
+          vBody.appendChild(verbEl);
+        }
+
+        const kvGrid = document.createElement('div');
+        kvGrid.className = 'vpd-grid';
+
+        const tauBox = document.createElement('div');
+        tauBox.className = 'vpd-kv';
+        const tauHdr = document.createElement('strong');
+        tauHdr.textContent = 'EQ-17 Adaptive Tau Profile';
+        tauBox.appendChild(tauHdr);
+        tauBox.appendChild(document.createTextNode(noEmDash(
+          'tau*=' + Number(tauProf.tau_star !== undefined ? tauProf.tau_star : (gistTrack.tau_star || 0)).toFixed(4) +
+          ' | eff_tau=' + Number(gistTrack.effective_tau !== undefined ? gistTrack.effective_tau : (tauProf.effective_tau || 0)).toFixed(4) +
+          ' | tier=' + String(tauProf.stake_tier || gistTrack.stake_tier || 'standard') +
+          ' | ruler=' + String(tauProf.value_ruler_eq07 || gistTrack.value_ruler_eq07 || 'phi_band') +
+          ' | clusters=' + String(gistTrack.cluster_count_c_tau !== undefined ? gistTrack.cluster_count_c_tau : '--')
+        )));
+        kvGrid.appendChild(tauBox);
+
+        const eq18Box = document.createElement('div');
+        eq18Box.className = 'vpd-kv';
+        const eq18Hdr = document.createElement('strong');
+        eq18Hdr.textContent = 'EQ-18 Top-K Schur-Convex Bounds';
+        eq18Box.appendChild(eq18Hdr);
+        const aBounds = Array.isArray(eq18.a_tau_bounds) ? ('[' + eq18.a_tau_bounds.join(', ') + ']') : '--';
+        eq18Box.appendChild(document.createTextNode(noEmDash(
+          'Phi_4=[' + Number(eq18.phi4_min || 0).toFixed(6) + ', ' + Number(eq18.phi4_max || 0).toFixed(6) + ']' +
+          ' | A_tau=' + aBounds +
+          ' | top_k_mass=' + Number(eq18.top_k_mass || 0).toFixed(4) +
+          ' (k=' + String(eq18.k_observed !== undefined ? eq18.k_observed : '--') + ', N=' + String(eq18.vocab_size_n || 151936) + ')'
+        )));
+        kvGrid.appendChild(eq18Box);
+
+        if (thm15) {
+          const xfBox = document.createElement('div');
+          xfBox.className = 'vpd-kv';
+          const xfHdr = document.createElement('strong');
+          xfHdr.textContent = 'THM-15 Cross-Family Referee';
+          xfBox.appendChild(xfHdr);
+          xfBox.appendChild(document.createTextNode(noEmDash(
+            String(thm15.primary_model_id || 'primary') + ' vs ' + String(thm15.secondary_model_id || 'referee') +
+            ' | C_K=' + Number(thm15.coherence_c_k || 0).toFixed(4) +
+            ' | D_K=' + Number(thm15.diversity_d_k || 0).toFixed(4) +
+            ' | ' + String(thm15.verdict || 'NOT_RUN')
+          )));
+          kvGrid.appendChild(xfBox);
+        }
+        vBody.appendChild(kvGrid);
+
+        if (citeAudit) {
+          const citeBox = document.createElement('div');
+          citeBox.className = 'vpd-kv';
+          const citeHdr = document.createElement('strong');
+          citeHdr.textContent = 'EQ-16 Counterfactual Citation Audit (' + String(citeAudit.status || 'NONE') + ')';
+          citeBox.appendChild(citeHdr);
+          citeBox.appendChild(document.createTextNode(noEmDash(
+            'evaluated=' + String(citeAudit.sources_evaluated || 0) +
+            ' | causal_retained=' + String(citeAudit.causal_citations_retained || 0) +
+            ' | decorative_stripped=' + String(citeAudit.decorative_citations_stripped || 0) +
+            ' | unattached_veto=' + String(Boolean(citeAudit.unattached_evidence_trap_veto))
+          )));
+          vBody.appendChild(citeBox);
+
+          if (Array.isArray(citeAudit.audited_sources) && citeAudit.audited_sources.length) {
+            citeAudit.audited_sources.forEach(function (srcItem) {
+              if (!srcItem) return;
+              const cRow = document.createElement('div');
+              const isCausal = String(srcItem.verdict || '') === 'CAUSAL_LOAD_BEARING';
+              cRow.className = 'vpd-cite-row ' + (isCausal ? 'causal' : 'stripped');
+              cRow.textContent = noEmDash(
+                '[' + String(srcItem.id || '?') + '] ' + String(srcItem.title || 'source') +
+                ' | delta_v_cite=' + Number(srcItem.delta_v_cite || 0).toFixed(4) +
+                ' | ' + String(srcItem.verdict || 'UNKNOWN')
+              );
+              vBody.appendChild(cRow);
+            });
+          }
+        }
+
+        if (vDrawer.receipt_sha384) {
+          const rcpt = document.createElement('div');
+          rcpt.className = 'vpd-receipt';
+          rcpt.textContent = 'SHA-384 Receipt: ' + String(vDrawer.receipt_sha384);
+          vBody.appendChild(rcpt);
+        }
+
+        drawer.appendChild(vBody);
+        box.appendChild(drawer);
+      } else {
+        const body = document.createElement('div');
+        body.textContent = text;
+        box.appendChild(body);
+      }
 
       if (sevObj.plain_diagnosis) {
         const diagEl = document.createElement('div');
@@ -4184,7 +4434,7 @@ Glioblastoma botanical screening lane</textarea></label>
           }
           try {
             const ctrl = new AbortController();
-            const timeoutMs = (useMetacogLlm || allowCloudEsc || consensusMode) ? 35000 : 8000;
+            const timeoutMs = (selectedModelId === 'qwen4-35b-a3b' || useMetacogLlm || allowCloudEsc || consensusMode) ? 125000 : 12000;
             const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
             const chatReqBody = {
               sister: targetSister,
@@ -4235,6 +4485,10 @@ Glioblastoma botanical screening lane</textarea></label>
           clara_note: res.clara_note,
           abstained: Boolean(res.abstained),
           real_token_metacognition: res.real_token_metacognition || null,
+          fuzzy_trace_output: res.fuzzy_trace_output || null,
+          adaptive_tau_profile: res.adaptive_tau_profile || null,
+          citation_audit_eq16: res.citation_audit_eq16 || null,
+          thm15_cross_family_referee: res.thm15_cross_family_referee || null,
           tools_used: Array.isArray(res.tools_used) ? res.tools_used : [],
           prompt: prompt
         });
