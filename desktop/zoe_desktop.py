@@ -4425,6 +4425,7 @@ try:
         WhiteBoxGateConfig as _V31ZdGateConfig,
         evaluate_whitebox_gate as _v31_zd_evaluate_gate,
     )
+    from desktop.zoe_nuclide_bridge import get_unified_ecosystem_snapshot as _v31_get_ecosystem
 except ImportError:
     from zoe_whitebox_control_signal import (  # type: ignore[no-redef]
         DEFAULT_DK_MAX_THRESHOLD as _V31_DK_TH,
@@ -4435,12 +4436,13 @@ except ImportError:
         WhiteBoxGateConfig as _V31ZdGateConfig,
         evaluate_whitebox_gate as _v31_zd_evaluate_gate,
     )
+    from zoe_nuclide_bridge import get_unified_ecosystem_snapshot as _v31_get_ecosystem  # type: ignore[no-redef]
 
 
 def _v31_gate_status_payload() -> dict:
     return {
         "ok": True,
-        "engine": "zoe_whitebox_control_signal_v31",
+        "engine": "zoe_whitebox_control_signal_v36",
         "tau": _V31_TAU,
         "top_k": _V31_TOPK,
         "vocab_size": _V31_VOCAB,
@@ -4467,6 +4469,14 @@ def _v31_wire_http_handlers() -> None:
                         path_only = str(getattr(self, "path", "")).split("?", 1)[0]
                         if path_only == "/api/whitebox-gate/status":
                             body = _v31_zd_json.dumps(_v31_gate_status_payload()).encode("utf-8")
+                            self.send_response(200)
+                            self.send_header("Content-Type", "application/json; charset=utf-8")
+                            self.send_header("Content-Length", str(len(body)))
+                            self.end_headers()
+                            self.wfile.write(body)
+                            return None
+                        if path_only == "/api/nuclide/ecosystem":
+                            body = _v31_zd_json.dumps(_v31_get_ecosystem()).encode("utf-8")
                             self.send_response(200)
                             self.send_header("Content-Type", "application/json; charset=utf-8")
                             self.send_header("Content-Length", str(len(body)))

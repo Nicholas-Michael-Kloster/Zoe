@@ -1012,13 +1012,11 @@ __all__ = [
 try:
     from desktop.zoe_whitebox_control_signal import (
         WhiteBoxGateConfig as _V31ZoeGateConfig,
-        edmonds_karp_crux_slice as _v31_zoe_edmonds_karp,
         evaluate_whitebox_gate as _v31_zoe_evaluate_gate,
     )
 except ImportError:
     from zoe_whitebox_control_signal import (  # type: ignore[no-redef]
         WhiteBoxGateConfig as _V31ZoeGateConfig,
-        edmonds_karp_crux_slice as _v31_zoe_edmonds_karp,
         evaluate_whitebox_gate as _v31_zoe_evaluate_gate,
     )
 
