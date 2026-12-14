@@ -3061,17 +3061,22 @@ def _render_docs_encyclopedia_fallback_html(status_doc: dict[str, Any]) -> str:
         '  <meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; script-src \'self\' \'unsafe-inline\'; img-src \'self\' data:; connect-src \'self\'; object-src \'none\'; base-uri \'self\';">\n'
         "  <title>Zoe Documentation Encyclopedia (Offline CI Fallback)</title>\n"
         "  <style>\n"
-        "    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #070b12; color: #e2e8f0; line-height: 1.6; }\n"
-        "    main { max-width: 820px; margin: 40px auto; padding: 28px; background: #0f172a; border: 1px solid #1e293b; border-top: 3px solid #f5d078; border-radius: 18px; }\n"
-        "    h1 { margin-top: 0; font-size: 1.5rem; color: #f8fafc; }\n"
+        "    :root { --bg: #070709; --chrome: #0E1012; --panel: #141418; --panel-2: #1A1A20; --border: rgba(233, 227, 211, 0.10); --text: #F5F5F7; --muted: #A1A6AE; --accent: #87BCCA; --accent-strong: #2E6E86; }\n"
+        '    html[data-theme="bone"], html[data-theme="light"] { --bg: #E9E3D3; --chrome: #F3EFE4; --panel: #F3EFE4; --panel-2: #FAF7F0; --border: rgba(14, 16, 18, 0.12); --text: #0E1012; --muted: #4A4E54; --accent: #2E6E86; --accent-strong: #2E6E86; }\n'
+        "    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }\n"
+        "    .topbar { display: flex; align-items: center; justify-content: space-between; max-width: 820px; margin: 20px auto 0; padding: 10px 18px; background: var(--chrome); border: 1px solid var(--border); border-radius: 999px; }\n"
+        '    html[data-embed="1"] .topbar, html[data-embed="1"] .nuclide-embed-hide { display: none; }\n'
+        "    main { max-width: 820px; margin: 24px auto 40px; padding: 28px; background: var(--panel); border: 1px solid var(--border); border-radius: 22px; }\n"
+        "    h1 { margin-top: 0; font-size: 1.45rem; color: var(--text); }\n"
         "    .meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }\n"
-        "    .card { background: #070b12; border: 1px solid #1e293b; border-radius: 12px; padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 0.82rem; }\n"
-        "    .card strong { display: block; color: #38bdf8; font-size: 0.95rem; margin-top: 3px; }\n"
-        "    a.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: rgba(56, 189, 248, 0.18); border: 1px solid #38bdf8; color: #ffffff; text-decoration: none; font-weight: 700; }\n"
-        "    footer { margin-top: 22px; padding-top: 12px; border-top: 1px solid #1e293b; font-family: ui-monospace, monospace; font-size: 0.75rem; color: #94a3b8; }\n"
+        "    .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 0.82rem; color: var(--muted); }\n"
+        "    .card strong { display: block; color: var(--accent); font-size: 0.95rem; margin-top: 3px; }\n"
+        "    a.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: rgba(46, 110, 134, 0.20); border: 1px solid var(--accent); color: var(--text); text-decoration: none; font-weight: 700; }\n"
+        "    footer { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--border); font-family: ui-monospace, monospace; font-size: 0.75rem; color: var(--muted); }\n"
         "  </style>\n"
         "</head>\n"
         "<body>\n"
+        '  <header class="topbar nuclide-embed-hide"><strong>Zoe Documentation Encyclopedia</strong><span>$0.00 Offline Fallback</span></header>\n'
         "  <main>\n"
         "    <h1>Zoe Unified Documentation Encyclopedia (Offline Fallback)</h1>\n"
         "    <p>The compiled single-file HTML5 Encyclopedia is not present in the configured docs hub directory (<code>"
@@ -3082,13 +3087,44 @@ def _render_docs_encyclopedia_fallback_html(status_doc: dict[str, Any]) -> str:
         f'      <div class="card">Manuals Found<strong id="fbManuals">{manuals_count}</strong></div>\n'
         f'      <div class="card">Hub Readiness<strong id="fbReady">{readiness_pct:.1f}%</strong></div>\n'
         "    </div>\n"
-        '    <p><a class="btn" href="/">Back to Zoe Desktop</a></p>\n'
+        '    <p><a class="btn nuclide-embed-hide" href="/">Back to Zoe Desktop</a></p>\n'
         "    <footer>\n"
         "      Constitutional Invariants: advisory_only=True | clinical_action_authorized=False | cure_claim=False | wet_lab_validation_required=True | sentience_claimed=False | zoe_clone_claimed=False | l5_agi_qualified=False\n"
         "    </footer>\n"
         "  </main>\n"
         "  <script>\n"
         "    (function () {\n"
+        "      var root = (typeof document !== 'undefined' && document.documentElement) ? document.documentElement : null;\n"
+        "      function applySyncTheme(t) {\n"
+        "        if (!root) return;\n"
+        "        if (t === 'bone' || t === 'light') {\n"
+        "          if (typeof root.setAttribute === 'function') root.setAttribute('data-theme', 'bone');\n"
+        "        } else if (t === 'obsidian' || t === 'dark') {\n"
+        "          if (typeof root.removeAttribute === 'function') root.removeAttribute('data-theme');\n"
+        "        }\n"
+        "      }\n"
+        "      function isLoopback(origin) {\n"
+        "        if (!origin || origin === 'null') return false;\n"
+        "        try {\n"
+        "          if (typeof URL !== 'function') return false;\n"
+        "          var u = new URL(origin);\n"
+        "          if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;\n"
+        "          var h = (u.hostname || '').toLowerCase();\n"
+        "          return h === '127.0.0.1' || h === 'localhost' || h === '[::1]' || h === '::1';\n"
+        "        } catch (e) { return false; }\n"
+        "      }\n"
+        "      if (root && typeof window !== 'undefined' && window.location && typeof URLSearchParams === 'function') {\n"
+        "        var sp = new URLSearchParams(window.location.search || '');\n"
+        "        if (sp.get('embed') === '1' && typeof root.setAttribute === 'function') root.setAttribute('data-embed', '1');\n"
+        "        var qt = sp.get('theme');\n"
+        "        if (qt) applySyncTheme(qt);\n"
+        "      }\n"
+        "      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {\n"
+        "        window.addEventListener('message', function (ev) {\n"
+        "          if (!ev || !isLoopback(ev.origin) || !ev.data || ev.data.type !== 'zoe-theme-sync') return;\n"
+        "          applySyncTheme(ev.data.theme);\n"
+        "        });\n"
+        "      }\n"
         "      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;\n"
         "      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 800) : null;\n"
         "      fetch('/api/docs-encyclopedia/status', ctrl ? { signal: ctrl.signal } : {})\n"
@@ -4080,7 +4116,7 @@ def launch_linux_gtk_window(url: str, icon_path: Path | None) -> bool:
             pass
 
     rgba = Gdk.RGBA()
-    rgba.parse("#070b12")
+    rgba.parse("#070709")
     win.override_background_color(Gtk.StateFlags.NORMAL, rgba)
 
     wv = WebKit2.WebView()

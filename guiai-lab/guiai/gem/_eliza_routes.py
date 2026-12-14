@@ -290,12 +290,127 @@ def _format_orbit_row(world: Dict[str, Any]) -> str:
     wid = _html.escape(str(world.get("world_id", "")))
     eid = _html.escape(str(world.get("engine_id", "")))
     sha = _html.escape(str(world.get("evidence_sha256", "")))
-    status = "PASS" if world.get("verified") else "FAIL"
-    return f"<tr><td>{wid}</td><td>{eid}</td><td style='color:#63f5b5'>{status}</td><td><code>{sha}</code></td></tr>"
+    ok = bool(world.get("verified"))
+    status = "PASS" if ok else "FAIL"
+    cls = "status-pass" if ok else "status-fail"
+    return f"<tr><td>{wid}</td><td>{eid}</td><td class='{cls}'>{status}</td><td><code>{sha}</code></td></tr>"
+
+
+_ORBIT_THEME_CSS = (
+    "<style>"
+    ":root{--bg:#070709;--chrome:#0E1012;--panel:#141418;--panel-2:#1A1A20;"
+    "--border:rgba(233,227,211,0.10);--border-strong:rgba(135,188,202,0.28);"
+    "--text:#F5F5F7;--text-sec:#C4C4CE;--muted:#A1A6AE;--cyan:#87BCCA;--mint:#8fc7a6;"
+    "--ruby:#d96b7c;--gold:#d6c38d;--active-bg:rgba(46,110,134,0.20);"
+    "--caustic:linear-gradient(100deg,#2E6E86 0%,#87BCCA 52%,#E9E3D3 100%);}"
+    "html[data-theme='bone']{--bg:#E9E3D3;--chrome:#F3EFE4;--panel:#F3EFE4;--panel-2:#FAF7F0;"
+    "--border:rgba(14,16,18,0.12);--border-strong:rgba(46,110,134,0.36);"
+    "--text:#0E1012;--text-sec:#2A2E33;--muted:#4A4E54;--cyan:#2E6E86;--mint:#246a49;"
+    "--ruby:#a43748;--gold:#7d6322;--active-bg:rgba(46,110,134,0.14);"
+    "--caustic:linear-gradient(100deg,#0E1012 0%,#2E6E86 65%,#4E9CB9 100%);}"
+    "*{box-sizing:border-box}"
+    "body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',system-ui,sans-serif;padding:24px 18px 36px;max-width:960px;margin:0 auto;line-height:1.55}"
+    "select{appearance:none;-webkit-appearance:none;background-color:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:12px;min-height:44px;padding:8px 30px 8px 12px}"
+    "select option{background-color:var(--panel);color:var(--text)}"
+    "html[data-embed='1'] .navlinks{display:none!important}"
+    ".navlinks{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}"
+    ".navlinks a{text-decoration:none;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--border);color:var(--text-sec);background:var(--panel);font-weight:600}"
+    ".navlinks a:hover{border-color:var(--border-strong);background:var(--active-bg);color:var(--text)}"
+    "h1{margin:0 0 12px;font-size:1.38rem;font-weight:600;background:var(--caustic);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}"
+    "table{width:100%;border-collapse:collapse;margin-top:16px;background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden}"
+    "th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}"
+    "th{background:var(--chrome);color:var(--muted);font-weight:600;font-size:12px}"
+    ".status-pass{color:var(--mint);font-weight:700}.status-fail{color:var(--ruby);font-weight:700}"
+    ".pill{display:inline-block;padding:4px 11px;border:1px solid var(--border-strong);background:var(--panel);border-radius:999px;color:var(--cyan);font-size:12.5px;margin:4px 8px 4px 0}"
+    ".api-links{margin-top:20px;color:var(--muted);line-height:1.8;font-size:13px}"
+    ".api-links a{color:var(--cyan);text-decoration:none}.api-links a:hover{text-decoration:underline}"
+    "</style>"
+)
+
+_NUCLIDE_SYNC_SCRIPT_HTML = (
+    "<script>"
+    "(function(){"
+    "var root=(typeof document!=='undefined'&&document.documentElement)?document.documentElement:null;"
+    "if(!root||typeof window==='undefined')return;"
+    "if(window.location&&typeof URLSearchParams==='function'){"
+    "var sp=new URLSearchParams(window.location.search||'');"
+    "if(sp.get('embed')==='1'&&typeof root.setAttribute==='function')root.setAttribute('data-embed','1');"
+    "var qt=sp.get('theme');"
+    "if(qt==='bone'&&typeof root.setAttribute==='function')root.setAttribute('data-theme','bone');"
+    "else if(qt==='obsidian'&&typeof root.removeAttribute==='function')root.removeAttribute('data-theme');"
+    "}"
+    "function isLoopbackOrigin(origin){"
+    "if(!origin||origin==='null')return false;"
+    "try{if(typeof URL!=='function')return false;var u=new URL(origin);"
+    "if(u.protocol!=='http:'&&u.protocol!=='https:')return false;"
+    "var h=(u.hostname||'').toLowerCase();"
+    "return h==='127.0.0.1'||h==='localhost'||h==='[::1]'||h==='::1';}catch(e){return false;}}"
+    "if(typeof window.addEventListener==='function'){"
+    "window.addEventListener('message',function(ev){"
+    "if(!ev||!isLoopbackOrigin(ev.origin))return;"
+    "var d=ev.data;if(!d||d.type!=='zoe-theme-sync')return;"
+    "if(d.theme==='bone'&&typeof root.setAttribute==='function')root.setAttribute('data-theme','bone');"
+    "else if(d.theme==='obsidian'&&typeof root.removeAttribute==='function')root.removeAttribute('data-theme');"
+    "});}"
+    "})();"
+    "</script>"
+)
+
+_NUCLIDE_BRIDGE_CSS = (
+    "<style id=\"nuclide-embed-bridge-css\">"
+    ":root{--bg:#070709;--chrome:#0E1012;--panel:#141418;--panel2:#1A1A20;--panel-2:#1A1A20;--panel-hi:#1A1A20;"
+    "--border:rgba(233,227,211,0.10);--border-strong:rgba(135,188,202,0.28);"
+    "--text:#F5F5F7;--text-sec:#C4C4CE;--muted:#A1A6AE;"
+    "--cyan:#87BCCA;--ruby:#d96b7c;--orchid:#c9b4d8;--gold:#d6c38d;--mint:#8fc7a6;--lumen:#87BCCA;}"
+    "html[data-theme='bone']{--bg:#E9E3D3;--chrome:#F3EFE4;--panel:#F3EFE4;--panel2:#FAF7F0;--panel-2:#FAF7F0;--panel-hi:#FAF7F0;"
+    "--border:rgba(14,16,18,0.12);--border-strong:rgba(46,110,134,0.36);"
+    "--text:#0E1012;--text-sec:#2A2E33;--muted:#4A4E54;"
+    "--cyan:#2E6E86;--ruby:#a43748;--orchid:#5c4470;--gold:#7d6322;--mint:#246a49;--lumen:#2E6E86;}"
+    "html[data-theme='bone'] body{background:var(--bg)!important;color:var(--text)!important}"
+    "html[data-theme='bone'] .card,html[data-theme='bone'] .panel,html[data-theme='bone'] .topbar,html[data-theme='bone'] header,html[data-theme='bone'] .box,html[data-theme='bone'] .kv,html[data-theme='bone'] .tile{background:var(--panel)!important;color:var(--text)!important;border-color:var(--border)!important}"
+    "html[data-theme='bone'] input,html[data-theme='bone'] textarea,html[data-theme='bone'] select{background:var(--panel-2)!important;color:var(--text)!important;border-color:var(--border)!important}"
+    "html[data-theme='bone'] .btn,html[data-theme='bone'] button,html[data-theme='bone'] .navlinks a,html[data-theme='bone'] .nav a{background:var(--panel-2);color:var(--text);border-color:var(--border)}"
+    "html[data-theme='bone'] pre,html[data-theme='bone'] code{background:var(--panel-2)!important;color:var(--text)!important}"
+    "select{appearance:none;-webkit-appearance:none;background-color:var(--panel-2,#1A1A20);color:var(--text,#F5F5F7);border:1px solid var(--border,rgba(233,227,211,0.10));border-radius:10px}"
+    "select option,select optgroup{background-color:var(--panel,#141418);color:var(--text,#F5F5F7)}"
+    "html[data-embed='1'] body>header,html[data-embed='1'] .topbar,html[data-embed='1'] header.topbar,html[data-embed='1'] .navlinks,html[data-embed='1'] .nuclide-embed-hide{display:none!important}"
+    "</style>"
+)
+
+
+def _normalize_served_em_dashes(text: str) -> str:
+    for tok in (chr(0x2014), "&" + "mdash;", "&#" + "8212;", "&#x" + "2014;", "&#X" + "2014;"):
+        if tok in text:
+            text = text.replace(tok, "-")
+    return text
+
+
+# Inject Obsidian/Bone theme bridge, ?embed=1 stripping, and zoe-theme-sync listener for sub-workbenches
+def _inject_nuclide_embed_bridge(html_bytes: bytes) -> bytes:
+    text = _normalize_served_em_dashes(html_bytes.decode("utf-8", errors="replace"))
+    if "zoe-theme-sync" in text:
+        return text.encode("utf-8")
+    lower = text.lower()
+    css_idx = lower.find("</head>")
+    if css_idx >= 0:
+        text = text[:css_idx] + _NUCLIDE_BRIDGE_CSS + text[css_idx:]
+    else:
+        text = _NUCLIDE_BRIDGE_CSS + text
+    lower = text.lower()
+    last_script_end = lower.rfind("</script>")
+    search_from = last_script_end + len("</script>") if last_script_end >= 0 else 0
+    js_idx = lower.find("</body>", search_from)
+    if js_idx < 0:
+        js_idx = lower.find("</html>", search_from)
+    if js_idx >= 0:
+        text = text[:js_idx] + _NUCLIDE_SYNC_SCRIPT_HTML + text[js_idx:]
+    else:
+        text = text + _NUCLIDE_SYNC_SCRIPT_HTML
+    return text.encode("utf-8")
 
 
 # Render the complete dynamic /orbit observatory HTML payload
-def _render_orbit_html(zoe_root: Path) -> bytes:
+def _render_orbit_html(zoe_root: Path, *, embed: bool = False, theme: str = "obsidian") -> bytes:
     rep_file = zoe_root / "evidence" / "renaissance-orbit" / "zoe-renaissance-orbit-master.json"
     default_doc: Dict[str, Any] = {
         "worlds": [],
@@ -313,32 +428,34 @@ def _render_orbit_html(zoe_root: Path) -> bytes:
     pills_html = _build_orbit_pills(doc, sealed_count)
     rows_html = "".join(_format_orbit_row(w) for w in doc.get("worlds", []))
     links_html = " · ".join(
-        f"<a style='color:{color}' href='{href}'>{label}</a>"
-        for href, label, color in _ORBIT_API_LINKS
+        f"<a href='{href}'>{label}</a>"
+        for href, label, _color in _ORBIT_API_LINKS
     )
+    html_attrs = "lang='en'"
+    if embed:
+        html_attrs += " data-embed='1'"
+    if theme == "bone":
+        html_attrs += " data-theme='bone'"
+    sync_tail = _NUCLIDE_SYNC_SCRIPT_HTML if embed else ""
     html = (
-        f"<!doctype html><html><head><meta charset='utf-8'><title>Zoe {worlds_total}-World Observatory</title>"
-        "<style>body{background:#060a14;color:#eef5ff;font-family:system-ui,sans-serif;padding:28px;max-width:1060px;margin:auto}"
-        ".navlinks{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}"
-        ".navlinks a{text-decoration:none;font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid #3c4d7a;color:#cbd5e1;background:#18213d;font-weight:600}"
-        "h1{color:#00e5ff}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{padding:10px;border-bottom:1px solid #1e2d4a;text-align:left}"
-        ".pill{display:inline-block;padding:4px 10px;border:1px solid #ffb84d;border-radius:999px;color:#ffb84d;font-size:13px;margin:4px 8px 4px 0}</style></head><body>"
+        f"<!doctype html><html {html_attrs}><head><meta charset='utf-8'><title>Zoe {worlds_total}-World Observatory</title>"
+        f"{_ORBIT_THEME_CSS}</head><body>"
         '<div class="navlinks">'
         '<a href="/">← Studio</a>'
-        '<a href="/artline" style="border-color:#ff85b3;color:#ff85b3">🎨 Artline</a>'
-        '<a href="/physics" style="border-color:#52e5a8;color:#52e5a8">✺ Physics</a>'
-        '<a href="/duodecimal" style="border-color:#f8cc30;color:#f8cc30">❖ ADC-12</a>'
-        '<a href="/forge" style="border-color:#ac82ff;color:#ac82ff">⚒ Forge</a>'
-        '<a href="/medgemma-ergo" style="border-color:#5ce1e6;color:#5ce1e6">🧬 MedGemma×Ergo</a>'
-        '<a href="/constellation" style="border-color:#d946ef;color:#d946ef">✦ Constellation</a>'
-        '<a href="/sima-facetime" style="border-color:#5ce1e6;color:#5ce1e6">🎥 FaceTime</a>'
-        '<a href="/workspace" style="border-color:#86efac;color:#86efac">🌐 Workspace</a>'
-        '<a href="/orbit" style="border-color:#5ce1e6;color:#5ce1e6">✦ Orbit</a>'
+        '<a href="/artline">Artline</a>'
+        '<a href="/physics">Physics</a>'
+        '<a href="/duodecimal">ADC-12</a>'
+        '<a href="/forge">Forge</a>'
+        '<a href="/medgemma-ergo">MedGemma×Ergo</a>'
+        '<a href="/constellation">Constellation</a>'
+        '<a href="/sima-facetime">FaceTime</a>'
+        '<a href="/workspace">Workspace</a>'
+        '<a href="/orbit">Orbit</a>'
         "</div>"
         f"<h1>Zoe :: {worlds_total}-World Renaissance Observatory (All {passes_done} Orbital Passes Complete)</h1>"
         f"<div>{pills_html}</div>"
         f"<table><thead><tr><th>World</th><th>GEM Engine</th><th>Status</th><th>SHA-256</th></tr></thead><tbody>{rows_html}</tbody></table>"
-        f"<p style='margin-top:20px;color:#9db2d1;line-height:1.8'>Live Observatory APIs: {links_html}</p></body></html>"
+        f"<p class='api-links'>Live Observatory APIs: {links_html}</p>{sync_tail}</body></html>"
     )
     return html.encode("utf-8")
 
@@ -453,7 +570,16 @@ def _get_os_mind_svg(handler: Any, ctx: _ServerContext) -> None:
 
 # Serve GET /orbit dynamic observatory HTML
 def _get_orbit(handler: Any, ctx: _ServerContext) -> None:
-    handler.send_bytes(200, "text/html; charset=utf-8", _render_orbit_html(ctx.zoe_root), no_store=False)
+    raw_path = str(getattr(handler, "path", "") or "")
+    qs = parse_qs(urlparse(raw_path).query)
+    embed = str((qs.get("embed") or [""])[0]).strip() == "1"
+    theme = str((qs.get("theme") or ["obsidian"])[0]).strip().lower()
+    handler.send_bytes(
+        200,
+        "text/html; charset=utf-8",
+        _render_orbit_html(ctx.zoe_root, embed=embed, theme=theme),
+        no_store=False,
+    )
 
 
 # Serve GET /api/export as an attached JSON download
@@ -499,7 +625,7 @@ def _get_html_workbench(
     fn_name: str,
 ) -> None:
     mod = importlib.import_module(module_name)
-    html_bytes = getattr(mod, fn_name)()
+    html_bytes = _inject_nuclide_embed_bridge(getattr(mod, fn_name)())
     handler.send_bytes(200, "text/html; charset=utf-8", html_bytes)
 
 

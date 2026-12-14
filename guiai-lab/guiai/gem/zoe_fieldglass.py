@@ -1036,9 +1036,7 @@ def resolve_fieldglass_artifact(jobs_root: str | Path, job_id: str, filename: st
     return resolved_artifact, mime_type
 
 
-def render_fieldglass_web_html() -> bytes:
-    """Render self-contained zero-CDN Fieldglass Video Upload & Telemetry HTML5 workbench."""
-    html_text = r"""<!DOCTYPE html>
+_FIELDGLASS_WEB_HTML = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -1046,65 +1044,208 @@ def render_fieldglass_web_html() -> bytes:
   <title>Zoe Fieldglass - Video Upload &amp; Telemetry Workbench</title>
   <style>
     :root {
-      --bg: #070d18;
-      --panel: #0e1729;
-      --panel-hi: #132038;
-      --border: #223454;
-      --cyan: #5ce1e6;
-      --ruby: #ef445a;
-      --gold: #f2c65e;
-      --mint: #86efac;
-      --text: #eef3fb;
-      --muted: #94a8c4;
+      --bg: #070709;
+      --chrome: #0E1012;
+      --panel: #141418;
+      --panel-hi: #1A1A20;
+      --border: rgba(233, 227, 211, 0.10);
+      --border-strong: rgba(135, 188, 202, 0.28);
+      --mineral: #2E6E86;
+      --mineral-mid: #4E9CB9;
+      --mineral-light: #87BCCA;
+      --bone: #E9E3D3;
+      --caustic-grad: linear-gradient(100deg, #2E6E86 0%, #87BCCA 52%, #E9E3D3 100%);
+      --active-bg: rgba(46, 110, 134, 0.20);
+      --active-border: rgba(135, 188, 202, 0.55);
+      --input-bg: rgba(14, 16, 18, 0.88);
+      --shadow-soft: 0 14px 40px rgba(0, 0, 0, 0.45);
+      --cyan: #87BCCA;
+      --ruby: #d96b7c;
+      --gold: #d6c38d;
+      --mint: #8fc7a6;
+      --text: #F5F5F7;
+      --text-sec: #C4C4CE;
+      --muted: #A1A6AE;
+    }
+    html[data-theme="bone"] {
+      --bg: #E9E3D3;
+      --chrome: #F3EFE4;
+      --panel: #F3EFE4;
+      --panel-hi: #FAF7F0;
+      --border: rgba(14, 16, 18, 0.12);
+      --border-strong: rgba(46, 110, 134, 0.36);
+      --caustic-grad: linear-gradient(100deg, #0E1012 0%, #2E6E86 65%, #4E9CB9 100%);
+      --active-bg: rgba(46, 110, 134, 0.14);
+      --active-border: #2E6E86;
+      --input-bg: #FAF7F0;
+      --shadow-soft: 0 12px 30px rgba(14, 16, 18, 0.08);
+      --cyan: #2E6E86;
+      --ruby: #a43748;
+      --gold: #7d6322;
+      --mint: #246a49;
+      --text: #0E1012;
+      --text-sec: #2A2E33;
+      --muted: #4A4E54;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 20px 32px; display: flex; flex-direction: column; gap: 16px; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--border); border-top: 3px solid var(--ruby); border-radius: 16px; padding: 14px 18px; }
-    .topbar h1 { margin: 0; font-size: 1.25rem; color: var(--cyan); }
-    .sub { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
-    .pill { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #091020; font-size: 0.74rem; color: var(--mint); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn { cursor: pointer; border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; font-size: 0.84rem; font-weight: 600; background: var(--panel-hi); color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-    .btn:hover { border-color: var(--cyan); }
-    .btn.primary { border-color: var(--cyan); background: rgba(92, 225, 230, 0.18); color: #fff; }
-    .btn.danger { border-color: rgba(239, 68, 90, 0.6); background: rgba(239, 68, 90, 0.14); color: #fda4af; }
-    .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr); gap: 16px; }
-    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-    .card h2 { margin: 0; font-size: 0.96rem; color: var(--gold); letter-spacing: 0.4px; }
-    .dropzone { border: 2px dashed #34507d; border-radius: 14px; padding: 22px 16px; text-align: center; background: #091224; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
-    .dropzone.dragover { border-color: var(--cyan); background: rgba(92, 225, 230, 0.08); }
-    .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
-    .field input[type="text"], .field select, .field textarea { border-radius: 10px; border: 1px solid var(--border); background: #070d18; color: var(--text); padding: 8px 10px; font-size: 0.86rem; font-family: inherit; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+      line-height: 1.56;
+      -webkit-font-smoothing: antialiased;
+    }
+    html[data-embed="1"] .topbar { display: none !important; }
+    .wrap {
+      max-width: 820px; margin: 0 auto; padding: 18px 18px 32px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: var(--chrome); border: 1px solid var(--border); border-radius: 20px; padding: 14px 18px;
+      box-shadow: var(--shadow-soft);
+    }
+    .topbar-brand { display: flex; align-items: center; gap: 12px; }
+    .squircle-glyph {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: var(--panel); border: 1px solid var(--border-strong);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .topbar h1 {
+      margin: 0; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.01em;
+      background: var(--caustic-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .pill {
+      display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--panel);
+      font-size: 0.74rem; color: var(--mint); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); border-radius: 999px;
+      min-height: 40px; padding: 0 16px; font-size: 0.84rem; font-weight: 600;
+      background: var(--panel-hi); color: var(--text); text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .btn:hover { border-color: var(--mineral-mid); background: var(--active-bg); }
+    .btn.primary {
+      border-color: var(--active-border);
+      background: linear-gradient(135deg, #2E6E86, #4E9CB9);
+      color: #F5F5F7;
+      box-shadow: 0 6px 18px rgba(46, 110, 134, 0.28);
+    }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn.danger { border-color: rgba(217, 107, 124, 0.48); background: rgba(217, 107, 124, 0.12); color: var(--ruby); }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 22px;
+      padding: 20px 22px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: var(--shadow-soft);
+    }
+    .card h2 {
+      margin: 0; font-size: 0.94rem; font-weight: 600; color: var(--cyan); letter-spacing: 0.2px;
+    }
+    .dropzone {
+      border: 1.5px dashed var(--border-strong); border-radius: 16px; padding: 22px 16px;
+      text-align: center; background: var(--chrome); cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.dragover { border-color: var(--mineral-mid); background: var(--active-bg); }
+    .field { display: flex; flex-direction: column; gap: 5px; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .field input[type="text"], .field select, .field textarea {
+      border-radius: 12px; border: 1px solid var(--border);
+      background: var(--input-bg); color: var(--text);
+      padding: 9px 12px; font-size: 0.86rem; font-family: inherit;
+    }
+    .field select {
+      appearance: none; -webkit-appearance: none;
+      background-color: var(--panel-hi); color: var(--text);
+      min-height: 44px; padding-right: 30px; cursor: pointer;
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+      background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+    }
+    .field select option, .field select optgroup { background-color: var(--panel); color: var(--text); }
     .field textarea { min-height: 64px; resize: vertical; }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .checks { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+    @media (max-width: 680px) { .row2 { grid-template-columns: 1fr; } }
+    .checks { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); min-height: 44px; align-items: center; }
     .checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-    .progress-wrap { width: 100%; height: 10px; border-radius: 999px; background: #070d18; border: 1px solid var(--border); overflow: hidden; }
-    .progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--mint)); transition: width 0.12s linear; }
+    .progress-wrap { width: 100%; height: 6px; border-radius: 999px; background: var(--chrome); border: 1px solid var(--border); overflow: hidden; }
+    .progress-bar { width: 0%; height: 100%; background: var(--caustic-grad); transition: width 0.12s linear; }
     .kv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .kv { background: #08101f; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 0.72rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .kv strong { display: block; margin-top: 2px; font-size: 0.84rem; color: var(--cyan); word-break: break-word; }
+    @media (max-width: 640px) { .kv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kv {
+      background: var(--chrome); border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 10px; font-size: 0.72rem; color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .kv strong { display: block; margin-top: 2px; font-size: 0.82rem; color: var(--cyan); word-break: break-word; }
     .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .tab-btn { cursor: pointer; border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px; font-size: 0.76rem; background: #091020; color: var(--muted); }
-    .tab-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(92, 225, 230, 0.14); }
-    .viewer { background: #050a14; border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-height: 240px; display: flex; align-items: center; justify-content: center; overflow: auto; }
-    .viewer img, .viewer video { max-width: 100%; max-height: 380px; border-radius: 8px; display: block; }
+    .tab-btn {
+      cursor: pointer; border: 1px solid var(--border); border-radius: 999px;
+      min-height: 36px; padding: 5px 12px; font-size: 0.78rem; font-weight: 600;
+      background: var(--chrome); color: var(--muted);
+    }
+    .tab-btn.active { border-color: var(--active-border); color: var(--text); background: var(--active-bg); }
+    .viewer {
+      background: var(--chrome); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px; min-height: 220px; display: flex; align-items: center; justify-content: center; overflow: auto;
+    }
+    .viewer img, .viewer video { max-width: 100%; max-height: 360px; border-radius: 8px; display: block; }
     .viewer pre { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; color: var(--mint); white-space: pre; overflow-x: auto; width: 100%; }
-    .reply-box { background: #08101f; border: 1px solid var(--border); border-left: 3px solid var(--cyan); border-radius: 10px; padding: 10px 12px; font-size: 0.85rem; line-height: 1.48; white-space: pre-wrap; }
+    .reply-box {
+      background: var(--chrome); border: 1px solid var(--border); border-left: 3px solid var(--mineral-mid);
+      border-radius: 12px; padding: 11px 13px; font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap; color: var(--text-sec);
+    }
     .recent-list { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
-    .recent-item { cursor: pointer; background: #08101f; border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.8rem; }
-    .recent-item:hover { border-color: var(--cyan); }
-    .footer { font-size: 0.72rem; color: var(--muted); text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; border-top: 1px solid var(--border); padding-top: 10px; }
+    .recent-item {
+      cursor: pointer; background: var(--chrome); border: 1px solid var(--border);
+      border-radius: 12px; padding: 9px 12px; display: flex; justify-content: space-between;
+      align-items: center; gap: 10px; font-size: 0.8rem; color: var(--text-sec);
+    }
+    .recent-item:hover { border-color: var(--mineral-mid); background: var(--active-bg); color: var(--text); }
+    details.nuclide-drawer {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
+    }
+    details.nuclide-drawer[open] { border-color: var(--border-strong); }
+    summary.nuclide-drawer-summary {
+      list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      min-height: 48px; padding: 12px 18px; cursor: pointer; font-size: 0.88rem; font-weight: 600;
+      color: var(--text-sec); background: var(--chrome); user-select: none;
+    }
+    summary.nuclide-drawer-summary::-webkit-details-marker { display: none; }
+    summary.nuclide-drawer-summary::after { content: "+"; font-size: 1rem; font-weight: 700; color: var(--mineral-light); }
+    details.nuclide-drawer[open] > summary.nuclide-drawer-summary::after { content: "-"; }
+    html[data-theme="bone"] summary.nuclide-drawer-summary::after { color: var(--mineral); }
+    .drawer-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--border); }
+    .ask-row { display: flex; gap: 8px; }
+    .ask-row input {
+      flex: 1; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--input-bg); color: var(--text); padding: 9px 14px; font-size: 0.86rem;
+    }
+    .footer {
+      font-size: 0.72rem; color: var(--muted); text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border-top: 1px solid var(--border); padding-top: 10px;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="topbar">
-      <div>
-        <h1>Zoe Fieldglass Video Upload &amp; Telemetry</h1>
-        <div class="sub">Streaming Pixel-to-Workstation Video Ingestion | Sharpest Keyframe, Archival Plate, SVG, Braille &amp; Causal Chiasm</div>
+      <div class="topbar-brand">
+        <div class="squircle-glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#87BCCA" stroke-width="1.8">
+            <rect x="3" y="5" width="18" height="14" rx="4"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Zoe Fieldglass</h1>
+        </div>
       </div>
       <div class="nav">
         <span class="pill" id="fgContractPill">zoe-fieldglass-upload/v1</span>
@@ -1113,77 +1254,79 @@ def render_fieldglass_web_html() -> bytes:
       </div>
     </header>
 
-    <div class="grid">
-      <section class="card" aria-label="Upload Video to Zoe Fieldglass">
-        <h2>1. Upload Video to Zoe</h2>
-        <div class="dropzone" id="dropZone">
-          <div style="font-weight:700;color:var(--cyan);margin-bottom:4px;">Drop MP4, MOV, WebM, MKV, or AVI here</div>
-          <div style="font-size:0.78rem;color:var(--muted);" id="fileLabel">or click to choose a video file (streaming up to 512 MiB)</div>
-          <input id="videoInput" type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.avi" style="display:none;" />
-        </div>
+    <section class="card" aria-label="Upload Video to Zoe Fieldglass">
+      <h2>1. Fieldglass Audit &amp; Video Ingestion</h2>
+      <div class="dropzone" id="dropZone">
+        <div style="font-weight:700;color:var(--cyan);margin-bottom:4px;">Drop MP4, MOV, WebM, MKV, or AVI here</div>
+        <div style="font-size:0.78rem;color:var(--muted);" id="fileLabel">or click to choose a video file (streaming up to 512 MiB)</div>
+        <input id="videoInput" type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.avi" style="display:none;" />
+      </div>
 
+      <div class="row2">
         <label class="field" for="titleInput">
           Specimen / Video Title
           <input id="titleInput" type="text" maxlength="120" placeholder="Optional title (e.g. Pixel 7 Lab Capture)" />
         </label>
-
-        <label class="field" for="promptInput">
-          Prompt / Question for Zoe
-          <textarea id="promptInput" maxlength="2000" placeholder="Analyze this video with Fieldglass and summarize key visual details."></textarea>
+        <label class="field" for="sisterSelect">
+          9-Sister Lens
+          <select id="sisterSelect">
+            <option value="zoe">Zoe (0,0) - Lead</option>
+            <option value="lumen">Lumen (-1,0) - Media Optics</option>
+            <option value="gemma">Gemma (0,-1) - GEM Vector</option>
+            <option value="tetra">Tetra (1,0) - Spatial</option>
+            <option value="flora">Flora (-2,1) - Botanical</option>
+            <option value="sage">Sage (-1,1) - Math</option>
+            <option value="eliza">Eliza (0,1) - Offline</option>
+            <option value="mono">Mono (2,-1) - Verifier</option>
+            <option value="tosi">Tosi (1,-1) - Runtime</option>
+            <option value="clara">Clara - Epistemic Peer</option>
+          </select>
         </label>
+      </div>
 
-        <div class="row2">
-          <label class="field" for="sisterSelect">
-            9-Sister Lens
-            <select id="sisterSelect">
-              <option value="zoe">Zoe (0,0) - Lead</option>
-              <option value="lumen">Lumen (-1,0) - Media Optics</option>
-              <option value="gemma">Gemma (0,-1) - GEM Vector</option>
-              <option value="tetra">Tetra (1,0) - Spatial</option>
-              <option value="flora">Flora (-2,1) - Botanical</option>
-              <option value="sage">Sage (-1,1) - Math</option>
-              <option value="eliza">Eliza (0,1) - Offline</option>
-              <option value="mono">Mono (2,-1) - Verifier</option>
-              <option value="tosi">Tosi (1,-1) - Runtime</option>
-              <option value="clara">Clara - Epistemic Peer</option>
-            </select>
-          </label>
-          <div class="field">
-            Options
-            <div class="checks" style="padding-top:6px;">
-              <label><input type="checkbox" id="analyzeVisionChk" checked /> Analyze Vision</label>
-              <label><input type="checkbox" id="allowCloudChk" /> Allow Cloud</label>
-            </div>
-          </div>
+      <label class="field" for="promptInput">
+        Prompt / Audit Focus for Zoe
+        <textarea id="promptInput" maxlength="2000" placeholder="Analyze this video with Fieldglass and summarize key visual details."></textarea>
+      </label>
+
+      <div class="row2">
+        <div class="checks">
+          <label><input type="checkbox" id="analyzeVisionChk" checked /> Analyze Vision</label>
+          <label><input type="checkbox" id="allowCloudChk" /> Allow Cloud</label>
         </div>
-
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn primary" id="uploadBtn">Upload Video to Zoe</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center;">
+          <button type="button" class="btn primary" id="uploadBtn">Run Audit / Upload Video</button>
           <button type="button" class="btn danger" id="cancelBtn" disabled>Cancel</button>
-          <span class="pill" id="statusPill">Ready ($0.00 offline default)</span>
         </div>
+      </div>
 
-        <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <span class="pill" id="statusPill">Ready ($0.00 offline default)</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    </section>
 
-        <h2>2. Recent Uploaded Videos</h2>
-        <div class="recent-list" id="recentList">
-          <div style="font-size:0.8rem;color:var(--muted);">Loading uploaded Fieldglass videos...</div>
-        </div>
-      </section>
+    <section class="card" aria-label="Fieldglass Findings Feed">
+      <h2>2. Findings &amp; Telemetry Summary</h2>
+      <div class="reply-box" id="zoeReplyBox">Upload a video or pick a recent job in the drawer below to inspect Fieldglass frames, SVG contours, Braille, Causal Chiasm tomography, and Zoe recall.</div>
+      <div class="kv-grid">
+        <div class="kv">Job ID<strong id="kvJob">--</strong></div>
+        <div class="kv">Resolution / Duration<strong id="kvDims">--</strong></div>
+        <div class="kv">Sharpest Frame / Lap<strong id="kvSharp">--</strong></div>
+        <div class="kv">Kloster A_0.08<strong id="kvAtau">--</strong></div>
+        <div class="kv">Presence Glyph<strong id="kvGlyph">--</strong></div>
+        <div class="kv">Provider / Memory<strong id="kvProv">--</strong></div>
+      </div>
+      <div class="ask-row">
+        <input id="askZoeInput" type="text" placeholder="Ask Zoe about the uploaded video (backed by ZoeUnifiedMemory)..." />
+        <button type="button" class="btn primary" id="askZoeBtn">Ask Zoe</button>
+      </div>
+      <div class="reply-box" id="chatReplyBox" style="display:none;"></div>
+    </section>
 
-      <section class="card" aria-label="Fieldglass Telemetry and Artifacts">
-        <h2>3. Fieldglass Telemetry &amp; Artifacts</h2>
-        <div class="kv-grid">
-          <div class="kv">Job ID<strong id="kvJob">--</strong></div>
-          <div class="kv">Resolution / Duration<strong id="kvDims">--</strong></div>
-          <div class="kv">Sharpest Frame / Lap<strong id="kvSharp">--</strong></div>
-          <div class="kv">Kloster A_0.08<strong id="kvAtau">--</strong></div>
-          <div class="kv">Presence Glyph<strong id="kvGlyph">--</strong></div>
-          <div class="kv">Provider / Memory<strong id="kvProv">--</strong></div>
-        </div>
-
-        <div class="reply-box" id="zoeReplyBox">Upload a video or pick a recent job on the left to inspect Fieldglass frames, SVG contours, Braille, Causal Chiasm tomography, and Zoe recall.</div>
-
+    <details class="nuclide-drawer" id="fieldglassArtifactsDrawer">
+      <summary class="nuclide-drawer-summary">Secondary Artifacts (Frame, Archival Plate, SVG, Chiasm, Braille) &amp; Recent Jobs</summary>
+      <div class="drawer-body">
         <div class="tabs" id="artifactTabs">
           <button type="button" class="tab-btn active" data-tab="video">Video</button>
           <button type="button" class="tab-btn" data-tab="preview">Sharpest Frame</button>
@@ -1192,19 +1335,15 @@ def render_fieldglass_web_html() -> bytes:
           <button type="button" class="tab-btn" data-tab="chiasm">Chiasm SVG</button>
           <button type="button" class="tab-btn" data-tab="braille">2x4 Braille</button>
         </div>
-
         <div class="viewer" id="artifactViewer">
           <div style="color:var(--muted);font-size:0.84rem;">No video artifact selected yet.</div>
         </div>
-
-        <h2>4. Ask Zoe About This Video</h2>
-        <div style="display:flex;gap:8px;">
-          <input id="askZoeInput" type="text" placeholder="Ask Zoe about the uploaded video (backed by ZoeUnifiedMemory)..." style="flex:1;border-radius:10px;border:1px solid var(--border);background:#070d18;color:var(--text);padding:9px 11px;" />
-          <button type="button" class="btn primary" id="askZoeBtn">Ask Zoe</button>
+        <h2 style="margin:6px 0 0;font-size:0.9rem;color:var(--cyan);">Recent Uploaded Videos</h2>
+        <div class="recent-list" id="recentList">
+          <div style="font-size:0.8rem;color:var(--muted);">Loading uploaded Fieldglass videos...</div>
         </div>
-        <div class="reply-box" id="chatReplyBox" style="display:none;"></div>
-      </section>
-    </div>
+      </div>
+    </details>
 
     <footer class="footer">
       Zoe Fieldglass | advisory_only=True | clinical_action_authorized=False | cure_claim=False | wet_lab_validation_required=True | sentience_claimed=False | zoe_clone_claimed=False | l5_agi_qualified=False | tokens_used=0
@@ -1213,6 +1352,46 @@ def render_fieldglass_web_html() -> bytes:
 
   <script>
     (function () {
+      var root = (typeof document !== "undefined" && document.documentElement) ? document.documentElement : null;
+      if (root && typeof window !== "undefined") {
+        if (window.location && typeof URLSearchParams === "function") {
+          var sp = new URLSearchParams(window.location.search || "");
+          if (sp.get("embed") === "1" && typeof root.setAttribute === "function") {
+            root.setAttribute("data-embed", "1");
+          }
+          var qTheme = sp.get("theme");
+          if (qTheme === "bone" && typeof root.setAttribute === "function") {
+            root.setAttribute("data-theme", "bone");
+          } else if (qTheme === "obsidian" && typeof root.removeAttribute === "function") {
+            root.removeAttribute("data-theme");
+          }
+        }
+        function isLoopbackOrigin(origin) {
+          if (!origin || origin === "null") return false;
+          try {
+            if (typeof URL !== "function") return false;
+            var u = new URL(origin);
+            if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+            var h = (u.hostname || "").toLowerCase();
+            return h === "127.0.0.1" || h === "localhost" || h === "[::1]" || h === "::1";
+          } catch (e) {
+            return false;
+          }
+        }
+        if (typeof window.addEventListener === "function") {
+          window.addEventListener("message", function (ev) {
+            if (!ev || !isLoopbackOrigin(ev.origin)) return;
+            var d = ev.data;
+            if (!d || d.type !== "zoe-theme-sync") return;
+            if (d.theme === "bone" && typeof root.setAttribute === "function") {
+              root.setAttribute("data-theme", "bone");
+            } else if (d.theme === "obsidian" && typeof root.removeAttribute === "function") {
+              root.removeAttribute("data-theme");
+            }
+          });
+        }
+      }
+
       const dropZone = document.getElementById("dropZone");
       const videoInput = document.getElementById("videoInput");
       const fileLabel = document.getElementById("fileLabel");
@@ -1436,7 +1615,11 @@ def render_fieldglass_web_html() -> bytes:
 </body>
 </html>
 """
-    return html_text.encode("utf-8")
+
+
+def render_fieldglass_web_html() -> bytes:
+    """Render self-contained zero-CDN Fieldglass Video Upload & Telemetry HTML5 workbench."""
+    return _FIELDGLASS_WEB_HTML.encode("utf-8")
 
 
 __all__ = [

@@ -208,10 +208,15 @@ def test_unified_ui_pane_switching_in_node() -> None:
     )
     harness = r"""
 const assert = require('assert');
+const sentMessages = [];
 function makeNode(tag) {
   const cls = new Set();
+  const attrs = {};
   return {
     tagName: tag, children: [], className: '', dataset: {}, textContent: '', value: '', checked: false, src: '',
+    contentWindow: {
+      postMessage(msg, origin) { sentMessages.push({ id: tag, msg, origin }); }
+    },
     classList: {
       add(c) { cls.add(c); },
       remove(c) { cls.delete(c); },
@@ -219,7 +224,9 @@ function makeNode(tag) {
     },
     style: { setProperty() {} },
     addEventListener() {},
-    setAttribute() {},
+    setAttribute(k, v) { attrs[k] = String(v); },
+    getAttribute(k) { return attrs[k] ?? null; },
+    removeAttribute(k) { delete attrs[k]; },
     querySelector() { return null; },
     appendChild(c) { this.children.push(c); return c; },
     removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); },
@@ -233,7 +240,7 @@ global.document = {
   getElementById: (id) => (nodes[id] = nodes[id] || makeNode(id)),
   querySelectorAll: () => [],
 };
-global.window = { location: { href: '', search: '' } };
+global.window = { location: { href: 'http://127.0.0.1:40941/', search: '' } };
 global.fetch = async () => ({ ok: false, status: 404 });
 global.AbortController = class { constructor() { this.signal = {}; } abort() {} };
 """ + patched_js + r"""
@@ -257,7 +264,15 @@ assert.strictEqual(nodes.stackCompanionsGrid.children.length, 1);
 u.switchUnifiedPane('video');
 assert.strictEqual(nodes.paneVideo.classList.contains('is-active'), true);
 assert.strictEqual(nodes.paneTalk.classList.contains('is-active'), false);
-assert.strictEqual(nodes.frameVideo.src, 'http://127.0.0.1:8769/');
+assert.strictEqual(nodes.frameVideo.src, 'http://127.0.0.1:8769/?embed=1&theme=obsidian');
+if (typeof applyThemeMode === 'function') {
+  applyThemeMode('bone');
+  assert.strictEqual(global.document.documentElement.getAttribute('data-theme'), 'bone');
+  assert.ok(
+    sentMessages.some((m) => m.msg && m.msg.type === 'zoe-theme-sync' && m.msg.theme === 'bone' && m.origin === 'http://127.0.0.1:8769'),
+    'Expected zoe-theme-sync bone postMessage to frameVideo origin'
+  );
+}
 u.switchUnifiedPane('talk');
 assert.strictEqual(nodes.paneTalk.classList.contains('is-active'), true);
 """

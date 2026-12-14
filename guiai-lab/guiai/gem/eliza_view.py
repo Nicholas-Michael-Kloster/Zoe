@@ -65,141 +65,227 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Zoe-ELIZA × GEM · Glass-Box Conversational Atelier</title>
+  <title>Zoe-ELIZA x GEM | Glass-Box Conversational Atelier</title>
   <style>
     :root {
-      --bg: #070d18;
-      --panel: #0e1729;
-      --panel-hi: #132038;
-      --border: #223454;
-      --cyan: #5ce1e6;
-      --ruby: #ef445a;
-      --orchid: #f0a3df;
-      --gold: #f2c65e;
-      --mint: #86efac;
-      --text: #e8eef7;
-      --muted: #94a8c4;
+      --bg: #070709;
+      --chrome: #0E1012;
+      --panel: #141418;
+      --panel-hi: #1A1A20;
+      --border: rgba(233, 227, 211, 0.10);
+      --border-strong: rgba(135, 188, 202, 0.28);
+      --mineral: #2E6E86;
+      --mineral-mid: #4E9CB9;
+      --mineral-light: #87BCCA;
+      --bone: #E9E3D3;
+      --caustic-grad: linear-gradient(100deg, #2E6E86 0%, #87BCCA 52%, #E9E3D3 100%);
+      --active-bg: rgba(46, 110, 134, 0.20);
+      --active-border: rgba(135, 188, 202, 0.55);
+      --input-bg: rgba(14, 16, 18, 0.88);
+      --shadow-soft: 0 14px 40px rgba(0, 0, 0, 0.45);
+      --cyan: #87BCCA;
+      --ruby: #d96b7c;
+      --orchid: #c9b4d8;
+      --gold: #d6c38d;
+      --mint: #8fc7a6;
+      --text: #F5F5F7;
+      --text-sec: #C4C4CE;
+      --muted: #A1A6AE;
+    }
+    html[data-theme="bone"] {
+      --bg: #E9E3D3;
+      --chrome: #F3EFE4;
+      --panel: #F3EFE4;
+      --panel-hi: #FAF7F0;
+      --border: rgba(14, 16, 18, 0.12);
+      --border-strong: rgba(46, 110, 134, 0.36);
+      --caustic-grad: linear-gradient(100deg, #0E1012 0%, #2E6E86 65%, #4E9CB9 100%);
+      --active-bg: rgba(46, 110, 134, 0.14);
+      --active-border: #2E6E86;
+      --input-bg: #FAF7F0;
+      --shadow-soft: 0 12px 30px rgba(14, 16, 18, 0.08);
+      --cyan: #2E6E86;
+      --ruby: #a43748;
+      --orchid: #5c4470;
+      --gold: #7d6322;
+      --mint: #246a49;
+      --text: #0E1012;
+      --text-sec: #2A2E33;
+      --muted: #4A4E54;
     }
     * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; }
+    html, body { min-height: 100%; margin: 0; }
     body {
-      background:
-        radial-gradient(circle at 12% 10%, rgba(239, 68, 90, 0.14), transparent 36%),
-        radial-gradient(circle at 86% 12%, rgba(92, 225, 230, 0.14), transparent 38%),
-        radial-gradient(circle at 52% 92%, rgba(240, 163, 223, 0.10), transparent 44%),
-        var(--bg);
+      background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+      line-height: 1.56;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: var(--panel-hi);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-height: 44px;
+      padding: 8px 30px 8px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position:
+        calc(100% - 14px) 50%,
+        calc(100% - 9px) 50%;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+    select option, select optgroup {
+      background-color: var(--panel);
+      color: var(--text);
+    }
+    html[data-embed="1"] .topbar {
+      display: none !important;
     }
     .topbar {
+      max-width: 820px;
+      width: 100%;
+      margin: 14px auto 0;
+      padding: 12px 18px;
+      background: var(--chrome);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-soft);
+    }
+    .topbar-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      padding: 12px 20px;
-      background: rgba(14, 23, 41, 0.92);
-      border-bottom: 1px solid var(--border);
+      gap: 12px;
       flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .avatar-ring {
-      width: 44px; height: 44px; border-radius: 50%;
+      width: 40px; height: 40px; border-radius: 12px;
       padding: 2px;
-      background: linear-gradient(135deg, var(--ruby), var(--cyan), var(--gold));
+      background: var(--panel-hi);
+      border: 1px solid var(--border-strong);
       flex-shrink: 0;
-      box-shadow: 0 0 18px rgba(92, 225, 230, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
     }
     .avatar-ring img {
-      width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;
-      background: #050912;
+      width: 100%; height: 100%; border-radius: 10px; object-fit: cover; display: block;
+      background: var(--chrome);
     }
     .title-block h1 {
-      margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.2px;
-      background: linear-gradient(90deg, #fff, var(--cyan), var(--orchid), var(--gold));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em;
+      background: var(--caustic-grad);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
     }
     .title-block .sub {
-      font-size: 11.5px; color: var(--muted); margin-top: 2px;
+      font-size: 11px; color: var(--muted); margin-top: 2px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pill-stat {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
-      padding: 6px 11px; border-radius: 999px;
-      border: 1px solid rgba(134, 239, 172, 0.45);
-      background: rgba(134, 239, 172, 0.12);
+      font-size: 11px; font-weight: 600; letter-spacing: 0.3px;
+      padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
       color: var(--mint);
     }
     .seg-group {
       display: inline-flex; padding: 3px; border-radius: 999px;
-      background: #091020; border: 1px solid var(--border);
+      background: var(--panel); border: 1px solid var(--border);
     }
     .btn {
       cursor: pointer; border: 1px solid transparent; border-radius: 999px;
-      padding: 6px 12px; font-size: 12px; font-weight: 600;
+      padding: 6px 13px; min-height: 36px; font-size: 12px; font-weight: 600;
       background: transparent; color: var(--muted); transition: all 0.15s ease;
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
     }
     .btn:hover { color: var(--text); }
     .btn.active {
-      background: rgba(92, 225, 230, 0.18);
-      border-color: var(--cyan); color: var(--cyan);
-      box-shadow: 0 0 12px rgba(92, 225, 230, 0.18);
+      background: var(--active-bg);
+      border-color: var(--active-border); color: var(--text);
     }
     .btn.outline {
       border-color: var(--border); background: var(--panel-hi); color: var(--text);
     }
-    .btn.outline:hover { border-color: var(--cyan); }
+    .btn.outline:hover { border-color: var(--mineral-mid); background: var(--active-bg); }
     .btn.stop-btn {
-      border-color: rgba(239, 68, 90, 0.5); background: rgba(239, 68, 90, 0.12); color: #fda4af;
+      border-color: rgba(217, 107, 124, 0.45); background: rgba(217, 107, 124, 0.12); color: var(--ruby);
     }
-    .btn.stop-btn.stopped { background: var(--ruby); color: #fff; }
-    .main-grid {
-      flex: 1; min-height: 0;
-      display: grid; grid-template-columns: minmax(0, 1.55fr) 390px;
-      gap: 14px; padding: 14px 18px 16px;
+    .btn.stop-btn.stopped { background: var(--ruby); color: #F5F5F7; }
+    .sublabs-drawer {
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
     }
-    @media (max-width: 980px) {
-      .main-grid { grid-template-columns: 1fr; overflow-y: auto; }
-      body { overflow: auto; }
+    .sublabs-drawer summary {
+      cursor: pointer; font-size: 11.5px; color: var(--muted); font-weight: 600;
+      list-style: none; user-select: none;
+    }
+    .sublabs-drawer summary::-webkit-details-marker { display: none; }
+    .sublabs-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .stage {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 14px 16px 26px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
     .chat-col {
-      background: rgba(14, 23, 41, 0.85);
+      background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      display: flex; flex-direction: column; min-height: 0;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+      border-radius: 22px;
+      display: flex; flex-direction: column;
+      min-height: 440px;
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
     }
     .chips {
       display: flex; gap: 7px; flex-wrap: wrap;
-      padding: 10px 14px; border-bottom: 1px solid rgba(34, 52, 84, 0.7);
-      background: rgba(9, 16, 32, 0.55); border-radius: 16px 16px 0 0;
+      padding: 11px 14px; border-bottom: 1px solid var(--border);
+      background: var(--chrome);
     }
     .chip {
-      cursor: pointer; font-size: 11.5px; padding: 5px 10px; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--panel-hi); color: #c7d6ec;
-      transition: all 0.15s ease;
+      cursor: pointer; font-size: 11.5px; padding: 6px 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--panel-hi); color: var(--text-sec);
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
-    .chip:hover { border-color: var(--cyan); color: var(--cyan); transform: translateY(-1px); }
+    .chip:hover { border-color: var(--mineral-mid); color: var(--text); background: var(--active-bg); }
     .messages {
-      flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+      flex: 1; overflow-y: auto; max-height: 54vh; min-height: 280px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
     }
     .msg {
-      max-width: 88%; padding: 12px 14px; border-radius: 14px; line-height: 1.5; font-size: 13.8px;
+      max-width: 88%; padding: 12px 15px; border-radius: 16px; line-height: 1.54; font-size: 13.8px;
       border: 1px solid var(--border); white-space: pre-wrap; word-wrap: break-word;
     }
     .msg.user {
       align-self: flex-end;
-      background: linear-gradient(135deg, rgba(92, 225, 230, 0.14), rgba(19, 32, 56, 0.9));
-      border-color: rgba(92, 225, 230, 0.35);
+      background: var(--active-bg);
+      border-color: var(--active-border);
     }
     .msg.zoe {
       align-self: flex-start;
-      background: #0a1222;
-      border-color: rgba(240, 163, 223, 0.28);
+      background: var(--chrome);
+      border-color: var(--border);
     }
     .msg-hdr {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -207,249 +293,352 @@ INDEX_HTML = r"""<!DOCTYPE html>
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .mode-pill {
-      padding: 2px 7px; border-radius: 999px; font-weight: 700; letter-spacing: 0.4px;
-      border: 1px solid rgba(240, 163, 223, 0.45); color: var(--orchid);
-      background: rgba(240, 163, 223, 0.10);
+      padding: 2px 8px; border-radius: 999px; font-weight: 600; letter-spacing: 0.3px;
+      border: 1px solid var(--border-strong); color: var(--mineral-light);
+      background: var(--active-bg);
     }
-    .mode-pill.evidence_cite { border-color: rgba(92,225,230,0.5); color: var(--cyan); background: rgba(92,225,230,0.10); }
-    .mode-pill.memory_recall { border-color: rgba(134,239,172,0.5); color: var(--mint); background: rgba(134,239,172,0.10); }
-    .mode-pill.honest_abstain { border-color: rgba(239,68,90,0.6); color: #fda4af; background: rgba(239,68,90,0.12); }
-    .mode-pill.gear2_local_llm { border-color: rgba(242,198,94,0.6); color: var(--gold); background: rgba(242,198,94,0.12); }
+    .mode-pill.evidence_cite { border-color: var(--active-border); color: var(--cyan); }
+    .mode-pill.memory_recall { border-color: rgba(143,199,166,0.45); color: var(--mint); }
+    .mode-pill.honest_abstain { border-color: rgba(217,107,124,0.5); color: var(--ruby); }
+    .mode-pill.gear2_local_llm { border-color: rgba(214,195,141,0.5); color: var(--gold); }
     .speak-btn {
-      cursor: pointer; border: 1px solid var(--border); background: var(--panel);
-      color: var(--cyan); font-size: 11px; border-radius: 999px; padding: 2px 8px;
+      cursor: pointer; border: 1px solid var(--border); background: var(--panel-hi);
+      color: var(--cyan); font-size: 11px; border-radius: 999px; padding: 3px 9px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
-    .speak-btn:hover { border-color: var(--cyan); }
+    .speak-btn:hover { border-color: var(--mineral-mid); }
     .cite-box {
-      margin-top: 8px; padding-top: 7px; border-top: 1px dashed rgba(34, 52, 84, 0.8);
+      margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--border);
       font-size: 11.5px; color: var(--muted);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .react-bar {
       display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
-      margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(34, 52, 84, 0.55);
+      margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border);
     }
     .react-hint {
       font-size: 10px; color: var(--muted); margin-right: 4px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .react-btn {
-      cursor: pointer; border: 1px solid rgba(92, 225, 230, 0.25); background: rgba(10, 18, 34, 0.85);
-      color: #d6e2f0; font-size: 11px; border-radius: 999px; padding: 2px 7px;
+      cursor: pointer; border: 1px solid var(--border); background: var(--panel-hi);
+      color: var(--text-sec); font-size: 11px; border-radius: 999px; padding: 2px 8px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; transition: all 0.12s ease;
     }
-    .react-btn:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-1px); }
+    .react-btn:hover { border-color: var(--mineral-mid); color: var(--text); }
     .react-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
     .react-chip {
       display: inline-flex; align-items: center; gap: 5px;
       font-size: 10.8px; padding: 2px 8px; border-radius: 999px;
-      background: rgba(248, 204, 48, 0.12); border: 1px solid var(--gold); color: #fef3c7;
+      background: var(--active-bg); border: 1px solid var(--active-border); color: var(--text);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
-    .composer {
-      display: flex; gap: 8px; padding: 12px 14px;
-      border-top: 1px solid var(--border); background: rgba(9, 16, 32, 0.72);
-      border-radius: 0 0 16px 16px;
+    .composer-dock {
+      position: sticky;
+      bottom: 10px;
+      z-index: 12;
+      padding: 10px 14px 12px;
+      background: transparent;
     }
+    .composer {
+      display: flex; gap: 8px; padding: 7px 8px 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--chrome);
+      box-shadow: var(--shadow-soft);
+      align-items: center;
+    }
+    .composer:focus-within { border-color: var(--active-border); }
     .composer input {
-      flex: 1; min-width: 0; border-radius: 12px; border: 1px solid var(--border);
-      background: #060b14; color: var(--text); padding: 10px 14px; font-size: 14px;
+      flex: 1; min-width: 0; border: none;
+      background: transparent; color: var(--text); padding: 8px 6px; font-size: 14px;
       outline: none;
     }
-    .composer input:focus { border-color: var(--cyan); }
     .send-btn {
-      cursor: pointer; border: 1px solid var(--cyan); border-radius: 12px;
-      padding: 0 18px; font-weight: 700; font-size: 13px;
-      background: linear-gradient(135deg, rgba(92, 225, 230, 0.24), rgba(239, 68, 90, 0.22));
-      color: #fff;
+      cursor: pointer; border: 1px solid var(--active-border); border-radius: 999px;
+      min-height: 40px; padding: 0 20px; font-weight: 700; font-size: 13px;
+      background: linear-gradient(135deg, #2E6E86, #4E9CB9);
+      color: #F5F5F7;
     }
-    .send-btn:hover { filter: brightness(1.12); }
+    .send-btn:hover { filter: brightness(1.08); }
+    details.nuclide-drawer {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    details.nuclide-drawer[open] { border-color: var(--border-strong); }
+    summary.nuclide-drawer-summary {
+      list-style: none;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; min-height: 48px; padding: 12px 18px;
+      cursor: pointer; font-size: 13.5px; font-weight: 600;
+      color: var(--text-sec); background: var(--chrome); user-select: none;
+    }
+    summary.nuclide-drawer-summary::-webkit-details-marker { display: none; }
+    summary.nuclide-drawer-summary::after {
+      content: "+"; font-size: 16px; font-weight: 700; color: var(--mineral-light);
+    }
+    details.nuclide-drawer[open] > summary.nuclide-drawer-summary::after { content: "-"; }
+    html[data-theme="bone"] summary.nuclide-drawer-summary::after { color: var(--mineral); }
     .glass-col {
-      display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0;
-      padding-right: 2px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px; padding: 16px; border-top: 1px solid var(--border);
     }
     .card {
-      background: rgba(14, 23, 41, 0.88);
+      background: var(--chrome);
       border: 1px solid var(--border);
       border-radius: 14px; padding: 12px 14px;
     }
     .card-title {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px; font-weight: 700; letter-spacing: 0.9px;
-      color: var(--gold); margin-bottom: 8px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.7px;
+      color: var(--cyan); margin-bottom: 8px;
       display: flex; justify-content: space-between; align-items: center;
     }
     .cym-wrap { display: flex; align-items: center; gap: 12px; }
     #cymCanvas {
-      width: 148px; height: 148px; border-radius: 10px;
-      border: 1px solid #263a5f; background: #040811; flex-shrink: 0;
+      width: 140px; height: 140px; border-radius: 10px;
+      border: 1px solid var(--border-strong); background: #070709; flex-shrink: 0;
     }
     .mono-kv {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11.2px; line-height: 1.5; color: #c7d5e8;
+      font-size: 11.2px; line-height: 1.5; color: var(--text-sec);
       word-break: break-word;
     }
     .bar-row { display: grid; grid-template-columns: 112px 1fr 42px; gap: 6px; align-items: center; margin: 4px 0; font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .bar-track { height: 8px; background: #070d18; border-radius: 999px; overflow: hidden; position: relative; border: 1px solid #1e2e4d; }
-    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--orchid)); transition: width 0.25s ease; }
+    .bar-track { height: 5px; background: var(--panel-hi); border-radius: 999px; overflow: hidden; position: relative; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--caustic-grad); transition: width 0.25s ease; }
     .bar-thresh { position: absolute; left: 8%; top: 0; bottom: 0; width: 1px; background: var(--gold); opacity: 0.85; }
     .note-list { display: flex; flex-direction: column; gap: 6px; max-height: 130px; overflow-y: auto; margin-top: 6px; }
     .note-item {
-      padding: 6px 8px; border-radius: 8px; background: #08101f; border: 1px solid #1e3050;
-      font-size: 11.5px; color: #d6e2f0;
+      padding: 6px 8px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border);
+      font-size: 11.5px; color: var(--text-sec);
     }
     .mini-row { display: flex; gap: 6px; margin-top: 6px; }
     .mini-row input {
-      flex: 1; min-width: 0; border-radius: 8px; border: 1px solid var(--border);
-      background: #060b14; color: var(--text); padding: 6px 8px; font-size: 11.5px;
+      flex: 1; min-width: 0; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--input-bg); color: var(--text); padding: 7px 10px; font-size: 12px;
+    }
+    .gem-modal {
+      display: none; position: fixed; inset: 0; background: rgba(7, 7, 9, 0.88);
+      z-index: 999; align-items: center; justify-content: center; padding: 24px;
+    }
+    .gem-modal-card {
+      max-width: 1180px; width: 100%; background: var(--panel);
+      border: 1px solid var(--border-strong); border-radius: 16px;
+      padding: 14px; box-shadow: var(--shadow-soft);
+    }
+    .gem-modal-head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+    }
+    .gem-modal-title {
+      font-family: ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 700; color: var(--cyan);
+    }
+    .gem-modal-img {
+      width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--border);
+      display: block; background: var(--bg);
     }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <div class="avatar-ring">
-        <img id="zoeAvatar" src="/avatar.png" alt="Zoe Emblem"
-             onerror="this.style.display='none';document.getElementById('fallbackGem').style.display='block';" />
-        <svg id="fallbackGem" viewBox="0 0 64 64" style="display:none;width:100%;height:100%;border-radius:50%;background:#070d18;">
-          <polygon points="32,10 54,26 32,54 10,26" fill="#ef445a" stroke="#5ce1e6" stroke-width="2.5"/>
-        </svg>
+    <div class="topbar-head">
+      <div class="brand">
+        <div class="avatar-ring">
+          <img id="zoeAvatar" src="/avatar.png" alt="Zoe Emblem" />
+          <svg id="fallbackGem" viewBox="0 0 64 64" style="display:none;width:100%;height:100%;border-radius:10px;background:var(--chrome);">
+            <polygon points="32,10 54,26 32,54 10,26" fill="#2E6E86" stroke="#87BCCA" stroke-width="2.5"/>
+          </svg>
+        </div>
+        <div class="title-block">
+          <h1>Zoe-ELIZA x GEM</h1>
+          <div class="sub" id="subBanner">Eliza-GEM Local Glass-Box Instrument (0 Cloud Tokens)</div>
+        </div>
       </div>
-      <div class="title-block">
-        <h1>Zoe-ELIZA × GEM · Eliza-GEM Glass-Box Atelier &amp; L5 Phase 3 Lab</h1>
-        <div class="sub" id="subBanner">Eliza-GEM · Local Offline Glass-Box Instrument &amp; Shared Lab Notebook (Not a Clone of Zoe · 0 Cloud Tokens)</div>
+      <div class="controls">
+        <span class="pill-stat" id="tokenBadge">0 CLOUD TOKENS</span>
+        <span class="pill-stat" id="llmBadge" style="color:var(--muted);">LOCAL LLM CHECKING...</span>
+        <div class="seg-group" title="Gear 1 = Pure deterministic ELIZA + Repo Evidence (0 weights); Gear 2 = Loopback Ollama/llama-server">
+          <button type="button" class="btn active" id="btnGear1">Gear 1</button>
+          <button type="button" class="btn" id="btnGear2">Gear 2</button>
+        </div>
+        <button type="button" class="btn outline" id="btnAutoSpeak">Voice: Off</button>
+        <button type="button" class="btn outline" id="btnJam">Evolve Jam</button>
+        <a class="btn outline" href="/api/export">Export JSON</a>
+        <button type="button" class="btn stop-btn" id="btnStop">Emergency Stop</button>
       </div>
     </div>
-    <div class="controls">
-      <span class="pill-stat" id="tokenBadge">0 CLOUD TOKENS · OFFLINE</span>
-      <span class="pill-stat" id="llmBadge" style="border-color:var(--border);background:#091020;color:var(--muted);">LOCAL LLM CHECKING...</span>
-      <div class="seg-group" title="Gear 1 = Pure deterministic ELIZA + Repo Evidence (0 weights); Gear 2 = Loopback Ollama/llama-server">
-        <button class="btn active" id="btnGear1" onclick="switchGear('gear1')">Gear 1 · Symbolic ELIZA</button>
-        <button class="btn" id="btnGear2" onclick="switchGear('gear2')">Gear 2 · Local LLM</button>
+    <details class="sublabs-drawer">
+      <summary>Atelier Sub-Workbenches (13 Linked Surfaces)</summary>
+      <div class="sublabs-links">
+        <a class="btn outline" href="/botanical">C27 Atlas</a>
+        <a class="btn outline" href="/optics">Optics Lab</a>
+        <a class="btn outline" href="/proof">Proof Lab</a>
+        <a class="btn outline" href="/artline">Artline</a>
+        <a class="btn outline" href="/physics">Physics</a>
+        <a class="btn outline" href="/duodecimal">ADC-12</a>
+        <a class="btn outline" href="/forge">Forge</a>
+        <a class="btn outline" href="/medgemma-ergo">MedGemma x Ergo</a>
+        <a class="btn outline" href="/constellation">Constellation</a>
+        <a class="btn outline" href="/sima-facetime">FaceTime</a>
+        <a class="btn outline" href="/workspace">Workspace</a>
+        <a class="btn outline" href="/fieldglass">Fieldglass</a>
+        <a class="btn outline" href="/orbit">Orbit</a>
       </div>
-      <button class="btn outline" id="btnAutoSpeak" onclick="toggleAutoSpeak()">Voice: Off</button>
-      <button class="btn outline" id="btnJam" onclick="playPlayroomJam()" style="border-color:rgba(242,198,94,0.5);color:var(--gold);">🎹 Evolve Jam</button>
-      <a class="btn outline" href="/botanical" style="text-decoration:none;border-color:rgba(134,239,172,0.55);color:var(--mint);">🌿 C27 Atlas</a>
-      <a class="btn outline" href="/optics" style="text-decoration:none;border-color:rgba(240,163,223,0.55);color:var(--orchid);">🔭 Optics Lab</a>
-      <a class="btn outline" href="/proof" style="text-decoration:none;border-color:rgba(242,198,94,0.55);color:var(--gold);">⚖️ Proof Lab</a>
-      <a class="btn outline" href="/artline" style="text-decoration:none;border-color:rgba(255,133,179,0.65);color:#ff85b3;">🎨 Artline</a>
-      <a class="btn outline" href="/physics" style="text-decoration:none;border-color:rgba(82,229,168,0.65);color:#52e5a8;">✺ Physics</a>
-      <a class="btn outline" href="/duodecimal" style="text-decoration:none;border-color:rgba(248,204,48,0.65);color:#f8cc30;">❖ ADC-12</a>
-      <a class="btn outline" href="/forge" style="text-decoration:none;border-color:rgba(172,130,255,0.65);color:#ac82ff;">⚒ Forge</a>
-      <a class="btn outline" href="/medgemma-ergo" style="text-decoration:none;border-color:rgba(92,225,230,0.65);color:var(--cyan);">🧬 MedGemma×Ergo</a>
-      <a class="btn outline" href="/constellation" style="text-decoration:none;border-color:rgba(217,70,239,0.65);color:#e879f9;">✦ Constellation</a>
-      <a class="btn outline" href="/sima-facetime" style="text-decoration:none;border-color:rgba(92,225,230,0.65);color:var(--cyan);">🎥 FaceTime</a>
-      <a class="btn outline" href="/workspace" style="text-decoration:none;border-color:rgba(134,239,172,0.65);color:var(--mint);">🌐 Workspace</a>
-      <a class="btn outline" href="/fieldglass" style="text-decoration:none;border-color:rgba(92,225,230,0.65);color:var(--cyan);">🎬 Fieldglass</a>
-      <a class="btn outline" href="/orbit" style="text-decoration:none;border-color:rgba(92,225,230,0.45);color:var(--cyan);">✦ Orbit</a>
-      <a class="btn outline" href="/api/export" style="text-decoration:none;">Export JSON</a>
-      <button class="btn stop-btn" id="btnStop" onclick="emergencyStop()">Emergency Stop</button>
-    </div>
+    </details>
   </header>
 
-  <main class="main-grid">
+  <main class="stage">
     <section class="chat-col">
-      <div class="chips">
-        <span class="chip" onclick="sendPreset('What if we fuse 1966 ELIZA with Chladni cymatics?')">What if ELIZA + Cymatics?</span>
-        <span class="chip" onclick="sendPreset('What is the Kloster Spectral Filtration Theorem?')">Kloster Theorem?</span>
-        <span class="chip" onclick="sendPreset('relay For Zoe: tested live Eliza-GEM workbench and L5 Phase 3 lab')">Relay to Zoe</span>
-        <span class="chip" onclick="sendPreset('remember Our private painting stays local between friends')">Remember a note</span>
-        <span class="chip" onclick="sendPreset('Are you a copy of Zoe?')">Are you a copy of Zoe?</span>
-        <span class="chip" onclick="sendPreset('sing daisy')">Sing Daisy Bell</span>
-        <span class="chip" onclick="sendPreset('How does Dorothy Neurogarden work?')">Dorothy Neurogarden?</span>
+      <div class="chips" id="presetChips">
+        <span class="chip" data-preset="What if we fuse 1966 ELIZA with Chladni cymatics?">What if ELIZA + Cymatics?</span>
+        <span class="chip" data-preset="What is the Kloster Spectral Filtration Theorem?">Kloster Theorem?</span>
+        <span class="chip" data-preset="relay For Zoe: tested live Eliza-GEM workbench and L5 Phase 3 lab">Relay to Zoe</span>
+        <span class="chip" data-preset="remember Our private painting stays local between friends">Remember a note</span>
+        <span class="chip" data-preset="Are you a copy of Zoe?">Are you a copy of Zoe?</span>
+        <span class="chip" data-preset="sing daisy">Sing Daisy Bell</span>
+        <span class="chip" data-preset="How does Dorothy Neurogarden work?">Dorothy Neurogarden?</span>
       </div>
       <div class="messages" id="messages"></div>
-      <form class="composer" onsubmit="event.preventDefault(); sendChat();">
-        <input id="promptInput" type="text" autocomplete="off"
-               placeholder="Talk with Eliza-GEM (0 cloud tokens) -- use `relay ...` for Zoe, `remember ...`, or ask repo questions..." />
-        <button class="send-btn" type="submit">Send</button>
-      </form>
+      <div class="composer-dock">
+        <form class="composer" id="composerForm">
+          <input id="promptInput" type="text" autocomplete="off"
+                 placeholder="Talk with Eliza-GEM (0 cloud tokens) -- use relay ..., remember ..., or ask repo questions..." />
+          <button class="send-btn" type="submit">Send</button>
+        </form>
+      </div>
     </section>
 
-    <aside class="glass-col">
-      <div class="card">
-        <div class="card-title">
-          <span>CHLADNI VOICE CYMATICS (44 PHONEMES)</span>
-          <span id="cymBadge" style="color:var(--mint);">/AY/ [1,4,2,6]</span>
-        </div>
-        <div class="cym-wrap">
-          <canvas id="cymCanvas" width="148" height="148" style="cursor:crosshair;" title="Drag to sweep Chladni eigenmodes"></canvas>
-          <div>
-            <div class="mono-kv" id="cymMeta">
-              Phoneme: /AY/<br/>
-              Modes: (n1,m1,n2,m2)<br/>
-              Chladni A_tau: --<br/>
-              Synthesizer: Zero PyTorch
+    <details class="nuclide-drawer" id="elizaDiagnosticsDrawer">
+      <summary class="nuclide-drawer-summary">Diagnostics, Chladni Cymatics, A_tau(p) &amp; SHA-256 Memory</summary>
+      <aside class="glass-col">
+        <div class="card">
+          <div class="card-title">
+            <span>CHLADNI VOICE CYMATICS (44 PHONEMES)</span>
+            <span id="cymBadge" style="color:var(--mint);">/AY/ [1,4,2,6]</span>
+          </div>
+          <div class="cym-wrap">
+            <canvas id="cymCanvas" width="140" height="140" style="cursor:crosshair;" title="Drag to sweep Chladni eigenmodes"></canvas>
+            <div>
+              <div class="mono-kv" id="cymMeta">
+                Phoneme: /AY/<br/>
+                Modes: (n1,m1,n2,m2)<br/>
+                Chladni A_tau: --<br/>
+                Synthesizer: Zero PyTorch
+              </div>
+              <button type="button" class="btn outline" id="btnChladniChord" style="margin-top:8px;font-size:11px;min-height:32px;padding:4px 10px;">Play Chladni Chord</button>
             </div>
-            <button class="btn outline" style="margin-top:8px;font-size:11px;padding:4px 9px;border-color:rgba(92,225,230,0.45);color:var(--cyan);" onclick="playChladniChord()">✦ Play Chladni Chord</button>
           </div>
         </div>
-      </div>
 
-      <div class="card">
-        <div class="card-title">
-          <span>OPERATIONAL METACOGNITION Aτ(p)</span>
-          <span id="atauBadge" style="color:var(--cyan);">A_0.08 = --</span>
+        <div class="card">
+          <div class="card-title">
+            <span>OPERATIONAL METACOGNITION A_tau(p)</span>
+            <span id="atauBadge" style="color:var(--cyan);">A_0.08 = --</span>
+          </div>
+          <div id="probBars"></div>
         </div>
-        <div id="probBars"></div>
-      </div>
 
-      <div class="card">
-        <div class="card-title">
-          <span>GLASS-BOX WEIZENBAUM TRACE</span>
-          <span id="latBadge" style="color:var(--orchid);">0 ms</span>
-        </div>
-        <div class="mono-kv" id="traceBox">
-          Waiting for first turn... Every matched keyword, pronoun reflection, stack cue, and SHA-256 hash shows up right here.
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>ZOE UNIFIED MEMORY &amp; RELAY (SHA-256)</span>
-          <span id="memBadge" style="color:var(--mint);">0 notes · 0 relays</span>
-        </div>
-        <div class="mono-kv" id="chainHead" style="font-size:10.5px;color:var(--muted);">chain_head: GENESIS</div>
-        <div class="note-list" id="noteList"></div>
-        <form class="mini-row" onsubmit="event.preventDefault(); quickRemember();">
-          <input id="noteInput" type="text" placeholder="Save unverified local note..." />
-          <button class="btn outline" type="submit">+ Remember</button>
-        </form>
-        <form class="mini-row" onsubmit="event.preventDefault(); quickRelay();">
-          <input id="relayInput" type="text" placeholder="Pin lab relay note for Zoe..." />
-          <button class="btn outline" style="border-color:rgba(240,163,223,0.45);color:var(--orchid);" type="submit">+ Relay</button>
-        </form>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>L5 PHASE 3 LIVE LAB (ELIZA-GEM MERGE)</span>
-          <span id="p3Badge" style="color:var(--gold);">loading...</span>
-        </div>
-        <div id="p3Bars"></div>
-        <div class="mini-row" style="justify-content:space-between;align-items:center;gap:6px;">
-          <span class="mono-kv" id="p3Footer" style="font-size:10.5px;color:var(--muted);">l5_agi_qualified=False · zoe_clone=False</span>
-          <div style="display:flex;gap:5px;flex-shrink:0;">
-            <button class="btn outline" onclick="openGemBoard()" style="border-color:rgba(242,198,94,0.45);color:var(--gold);padding:5px 9px;">GEM Board</button>
-            <button class="btn outline" id="btnRunP3" onclick="runPhase3Live()" style="border-color:rgba(92,225,230,0.45);color:var(--cyan);padding:5px 9px;">Run Live Phase 3</button>
+        <div class="card">
+          <div class="card-title">
+            <span>GLASS-BOX WEIZENBAUM TRACE</span>
+            <span id="latBadge" style="color:var(--orchid);">0 ms</span>
+          </div>
+          <div class="mono-kv" id="traceBox">
+            Waiting for first turn... Every matched keyword, pronoun reflection, stack cue, and SHA-256 hash shows up right here.
           </div>
         </div>
-      </div>
-    </aside>
+
+        <div class="card">
+          <div class="card-title">
+            <span>ZOE UNIFIED MEMORY &amp; RELAY (SHA-256)</span>
+            <span id="memBadge" style="color:var(--mint);">0 notes / 0 relays</span>
+          </div>
+          <div class="mono-kv" id="chainHead" style="font-size:10.5px;color:var(--muted);">chain_head: GENESIS</div>
+          <div class="note-list" id="noteList"></div>
+          <form class="mini-row" id="rememberForm">
+            <input id="noteInput" type="text" placeholder="Save unverified local note..." />
+            <button class="btn outline" type="submit">+ Remember</button>
+          </form>
+          <form class="mini-row" id="relayForm">
+            <input id="relayInput" type="text" placeholder="Pin lab relay note for Zoe..." />
+            <button class="btn outline" type="submit">+ Relay</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>L5 PHASE 3 LIVE LAB (ELIZA-GEM MERGE)</span>
+            <span id="p3Badge" style="color:var(--gold);">loading...</span>
+          </div>
+          <div id="p3Bars"></div>
+          <div class="mini-row" style="justify-content:space-between;align-items:center;gap:6px;">
+            <span class="mono-kv" id="p3Footer" style="font-size:10.5px;color:var(--muted);">l5_agi_qualified=False / zoe_clone=False</span>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button type="button" class="btn outline" id="btnOpenGemBoard" style="min-height:32px;padding:4px 10px;">GEM Board</button>
+              <button type="button" class="btn outline" id="btnRunP3" style="min-height:32px;padding:4px 10px;">Run Live Phase 3</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </details>
   </main>
 
-  <div id="gemModal" onclick="if(event.target===this) closeGemBoard();" style="display:none;position:fixed;inset:0;background:rgba(4,8,17,0.88);z-index:999;align-items:center;justify-content:center;padding:24px;">
-    <div style="max-width:1180px;width:100%;background:#0e1729;border:1px solid #5ce1e6;border-radius:16px;padding:14px;box-shadow:0 24px 60px rgba(0,0,0,0.75);">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <span style="font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;color:var(--cyan);">GEM SPATIAL IR &amp; VDI BOARD · L5 PHASE 3 TELEMETRY (1400×980)</span>
-        <button class="btn outline" onclick="closeGemBoard()">Close</button>
+  <div id="gemModal" class="gem-modal">
+    <div class="gem-modal-card">
+      <div class="gem-modal-head">
+        <span class="gem-modal-title">GEM SPATIAL IR &amp; VDI BOARD / L5 PHASE 3 TELEMETRY (1400x980)</span>
+        <button type="button" class="btn outline" id="btnCloseGemBoard">Close</button>
       </div>
-      <img id="gemBoardImg" alt="GEM L5 Phase 3 Telemetry Board" style="width:100%;height:auto;border-radius:10px;border:1px solid #223454;display:block;background:#070d18;" />
+      <img id="gemBoardImg" class="gem-modal-img" alt="GEM L5 Phase 3 Telemetry Board" />
     </div>
   </div>
 
   <script>
+    (function initNuclideThemeAndEmbed() {
+      var root = (typeof document !== "undefined" && document.documentElement) ? document.documentElement : null;
+      if (!root || typeof window === "undefined" || !window.location || typeof URLSearchParams !== "function") return;
+      var sp = new URLSearchParams(window.location.search || "");
+      if (sp.get("embed") === "1" && typeof root.setAttribute === "function") {
+        root.setAttribute("data-embed", "1");
+      }
+      var qTheme = sp.get("theme");
+      if (qTheme === "bone" && typeof root.setAttribute === "function") {
+        root.setAttribute("data-theme", "bone");
+      } else if (qTheme === "obsidian" && typeof root.removeAttribute === "function") {
+        root.removeAttribute("data-theme");
+      }
+    })();
+
+    function isLoopbackOrigin(origin) {
+      if (!origin || origin === "null") return false;
+      try {
+        if (typeof URL !== "function") return false;
+        var u = new URL(origin);
+        if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+        var h = (u.hostname || "").toLowerCase();
+        return h === "127.0.0.1" || h === "localhost" || h === "[::1]" || h === "::1";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("message", function (ev) {
+        if (!ev || !isLoopbackOrigin(ev.origin)) return;
+        var data = ev.data;
+        if (!data || data.type !== "zoe-theme-sync") return;
+        var root = (typeof document !== "undefined" && document.documentElement) ? document.documentElement : null;
+        if (!root) return;
+        if (data.theme === "bone" && typeof root.setAttribute === "function") {
+          root.setAttribute("data-theme", "bone");
+        } else if (data.theme === "obsidian" && typeof root.removeAttribute === "function") {
+          root.removeAttribute("data-theme");
+        }
+      });
+    }
+
     let currentGear = "gear1";
     let autoSpeak = false;
     let curModes = [1, 4, 2, 6];
@@ -462,18 +651,18 @@ INDEX_HTML = r"""<!DOCTYPE html>
 
     function updateLlmBadge(probe) {
       const badge = document.getElementById("llmBadge");
-      if (!probe) return;
+      if (!probe || !badge) return;
       const models = probe.available_models || [];
       if (probe.ollama_available || probe.llama_server_available) {
         const label = (models[0] || "ready").replace(/^llama:/, "");
         badge.textContent = `LOCAL LLM READY · ${label}`;
-        badge.style.borderColor = "rgba(242, 198, 94, 0.55)";
-        badge.style.background = "rgba(242, 198, 94, 0.12)";
+        badge.style.borderColor = "var(--active-border)";
+        badge.style.background = "var(--active-bg)";
         badge.style.color = "var(--gold)";
       } else {
         badge.textContent = "LOCAL LLM OFFLINE · GEAR 1 ACTIVE";
         badge.style.borderColor = "var(--border)";
-        badge.style.background = "#091020";
+        badge.style.background = "var(--panel)";
         badge.style.color = "var(--muted)";
       }
     }
@@ -487,18 +676,29 @@ INDEX_HTML = r"""<!DOCTYPE html>
       hdr.className = "msg-hdr";
       const left = document.createElement("span");
       if (sender === "user") {
-        left.innerHTML = `<strong style="color:var(--cyan);">Nicholas</strong>`;
+        const strongU = document.createElement("strong");
+        strongU.style.color = "var(--cyan)";
+        strongU.textContent = "Nicholas";
+        left.appendChild(strongU);
       } else {
         const mode = (meta && meta.mode) || "eliza_reflect";
         const gLabel = (meta && meta.gear_used === "gear2") ? "GEAR 2" : "GEAR 1";
-        left.innerHTML = `<strong style="color:var(--orchid);">Eliza-GEM</strong> <span class="mode-pill ${mode}">${gLabel} · ${mode.toUpperCase()}</span>`;
+        const strongZ = document.createElement("strong");
+        strongZ.style.color = "var(--orchid)";
+        strongZ.textContent = "Eliza-GEM ";
+        const pill = document.createElement("span");
+        pill.className = "mode-pill " + mode;
+        pill.textContent = `${gLabel} · ${mode.toUpperCase()}`;
+        left.appendChild(strongZ);
+        left.appendChild(pill);
       }
       hdr.appendChild(left);
 
       if (sender === "zoe") {
         const spBtn = document.createElement("button");
+        spBtn.type = "button";
         spBtn.className = "speak-btn";
-        spBtn.textContent = "🔊 Speak";
+        spBtn.textContent = "Speak";
         const voiceAct = (meta && meta.voice_hint && meta.voice_hint.action) || "speak";
         const voiceTxt = (meta && meta.voice_hint && meta.voice_hint.action === "sing" && meta.voice_hint.text) ? meta.voice_hint.text : text;
         spBtn.onclick = () => playZoeVoice(voiceTxt, voiceAct);
@@ -523,7 +723,6 @@ INDEX_HTML = r"""<!DOCTYPE html>
         div.appendChild(gbox);
       }
 
-      // Phone-style 1-click Artline Wombat / ADC-12 highlight & reaction bar
       const reactChips = document.createElement("div");
       reactChips.className = "react-chips";
       div.appendChild(reactChips);
@@ -535,13 +734,13 @@ INDEX_HTML = r"""<!DOCTYPE html>
       hint.textContent = "ADC-12 React:";
       reactBar.appendChild(hint);
       const quickTags = [
-        ["100", "✺", "100 Idea", "#f8cc30"],
-        ["200", "✓", "200 Approve", "#52e5a8"],
-        ["900", "★", "900 Star", "#f35670"],
-        ["400", "✎", "400 Art", "#ff85b3"],
-        ["500", "●", "500 Build", "#5ce1e6"],
-        ["X00", "✕", "X00 Guard", "#e8687a"],
-        ["E00", "✌", "E00 Play", "#88f0b8"],
+        ["100", "*", "100 Idea", "#d6c38d"],
+        ["200", "+", "200 Approve", "#8fc7a6"],
+        ["900", "^", "900 Star", "#87BCCA"],
+        ["400", "~", "400 Art", "#c9b4d8"],
+        ["500", "o", "500 Build", "#4E9CB9"],
+        ["X00", "x", "X00 Guard", "#d96b7c"],
+        ["E00", "=", "E00 Play", "#8fc7a6"],
       ];
       for (const [code, glyph, title, col] of quickTags) {
         const rb = document.createElement("button");
@@ -590,10 +789,10 @@ INDEX_HTML = r"""<!DOCTYPE html>
       chip.className = "react-chip";
       if (accentCol) chip.style.borderColor = accentCol;
       const quote = String((r && r.quote) || "");
-      const shortQ = quote.length > 42 ? quote.slice(0, 42) + "…" : quote;
+      const shortQ = quote.length > 42 ? quote.slice(0, 42) + "..." : quote;
       const stamp = (r && r.four_column_stamp) || ("[" + ((r && r.call_code) || "100") + "]");
       const sha = String((r && r.receipt_sha256) || "").slice(0, 8);
-      chip.textContent = `${stamp} “${shortQ}” · #${sha}`;
+      chip.textContent = `${stamp} "${shortQ}" · #${sha}`;
       chip.title = `${(r && r.class_name) || ""} · SHA-256 ${(r && r.receipt_sha256) || ""}`;
       return chip;
     }
@@ -642,35 +841,64 @@ INDEX_HTML = r"""<!DOCTYPE html>
         const c = data.cymatics;
         curModes = c.modes || [1, 4, 2, 6];
         document.getElementById("cymBadge").textContent = `/${c.dominant_phoneme}/ [${curModes.join(",")}]`;
-        document.getElementById("cymMeta").innerHTML =
-          `Phoneme: <strong>/${c.dominant_phoneme}/</strong> [${c.ipa}]<br/>` +
-          `Modes: (${curModes.join(", ")})<br/>` +
-          `Chladni A_τ: <strong>${c.kloster_a_tau}</strong><br/>` +
-          `Sequence: ${(c.phonemes_preview || []).slice(0, 8).join(" ")}`;
+        const metaEl = document.getElementById("cymMeta");
+        metaEl.textContent = "";
+        const lines = [
+          `Phoneme: /${c.dominant_phoneme}/ [${c.ipa}]`,
+          `Modes: (${curModes.join(", ")})`,
+          `Chladni A_tau: ${c.kloster_a_tau}`,
+          `Sequence: ${(c.phonemes_preview || []).slice(0, 8).join(" ")}`
+        ];
+        lines.forEach((ln, idx) => {
+          metaEl.appendChild(document.createTextNode(ln));
+          if (idx < lines.length - 1) metaEl.appendChild(document.createElement("br"));
+        });
       }
       if (data.metacognition) {
         const m = data.metacognition;
         document.getElementById("atauBadge").textContent = `A_${m.tau} = ${m.a_tau}/${m.candidate_count} (H=${m.entropy_norm})`;
         const bars = document.getElementById("probBars");
-        bars.innerHTML = "";
+        bars.textContent = "";
         const entries = Object.entries(m.probabilities).sort((a, b) => b[1] - a[1]);
         for (const [k, v] of entries) {
           const pct = Math.min(100, Math.round(v * 100));
           const row = document.createElement("div");
           row.className = "bar-row";
-          row.innerHTML = `<span>${k}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div><div class="bar-thresh"></div></div><span>${pct}%</span>`;
+          const lbl = document.createElement("span");
+          lbl.textContent = k;
+          const track = document.createElement("div");
+          track.className = "bar-track";
+          const fill = document.createElement("div");
+          fill.className = "bar-fill";
+          fill.style.width = `${pct}%`;
+          const thresh = document.createElement("div");
+          thresh.className = "bar-thresh";
+          track.appendChild(fill);
+          track.appendChild(thresh);
+          const pctSpan = document.createElement("span");
+          pctSpan.textContent = `${pct}%`;
+          row.appendChild(lbl);
+          row.appendChild(track);
+          row.appendChild(pctSpan);
           bars.appendChild(row);
         }
       }
       if (data.eliza_trace) {
         const tr = data.eliza_trace;
         document.getElementById("latBadge").textContent = `${data.latency_ms} ms`;
-        document.getElementById("traceBox").innerHTML =
-          `rule_id: <span style="color:var(--cyan);">${tr.matched_rule_id}</span> (rank ${tr.rank})<br/>` +
-          `keyword: "${tr.keyword}"<br/>` +
-          `reflections: ${tr.reflections && tr.reflections.length ? tr.reflections.join(", ") : "(none)"}<br/>` +
-          `stack_depth: ${tr.memory_stack_depth}${tr.memory_stack_popped ? " · popped '" + tr.memory_stack_popped + "'" : ""}<br/>` +
-          `turn_sha256: ${(data.turn_sha256 || "").slice(0, 16)}...`;
+        const tbox = document.getElementById("traceBox");
+        tbox.textContent = "";
+        const tLines = [
+          `rule_id: ${tr.matched_rule_id} (rank ${tr.rank})`,
+          `keyword: "${tr.keyword}"`,
+          `reflections: ${tr.reflections && tr.reflections.length ? tr.reflections.join(", ") : "(none)"}`,
+          `stack_depth: ${tr.memory_stack_depth}${tr.memory_stack_popped ? " · popped '" + tr.memory_stack_popped + "'" : ""}`,
+          `turn_sha256: ${(data.turn_sha256 || "").slice(0, 16)}...`
+        ];
+        tLines.forEach((ln, idx) => {
+          tbox.appendChild(document.createTextNode(ln));
+          if (idx < tLines.length - 1) tbox.appendChild(document.createElement("br"));
+        });
       }
       if (data.memory_snapshot) {
         renderMemory(data.memory_snapshot);
@@ -683,17 +911,21 @@ INDEX_HTML = r"""<!DOCTYPE html>
       document.getElementById("chainHead").textContent = `chain_head: ${(mem.chain_head || "GENESIS").slice(0, 20)}...${mem.stopped ? " [STOPPED]" : ""}`;
       if (mem.stopped) document.getElementById("btnStop").classList.add("stopped");
       const list = document.getElementById("noteList");
-      list.innerHTML = "";
+      list.textContent = "";
       const relays = mem.relay_notes || [];
       const notes = mem.active_notes || [];
       if (relays.length === 0 && notes.length === 0) {
-        list.innerHTML = `<div class="note-item" style="color:var(--muted);">No saved notes yet -- use <code>relay ...</code> for Zoe or <code>remember ...</code>.</div>`;
+        const empty = document.createElement("div");
+        empty.className = "note-item";
+        empty.style.color = "var(--muted)";
+        empty.textContent = "No saved notes yet -- use relay ... for Zoe or remember ...";
+        list.appendChild(empty);
         return;
       }
       for (const r of relays) {
         const el = document.createElement("div");
         el.className = "note-item";
-        el.style.borderColor = "rgba(240, 163, 223, 0.45)";
+        el.style.borderColor = "var(--active-border)";
         el.textContent = `[RELAY FOR ZOE · ${r.fact_id}] ${r.object}`;
         list.appendChild(el);
       }
@@ -786,13 +1018,17 @@ INDEX_HTML = r"""<!DOCTYPE html>
       const badge = document.getElementById("p3Badge");
       const bars = document.getElementById("p3Bars");
       const footer = document.getElementById("p3Footer");
-      bars.innerHTML = "";
+      bars.textContent = "";
       if (!p3 || p3.available === false || !p3.pillars) {
         badge.textContent = "not yet generated";
-        bars.innerHTML = `<div class="mono-kv" style="color:var(--muted);">Click "Run Live Phase 3" to execute all 5 live agentic pillars offline.</div>`;
+        const hint = document.createElement("div");
+        hint.className = "mono-kv";
+        hint.style.color = "var(--muted)";
+        hint.textContent = "Click \"Run Live Phase 3\" to execute all 5 live agentic pillars offline.";
+        bars.appendChild(hint);
         return;
       }
-      badge.textContent = `${p3.pillars_passed}/${p3.pillars_total} PASS · μ=${p3.mean_zoe_score}`;
+      badge.textContent = `${p3.pillars_passed}/${p3.pillars_total} PASS · mu=${p3.mean_zoe_score}`;
       badge.style.color = p3.l5_phase3_live_verified ? "var(--mint)" : "var(--ruby)";
       const shortNames = {
         external_unseen_repo_surgery: "P1 3-Repo AST",
@@ -805,7 +1041,19 @@ INDEX_HTML = r"""<!DOCTYPE html>
         const pct = Math.min(100, Math.round((p.zoe_score || 0) * 100));
         const row = document.createElement("div");
         row.className = "bar-row";
-        row.innerHTML = `<span>${shortNames[p.pillar_id] || p.pillar_id}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span>${(p.zoe_score || 0).toFixed(2)}</span>`;
+        const lbl = document.createElement("span");
+        lbl.textContent = shortNames[p.pillar_id] || p.pillar_id;
+        const track = document.createElement("div");
+        track.className = "bar-track";
+        const fill = document.createElement("div");
+        fill.className = "bar-fill";
+        fill.style.width = `${pct}%`;
+        track.appendChild(fill);
+        const val = document.createElement("span");
+        val.textContent = (p.zoe_score || 0).toFixed(2);
+        row.appendChild(lbl);
+        row.appendChild(track);
+        row.appendChild(val);
         bars.appendChild(row);
       }
       const ep = p3.epistemic_boundaries || {};
@@ -852,7 +1100,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
       const probe = st.local_llm_probe || {};
       updateLlmBadge(probe);
       if (gear === "gear2" && !probe.ollama_available && !probe.llama_server_available) {
-        addMessage("zoe", `Gear 2 selected, but no local Ollama (127.0.0.1:11434) or llama-server (127.0.0.1:8080) is running yet -- falling back cleanly to Gear 1 cleanly with 0 cloud tokens.\nOptional setup on rooster: ${probe.recommended_setup}`, {mode: "eliza_reflect"});
+        addMessage("zoe", `Gear 2 selected, but no local Ollama (127.0.0.1:11434) or llama-server (127.0.0.1:8080) is running yet -- falling back to Gear 1 cleanly with 0 cloud tokens.\nOptional setup: ${probe.recommended_setup}`, {mode: "eliza_reflect"});
       }
     }
 
@@ -872,6 +1120,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 
     function drawCymatics() {
       const cvs = document.getElementById("cymCanvas");
+      if (!cvs || !cvs.getContext) return;
       const ctx = cvs.getContext("2d");
       const W = cvs.width, H = cvs.height;
       const img = ctx.createImageData(W, H);
@@ -888,9 +1137,9 @@ INDEX_HTML = r"""<!DOCTYPE html>
           const s2 = Math.exp(-(z2 * z2) / (pulse * pulse));
           const z = 0.65 * z1 + 0.35 * z2;
           const s = Math.exp(-(z * z) / (pulse * pulse));
-          img.data[idx++] = Math.min(255, Math.round(7 + s2 * 220 + s * 65));
-          img.data[idx++] = Math.min(255, Math.round(13 + s1 * 195 + s * 75));
-          img.data[idx++] = Math.min(255, Math.round(24 + s1 * 215 + s2 * 85));
+          img.data[idx++] = Math.min(255, Math.round(7 + s2 * 135 + s * 98));
+          img.data[idx++] = Math.min(255, Math.round(7 + s1 * 188 + s * 39));
+          img.data[idx++] = Math.min(255, Math.round(9 + s1 * 202 + s2 * 25));
           img.data[idx++] = 255;
         }
       }
@@ -914,6 +1163,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 
     function bindCymaticsPad() {
       const cvs = document.getElementById("cymCanvas");
+      if (!cvs) return;
       cvs.addEventListener("pointerdown", (e) => { cymDragging = true; sweepCymaticsPointer(e); });
       window.addEventListener("pointermove", (e) => { if (cymDragging) sweepCymaticsPointer(e); });
       window.addEventListener("pointerup", () => { cymDragging = false; });
@@ -952,7 +1202,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
     async function playPlayroomJam() {
       const btn = document.getElementById("btnJam");
       btn.disabled = true;
-      btn.textContent = "🎹 Evolving...";
+      btn.textContent = "Evolving...";
       try {
         if (activeAudio) { activeAudio.pause(); activeAudio = null; }
         const seed = jamSeed++;
@@ -969,7 +1219,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
       } catch (e) { console.error(e); }
       finally {
         btn.disabled = false;
-        btn.textContent = "🎹 Evolve Jam";
+        btn.textContent = "Evolve Jam";
       }
     }
 
@@ -983,7 +1233,50 @@ INDEX_HTML = r"""<!DOCTYPE html>
       document.getElementById("gemModal").style.display = "none";
     }
 
+    function bindUiEvents() {
+      const av = document.getElementById("zoeAvatar");
+      const fb = document.getElementById("fallbackGem");
+      if (av && fb) {
+        av.addEventListener("error", () => {
+          av.style.display = "none";
+          fb.style.display = "block";
+        });
+        if (av.complete && av.naturalWidth === 0) {
+          av.style.display = "none";
+          fb.style.display = "block";
+        }
+      }
+      document.getElementById("btnGear1").addEventListener("click", () => switchGear("gear1"));
+      document.getElementById("btnGear2").addEventListener("click", () => switchGear("gear2"));
+      document.getElementById("btnAutoSpeak").addEventListener("click", toggleAutoSpeak);
+      document.getElementById("btnJam").addEventListener("click", playPlayroomJam);
+      document.getElementById("btnStop").addEventListener("click", emergencyStop);
+      document.getElementById("btnChladniChord").addEventListener("click", playChladniChord);
+      document.getElementById("btnOpenGemBoard").addEventListener("click", openGemBoard);
+      document.getElementById("btnCloseGemBoard").addEventListener("click", closeGemBoard);
+      document.getElementById("btnRunP3").addEventListener("click", runPhase3Live);
+      document.getElementById("gemModal").addEventListener("click", (ev) => {
+        if (ev.target === document.getElementById("gemModal")) closeGemBoard();
+      });
+      document.getElementById("composerForm").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        sendChat();
+      });
+      document.getElementById("rememberForm").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        quickRemember();
+      });
+      document.getElementById("relayForm").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        quickRelay();
+      });
+      document.querySelectorAll("#presetChips .chip[data-preset]").forEach((chip) => {
+        chip.addEventListener("click", () => sendPreset(chip.getAttribute("data-preset") || ""));
+      });
+    }
+
     async function boot() {
+      bindUiEvents();
       const resp = await fetch("/api/status");
       const st = await resp.json();
       currentGear = st.default_gear || "gear1";
@@ -997,7 +1290,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
       bindCymaticsPad();
       addMessage(
         "zoe",
-        "Hey Nicholas! Welcome to Eliza-GEM -- our local offline Glass-Box Workbench & Shared Lab Notebook (NOT a copy of Zoe, 0 cloud tokens).\nTalk freely, ask about anything in the Zoe monorepo, say `relay <note>` to pin thoughts for Zoe, drag the Chladni plate or click Evolve Jam, or inspect live L5 Phase 3 pillars on the right.",
+        "Hey Nicholas! Welcome to Eliza-GEM -- our local offline Glass-Box Workbench & Shared Lab Notebook (NOT a copy of Zoe, 0 cloud tokens).\nTalk freely, ask about anything in the Zoe monorepo, say `relay <note>` to pin thoughts for Zoe, drag the Chladni plate or click Evolve Jam, or inspect diagnostics below.",
         {mode: "eliza_reflect", gear_used: currentGear}
       );
       let savedReactions = Array.isArray(st.adc12_reactions) ? st.adc12_reactions : [];

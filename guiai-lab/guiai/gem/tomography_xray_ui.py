@@ -66,6 +66,34 @@ _XRAY_STYLE_CSS = """    :root {
       --gold: #D99B26;
       --amber: #D99B26;
     }
+    html[data-theme="bone"] {
+      --bg: #E9E3D3;
+      --chrome: #F3EFE4;
+      --card: #F3EFE4;
+      --card-alt: #FAF7F0;
+      --border: rgba(14, 16, 18, 0.14);
+      --text: #0E1012;
+      --muted: #2A2E33;
+      --dim: #4A4E54;
+      --mineral: #2E6E86;
+      --cyan: #2E6E86;
+      --caustic: #2E6E86;
+      --bone: #0E1012;
+      --violet: #6D28D9;
+      --lime: #15803D;
+      --rose: #9F1239;
+      --gold: #9A5B13;
+      --amber: #9A5B13;
+    }
+    html[data-theme="bone"] .tok-pill { color: #F5F5F7; }
+    html[data-theme="bone"] .tok-pill.unplugged { color: var(--gold); }
+    html[data-theme="bone"] .verdict-badge.conflict { color: #9F1239; }
+    html[data-theme="bone"] .afl-tag-REF { color: #5B21B6; }
+    html[data-theme="bone"] .afl-tag-ESCAL { color: #9F1239; }
+    html[data-embed="1"] .top-bar,
+    html[data-embed="1"] header,
+    html[data-embed="1"] footer { display: none; }
+    html[data-embed="1"] .wrap { padding-top: 14px; }
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
@@ -76,8 +104,8 @@ _XRAY_STYLE_CSS = """    :root {
       line-height: 1.58;
     }
     .top-bar {
-      height: 4px;
-      background: linear-gradient(90deg, var(--mineral), var(--cyan), var(--caustic), var(--bone));
+      height: 1px;
+      background: var(--border);
     }
     .wrap {
       max-width: 1260px;
@@ -127,14 +155,32 @@ _XRAY_STYLE_CSS = """    :root {
     }
     .model-select {
       min-height: 44px;
-      padding: 6px 12px;
+      padding: 6px 34px 6px 12px;
       border-radius: 10px;
-      border: 1px solid var(--cyan);
-      background: var(--card);
+      border: 1px solid var(--border);
+      background-color: var(--card-alt);
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position:
+        calc(100% - 16px) calc(50% - 2px),
+        calc(100% - 11px) calc(50% - 2px);
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      appearance: none;
+      -webkit-appearance: none;
       color: var(--text);
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+    }
+    .model-select:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+    select option, select optgroup {
+      background-color: var(--chrome);
+      color: var(--text);
     }
     .status-pill {
       display: inline-flex;
@@ -251,7 +297,7 @@ _XRAY_STYLE_CSS = """    :root {
     }
     .chip:hover {
       border-color: var(--cyan);
-      background: #22252E;
+      background: var(--card);
     }
     textarea {
       width: 100%;
@@ -986,6 +1032,55 @@ _XRAY_COMPARE_HTML = """    <div id="compareView" class="hidden">
   </div>"""
 
 _XRAY_SCRIPT_JS = """  <script>
+    function isLoopbackOrigin(origin) {
+      if (!origin || origin === "null") return false;
+      try {
+        if (typeof URL !== "function") return false;
+        const u = new URL(origin);
+        if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+        const h = (u.hostname || "").toLowerCase();
+        return h === "127.0.0.1" || h === "localhost" || h === "[::1]" || h === "::1";
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    function applyNuclideTheme(themeName) {
+      const root = (typeof document !== "undefined" && document.documentElement) ? document.documentElement : null;
+      if (!root) return;
+      if (themeName === "bone" && typeof root.setAttribute === "function") {
+        root.setAttribute("data-theme", "bone");
+      } else if (themeName === "obsidian" && typeof root.removeAttribute === "function") {
+        root.removeAttribute("data-theme");
+      }
+    }
+
+    (function initEmbedAndTheme() {
+      const root = (typeof document !== "undefined" && document.documentElement) ? document.documentElement : null;
+      if (!root) return;
+      try {
+        if (typeof window !== "undefined" && window.location && typeof URLSearchParams === "function") {
+          const sp = new URLSearchParams(window.location.search || "");
+          if (sp.get("embed") === "1" && typeof root.setAttribute === "function") {
+            root.setAttribute("data-embed", "1");
+          }
+          const qTheme = sp.get("theme");
+          if (qTheme === "bone" || qTheme === "obsidian") {
+            applyNuclideTheme(qTheme);
+          }
+        }
+      } catch (_e) {}
+      if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+        window.addEventListener("message", function (ev) {
+          if (!ev || !isLoopbackOrigin(ev.origin)) return;
+          if (!ev.data || ev.data.type !== "zoe-theme-sync") return;
+          if (ev.data.theme === "bone" || ev.data.theme === "obsidian") {
+            applyNuclideTheme(ev.data.theme);
+          }
+        });
+      }
+    })();
+
     const API_URL = __API_URL_JSON__;
     const MODELS_URL = __MODELS_URL_JSON__;
     const SELECT_URL = __SELECT_URL_JSON__;
@@ -1458,19 +1553,19 @@ _XRAY_SCRIPT_JS = """  <script>
       const lEnd = Number(eq3.layer_norm_final ?? 0);
 
       svg.innerHTML = `
-        <rect x="0" y="0" width="460" height="195" rx="10" fill="#0E1012" stroke="rgba(255,255,255,0.12)"/>
-        <line x1="55" y1="150" x2="415" y2="150" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
-        <polyline fill="none" stroke="#4E9CB9" stroke-width="3" points="${pts.map(p => p.join(",")).join(" ")}"/>
-        <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="5" fill="#4E9CB9"/>
-        <circle cx="${pts[1][0]}" cy="${pts[1][1]}" r="5" fill="#E9E3D3"/>
-        <circle cx="${pts[2][0]}" cy="${pts[2][1]}" r="5" fill="#7C3AED"/>
-        <text x="${pts[0][0]}" y="${pts[0][1] - 10}" fill="#87BCCA" font-size="11" text-anchor="middle">${n0.toFixed(3)}</text>
-        <text x="${pts[1][0]}" y="${pts[1][1] - 10}" fill="#E9E3D3" font-size="11" text-anchor="middle">${nMid.toFixed(3)}</text>
-        <text x="${pts[2][0]}" y="${pts[2][1] - 10}" fill="#C4B5FD" font-size="11" text-anchor="middle">${n1.toFixed(3)}</text>
-        <text x="70" y="168" fill="#9A9AA6" font-size="11" text-anchor="middle">t = 0.0</text>
-        <text x="225" y="168" fill="#9A9AA6" font-size="11" text-anchor="middle">t = 0.25 (NMK)</text>
-        <text x="390" y="168" fill="#9A9AA6" font-size="11" text-anchor="middle">t = 1.0</text>
-        <text x="230" y="187" fill="#C4C4CE" font-size="11" text-anchor="middle">Eq. 3 h_T Norms (${eq3.layers_l || 24}L): ${lStart.toFixed(1)} -> ${lMid.toFixed(1)} -> ${lEnd.toFixed(1)}</text>
+        <rect x="0" y="0" width="460" height="195" rx="10" fill="var(--chrome)" stroke="var(--border)"/>
+        <line x1="55" y1="150" x2="415" y2="150" stroke="var(--border)" stroke-width="1"/>
+        <polyline fill="none" stroke="var(--cyan)" stroke-width="3" points="${pts.map(p => p.join(",")).join(" ")}"/>
+        <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="5" fill="var(--cyan)"/>
+        <circle cx="${pts[1][0]}" cy="${pts[1][1]}" r="5" fill="var(--bone)"/>
+        <circle cx="${pts[2][0]}" cy="${pts[2][1]}" r="5" fill="var(--violet)"/>
+        <text x="${pts[0][0]}" y="${pts[0][1] - 10}" fill="var(--caustic)" font-size="11" text-anchor="middle">${n0.toFixed(3)}</text>
+        <text x="${pts[1][0]}" y="${pts[1][1] - 10}" fill="var(--bone)" font-size="11" text-anchor="middle">${nMid.toFixed(3)}</text>
+        <text x="${pts[2][0]}" y="${pts[2][1] - 10}" fill="var(--violet)" font-size="11" text-anchor="middle">${n1.toFixed(3)}</text>
+        <text x="70" y="168" fill="var(--dim)" font-size="11" text-anchor="middle">t = 0.0</text>
+        <text x="225" y="168" fill="var(--dim)" font-size="11" text-anchor="middle">t = 0.25 (NMK)</text>
+        <text x="390" y="168" fill="var(--dim)" font-size="11" text-anchor="middle">t = 1.0</text>
+        <text x="230" y="187" fill="var(--muted)" font-size="11" text-anchor="middle">Eq. 3 h_T Norms (${eq3.layers_l || 24}L): ${lStart.toFixed(1)} -> ${lMid.toFixed(1)} -> ${lEnd.toFixed(1)}</text>
       `;
     }
 

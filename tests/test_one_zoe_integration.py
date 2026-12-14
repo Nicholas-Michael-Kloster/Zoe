@@ -51,6 +51,7 @@ EXPECTED_NUCLIDE_ASSETS = (
     "lockup-horizontal-transparent-light-bone.svg",
     "lockup-horizontal-transparent-dark-ink.svg",
     "tile-dark-caustic-mineral-squircle.png",
+    "nuclide-shell.css",
 )
 
 
@@ -241,10 +242,16 @@ assert.strictEqual(nodes.themeToggleBtn.getAttribute('aria-pressed'), 'false');
 
 
 def test_http_branding_assets_and_traversal_block(one_zoe_server: str) -> None:
-    for path in ("/favicon.ico", "/favicon.svg", "/branding/12-caustic-mineral-bone.svg"):
+    for path in ("/favicon.ico", "/favicon.svg", "/branding/12-caustic-mineral-bone.svg", "/branding/nuclide-shell.css"):
         st, body = _http_raw_get(one_zoe_server, path)
         assert st == 200, f"Expected 200 for {path}, got {st}"
         assert len(body) > 50
+        if path == "/branding/nuclide-shell.css":
+            css_txt = body.decode("utf-8")
+            assert "#070709" in css_txt
+            assert '[data-theme="bone"]' in css_txt
+            assert "#E9E3D3" in css_txt or "#e9e3d3" in css_txt
+            assert "\u2014" not in css_txt
     st_trav, _ = _http_raw_get(one_zoe_server, "/branding/../zoe_desktop.py")
     assert st_trav == 404
 
