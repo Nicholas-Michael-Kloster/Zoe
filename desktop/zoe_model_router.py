@@ -2500,12 +2500,20 @@ def invoke_model_adapter(
                     ollama_base = f"http://{ollama_base}"
                 try:
                     chat_url = validate_endpoint_url(ollama_base.rstrip("/") + "/api/chat", allow_remote=False)
-                    body = {"model": gemma_tag, "stream": False, "messages": clean_messages}
+                    _g4_think = str(env_map.get("ZOE_GEMMA4_ENABLE_THINKING") or "").strip().lower() in ("1", "true", "yes", "on")
+                    body: dict[str, Any] = {
+                        "model": gemma_tag,
+                        "stream": False,
+                        "think": _g4_think,
+                        "messages": clean_messages,
+                        "options": {"num_predict": max(32, min(int(max_tokens or 256), 1024))},
+                    }
                     headers = {"Content-Type": "application/json", "Accept": "application/json"}
+                    _g4_to = max(bounded_timeout, MAX_LOCAL_LOOPBACK_TIMEOUT_SEC)
                     resp_obj = (
                         transport(chat_url, headers, _redact_nested(body))
                         if transport is not None
-                        else _hardened_http_post_json(chat_url, headers, body, allow_remote=False, timeout_sec=bounded_timeout)
+                        else _hardened_http_post_json(chat_url, headers, body, allow_remote=False, timeout_sec=_g4_to)
                     )
                     reply_txt = _sanitize_output(_extract_chat_text(resp_obj))
                     if reply_txt:
