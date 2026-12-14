@@ -4409,3 +4409,112 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# --- WHITEBOX_CONTROL_V31 ---
+from typing import Any
+import http.server as _v31_http_server
+import json as _v31_zd_json
+
+try:
+    from desktop.zoe_whitebox_control_signal import (
+        DEFAULT_DK_MAX_THRESHOLD as _V31_DK_TH,
+        DEFAULT_PHI4_MIN_THRESHOLD as _V31_PHI4_TH,
+        DEFAULT_TAU as _V31_TAU,
+        DEFAULT_TOP_K as _V31_TOPK,
+        DEFAULT_VOCAB_SIZE as _V31_VOCAB,
+        WhiteBoxGateConfig as _V31ZdGateConfig,
+        evaluate_whitebox_gate as _v31_zd_evaluate_gate,
+    )
+except ImportError:
+    from zoe_whitebox_control_signal import (  # type: ignore[no-redef]
+        DEFAULT_DK_MAX_THRESHOLD as _V31_DK_TH,
+        DEFAULT_PHI4_MIN_THRESHOLD as _V31_PHI4_TH,
+        DEFAULT_TAU as _V31_TAU,
+        DEFAULT_TOP_K as _V31_TOPK,
+        DEFAULT_VOCAB_SIZE as _V31_VOCAB,
+        WhiteBoxGateConfig as _V31ZdGateConfig,
+        evaluate_whitebox_gate as _v31_zd_evaluate_gate,
+    )
+
+
+def _v31_gate_status_payload() -> dict:
+    return {
+        "ok": True,
+        "engine": "zoe_whitebox_control_signal_v31",
+        "tau": _V31_TAU,
+        "top_k": _V31_TOPK,
+        "vocab_size": _V31_VOCAB,
+        "phi4_min_threshold": _V31_PHI4_TH,
+        "d_k_max_threshold": _V31_DK_TH,
+        "pigeonhole_tail_exact": (_V31_TOPK >= 1 and (1.0 / float(_V31_TOPK)) <= _V31_TAU),
+    }
+
+
+def _v31_wire_http_handlers() -> None:
+    for _obj in list(globals().values()):
+        if (
+            isinstance(_obj, type)
+            and issubclass(_obj, _v31_http_server.BaseHTTPRequestHandler)
+            and _obj is not _v31_http_server.BaseHTTPRequestHandler
+            and not getattr(_obj, "_v31_whitebox_routes_wired", False)
+        ):
+            _orig_get = getattr(_obj, "do_GET", None)
+            _orig_post = getattr(_obj, "do_POST", None)
+
+            if callable(_orig_get):
+                def _make_get(_prev: Any) -> Any:
+                    def _do_get(self: Any) -> Any:
+                        path_only = str(getattr(self, "path", "")).split("?", 1)[0]
+                        if path_only == "/api/whitebox-gate/status":
+                            body = _v31_zd_json.dumps(_v31_gate_status_payload()).encode("utf-8")
+                            self.send_response(200)
+                            self.send_header("Content-Type", "application/json; charset=utf-8")
+                            self.send_header("Content-Length", str(len(body)))
+                            self.end_headers()
+                            self.wfile.write(body)
+                            return None
+                        return _prev(self)
+                    return _do_get
+                _obj.do_GET = _make_get(_orig_get)  # type: ignore[assignment]
+
+            if callable(_orig_post):
+                def _make_post(_prev: Any) -> Any:
+                    def _do_post(self: Any) -> Any:
+                        path_only = str(getattr(self, "path", "")).split("?", 1)[0]
+                        if path_only == "/api/whitebox-gate/evaluate":
+                            length = int(self.headers.get("Content-Length", "0") or "0")
+                            raw = self.rfile.read(length) if length > 0 else b"{}"
+                            try:
+                                req_json = _v31_zd_json.loads(raw.decode("utf-8"))
+                            except ValueError:
+                                req_json = {}
+                            steps = req_json.get("top_logprobs") or req_json.get("logprobs_content") or []
+                            cfg = _V31ZdGateConfig(
+                                vocab_size=int(req_json.get("vocab_size", _V31_VOCAB)),
+                                top_k=int(req_json.get("top_k", _V31_TOPK)),
+                                tau=float(req_json.get("tau", _V31_TAU)),
+                                phi4_threshold=float(req_json.get("phi4_threshold", _V31_PHI4_TH)),
+                                d_k_threshold=float(req_json.get("d_k_threshold", _V31_DK_TH)),
+                            )
+                            verdict = _v31_zd_evaluate_gate(
+                                steps,
+                                config=cfg,
+                                reference_probs=req_json.get("reference_probs"),
+                                context=req_json.get("context"),
+                                inputs_are_probs=bool(req_json.get("inputs_are_probs", False)),
+                            )
+                            body = _v31_zd_json.dumps({"ok": True, "verdict": verdict.to_dict()}).encode("utf-8")
+                            self.send_response(200)
+                            self.send_header("Content-Type", "application/json; charset=utf-8")
+                            self.send_header("Content-Length", str(len(body)))
+                            self.end_headers()
+                            self.wfile.write(body)
+                            return None
+                        return _prev(self)
+                    return _do_post
+                _obj.do_POST = _make_post(_orig_post)  # type: ignore[assignment]
+
+            _obj._v31_whitebox_routes_wired = True  # type: ignore[attr-defined]
+
+
+_v31_wire_http_handlers()

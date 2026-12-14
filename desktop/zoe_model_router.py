@@ -3832,3 +3832,31 @@ __all__ = [
     "run_cross_family_thm15_check",
     "validate_endpoint_url",
 ]
+
+# --- WHITEBOX_CONTROL_V31 ---
+try:
+    from desktop.zoe_whitebox_control_signal import (
+        WhiteBoxGateConfig as _V31RouterGateConfig,
+        evaluate_whitebox_gate as _v31_router_evaluate_gate,
+    )
+except ImportError:
+    from zoe_whitebox_control_signal import (  # type: ignore[no-redef]
+        WhiteBoxGateConfig as _V31RouterGateConfig,
+        evaluate_whitebox_gate as _v31_router_evaluate_gate,
+    )
+
+
+def evaluate_router_whitebox_gate(
+    top_logprobs_or_steps: list,
+    context: dict | None = None,
+    reference_probs: dict | None = None,
+    tau: float = 0.16,
+) -> dict:
+    """Evaluate Zoe's zero-cost output-distribution gate from router top_logprobs=16 telemetry."""
+    verdict = _v31_router_evaluate_gate(
+        top_logprobs_or_steps,
+        config=_V31RouterGateConfig(tau=tau),
+        reference_probs=reference_probs,
+        context=context,
+    )
+    return verdict.to_dict()

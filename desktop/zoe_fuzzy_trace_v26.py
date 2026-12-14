@@ -1007,3 +1007,35 @@ __all__ = [
     "scrub_afl_framing_eq13",
     "strip_em_dashes_v26",
 ]
+
+# --- WHITEBOX_CONTROL_V31 ---
+try:
+    from desktop.zoe_whitebox_control_signal import (
+        WhiteBoxGateConfig as _V31ZoeGateConfig,
+        edmonds_karp_crux_slice as _v31_zoe_edmonds_karp,
+        evaluate_whitebox_gate as _v31_zoe_evaluate_gate,
+    )
+except ImportError:
+    from zoe_whitebox_control_signal import (  # type: ignore[no-redef]
+        WhiteBoxGateConfig as _V31ZoeGateConfig,
+        edmonds_karp_crux_slice as _v31_zoe_edmonds_karp,
+        evaluate_whitebox_gate as _v31_zoe_evaluate_gate,
+    )
+
+
+def evaluate_whitebox_partition_gate(
+    top_logprobs_or_steps: list,
+    tau: float = 0.16,
+    phi4_threshold: float = 0.60,
+    d_k_threshold: float = 0.24,
+    reference_probs: dict | None = None,
+    context: dict | None = None,
+) -> dict:
+    """Evaluate the 3-invariant white-box control gate inside Zoe Fuzzy-Trace."""
+    cfg = _V31ZoeGateConfig(tau=tau, phi4_threshold=phi4_threshold, d_k_threshold=d_k_threshold)
+    return _v31_zoe_evaluate_gate(
+        top_logprobs_or_steps,
+        config=cfg,
+        reference_probs=reference_probs,
+        context=context,
+    ).to_dict()
