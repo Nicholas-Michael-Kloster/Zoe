@@ -538,7 +538,15 @@ def sanitize_vector_filter_with_kevlar(
     escaped = raw.replace("\\", "\\\\").replace("'", "\\'")
     if is_text_match:
         escaped = escaped.replace("%", "\\%").replace("_", "\\_")
-    return {"allowed": not inj, "blocked": inj, "escaped": escaped, "sanitized": escaped, "reason": "filter_injection_detected" if inj else "clean"}
+    return {
+        "safe": not inj,
+        "allowed": not inj,
+        "blocked": inj,
+        "escaped": escaped,
+        "escaped_literal": escaped,
+        "sanitized": escaped,
+        "reason": "filter_injection_detected" if inj else "clean",
+    }
 
 
 # ============================================================================

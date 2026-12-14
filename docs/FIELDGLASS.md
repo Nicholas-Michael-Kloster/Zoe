@@ -1,7 +1,6 @@
 # Zoe Fieldglass - Phone-to-Telemetry & Specimen Field Instrument
 
-**Live Interactive Showcase (31 Specimens):** [https://nicholas-michael-kloster.github.io/fieldglass/](https://nicholas-michael-kloster.github.io/fieldglass/)
-**Standalone Repo & DIY Teaching Guide:** [https://github.com/Nicholas-Michael-Kloster/fieldglass](https://github.com/Nicholas-Michael-Kloster/fieldglass) · [HOW_IT_WORKS.md](https://github.com/Nicholas-Michael-Kloster/fieldglass/blob/main/HOW_IT_WORKS.md)
+**Commercial Companion Showcase:** [https://www.nuclide-research.com/ablation](https://www.nuclide-research.com/ablation) · [INDEX.md](INDEX.md)
 
 ## Overview
 
@@ -53,7 +52,7 @@ bash scripts/zoe-fieldglass-pixel
 ## Verification
 
 ```bash
-/home/cowboy/security-tools/bin/pytest \
+$HOME/security-tools/bin/pytest \
   guiai-lab/tests/test_fieldglass_upload.py \
   components/Zoe-Autonomy/tests/test_zoe_fieldglass.py -v
 ```

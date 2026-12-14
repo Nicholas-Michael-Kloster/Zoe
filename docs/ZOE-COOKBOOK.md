@@ -102,7 +102,7 @@ One crystal-clear rule skimmed of all hype: `measurement != evidence != belief u
 Simmered entirely on your own machine with zero cloud API bills (`cloud_tokens_used = 0`) and strict localhost loopback boundaries (`127.0.0.1`, `localhost`, `::1`). Works on an airplane, in a cabin, or during a quiet midnight coding session.
 
 ### No. 4: Universal Accessibility Seasoning (*Assaisonnement d'Accessibilite*)
-Every dish served in Ablation's GEM Workbench persists your visual preferences atomically in `accessibility.json` (`<= 16 KiB` strict schema) and reads GNOME, macOS, or Windows system contrast and motion cues automatically. See [ACCESSIBILITY.md](ACCESSIBILITY.md) and [`components/ablation/gem-lab/README.md`](../components/ablation/gem-lab/README.md).
+Every dish served in Ablation's GEM Workbench persists your visual preferences atomically in `accessibility.json` (`<= 16 KiB` strict schema) and reads GNOME, macOS, or Windows system contrast and motion cues automatically. See [ACCESSIBILITY.md](ACCESSIBILITY.md) and [`components/ablation/README.md`](../components/ablation/README.md).
 
 ### No. 5: Reversibility & Undo Glaze (*Glace de Reversibilite*)
 No autonomous external side effects (`external_actions = 0`, `auto_flash_allowed = False`), no-overwrite export contracts, instant `undo` inside Zoe Chat, and `47/47` SHA-256 tamper-evident file seals.
@@ -189,9 +189,7 @@ No autonomous external side effects (`external_actions = 0`, `auto_flash_allowed
 
 ### Releves & Entrees (Reverse Engineering & Forensics)
 
-<div align="center">
-<img src="../components/ablation/assets/branding/ablation-1b-riveted-plate-header-2560.png" alt="Ablation AIARE riveted-plate workbench banner" width="84%" />
-</div>
+---
 
 ---
 
@@ -200,10 +198,10 @@ No autonomous external side effects (`external_actions = 0`, `auto_flash_allowed
 - **Service Time:** 2 minutes
 - **Mise en Place:** One mysterious ELF, PE, Mach-O, or firmware file (never executed!), your preferred interactive AI CLI, and **Ablation + GEM Workbench**
 - **Preparation:**
-  1. Consult the workbench welcome card in [`components/ablation/gem-lab/README.md`](../components/ablation/gem-lab/README.md) (or [`components/ablation/docs/getting-started.md`](../components/ablation/docs/getting-started.md)).
+  1. Consult the workbench overview in [`components/ablation/README.md`](../components/ablation/README.md) (and [`components/graphics-environment-manager/GEM.md`](../components/graphics-environment-manager/GEM.md)).
   2. Open your binary or firmware directory in GEM. Before inspecting a single byte, dial in the counter to fit your eyes: press **`Ctrl++`** / **`Ctrl+-`** / **`Ctrl+0`** to scale typography smoothly between 85% and 200%, or toggle `colorblind` (Okabe-Ito WCAG AA), `high-contrast` (WCAG AAA `>= 7.0:1`), reduced motion, and 2px focus rings in the Accessibility toolbar.
   3. Select a function or region in the tree and steer your embedded AI agent by asking plain-English questions. The agent reads your exact machine-readable selection revision (`gem state` / `gem begin`) and attaches findings cleanly back into the tree.
-- **Garniture & Remix:** Pair with [`components/ablation/docs/guide-re-workflow.md`](../components/ablation/docs/guide-re-workflow.md) when diffing two firmware revisions side by side.
+- **Garniture & Remix:** Pair with [`components/ablation/README.md`](../components/ablation/README.md) when diffing two firmware revisions side by side.
 
 ---
 
@@ -225,7 +223,7 @@ No autonomous external side effects (`external_actions = 0`, `auto_flash_allowed
 
 - **Service Time:** 2 minutes
 - **Mise en Place:** Curiosity about what hidden tool schemas or capability surpluses live inside a compiled AI-agent binary
-- **Preparation:** Open the Wave 3 suite of 4 static agent auditors inside [`components/ablation/ablation/analyzers/`](../components/ablation/ablation/analyzers/) (`agent_authority_audit.py`, `agent_observability_audit.py`, `agent_tool_surface_enumerator.py`, `ai_control_indicators.py`) and read their design notes in [PORTFOLIO-UPGRADES.md](PORTFOLIO-UPGRADES.md). They scan `.rodata` JSON tool schemas, PLT capability surpluses, and human-in-the-loop audit sinks without running the target binary.
+- **Preparation:** Open the Wave 3 suite of 4 static agent auditors documented in [`components/ablation/README.md`](../components/ablation/README.md) (`agent_authority_audit.py`, `agent_observability_audit.py`, `agent_tool_surface_enumerator.py`, `ai_control_indicators.py`) and read their design notes in [PORTFOLIO-UPGRADES.md](PORTFOLIO-UPGRADES.md). They scan `.rodata` JSON tool schemas, PLT capability surpluses, and human-in-the-loop audit sinks without running the target binary.
 
 ---
 
@@ -233,7 +231,7 @@ No autonomous external side effects (`external_actions = 0`, `auto_flash_allowed
 
 - **Service Time:** 2 minutes
 - **Mise en Place:** Interest in custom crypto virtual machines, WebCrypto minifloats, or obfuscated Erlang BEAM bytecode
-- **Preparation:** Inspect [`components/ablation/ablation/analyzers/rxvm_crypto_analyzer.py`](../components/ablation/ablation/analyzers/rxvm_crypto_analyzer.py) and [`components/ablation/ablation/analyzers/beam_obfuscation_analyzer.py`](../components/ablation/ablation/analyzers/beam_obfuscation_analyzer.py) alongside the Wave 2-3 forensics map in [PORTFOLIO-UPGRADES.md](PORTFOLIO-UPGRADES.md).
+- **Preparation:** Inspect the RXVM crypto and BEAM obfuscation analyzers documented in [`components/ablation/README.md`](../components/ablation/README.md) alongside the Wave 2-3 forensics map in [PORTFOLIO-UPGRADES.md](PORTFOLIO-UPGRADES.md).
 
 ---
 

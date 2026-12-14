@@ -28,7 +28,7 @@
     },
     {
       "check": "06_docs_links_and_evidence_json_integrity",
-      "detail": "docs=101 links=2132 broken=0 jsons=152",
+      "detail": "docs=103 links=2259 broken=0 jsons=159",
       "passed": true
     }
   ],
@@ -52,12 +52,12 @@
   "documentation_and_evidence_audit": {
     "broken_links_count": 0,
     "broken_links_sample": [],
-    "evidence_json_files_valid": 152,
+    "evidence_json_files_valid": 159,
     "invalid_json_files": [],
-    "local_links_checked": 2132,
-    "markdown_docs_checked": 101
+    "local_links_checked": 2259,
+    "markdown_docs_checked": 103
   },
-  "evidence_sha256": "f8af0d489d18dc862f727041a6b98a5923f434c265b86b0a4bc69eb788ed11c1",
+  "evidence_sha256": "bbe577ab45041444495231ab0ab5d6b9ea86142fb50103a314bbbf4f5b64c29e",
   "observatory_core": {
     "assets/observatory.js": {
       "bytes": 133890,
@@ -70,9 +70,9 @@
       "sha256_16": "9274bbcec8d96168"
     },
     "assets/zoe_neuro_qa.js": {
-      "bytes": 41593,
+      "bytes": 63133,
       "exists": true,
-      "sha256_16": "3e587d6635a05d71"
+      "sha256_16": "3586e59f99bff373"
     },
     "data/atlas_encyclopedia.js": {
       "bytes": 52819,
@@ -90,9 +90,9 @@
       "sha256_16": "e062cfaa8ea2f508"
     },
     "index.html": {
-      "bytes": 62462,
+      "bytes": 65303,
       "exists": true,
-      "sha256_16": "5ba54f92943c1399"
+      "sha256_16": "16f2b035dadb0105"
     },
     "manifest.webmanifest": {
       "bytes": 779,

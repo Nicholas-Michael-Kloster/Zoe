@@ -474,6 +474,16 @@ final class ExploreAccessibility {
         };
     }
 
+    private static volatile boolean comfortMotionReduced;
+
+    static void setComfortMotionReduced(boolean reduced) {
+        comfortMotionReduced = reduced;
+    }
+
+    static boolean isComfortMotionReduced() {
+        return comfortMotionReduced;
+    }
+
     private static String capitalizeFirst(String s) {
         if (s == null || s.isEmpty()) {
             return "";

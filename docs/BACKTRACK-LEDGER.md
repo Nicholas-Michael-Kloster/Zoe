@@ -53,4 +53,4 @@
 2. **Ongoing Honeycomb Rooms, Zoe-GEM OS v2 & Teamwork Evolution (`WIP`):** Continuing iterative refinement of user-level `~/.gemini/config/plugins/honeycomb-rooms/` workflows, Zoe-GEM OS v2 runtime instrumentation, and multi-agent Theorem 15 / E2E verification coverage.
 
 ### B. Manual Operator Checklist (Requires Browser / Account Auth)
-1. **GitHub Sponsors Tiers (`Nicholas-Michael-Kloster`):** Listing is live at `https://github.com/sponsors/Nicholas-Michael-Kloster` (currently 10 default tiers; active keyring token lacks `user` scope). Run `gh auth refresh -h github.com -s user` in a browser-authenticated terminal, then execute `python3 scripts/setup_sponsors_tiers.py --apply` inside `/media/cowboy/research/Ablation-Tool`.
+1. **GitHub Sponsors Tiers (`Nicholas-Michael-Kloster`):** Listing is live at `https://github.com/sponsors/Nicholas-Michael-Kloster` (currently 10 default tiers; active keyring token lacks `user` scope). Run `gh auth refresh -h github.com -s user` in a browser-authenticated terminal, then execute `python3 scripts/setup_sponsors_tiers.py --apply` inside `$HOME/research/Ablation-Tool`.

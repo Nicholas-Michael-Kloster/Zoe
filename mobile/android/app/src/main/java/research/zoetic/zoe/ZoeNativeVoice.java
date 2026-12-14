@@ -432,7 +432,9 @@ final class ZoeNativeVoice {
         int len = Math.min(low.length(), 1200);
         double f0Center = profile.baseF0 + profile.pitchHz * 2.5;
         double durScale = 1.0 / Math.max(0.70, Math.min(1.35, 1.0 + (profile.ratePct / 100.0)));
-        for (int i = 0; i < len; i++) {
+        double accDurSec = 0.0;
+        for (int i = 0; i < len && accDurSec < 15.0; i++) {
+            int prevSize = out.size();
             char c = low.charAt(i);
             double progress = len <= 1 ? 0.0 : (i / (double) (len - 1));
             double pitch = (f0Center * 1.15)
@@ -455,6 +457,9 @@ final class ZoeNativeVoice {
             } else if (c == ' ' || c == ',' || c == '.' || c == '?' || c == '!') {
                 out.add(new FormantFrame(300, 1200, 2400, (c == ' ' ? 0.045 : 0.11) * durScale, pitch, false, false));
             }
+            if (out.size() > prevSize) {
+                accDurSec += out.get(out.size() - 1).durSec;
+            }
         }
         if (out.isEmpty()) {
             out.add(new FormantFrame(460 * profile.f1Scale, 880 * profile.f2Scale, 2480, 0.14 * durScale, f0Center, true, false));
@@ -463,9 +468,14 @@ final class ZoeNativeVoice {
     }
 
     private static short[] renderFrames(List<FormantFrame> frames, boolean singing, SisterVoiceProfile profile) {
+        int maxSamples = SAMPLE_RATE * 18;
         int totalSamples = 0;
         for (FormantFrame f : frames) {
             totalSamples += Math.max(1, (int) Math.round(f.durSec * SAMPLE_RATE));
+            if (totalSamples >= maxSamples) {
+                totalSamples = maxSamples;
+                break;
+            }
         }
         double[] buf = new double[totalSamples];
         double phase = 0.0;
@@ -481,6 +491,9 @@ final class ZoeNativeVoice {
         double vibHz = Math.max(3.5, Math.min(6.5, profile.vibratoHz));
 
         for (FormantFrame frame : frames) {
+            if (pos >= totalSamples) {
+                break;
+            }
             int n = Math.max(1, (int) Math.round(frame.durSec * SAMPLE_RATE));
             double[] freqs = {frame.f1, frame.f2, frame.f3};
             double[] bws = {75.0 * bwScale, 110.0 * bwScale, 160.0 * bwScale};

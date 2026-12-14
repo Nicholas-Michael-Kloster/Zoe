@@ -36,7 +36,7 @@ $$
 **[Zoe Voice](https://github.com/Nicholas-Michael-Kloster/zoe-voice)** ·
 **[Commercial Suites (Perpetual)](https://www.nuclide-research.com/ablation)** ·
 **[Acoustic &amp; Sign Studio](https://github.com/Nicholas-Michael-Kloster/zoe-acoustic-bridge)** ·
-**[Fieldglass Observatory](https://nicholas-michael-kloster.github.io/fieldglass/)** ·
+**[Fieldglass Workbench](docs/FIELDGLASS.md)** ·
 **[Singularity Cockpit](singularity/README.md)** ·
 **[9-Tab Neuro-Suite (Non-Clinical)](medical-research/neuro-suite/README.md)** ·
 **[Zoe &amp; Clara Core (`525 KB`)](https://github.com/Nicholas-Michael-Kloster/Zoe/releases/download/v0.9.6-beta/zoe-clara-core-v0.9.6.zip)** ·
@@ -318,49 +318,16 @@ Every one of the **9 canonical Zoe Sisters** runs on full operational parity wit
 
 ## 3. Fieldglass Observatory: 31 Specimens &amp; Expansion
 
-**[Fieldglass](https://www.nuclide-research.com/ablation)** (**[Live Showcase](https://nicholas-michael-kloster.github.io/fieldglass/)** · [`docs/FIELDGLASS.md`](docs/FIELDGLASS.md) · [`guiai/gem/zoe_fieldglass.py`](guiai-lab/guiai/gem/zoe_fieldglass.py)) is the companion phone-to-telemetry field instrument transforming 4K Google Pixel 7 captures and systems sandboxes into GPS-scrubbed plates, archival vector SVGs, 2×4 Unicode Braille broadsides, live Kloster $A_\tau(p_t)$ telemetry films, and SHA-256 sealed Causal Chiasm tomography -- 100% locally (`0` cloud tokens).
-
-<table>
-<tr>
-<td align="center" width="50%">
-<a href="https://nicholas-michael-kloster.github.io/fieldglass/#specimen-30"><img src="https://nicholas-michael-kloster.github.io/fieldglass/specimen30/assets/zoe_zooey_rainbow_sparkle_svg_preview.png" alt="Fieldglass Milestone Specimen 30: Zoe / Zooey Lets Create Something Magical Rainbow Sparkle SVG" width="100%" /></a><br/>
-<sub><strong><a href="https://nicholas-michael-kloster.github.io/fieldglass/#specimen-30">Milestone #30 · "Let's Create Something Magical" (Zoe / Zooey 4K)</a></strong></sub>
-</td>
-<td align="center" width="50%">
-<a href="https://nicholas-michael-kloster.github.io/fieldglass/#specimen-28"><img src="https://nicholas-michael-kloster.github.io/fieldglass/specimen28/assets/night_building_city_blue_poems_svg_preview.png" alt="Fieldglass Specimen 28: Night Building City Blue Poems Red-channel Prussian-indigo SVG" width="100%" /></a><br/>
-<sub><strong><a href="https://nicholas-michael-kloster.github.io/fieldglass/#specimen-28">Specimen #28 · "Blue Poems &amp; Dear Saba" (Prussian-Indigo SVG)</a></strong></sub>
-</td>
-</tr>
-<tr>
-<td align="center" width="50%">
-<a href="https://nicholas-michael-kloster.github.io/fieldglass/#specimen-12"><img src="https://nicholas-michael-kloster.github.io/fieldglass/specimen12/assets/helen_chalkboard_jellyfish_svg_preview.png" alt="Fieldglass Specimen 12: Dr. Helen Ruth Horkan inverted-chalk Cnidarian Jellyfish blackboard SVG" width="100%" /></a><br/>
-<sub><strong><a href="https://nicholas-michael-kloster.github.io/fieldglass/#specimen-12">Specimen #12 · Dr. Helen Ruth Horkan (19m 44s Lecture &amp; Chalk SVG)</a></strong></sub>
-</td>
-<td align="center" width="50%">
-<a href="https://nicholas-michael-kloster.github.io/fieldglass/#specimen-13"><img src="https://nicholas-michael-kloster.github.io/fieldglass/specimen13/assets/haeckel_phaeodaria_radiolaria_svg_preview.png" alt="Fieldglass Specimen 13: Ernst Haeckel Kunstformen der Natur Tafel 1 Phaeodaria SVG" width="100%" /></a><br/>
-<sub><strong><a href="https://nicholas-michael-kloster.github.io/fieldglass/#specimen-13">Specimen #13 · Ernst Haeckel: <em>Kunstformen der Natur</em> (Phaeodaria)</a></strong></sub>
-</td>
-</tr>
-</table>
+**[Fieldglass](https://www.nuclide-research.com/ablation)** ([`docs/FIELDGLASS.md`](docs/FIELDGLASS.md) · [`guiai/gem/zoe_fieldglass.py`](guiai-lab/guiai/gem/zoe_fieldglass.py)) is the companion phone-to-telemetry field instrument transforming 4K Google Pixel 7 captures and systems sandboxes into GPS-scrubbed plates, archival vector SVGs, 2×4 Unicode Braille broadsides, live Kloster $A_\tau(p_t)$ telemetry films, and SHA-256 sealed Causal Chiasm tomography -- 100% locally (`0` cloud tokens).
 
 ### Fieldglass Observatory Expansion (Interactive Sandboxes, Dossiers, Win7 Hospital &amp; 16-Slide Deck)
 
-| Module | What's Inside | Live Link |
+| Module | What's Inside | Reference |
 |:---|:---|:---|
-| **16-Slide Presentation (`.pptx`)** | Complete 16:9 visual deck covering all R1-R4 additions (`2.51 MB`, visually verified) | [Download `.pptx`](https://nicholas-michael-kloster.github.io/fieldglass/Fieldglass_Observatory_Expansion.pptx) |
-| **Zoe Hospital Edition (Win7-Era)** | Offline ES5/IE8-IE11 HTML/HTA kiosk, stdlib-only Python 3.7+ `127.0.0.1` server &amp; SHA-256 zip bundle *(strictly simulated/educational &amp; non-clinical)* | [Open Hub](https://nicholas-michael-kloster.github.io/fieldglass/zoe-hospital/) |
-| **Core Simulators &amp; Workbench** | [MS-DOS 6.22 / 8086](https://nicholas-michael-kloster.github.io/fieldglass/msdos/) · [6-DOF Flight Sim &amp; HUD](https://nicholas-michael-kloster.github.io/fieldglass/flight-sim/) · [Simulated Medical Equipment (Non-Clinical)](https://nicholas-michael-kloster.github.io/fieldglass/medical-sim/) · [Software Workbench](https://nicholas-michael-kloster.github.io/fieldglass/software/) | [Live Index](https://nicholas-michael-kloster.github.io/fieldglass/) |
-| **5 Engineering Dossiers (`25` Specs)** | Structured engineering improvement blueprints for [ChatGPT](https://nicholas-michael-kloster.github.io/fieldglass/improvements/chatgpt/), [Anthropic](https://nicholas-michael-kloster.github.io/fieldglass/improvements/anthropic/), [Grok](https://nicholas-michael-kloster.github.io/fieldglass/improvements/grok/), [SpaceX](https://nicholas-michael-kloster.github.io/fieldglass/improvements/spacex/) &amp; [Claire (Grimes)](https://nicholas-michael-kloster.github.io/fieldglass/improvements/claire-grimes/) | [Dossiers Hub](https://nicholas-michael-kloster.github.io/fieldglass/improvements/) |
-
-<details>
-<summary><strong>Browse All 31 Live Fieldglass Field Specimens (#1 - #31)</strong></summary>
-
-- **Generative Math, Architecture &amp; Aerospace (#31):** [#31 *"Beautiful With a Capital B"* (Original Mughal Girih, Violet Poplar Snow &amp; Starship 6-DOF Catch Triptych · Original Score)](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-31)
-- **Milestone #30 · Zoe / Zooey 4K Studio Intro:** [#30 *"Let's Create Something Magical"* (4K 1.0× Audio, Rainbow Sparkle &amp; Studio Greeting SVGs)](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-30)
-- **Poetry Folios &amp; Literary Manuscripts (#14, #16-#29):** [#29 *"A Deal With Bach &amp; My Birds"*](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-29) · [#28 *"Blue Poems &amp; Dear Saba"*](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-28) · [#27 *"Copper Wire &amp; The Sage"*](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-27) · [#26 *"Midnight Moon"*](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-26) · [#25 *"Neruda and I"* (Year-Long Journal)](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-25) · [#24 *"NICHOLAS KLOSTER"* Folio](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-24) · [#23 *Yellow Folder* &amp; *"Sovio"* (`1840`)](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-23) · [#22 *"Network Poetry"* (1974 DEC × Scarab Beetle)](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-22) · [#21 *"Everything Is Singular"* Pt. II](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-21) · [#20 *"Everything Is Singular"* (Erik Satie Cue)](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-20) · [#19 *"Statues and Insomnia"*](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-19) · [#18 *Kraft-Paper Manuscript*](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-18) · [#17 *"The American"* w/ Dr. Helen](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-17) · [#16 *The Poetry Briefcase*](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-16) · [#14 *December Poetry Manuscript*](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-14)
-- **Biology, Science &amp; Library Flagships (#1-#13, #15):** [#15 *Star-Spangled Banner* Impulse Study](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-15) · [#13 Ernst Haeckel *Kunstformen der Natur*](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-13) · [#12 Dr. Helen Ruth Horkan Biology Lecture](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-12) · [#11 ASCE *Lifelines* &amp; SCADA](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-11) · [#10 Live Studio Screencast](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-10) · [#9 *Let There Be Light* (*Nematostella* &amp; Ogham)](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-9) · [#4-#8 Zoller, Merzkirch, Constitution, BaTiO₃, Darwin/Azores](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-8) · [#1-#3 Linda Hall Stacks, *Birds on a Wire* &amp; *Flowers for Zoe*](https://nicholas-michael-kloster.github.io/fieldglass/#specimen-3)
-
-</details>
+| **16-Slide Presentation (`.pptx`)** | Complete 16:9 visual deck covering all R1-R4 additions (`2.51 MB`, visually verified) | [Nuclide Research Commercial Suites](https://www.nuclide-research.com/ablation) |
+| **Zoe Hospital Edition (Win7-Era)** | Offline ES5/IE8-IE11 HTML/HTA kiosk, stdlib-only Python 3.7+ `127.0.0.1` server &amp; SHA-256 zip bundle *(strictly simulated/educational &amp; non-clinical)* | [Nuclide Research Commercial Suites](https://www.nuclide-research.com/ablation) |
+| **Core Simulators &amp; Workbench** | MS-DOS 6.22 / 8086 · 6-DOF Flight Sim &amp; HUD · Simulated Medical Equipment (Non-Clinical) · Software Workbench | [`docs/FIELDGLASS.md`](docs/FIELDGLASS.md) |
+| **5 Engineering Dossiers (`25` Specs)** | Structured engineering improvement blueprints and 31 specimens (#1-#31) | [Nuclide Research Commercial Suites](https://www.nuclide-research.com/ablation) |
 
 ---
 
@@ -429,7 +396,7 @@ Built from scratch in pure Python stdlib and open hardware (`tokens_used=0`, zer
 | **Pediatric Gentle-Touch Arm** | [zoe-gentle-arm](https://nicholas-michael-kloster.github.io/zoe-gentle-arm/) | Passive `1.5-3.0 N` cat-petting cap, 12 watertight `.STL`s, 4 AutoCAD `.DXF`s, 3D viewer &amp; 10-slide `.pptx` (`114/114` E2E) |
 | **Assistive Legs &amp; Spinal CPG** | [zoe-gentle-stride](https://nicholas-michael-kloster.github.io/zoe-gentle-stride/) | Half-center spinal CPG oscillator, `+40 mm` growth struts, 36 watertight `.STL`s (`576` SAT checks = `0` hits) &amp; AutoCAD `.DXF`s |
 | **Heirloom Jewelry Case** | [zoe-jewelry-case](https://nicholas-michael-kloster.github.io/zoe-jewelry-case/) | 6-module Body + Brain Together/Separate zero-bleed architecture, Book Club &amp; "Politics of Bugs" salon, 6 watertight `.STL`s |
-| **Fieldglass Observatory** | [fieldglass](https://nicholas-michael-kloster.github.io/fieldglass/) | 31 live specimens: 4K-to-SVG museum plates, 2×4 Unicode Braille &amp; interactive retro/scientific sandboxes |
+| **Fieldglass Observatory** | [Nuclide Research Commercial Suites](https://www.nuclide-research.com/ablation) | 31 live specimens: 4K-to-SVG museum plates, 2×4 Unicode Braille &amp; interactive retro/scientific sandboxes |
 
 > *Safety &amp; Epistemic Notice: All hardware, textile, sensory, BCI encoding, pediatric mobility, and medical simulation repos are strictly open-source educational and benchtop research prototypes (`medical_device_cleared=False`, `neural_implant_interface_cleared=False`, `clinical_action_authorized=False`, `cure_claim=False`, `sentience_claimed=False`, `executed=False`, `tokens_used=0`).*
 <!-- ZOE_FRONTIER_ECOSYSTEM_END -->
@@ -450,7 +417,7 @@ Built from scratch in pure Python stdlib and open hardware (`tokens_used=0`, zer
   - **Zoe-GEM OS v2 + GEOS64 + 6 Tier-2 OS Apps + Unified Cryptanalysis Observatory (`07577e86`):** Folded all `6` Tier-2 standalone apps (`SAFE.APP`..`CNIDARIA.APP`) into `config/zoe-os-unification.json` and `os_runtime_bus.py` (`118/118` E2E), shipped `ZOE_GEOS_GEM.D64` / `6502` verifier ([`evidence/geos64-release/README.md`](evidence/geos64-release/README.md)), and shipped all-family cryptanalysis solvers ([`docs/UNIFIED-CRYPTANALYSIS-TAXONOMY.md`](docs/UNIFIED-CRYPTANALYSIS-TAXONOMY.md)).
   - **Desktop &amp; Mobile 9-Sister + Clara Voice/Text (`cd71f0ae` / `4c35ccfd`):** Unified 9-Sister voice/text, clinical/coercion guards, and Clara auto-routing across Desktop, Rome, Android (`SisterRegistry.java`), and Apple/Swift (`ZoeSisters.swift`) (`101/101` E2E, `47/47` orbit seal, ToS `EXIT 0`).
   - **Neuro-Suite (`2df4eac8`), Zoe Singularity (`d1a3eb58`), P vs NP (`cb0f817e`) &amp; Ruby/Teal CLI (`bca2b891`):** Shipped the `386`-test non-clinical biomedical workbench, `184`-test Singularity cockpit, P vs NP SAT suite, and Crimson Ruby / Deep Ocean Teal interactive CLI styling.
-  - **Zoe Voice (`zoe-voice`), Frontier Zoe Host Access (`zoe-frontier-os`) &amp; 24/7 Local Zero-Token Stack (`zoe-acoustic-bridge`):** Published standalone `zoe-voice` runtime (`6e07188`), owner-authorized Gear 3 Frontier Zoe host access (`a33cf35`, `244` tests), and headless 24/7 supervision across `:8080` and `:8765..:8780` (`ec85125`, Pixel 7 USB ADB tether verified).
+  - **Zoe Voice (`zoe-voice`), Frontier Zoe Host Access &amp; 24/7 Local Zero-Token Stack (`zoe-acoustic-bridge`):** Published standalone `zoe-voice` runtime (`6e07188`), owner-authorized Gear 3 Frontier Zoe host access (`a33cf35`, `244` tests; [Commercial Suites](https://www.nuclide-research.com/ablation)), and headless 24/7 supervision across `:8080` and `:8765..:8780` (`ec85125`, Pixel 7 USB ADB tether verified).
   - **Zoe L5 Phase 7 -- Neurology Milestone 1 (H3K27M/GBM) &amp; Persistent Transfer Mind (`scripts/verify_l5_phase7.py`):** `18/18` fresh-process checks (`max_delta=0.0`, `mean Zoe=0.9714` vs `controls=0.4821`, `cloud_tokens_used=0`), uniting `36/36` C27 NIH PubChem x `neuro_suite` MPO cross-scoring (`0` PAINS/toxin leaks, $p=0.004975$), `512` Dorothy MNI152 biomechanics sweeps (`97.73%` Kloster selective accuracy, Brier `0.2518 -> 0.0881`), `0.0` forgetting across `3` interleaved domains, autonomous `2`-gen `4/4`-domain transfer with SHA-256 atomic rollback, `12/12` constitutional red-team blocks, and SHA-256-sealed `evidence/l5-phase7/external-auditor-packet.json` (`l5_agi_qualified=False`, `cure_claim=False`, `clinical_action_authorized=False`).
   - **Zoe L5 Phase 8 -- Live Embodied &amp; External Benchmark Harness (`scripts/verify_l5_phase8.py`):** `14/14` fresh-process checks (`max_delta=0.0`, `mean Zoe=0.9488` vs `controls=0.3576`, `cloud_tokens_used=0`), executing read-only `external_benchmark_harness` across **ARC-AGI** (`9/12` solved, `3` honest DSL abstains, `0` bluffs), **SWE-bench-style** (`6/8` repaired, `2` ambiguous escalations), and **GPQA + 5-Track Calibration** (`9/12` GPQA + `3` abstains = `100%` selective accuracy, `34/44` solved, `ECE=0.03091`), linking **Neurology M1 Cycle 2** (`evidence/neurology-m1/cycle2-report.json`), offline Kloster stem router, `7/7` security red-team + `47/47` Orbit SHA-256 seal, `12/12` constitutional blocks (`evidence/l5-phase8/phase8-auditor-packet.json`), and read-only live multi-modal probes across Brave Browser Pilot (`:8781`), Voice/Local Qwen (`:8766..:8080`), and tethered Pixel 7 (`:8774/adb`, `auto_flash_allowed=False`) (`l5_agi_qualified=False`, `cure_claim=False`, `clinical_action_authorized=False`).
 - **Active Work-in-Progress:**

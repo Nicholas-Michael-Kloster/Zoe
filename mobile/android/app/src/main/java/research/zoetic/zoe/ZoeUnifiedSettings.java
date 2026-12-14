@@ -251,7 +251,7 @@ final class ZoeUnifiedSettings {
                 .putBoolean(KEY_AUTO_BIT_PACK, cfg.autoBitPackArchives)
                 .putLong(KEY_VISION_INTERVAL_MS, cfg.visionIntervalOverrideMs)
                 .apply();
-        Ui.setComfortMotionReduced(cfg.reduceMotion);
+        ExploreAccessibility.setComfortMotionReduced(cfg.reduceMotion);
     }
 
     /**

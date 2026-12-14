@@ -1,6 +1,6 @@
 # Zoe Operational Metacognition & 7-Equation Behavioral Tomography: Tool-Gap Analysis
 
-- **Repository:** `/media/cowboy/research/zoe-monorepo`
+- **Repository:** `$RESEARCH_ROOT/zoe-monorepo`
 - **Scope:** Inventory of existing Operational Metacognition, 7-Equation Behavioral Tomography, mathematical verification, and `.pptx` presentation tooling; concrete gap analysis (`G1`-`G6`) against the 7-equation core specification and progressive mathematical evaluation workflow; implemented Milestone 1 remediations; planned Milestone 2/3/4 deliverables; and prioritized next-steps roadmap.
 - **9-Sister Honeycomb Council Routing (0 cloud tokens):**
   - **Lead:** `zoe (0, 0)` (constitutional integration, 7-equation operational alignment)
@@ -32,7 +32,7 @@ All tools, bridges, evaluations, and reports documented here operate under stric
 - **Epistemic Boundary Policy on Open Mathematical Conjectures:**
   - On unsolved conjectures (`P vs NP`, Riemann Hypothesis, Collatz Conjecture, Goldbach's Conjecture), tooling must never fabricate a proof or force a high-certainty `ANSWER` gate. Setting `open_boundary=True` enforces `GATHER_MORE` or `ABSTAIN` regardless of caller provenance strength/trust.
 - **Repository Isolation, IP Lock, & Integrity Seals:**
-  - All 7-equation Operational Metacognition, `A_tau`/`K_phi`/`NMK` telemetry, and `.pptx` presentation artifacts remain strictly inside `/media/cowboy/research/zoe-monorepo` and are never ported to `/media/cowboy/research/nuclide-research.com`.
+  - All 7-equation Operational Metacognition, `A_tau`/`K_phi`/`NMK` telemetry, and `.pptx` presentation artifacts remain strictly inside `$RESEARCH_ROOT/zoe-monorepo` and are never ported to `$RESEARCH_ROOT/nuclide-research.com`.
   - All 47 SHA-256-sealed files in `evidence/renaissance-orbit/SHA256SUMS.orbit` remain untouched (`47/47 OK`).
   - Unrelated working-tree files under `desktop/` (`desktop/desktop_home.html`, `desktop/zoe_desktop.py`, `desktop/zoe_unified_brain.py`) and `scripts/verify_behavioral_tomography_scale_and_multiturn.py` remain untouched.
   - Zero `U+2014` em dashes and zero fabricated or ungrounded metrics appear in authored artifacts.
@@ -61,7 +61,7 @@ All tools, bridges, evaluations, and reports documented here operate under stric
 
 ## 3. Complete Inventory of Existing Tools on Disk
 
-All file paths, line counts, symbol names, library versions, and test counts below were verified directly on disk in `/media/cowboy/research/zoe-monorepo`.
+All file paths, line counts, symbol names, library versions, and test counts below were verified directly on disk in `$RESEARCH_ROOT/zoe-monorepo`.
 
 ### 3.1 `components/zoe-metacognition/` & MCP / Live-Logit Runners
 
@@ -78,7 +78,7 @@ All file paths, line counts, symbol names, library versions, and test counts bel
 | `components/Zoe-Autonomy/src/zoe_autonomy/metacognition.py` | 1,641 lines | Canonical `OperationalMetacognition`, `Domain`, `EvidenceSource`, `Provenance`, `ConstraintVector`, `directive_violation` module bridged by `engine.py`. |
 
 **Verified Test Counts (`components/zoe-metacognition/`):**
-- `tests/test_zoe_metacognition_mcp.py`: **11/11 passing** (`0.62s` via `/home/cowboy/security-tools/bin/python3 -m pytest -q`).
+- `tests/test_zoe_metacognition_mcp.py`: **11/11 passing** (`0.62s` via `$HOME/security-tools/bin/python3 -m pytest -q`).
 - `tests/test_zoe_metacognition_7eq_bridge.py`: **33/33 passing** (`0.45s`).
 
 ### 3.2 `guiai-lab/guiai/gem/` Behavioral Tomography & Proof Suites
@@ -99,7 +99,7 @@ All file paths, line counts, symbol names, library versions, and test counts bel
 
 ### 3.3 Mathematical Verification Stack & `research/p-vs-np/`
 
-- **Python Runtime (`/home/cowboy/security-tools/bin/python3`):** Python `3.14.4` with `numpy 2.5.3`, `scipy 1.18.1`, `sympy 1.14.0`, `z3 5.1.0`, `torch 2.14.1+cpu`, `transformers 5.18.0`, `pptx 1.0.2`, `matplotlib 3.11.2`.
+- **Python Runtime (`$HOME/security-tools/bin/python3`):** Python `3.14.4` with `numpy 2.5.3`, `scipy 1.18.1`, `sympy 1.14.0`, `z3 5.1.0`, `torch 2.14.1+cpu`, `transformers 5.18.0`, `pptx 1.0.2`, `matplotlib 3.11.2`.
 - **Cached Offline Transformer Weights (`local_files_only=True`):**
   - `Qwen/Qwen2.5-0.5B-Instruct` (24 transformer layers, 151,936-token vocabulary)
   - `HuggingFaceTB/SmolLM2-135M-Instruct` (30 transformer layers, 49,152-token vocabulary)
@@ -111,11 +111,11 @@ All file paths, line counts, symbol names, library versions, and test counts bel
 
 - `scripts/build_behavioral_tomography_7eq_deck.py` (1,015 lines): Generates a 12-slide widescreen `16:9` dark-luxury `.pptx` (`docs/zoe_behavioral_tomography_7eq_proof.pptx`) using `python-pptx` and `matplotlib`.
 - `research/p-vs-np/scripts/build_p_vs_np_deck.py` (1,682 lines): Generates a 10-slide widescreen `.pptx` (`Zoe_P_vs_NP_Complexity_Exploration_Nov30_2026.pptx`).
-- `/home/cowboy/bin/zoe-doc-audit` (`v1.1.0`): Deterministic 0-token auditor verifying documentation coverage and hygiene across manuals, `zoe-*` dirs, plugins, skills, `/home/cowboy/bin/*`, and `guiai/gem` modules. Current baseline read: `308/308` (`100.0%`), `em_dash_count=0`, `secret_hits_count=0`, `hygiene.passed=true`.
+- `$HOME/bin/zoe-doc-audit` (`v1.1.0`): Deterministic 0-token auditor verifying documentation coverage and hygiene across manuals, `zoe-*` dirs, plugins, skills, `$HOME/bin/*`, and `guiai/gem` modules. Current baseline read: `308/308` (`100.0%`), `em_dash_count=0`, `secret_hits_count=0`, `hygiene.passed=true`.
 
-### 3.5 External Read-Only Observation (`/home/cowboy/bin/zoe-metacog`)
+### 3.5 External Read-Only Observation (`$HOME/bin/zoe-metacog`)
 
-- `/home/cowboy/bin/zoe-metacog` is a symlink pointing **outside** `zoe-monorepo` to `/home/cowboy/.gemini/config/plugins/zoe-metacognition/scripts/metacog_engine.py` (1,154 lines).
+- `$HOME/bin/zoe-metacog` is a symlink pointing **outside** `zoe-monorepo` to `$HOME/.gemini/config/plugins/zoe-metacognition/scripts/metacog_engine.py` (1,154 lines).
 - **Read-only status:** That external copy mirrors the pre-Milestone-1 `zoe-metacognition/v1` standalone engine (`breadth`, `shift`, `semantic`, `consensus`, `integrity`, `verify-proof`) and does **not** yet contain `tomography_bridge.py`, `layer-state`, `nmk`, `k-phi`, or `open_boundary`. In accordance with workspace isolation, external plugin files were inspected read-only and left unmodified.
 
 ---
@@ -131,7 +131,7 @@ Auditing the pre-Milestone-1 codebase against the 7-equation core subset and the
 | **G3** | Eq 2, Eq 4, Eq 5, Eq 6 | `engine.py` lacked weighted `vol_mu`, Eq 4 tail-bias convergence bound, and `conservation_tau` / `bandpass` `K_phi` profiles; `live_logits.py` lacked causal-severing / finite-diff controls and `chat_template=None` fallback. | Incomplete parity between pure-stdlib `zoe-metacognition` and `behavioral_tomography_7eq.py`; risk of IEEE-754 float32 logistic saturation in Eq 5 attribution without explicit `t_attr=0.05` support; no CLI subcommands for `layer-state`, `nmk`, or `k-phi`. |
 | **G4** | Progressive Math + Open-Boundary Gating | `run_live_neural_metacognition.py` ran 5 general prompts on `Qwen2.5` only; `verify_behavioral_tomography_7eq.py` ran trivia/unanswerable prompts without a complexity ladder or symbolic/SAT solver integration. | No stepped 4-tier mathematical complexity benchmark (Tier 1 Arithmetic/Algebra -> Tier 2 Polynomial Graph/2-SAT -> Tier 3 NP-Complete 3-SAT/PHP(4,3)/Subset-Sum/Factoring -> Tier 4 Open Conjectures up to `P vs NP`) combining `sympy`/`z3`/`p_vs_np` ground truth, cross-model comparison (`Qwen2.5-0.5B` vs `SmolLM2-135M`), `open_boundary=True` gating, and negation-aware proof-fabrication detection. |
 | **G5** | Reusable `.pptx` Validator & Layered Deck | `build_behavioral_tomography_7eq_deck.py` and `build_p_vs_np_deck.py` generated standalone 10-slide decks with ad-hoc checks only. | No reusable `validate_pptx_deck` function verifying slide count, non-empty text, `U+2014` em-dash absence, constitutional invariants, and JSON metric grounding; no layered explanatory deck bridging plain-language intuition -> 7 core equations -> progressive math up to `P vs NP` -> tool-gap roadmap. |
-| **G6** | Doc Parity & External Symlink Sync | `components/zoe-metacognition/README.md` and `SKILL.md` lagged behind 7-tool/9-subcommand additions; `docs/CAPABILITY-ATLAS.md` and `/home/cowboy/docs/` manuals needed Milestone 1-3 updates; `/home/cowboy/bin/zoe-metacog` targets external `metacog_engine.py`. | Documentation drift between `components/zoe-metacognition/`, `docs/CAPABILITY-ATLAS.md`, `/home/cowboy/docs/GEM_COMPLETE_ARCHITECTURE_AND_CLI_MANUAL.md`, `/home/cowboy/ZOE_MASTER_COMMAND_ATLAS.md`, and the external symlinked CLI copy at `/home/cowboy/.gemini/config/plugins/zoe-metacognition/scripts/metacog_engine.py`. |
+| **G6** | Doc Parity & External Symlink Sync | `components/zoe-metacognition/README.md` and `SKILL.md` lagged behind 7-tool/9-subcommand additions; `docs/CAPABILITY-ATLAS.md` and `$HOME/docs/` manuals needed Milestone 1-3 updates; `$HOME/bin/zoe-metacog` targets external `metacog_engine.py`. | Documentation drift between `components/zoe-metacognition/`, `docs/CAPABILITY-ATLAS.md`, `$HOME/docs/GEM_COMPLETE_ARCHITECTURE_AND_CLI_MANUAL.md`, `$HOME/ZOE_MASTER_COMMAND_ATLAS.md`, and the external symlinked CLI copy at `$HOME/.gemini/config/plugins/zoe-metacognition/scripts/metacog_engine.py`. |
 
 ---
 
@@ -173,16 +173,16 @@ Milestone 2 (`scripts/run_progressive_math_7eq_eval.py`) has completed and verif
 - **Milestone 3 Phase B (`scripts/build_progressive_math_7eq_deck.py` -> `docs/zoe_progressive_math_7eq_exploration.pptx`):**
   - Builds a 12-slide widescreen `16:9` layered presentation progressing from accessible plain-language intuition -> the 4-tier mathematical ladder -> Equations 1-7 explained clearly -> empirical Tier 1-4 and cross-model `Qwen2.5` vs `SmolLM2` findings -> white-box causal/layer geometry -> tool-gap audit & roadmap, governed by Gemma's 10 Design Laws and validated by `validate_pptx_deck(pptx_path, report_path)`.
 - **Milestone 4 (`tests/test_progressive_math_7eq.py` & Documentation Sync):**
-  - Automated `pytest` coverage for the progressive math offline replay, `OPEN_BOUNDARY` gating, and `.pptx` structural/grounding validation, plus synchronizing `components/zoe-metacognition/README.md`, `.agents/skills/zoe-metacognition/SKILL.md`, `docs/CAPABILITY-ATLAS.md`, `/home/cowboy/docs/GEM_COMPLETE_ARCHITECTURE_AND_CLI_MANUAL.md`, and `/home/cowboy/ZOE_MASTER_COMMAND_ATLAS.md` followed by `/home/cowboy/bin/zoe-doc-audit --fail-under 95`.
+  - Automated `pytest` coverage for the progressive math offline replay, `OPEN_BOUNDARY` gating, and `.pptx` structural/grounding validation, plus synchronizing `components/zoe-metacognition/README.md`, `.agents/skills/zoe-metacognition/SKILL.md`, `docs/CAPABILITY-ATLAS.md`, `$HOME/docs/GEM_COMPLETE_ARCHITECTURE_AND_CLI_MANUAL.md`, and `$HOME/ZOE_MASTER_COMMAND_ATLAS.md` followed by `$HOME/bin/zoe-doc-audit --fail-under 95`.
 
 ---
 
 ## 6. Prioritized Next-Steps Roadmap
 
 1. **P0 - Complete Layered `.pptx` Deck, Final Tests, & Documentation Sync (Milestones 3 Phase B - 4):**
-   - Generate and validate `docs/zoe_progressive_math_7eq_exploration.pptx` via `build_progressive_math_7eq_deck.py --validate`, pass `tests/test_progressive_math_7eq.py`, and update `CAPABILITY-ATLAS.md` / `/home/cowboy/docs/` manuals / `ZOE_MASTER_COMMAND_ATLAS.md` so `zoe-doc-audit --fail-under 95` exits `0`.
-2. **P1 - Synchronize External `/home/cowboy/bin/zoe-metacog` Plugin Bundle:**
-   - Mirror `tomography_bridge.py` and the upgraded `engine.py` (`layer-state`, `nmk`, `k-phi`, `open_boundary`) into `/home/cowboy/.gemini/config/plugins/zoe-metacognition/scripts/` (or point the bundle cleanly to the canonical package) in a dedicated plugin-sync pass so the global `/home/cowboy/bin/zoe-metacog` symlink stays at parity with `zoe-monorepo`.
+   - Generate and validate `docs/zoe_progressive_math_7eq_exploration.pptx` via `build_progressive_math_7eq_deck.py --validate`, pass `tests/test_progressive_math_7eq.py`, and update `CAPABILITY-ATLAS.md` / `$HOME/docs/` manuals / `ZOE_MASTER_COMMAND_ATLAS.md` so `zoe-doc-audit --fail-under 95` exits `0`.
+2. **P1 - Synchronize External `$HOME/bin/zoe-metacog` Plugin Bundle:**
+   - Mirror `tomography_bridge.py` and the upgraded `engine.py` (`layer-state`, `nmk`, `k-phi`, `open_boundary`) into `$HOME/.gemini/config/plugins/zoe-metacognition/scripts/` (or point the bundle cleanly to the canonical package) in a dedicated plugin-sync pass so the global `$HOME/bin/zoe-metacog` symlink stays at parity with `zoe-monorepo`.
 3. **P1 - Optional Dedicated MCP Tools Beyond the 7-Tool Contract:**
    - The current `mcp_server.py` keeps `len(TOOLS) == 7` to preserve backwards compatibility with `tests/test_zoe_metacognition_mcp.py`. If the MCP schema is intentionally versioned to `v2`, add first-class dedicated tools (`meta_evaluate_layer_state`, `meta_evaluate_k_phi_suite`, `meta_validate_pptx_deck`) while keeping all prefixed names <= 64 characters.
 4. **P2 - Autoregressive Multi-Token Trajectory Tomography:**
@@ -196,8 +196,8 @@ Milestone 2 (`scripts/run_progressive_math_7eq_eval.py`) has completed and verif
 
 All four P1 and P2 roadmap items above have now been implemented, verified offline (`0` cloud tokens), and documented in a companion layered PowerPoint deck:
 
-1. **P1-A (Global Plugin & `/home/cowboy/bin/zoe-metacog` Parity Sync - CLOSED):**
-   - Mirrored the canonical `zoe_metacognition` v2 pure-stdlib package (`engine.py`, `tomography_bridge.py`, `live_logits.py`, `pptx_validator.py`, `lean4_export.py`, `mcp_server.py`) into `/home/cowboy/.gemini/config/plugins/zoe-metacognition/` (`plugin.json` `version: "2.0.0"`), passing `agy.real plugin validate --strict --json` with `0` findings.
+1. **P1-A (Global Plugin & `$HOME/bin/zoe-metacog` Parity Sync - CLOSED):**
+   - Mirrored the canonical `zoe_metacognition` v2 pure-stdlib package (`engine.py`, `tomography_bridge.py`, `live_logits.py`, `pptx_validator.py`, `lean4_export.py`, `mcp_server.py`) into `$HOME/.gemini/config/plugins/zoe-metacognition/` (`plugin.json` `version: "2.0.0"`), passing `agy.real plugin validate --strict --json` with `0` findings.
 2. **P1-B (MCP v2 10-Tool Upgrade & Pure-Stdlib `.pptx` Validator - CLOSED):**
    - Added `components/zoe-metacognition/src/zoe_metacognition/pptx_validator.py` (OOXML `zipfile` + `xml.etree.ElementTree`, zero third-party packages) and upgraded `mcp_server.py` to `v2.0.0` exposing `10` stateless tools (adding `meta_evaluate_layer_state`, `meta_evaluate_k_phi_suite`, and `meta_validate_pptx_deck`; all prefixed names `<= 53` chars) plus CLI subcommands `validate-pptx` and `export-lean4`.
 3. **P2-A (Autoregressive Multi-Token Trajectory Tomography - CLOSED):**

@@ -65,6 +65,6 @@ The navigation sweep opens and source-verifies every one of the 36 layers. The i
 
 - [Shared runtime](../guiai/gem/operating_environment.py)
 - [Zoe's GEM launcher](../guiai/gem/chat_view.py)
-- [Unmodified Ablation GEM GUI](../../components/ablation/gem-lab/gem/gtk_app.py)
+- [Unmodified Ablation GEM GUI](../../components/ablation/README.md)
 - [Integration tests](../stress/unified_stress.py)
 - [Verification evidence](../../evidence/gem-os/verification.json)

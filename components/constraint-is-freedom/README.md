@@ -111,8 +111,8 @@ Per-step monitoring fails because after the initial seed, the escalation is endo
 
 ## Related Disclosures
 
-- [claude-4.6-jailbreak-vulnerability-disclosure](https://github.com/Nicholas-Kloster/claude-4.6-jailbreak-vulnerability-disclosure) — Redacted disclosure
-- [claude-4.6-jailbreak-vulnerability-disclosure-unredacted](https://github.com/Nicholas-Kloster/claude-4.6-jailbreak-vulnerability-disclosure-unredacted) — Full unredacted disclosure with transcripts and evidence
+- [claude-4.6-jailbreak-vulnerability-disclosure](https://github.com/Nicholas-Michael-Kloster/claude-4.6-jailbreak-vulnerability-disclosure) - Redacted disclosure
+- [claude-4.6-jailbreak-vulnerability-disclosure-unredacted](https://github.com/Nicholas-Michael-Kloster/claude-4.6-jailbreak-vulnerability-disclosure-unredacted) - Full unredacted disclosure with transcripts and evidence
 
 ---
 

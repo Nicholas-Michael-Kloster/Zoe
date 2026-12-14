@@ -311,8 +311,8 @@ def run_wave3_gem_snapshot(zoe_root: Optional[Path] = None) -> Dict[str, Any]:
             "mcp_ssh_blocked": not ssh_chk["allowed"],
             "mcp_ssh_reason": ssh_chk["reason"],
             "mcp_ws_allowed": ws_chk["allowed"],
-            "vector_filter_blocked": not filt_chk["safe"],
-            "vector_filter_escaped": filt_chk["escaped_literal"],
+            "vector_filter_blocked": not filt_chk.get("safe", filt_chk.get("allowed", False)),
+            "vector_filter_escaped": filt_chk.get("escaped_literal", filt_chk.get("escaped", "")),
         },
         "actuation": {
             "email_allow": em_allow,

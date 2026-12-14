@@ -372,14 +372,12 @@ final class Ui {
         return container;
     }
 
-    private static volatile boolean comfortMotionReduced;
-
     static void setComfortMotionReduced(boolean reduced) {
-        comfortMotionReduced = reduced;
+        ExploreAccessibility.setComfortMotionReduced(reduced);
     }
 
     static boolean isComfortMotionReduced() {
-        return comfortMotionReduced;
+        return ExploreAccessibility.isComfortMotionReduced();
     }
 
     /** Subtle Apple/Pixel press-scale spring physics (respects Comfort Mode). */
@@ -388,7 +386,7 @@ final class Ui {
             return;
         }
         view.setOnTouchListener((v, ev) -> {
-            if (comfortMotionReduced || !v.isEnabled()) {
+            if (isComfortMotionReduced() || !v.isEnabled()) {
                 return false;
             }
             int action = ev.getActionMasked();

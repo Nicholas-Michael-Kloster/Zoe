@@ -19,11 +19,14 @@ def configure_autonomy():
         component_root = Path(override).expanduser().resolve()
         COMPONENT_SRC = component_root if component_root.name == "src" else component_root / "src"
     else:
-        zoe_root = Path(os.environ.get("ZOE_ROOT", ROOT)).expanduser().resolve()
+        zoe_root_env = os.environ.get("ZOE_ROOT")
+        zoe_root = Path(zoe_root_env).expanduser().resolve() if zoe_root_env else ROOT
+        if not (zoe_root / "components" / "Zoe-Autonomy" / "src" / "zoe_autonomy" / "experiment.py").is_file():
+            zoe_root = ROOT
         COMPONENT_SRC = zoe_root / "components" / "Zoe-Autonomy" / "src"
     if not (COMPONENT_SRC / "zoe_autonomy" / "experiment.py").is_file():
         raise ValueError(f"Zoe-Autonomy component is unavailable: {COMPONENT_SRC}")
-    os.environ.setdefault("ZOE_ROOT", str(ROOT))
+    os.environ["ZOE_ROOT"] = str(zoe_root if not override else ROOT)
     if str(COMPONENT_SRC) not in sys.path:
         sys.path.insert(0, str(COMPONENT_SRC))
     return ROOT

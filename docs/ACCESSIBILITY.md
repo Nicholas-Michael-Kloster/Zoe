@@ -1,7 +1,7 @@
 # Ablation + GEM Accessibility Guide (Disability-First Quick-Card)
 
-**Scope:** Native GTK/VTE & Tk Graphical Workbench in [`components/ablation/gem-lab/`](../components/ablation/gem-lab/README.md) (synced identically with standalone [`Ablation-Tool/ablation`](https://github.com/Ablation-Tool/ablation))
-**Core Engine:** [`accessibility.py`](../components/ablation/gem-lab/gem/accessibility.py) · [`safety.py`](../components/ablation/gem-lab/gem/safety.py) · [`test_accessibility.py`](../components/ablation/gem-lab/tests/test_accessibility.py)
+**Scope:** Native GTK/VTE & Tk Graphical Workbench documented in [`components/ablation/README.md`](../components/ablation/README.md) (synced with [Nuclide Research Commercial Suites](https://www.nuclide-research.com/ablation))
+**Core Engine:** [`components/ablation/README.md`](../components/ablation/README.md) · [`components/graphics-environment-manager/`](../components/graphics-environment-manager/README.md)
 **Constitutional Alignment:** [`CONSTITUTION.md`](CONSTITUTION.md) (Human Agency, Transparency, Reversibility)
 
 ---
@@ -64,4 +64,4 @@ Pressing **`Alt+A`** (or clicking Zoe's red-and-white GEM emblem in the titlebar
 PYTHONPATH=components/ablation/gem-lab python3 -m unittest discover -s components/ablation/gem-lab/tests -p "test_accessibility.py" -v
 ```
 
-See also: [`components/ablation/gem-lab/README.md`](../components/ablation/gem-lab/README.md) · [`ZOE-COOKBOOK.md`](ZOE-COOKBOOK.md) (Mother Stock No. 4) · [`INDEX.md`](INDEX.md).
+See also: [`components/ablation/README.md`](../components/ablation/README.md) · [`ZOE-COOKBOOK.md`](ZOE-COOKBOOK.md) (Mother Stock No. 4) · [`INDEX.md`](INDEX.md).

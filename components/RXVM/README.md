@@ -107,7 +107,7 @@ Responsibly disclosed to Amazon. Confirmed by Amazon.
 
 ## About
 
-Research by **[Nicholas Michael Kloster](https://github.com/Nicholas-Kloster)** as part of [**NuClide**](https://nuclide-research.com) — independent AI infrastructure security research. Tools built collaboratively with Claude (Anthropic).
+Research by **[Nicholas Michael Kloster](https://github.com/Nicholas-Michael-Kloster)** as part of [**Nuclide**](https://nuclide-research.com) - independent AI infrastructure security research. Tools built collaboratively with Claude (Anthropic).
 
 All analysis was performed on publicly-served JavaScript executing in the researcher's own browser. No exploitation, no circumvention, no access to Amazon's server-side systems.
 

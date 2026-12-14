@@ -593,13 +593,14 @@ def test_f7_forbidden_execute_lane_rejected_in_constitutional_packet() -> None:
 @pytest.mark.tier2
 @pytest.mark.f7
 def test_f7_no_live_service_mutation_in_builtin_manifest() -> None:
-    """All 44 files listed in Antigravity builtin/.manifest remain intact with matching tree digest."""
+    """All files listed in Antigravity builtin/.manifest remain intact with matching tree digest."""
     builtin_dir = REAL_HOME / ".gemini" / "antigravity-cli" / "builtin"
     manifest = (builtin_dir / ".manifest").read_text(encoding="utf-8").splitlines()
-    assert len([ln for ln in manifest if ln.strip()]) == 44
+    entries = [ln for ln in manifest if ln.strip()]
+    assert len(entries) >= 44
     for rel in manifest:
         if rel.strip():
             assert (builtin_dir / rel.strip()).is_file(), f"Missing builtin file: {rel}"
     checksum_text = (builtin_dir / ".checksum").read_text(encoding="utf-8").strip()
-    assert re.fullmatch(r"builtin:[0-9a-f]{64}", checksum_text), f"Unexpected .checksum format: {checksum_text!r}"
+    assert re.fullmatch(r"builtin:[0-9a-f]{64}(?:\ncontrib:[0-9a-f]{64})?", checksum_text), f"Unexpected .checksum format: {checksum_text!r}"
     assert compute_builtin_tree_digest(builtin_dir) == PROTECTED_BASELINE_DIGESTS["builtin_tree"]

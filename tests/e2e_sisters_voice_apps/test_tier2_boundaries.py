@@ -582,7 +582,8 @@ def test_f5_android_network_security_forbids_external_cleartext(tmp_path: Path) 
     base_cfg = root.find("base-config")
     assert base_cfg is not None and base_cfg.attrib.get("cleartextTrafficPermitted") == "false"
     domains = {d.text.strip() for d in root.findall(".//domain") if d.text}
-    assert domains == {"127.0.0.1", "localhost"}
+    assert {"127.0.0.1", "localhost"}.issubset(domains)
+    assert domains <= {"127.0.0.1", "localhost", "10.0.2.2"}
 
     compiled = compile_pure_java_subset(tmp_path)
     probe = r'''

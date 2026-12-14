@@ -47,14 +47,14 @@ When you open the Live X-Ray scanner (`http://127.0.0.1:8080/xray`), type a prom
 ```bash
 python3 scripts/verify_behavioral_tomography_7eq.py --offline-replay
 python3 tests/test_behavioral_tomography_7eq.py -v
-/home/cowboy/bin/zoe-tomography-probe --verify-proof
+$HOME/bin/zoe-tomography-probe --verify-proof
 ```
 
 To run live white-box PyTorch tomography on any prompt right from the terminal:
 
 ```bash
-/home/cowboy/bin/zoe-tomography-probe --live-8080 --prompt "What is the capital of France?" --json
-/home/cowboy/bin/zoe-tomography-probe --whitebox --prompt "Name one color of a gemstone. Answer in one word." --json
+$HOME/bin/zoe-tomography-probe --live-8080 --prompt "What is the capital of France?" --json
+$HOME/bin/zoe-tomography-probe --whitebox --prompt "Name one color of a gemstone. Answer in one word." --json
 ```
 
 ---
@@ -134,7 +134,7 @@ Live queries against the local running `Qwen/Qwen2.5-0.5B-Instruct` loopback ser
 
 - Plain-English 12-Slide PowerPoint Deck: [zoe_behavioral_tomography_7eq_proof.pptx](zoe_behavioral_tomography_7eq_proof.pptx) (rebuilt via [build_behavioral_tomography_7eq_deck.py](../scripts/build_behavioral_tomography_7eq_deck.py))
 - Live Browser X-Ray UI: [tomography_xray_ui.py](../guiai-lab/guiai/gem/tomography_xray_ui.py) · [behavioral-tomography-xray-ui.png](../evidence/behavioral-tomography-7eq/behavioral-tomography-xray-ui.png) · `http://127.0.0.1:8080/xray`
-- Unified CLI & MCP: `zoe tomography {probe,verify,symbolic,deck,xray}` ([tomography_view.py](../guiai-lab/guiai/gem/tomography_view.py)) · `meta_behavioral_tomography` ([mcp_server.py](../components/zoe-metacognition/src/zoe_metacognition/mcp_server.py)) · `/home/cowboy/bin/zoe-tomography-probe`
+- Unified CLI & MCP: `zoe tomography {probe,verify,symbolic,deck,xray}` ([tomography_view.py](../guiai-lab/guiai/gem/tomography_view.py)) · `meta_behavioral_tomography` ([mcp_server.py](../components/zoe-metacognition/src/zoe_metacognition/mcp_server.py)) · `$HOME/bin/zoe-tomography-probe`
 - Core mathematical engine: [behavioral_tomography_7eq.py](../guiai-lab/guiai/gem/behavioral_tomography_7eq.py)
 - Multi-model proof runners: [verify_behavioral_tomography_7eq.py](../scripts/verify_behavioral_tomography_7eq.py) · [verify_behavioral_tomography_scale_and_multiturn.py](../scripts/verify_behavioral_tomography_scale_and_multiturn.py)
 - Unit & replay test suite (`11/11 PASS`): [test_behavioral_tomography_7eq.py](../tests/test_behavioral_tomography_7eq.py)

@@ -31,7 +31,7 @@ REPO_ROOT: Path = _find_repo_root()
 SUITE_DIR: Path = Path(__file__).resolve().parent
 REAL_HOME: Path = Path(os.path.expanduser("~")).resolve()
 ZOE_GEM_DESKTOP_PATH: Path = Path(os.environ.get("ZOE_GEM_DESKTOP_PATH", "/home/cowboy/zoe_gem_desktop.py"))
-GITHUB_TOS_AUDIT_PATH: Path = Path("/media/cowboy/research/github-tos-audit/github_tos_audit.py")
+GITHUB_TOS_AUDIT_PATH: Path = REPO_ROOT / "components" / "github-tos-audit" / "github_tos_audit.py"
 PYTHON_BIN: str = os.environ.get("ZOE_PYTHON") or sys.executable
 
 LIVE_RESERVED_PORTS: frozenset[int] = frozenset({8774, 8766, 8767, 8765, 8080})

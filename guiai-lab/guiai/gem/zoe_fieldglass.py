@@ -9,9 +9,8 @@ Bridges real-world 4K phone captures into Zoe's native GEM stack:
   5. Direct `guiai.gem.chiasm` Causal Chiasm & Persistent Filtration Tomography GEM Scene SVG
   6. Range-capable loopback showcase server (127.0.0.1) & USB ADB Pixel pusher
 
-Standalone companion repo & live interactive showcase:
-  https://github.com/Nicholas-Michael-Kloster/fieldglass
-  https://nicholas-michael-kloster.github.io/fieldglass/
+Commercial companion documentation & showcase:
+  https://www.nuclide-research.com/ablation
 
 Constitutional invariants:
   auto_flash_allowed=False · clinical_action_authorized=False
@@ -61,8 +60,8 @@ from .zoe_braille_studio import BrailleCanvas
 
 FIELDGLASS_CONTRACT = "zoe-fieldglass/v1"
 FIELDGLASS_UPLOAD_CONTRACT = "zoe-fieldglass-upload/v1"
-FIELDGLASS_SHOWCASE_URL = "https://nicholas-michael-kloster.github.io/fieldglass/"
-FIELDGLASS_REPO_URL = "https://github.com/Nicholas-Michael-Kloster/fieldglass"
+FIELDGLASS_SHOWCASE_URL = "https://www.nuclide-research.com/ablation"
+FIELDGLASS_REPO_URL = "https://www.nuclide-research.com/ablation"
 
 MAX_FIELDGLASS_UPLOAD_BYTES = 536_870_912  # 512 MiB default
 MAX_FIELDGLASS_UPLOAD_HARD_CAP_BYTES = 2_684_354_560  # 2.5 GiB ceiling

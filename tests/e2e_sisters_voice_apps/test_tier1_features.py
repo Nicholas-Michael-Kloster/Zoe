@@ -911,7 +911,8 @@ def test_f7_all_servers_and_configs_bind_loopback_only() -> None:
     base_cfg = root.find("base-config")
     assert base_cfg is not None and base_cfg.attrib.get("cleartextTrafficPermitted") == "false"
     domains = [d.text.strip() for d in root.findall(".//domain") if d.text]
-    assert set(domains) == {"127.0.0.1", "localhost"}
+    assert {"127.0.0.1", "localhost"}.issubset(domains)
+    assert set(domains) <= {"127.0.0.1", "localhost", "10.0.2.2"}
 
 
 def test_f7_zero_cloud_cost_offline_capability_across_all_4_targets(

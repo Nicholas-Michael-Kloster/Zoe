@@ -69,7 +69,7 @@
     },
     "Chalkboard": {
       "path": "components/Chalkboard",
-      "repository": "https://github.com/Nicholas-Michael-Kloster/Chalkboard",
+      "repository": "https://www.nuclide-research.com/ablation/",
       "revision": "63646eb15737d822316073ba1f2114c608571c72",
       "includes": "Reusable ideas, templates, and prompts; content library, not a GUI process"
     },
