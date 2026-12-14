@@ -3,15 +3,27 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zoe-Voice Studio — Glass-Box Atelier</title>
+  <title>Zoe-Voice Studio - Glass-Box Atelier</title>
   <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
   <div class="app-shell">
-    <header class="top-banner">
-      <div class="brand-block">
-        <div class="brand-kicker">GLASS-BOX ATELIER // OFFLINE CPU SYNTHESIS</div>
+    <header class="top-banner nuclide-embed-hide">
+      <div class="brand-row">
+        <span class="nuclide-glyph-squircle" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+            <defs>
+              <linearGradient id="nuclideStudioGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#2E6E86" />
+                <stop offset="55%" stop-color="#87BCCA" />
+                <stop offset="100%" stop-color="#E9E3D3" />
+              </linearGradient>
+            </defs>
+            <path d="M5 17c3-7 5-7 8 0s5 7 8 0 4-6 6-1" stroke="url(#nuclideStudioGrad)" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="16" cy="17" r="10.5" stroke="url(#nuclideStudioGrad)" stroke-width="1.3" opacity="0.55" />
+          </svg>
+        </span>
         <h1>Zoe-Voice Studio</h1>
       </div>
       <div class="status-cluster">
@@ -21,16 +33,94 @@
         <span id="consent-badge" class="badge badge-mint">Consent Gate: Amanda_Askell_Audio hash-blocked</span>
       </div>
       <div id="honest-banner" class="honest-banner">
-        Honest Identity: Synthesized digital instrument — not sentient, not Dr. Amanda Askell, and does not impersonate any person.
+        Honest Identity: Synthesized digital instrument - not sentient, not Dr. Amanda Askell, and does not impersonate any person.
       </div>
     </header>
 
-    <main class="studio-grid">
-      <!-- Column 1: Mood CC 20-24, Appraisal, Vocal Pads, Voice & Genes -->
-      <section class="column">
-        <article class="card">
+    <main class="studio-stage">
+      <!-- Zone 2: Primary Performance, Singing & Audio Stage -->
+      <article class="card primary-card">
+        <div class="card-head">
+          <h2>ZoeScore Performance</h2>
+          <span id="perf-meta" class="mono-dim">ready</span>
+        </div>
+
+        <label class="field-label" for="voice-select">Active Voice / Engine</label>
+        <select id="voice-select" class="select-input">
+          <option value="zoe-native">zoe-native</option>
+          <option value="zoe-body">zoe-body</option>
+          <option value="zoe">zoe</option>
+          <option value="zoe-chip">zoe-chip</option>
+          <option value="zoe-dectalk">zoe-dectalk</option>
+          <option value="zoe-sam">zoe-sam</option>
+        </select>
+        <p id="voice-about" class="muted-note">Zoe's own native formant voice.</p>
+
+        <label class="field-label" for="score-input">ZoeScore Markup</label>
+        <textarea id="score-input" rows="4">[excitement=95 warmth=88] Hello from Zoe-Voice Studio! [chuckle 85]</textarea>
+        <div class="toggle-row">
+          <label class="check-pill"><input id="chk-respond" type="checkbox" /> Policy-Aware Respond</label>
+          <label class="check-pill"><input id="chk-spatial" type="checkbox" checked /> 3D Binaural</label>
+        </div>
+        <div class="action-row">
+          <button id="btn-perform" type="button" class="btn btn-primary">Perform</button>
+          <button id="btn-export-midi" type="button" class="btn btn-secondary">Export MIDI</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="card-head">
+          <h2>Singing &amp; Harmony</h2>
+          <label class="check-pill"><input id="chk-harmony" type="checkbox" /> Harmony</label>
+        </div>
+        <div class="sing-row">
+          <select id="song-select" class="select-input">
+            <option value="zoe">zoe - Imagination, Meet Geometry</option>
+            <option value="daisy">daisy - Daisy Bell (1892)</option>
+            <option value="vowels">vowels - Cardinal Vowels Aria</option>
+            <option value="custom">custom - Use ZoeScore text as lyrics</option>
+          </select>
+          <button id="btn-sing" type="button" class="btn btn-primary">Sing</button>
+        </div>
+
+        <div class="audio-bar">
+          <audio id="audio-player" controls preload="none"></audio>
+          <div class="download-links">
+            <a id="link-wav" class="dl-link disabled" href="#" download="zoe_studio.wav">WAV</a>
+            <a id="link-mid" class="dl-link disabled" href="#" download="zoe_studio.mid">MIDI</a>
+          </div>
+        </div>
+        <div id="inline-error" class="error-banner hidden" role="status"></div>
+      </article>
+
+      <!-- Zone 3: Progressive Disclosure Drawers -->
+      <details class="nuclide-drawer" open>
+        <summary class="nuclide-drawer-summary">Channel-10 Vocal Drum Pads</summary>
+        <div class="nuclide-drawer-body">
           <div class="card-head">
-            <h2>Mood Controllers (CC 20–24)</h2>
+            <span class="mono-dim">Trigger expressive non-speech pads</span>
+            <span class="mono-dim">vel <strong id="val-vocal-vel">92</strong></span>
+          </div>
+          <label class="slider-row" for="vocal-velocity">
+            <span class="slider-label">Pad Velocity (1-127)</span>
+            <input id="vocal-velocity" type="range" min="1" max="127" value="92" />
+          </label>
+          <div class="pad-grid">
+            <button type="button" class="btn pad-btn" data-vocal="breath">Breath (36)</button>
+            <button type="button" class="btn pad-btn" data-vocal="gasp">Gasp (37)</button>
+            <button type="button" class="btn pad-btn" data-vocal="sigh">Sigh (38)</button>
+            <button type="button" class="btn pad-btn" data-vocal="hmm">Hmm (40)</button>
+            <button type="button" class="btn pad-btn" data-vocal="chuckle">Chuckle (42)</button>
+            <button type="button" class="btn pad-btn" data-vocal="laugh">Laugh (46)</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="nuclide-drawer" open>
+        <summary class="nuclide-drawer-summary">Mood Controllers (CC 20-24), Appraisal &amp; Voice Genes</summary>
+        <div class="nuclide-drawer-body">
+          <div class="card-head">
+            <h2>Mood Controllers (CC 20-24)</h2>
             <button id="btn-mood-reset" type="button" class="btn btn-ghost">Reset Mood</button>
           </div>
           <div id="cc-sliders" class="slider-stack">
@@ -59,91 +149,20 @@
             <input id="appraise-input" type="text" placeholder="Type human input to appraise mood..." />
             <button id="btn-appraise" type="button" class="btn btn-secondary">Appraise</button>
           </div>
-        </article>
-
-        <article class="card">
-          <div class="card-head">
-            <h2>Channel-10 Vocal Drum Pads</h2>
-            <span class="mono-dim">vel <strong id="val-vocal-vel">92</strong></span>
-          </div>
-          <label class="slider-row" for="vocal-velocity">
-            <span class="slider-label">Pad Velocity (1–127)</span>
-            <input id="vocal-velocity" type="range" min="1" max="127" value="92" />
-          </label>
-          <div class="pad-grid">
-            <button type="button" class="btn pad-btn" data-vocal="breath">Breath (36)</button>
-            <button type="button" class="btn pad-btn" data-vocal="gasp">Gasp (37)</button>
-            <button type="button" class="btn pad-btn" data-vocal="sigh">Sigh (38)</button>
-            <button type="button" class="btn pad-btn" data-vocal="hmm">Hmm (40)</button>
-            <button type="button" class="btn pad-btn" data-vocal="chuckle">Chuckle (42)</button>
-            <button type="button" class="btn pad-btn" data-vocal="laugh">Laugh (46)</button>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="card-head">
-            <h2>Voice, Engine &amp; Genes</h2>
-            <button id="btn-genes-reset" type="button" class="btn btn-ghost">Reset Genes</button>
-          </div>
-          <label class="field-label" for="voice-select">Active Voice / Engine</label>
-          <select id="voice-select" class="select-input">
-            <option value="zoe-native">zoe-native</option>
-            <option value="zoe-body">zoe-body</option>
-            <option value="zoe">zoe</option>
-            <option value="zoe-chip">zoe-chip</option>
-            <option value="zoe-dectalk">zoe-dectalk</option>
-            <option value="zoe-sam">zoe-sam</option>
-          </select>
-          <p id="voice-about" class="muted-note">Zoe's own native formant voice.</p>
-          <div id="gene-sliders" class="slider-stack"></div>
-        </article>
-      </section>
-
-      <!-- Column 2: ZoeScore Performance, Singing, Audio Player & Atari MIDI -->
-      <section class="column">
-        <article class="card">
-          <div class="card-head">
-            <h2>ZoeScore Performance</h2>
-            <span id="perf-meta" class="mono-dim">ready</span>
-          </div>
-          <label class="field-label" for="score-input">ZoeScore Markup</label>
-          <textarea id="score-input" rows="4">[excitement=95 warmth=88] Hello from Zoe-Voice Studio! [chuckle 85]</textarea>
-          <div class="toggle-row">
-            <label class="check-pill"><input id="chk-respond" type="checkbox" /> Policy-Aware Respond</label>
-            <label class="check-pill"><input id="chk-spatial" type="checkbox" checked /> 3D Binaural</label>
-          </div>
-          <div class="action-row">
-            <button id="btn-perform" type="button" class="btn btn-primary">Perform</button>
-            <button id="btn-export-midi" type="button" class="btn btn-secondary">Export MIDI</button>
-          </div>
 
           <div class="divider"></div>
 
           <div class="card-head">
-            <h2>Singing &amp; Harmony</h2>
-            <label class="check-pill"><input id="chk-harmony" type="checkbox" /> Harmony</label>
+            <h2>Voice Genes</h2>
+            <button id="btn-genes-reset" type="button" class="btn btn-ghost">Reset Genes</button>
           </div>
-          <div class="sing-row">
-            <select id="song-select" class="select-input">
-              <option value="zoe">zoe — Imagination, Meet Geometry</option>
-              <option value="daisy">daisy — Daisy Bell (1892)</option>
-              <option value="vowels">vowels — Cardinal Vowels Aria</option>
-              <option value="custom">custom — Use ZoeScore text as lyrics</option>
-            </select>
-            <button id="btn-sing" type="button" class="btn btn-orchid">Sing</button>
-          </div>
+          <div id="gene-sliders" class="slider-stack"></div>
+        </div>
+      </details>
 
-          <div class="audio-bar">
-            <audio id="audio-player" controls preload="none"></audio>
-            <div class="download-links">
-              <a id="link-wav" class="dl-link disabled" href="#" download="zoe_studio.wav">WAV</a>
-              <a id="link-mid" class="dl-link disabled" href="#" download="zoe_studio.mid">MIDI</a>
-            </div>
-          </div>
-          <div id="inline-error" class="error-banner hidden" role="status"></div>
-        </article>
-
-        <article class="card">
+      <details class="nuclide-drawer">
+        <summary class="nuclide-drawer-summary">Atari ST / Standard MIDI Workstation</summary>
+        <div class="nuclide-drawer-body">
           <div class="card-head">
             <h2>Atari ST / Standard MIDI Workstation</h2>
             <span id="midi-ports-badge" class="mono-dim">ports: 0</span>
@@ -173,21 +192,21 @@
             <button id="btn-atari-groove" type="button" class="btn btn-secondary">Atari Groove PSG</button>
           </div>
           <pre id="tracker-view" class="tracker-pre">Waiting for synthesis...</pre>
-        </article>
-      </section>
+        </div>
+      </details>
 
-      <!-- Column 3: Live Anatomy X-Ray, Chladni/GEM Cymatics, Formant Waterfall -->
-      <section class="column">
-        <article class="card">
+      <details class="nuclide-drawer">
+        <summary class="nuclide-drawer-summary">44-Segment Vocal Tract X-Ray, Chladni &amp; Formant Waterfall</summary>
+        <div class="nuclide-drawer-body">
           <div class="card-head">
             <h2>44-Segment Vocal Tract X-Ray</h2>
-            <span id="xray-readout" class="mono-dim">F1–F4 idle</span>
+            <span id="xray-readout" class="mono-dim">F1-F4 idle</span>
           </div>
           <canvas id="xray-canvas" width="520" height="220"></canvas>
           <div class="sculpt-controls">
             <div class="sculpt-bar">
               <label class="check-pill"><input id="chk-live-sculpt" type="checkbox" checked /> Live Sculpt</label>
-              <span id="sculpt-readout" class="mono-dim">Drag tract for vowels · Shift+drag to pinch hiss</span>
+              <span id="sculpt-readout" class="mono-dim">Drag tract for vowels | Shift+drag to pinch hiss</span>
               <button id="btn-sculpt-play" type="button" class="btn btn-ghost">Play Posture</button>
             </div>
             <div class="sculpt-sliders">
@@ -201,9 +220,9 @@
               </label>
             </div>
           </div>
-        </article>
 
-        <article class="card">
+          <div class="divider"></div>
+
           <div class="card-head">
             <h2>Chladni Sand Plate &amp; Kloster A<sub>&tau;</sub></h2>
             <label class="check-pill"><input id="chk-gem" type="checkbox" /> GEM 3-Bitplane</label>
@@ -217,16 +236,16 @@
               <div>Kloster H<sub>2</sub>: <strong id="cym-h2">0.000</strong></div>
             </div>
           </div>
-        </article>
 
-        <article class="card">
+          <div class="divider"></div>
+
           <div class="card-head">
-            <h2>STFT Formant Waterfall (0–4.2 kHz)</h2>
+            <h2>STFT Formant Waterfall (0-4.2 kHz)</h2>
             <span id="waterfall-readout" class="mono-dim">spectrum</span>
           </div>
           <canvas id="waterfall-canvas" width="520" height="180"></canvas>
-        </article>
-      </section>
+        </div>
+      </details>
     </main>
   </div>
   <script src="/static/app.js"></script>

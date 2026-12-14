@@ -1,5 +1,5 @@
 #!/home/cowboy/zoe-voice/.venv/bin/python
-"""Zoe Live Video Call — Hands-Free Real-Time Local Voice & Video Interface (127.0.0.1:8769).
+"""Zoe Live Video Call - Hands-Free Real-Time Local Voice & Video Interface (127.0.0.1:8769).
 
 Connects your webcam & microphone in the browser to Zoe's local offline stack ($0.00):
   - Ears (STT):    http://127.0.0.1:8767/api/listen (offline faster-whisper base.en)
@@ -229,7 +229,7 @@ class VideoCallCoordinator:
                 "You are Zoe on a friendly real-time local video call with Nicholas Michael Kloster. "
                 "You are Nicholas's warm, witty, curious, grounded Research Partner software workbench "
                 "(100% offline at $0.00). Honest boundaries: never claim human sentience or consciousness, "
-                "never give clinical advice, and keep replies brief, natural, and conversational — strictly "
+                "never give clinical advice, and keep replies brief, natural, and conversational - strictly "
                 "1 or 2 short spoken sentences so the call feels effortless and responsive."
             )
             messages: list[dict[str, str]] = [{"role": "system", "content": sys_prompt}]
@@ -288,7 +288,25 @@ class VideoCallCoordinator:
             )
         speak_s = round(time.time() - t1, 2)
 
-        return {
+        eq_telemetry: dict[str, Any] = {}
+        try:
+            desk_dir = "/media/cowboy/research/zoe-monorepo/desktop"
+            if desk_dir not in sys.path and os.path.isdir(desk_dir):
+                sys.path.insert(0, desk_dir)
+            import zoe_equation_core as _zec  # type: ignore
+
+            eq_telemetry = _zec.evaluate_zoe_turn(
+                prompt=msg,
+                reply=reply,
+                selected_sister=str(voice or "zoe"),
+                routed_sister="zoe",
+                abstained=False,
+                source_surface="zoe_video_call_8769",
+            )
+        except Exception:
+            eq_telemetry = {}
+
+        out_call: dict[str, Any] = {
             "user_text": msg,
             "reply": reply,
             "spoken_text": spoken,
@@ -299,6 +317,16 @@ class VideoCallCoordinator:
             "mood": perf.get("mood") or perf.get("state") or mood_resp.get("mood") or {},
             "timing": {"think_s": think_s, "speak_s": speak_s},
         }
+        if eq_telemetry:
+            out_call["equations_wired"] = eq_telemetry["equations_wired"]
+            out_call["metacognition"] = eq_telemetry["metacognition"]
+            out_call["autonomy"] = eq_telemetry["autonomy"]
+            out_call["super_equation"] = eq_telemetry["super_equation"]
+            out_call["color_6d"] = eq_telemetry["color_6d"]
+            out_call["language_resonance"] = eq_telemetry["language_resonance"]
+            out_call["lyapunov_forge"] = eq_telemetry["lyapunov_forge"]
+            out_call["equation_receipt_sha384"] = eq_telemetry["receipt_sha384"]
+        return out_call
 
 
 HTML_PAGE = r"""<!DOCTYPE html>
@@ -306,47 +334,103 @@ HTML_PAGE = r"""<!DOCTYPE html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Zoe — Live Video Call</title>
+  <title>Zoe - Live Video Call</title>
   <style>
     :root {
-      --bg: #08070d;
-      --surface: #14111d;
-      --surface2: #1e182c;
-      --border: rgba(244, 114, 182, 0.24);
-      --rose: #f472b6;
-      --crimson: #e11d48;
-      --gold: #f5b971;
-      --cyan: #67e8f9;
+      --bg: #070709;
+      --chrome: #0E1012;
+      --surface: #141418;
+      --surface2: #1A1A20;
+      --border: rgba(233, 227, 211, 0.10);
+      --border-strong: rgba(135, 188, 202, 0.28);
+      --text: #F5F5F7;
+      --text-sec: #C4C4CE;
+      --muted: #A1A6AE;
+      --mineral: #2E6E86;
+      --mineral-mid: #4E9CB9;
+      --mineral-light: #87BCCA;
+      --bone: #E9E3D3;
+      --caustic-grad: linear-gradient(100deg, #2E6E86 0%, #87BCCA 52%, #E9E3D3 100%);
+      --active-bg: rgba(46, 110, 134, 0.20);
+      --active-border: rgba(135, 188, 202, 0.55);
+      --input-bg: rgba(14, 16, 18, 0.88);
+      --shadow-soft: 0 14px 40px rgba(0, 0, 0, 0.45);
+      --rose: #d97797;
+      --crimson: #c93b5b;
+      --gold: #d9b87a;
+      --cyan: #87BCCA;
       --mint: #34d399;
-      --text: #f7f3ff;
-      --muted: #a699be;
+      --stage-bg: radial-gradient(circle at 50% 42%, rgba(46, 110, 134, 0.16) 0%, #0E1012 58%, #070709 100%);
+      --glass-bg: rgba(14, 16, 18, 0.84);
     }
-    * { box-sizing: border-box; }
+    html[data-theme="bone"] {
+      --bg: #E9E3D3;
+      --chrome: #F3EFE4;
+      --surface: #F3EFE4;
+      --surface2: #FAF7F0;
+      --border: rgba(14, 16, 18, 0.12);
+      --border-strong: rgba(46, 110, 134, 0.36);
+      --text: #0E1012;
+      --text-sec: #2A2E33;
+      --muted: #4A4E54;
+      --caustic-grad: linear-gradient(100deg, #0E1012 0%, #2E6E86 65%, #4E9CB9 100%);
+      --active-bg: rgba(46, 110, 134, 0.14);
+      --active-border: #2E6E86;
+      --input-bg: #FAF7F0;
+      --shadow-soft: 0 12px 30px rgba(14, 16, 18, 0.08);
+      --rose: #9d3b5d;
+      --crimson: #b42343;
+      --gold: #7a5c22;
+      --cyan: #2E6E86;
+      --mint: #1d6f52;
+      --stage-bg: radial-gradient(circle at 50% 42%, rgba(46, 110, 134, 0.12) 0%, #F3EFE4 60%, #E9E3D3 100%);
+      --glass-bg: rgba(243, 239, 228, 0.88);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0;
       height: 100%;
       background: var(--bg);
       color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
       overflow: hidden;
+      -webkit-font-smoothing: antialiased;
     }
     .app {
       height: 100vh;
       display: grid;
-      grid-template-rows: 54px 1fr 84px;
+      grid-template-rows: 58px 1fr auto;
+    }
+    html[data-embed="1"] .app {
+      grid-template-rows: 1fr auto;
+    }
+    html[data-embed="1"] header,
+    html[data-embed="1"] .nuclide-embed-hide {
+      display: none !important;
     }
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0 20px;
-      background: rgba(14, 11, 22, 0.92);
+      background: var(--chrome);
       border-bottom: 1px solid var(--border);
       z-index: 10;
     }
     .h-left { display: flex; align-items: center; gap: 10px; }
+    .nuclide-glyph-squircle {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
     .dot {
-      width: 10px; height: 10px; border-radius: 50%;
+      width: 9px; height: 9px; border-radius: 50%;
       background: var(--muted);
       box-shadow: 0 0 10px transparent;
       transition: all 0.25s ease;
@@ -354,38 +438,45 @@ HTML_PAGE = r"""<!DOCTYPE html>
     .dot.live { background: var(--mint); box-shadow: 0 0 12px var(--mint); }
     .dot.listening { background: var(--rose); box-shadow: 0 0 14px var(--rose); }
     .dot.speaking { background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
-    .h-title { font-weight: 700; font-size: 1rem; letter-spacing: 0.02em; }
-    .h-sub { font-size: 0.76rem; color: var(--muted); }
-    .h-right { display: flex; align-items: center; gap: 10px; }
+    .h-title {
+      font-weight: 600;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+      background: var(--caustic-grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .h-right { display: flex; align-items: center; gap: 8px; }
     .chip {
       font-size: 0.74rem;
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: 999px;
       background: var(--surface2);
       border: 1px solid var(--border);
-      color: var(--text);
+      color: var(--text-sec);
     }
     .stage-wrap {
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 42%, #241633 0%, #0d0a16 60%, #07060b 100%);
+      background: var(--stage-bg);
       overflow: hidden;
     }
     #zoeCanvas {
-      width: min(76vh, 92vw);
-      height: min(76vh, 92vw);
-      max-width: 720px;
-      max-height: 720px;
+      width: min(72vh, 90vw);
+      height: min(72vh, 90vw);
+      max-width: 680px;
+      max-height: 680px;
       display: block;
     }
     .portrait-wrap {
       position: relative;
-      width: min(56vh, 80vw);
-      height: min(56vh, 80vw);
-      max-width: 520px;
-      max-height: 520px;
+      width: min(54vh, 78vw);
+      height: min(54vh, 78vw);
+      max-width: 500px;
+      max-height: 500px;
       border-radius: 50%;
       display: none;
       align-items: center;
@@ -396,52 +487,47 @@ HTML_PAGE = r"""<!DOCTYPE html>
       height: 88%;
       object-fit: cover;
       border-radius: 50%;
-      border: 3px solid rgba(244, 114, 182, 0.55);
-      box-shadow: 0 0 45px rgba(244, 114, 182, 0.28);
+      border: 2.5px solid var(--border-strong);
+      box-shadow: var(--shadow-soft);
       transition: transform 0.08s ease, box-shadow 0.12s ease;
     }
     .zoe-nametag {
       position: absolute;
       top: 16px;
       left: 20px;
-      background: rgba(14, 11, 22, 0.74);
+      background: var(--glass-bg);
       backdrop-filter: blur(8px);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 8px 14px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
-    .zoe-nametag strong { font-size: 0.92rem; }
-    .zoe-nametag span { font-size: 0.76rem; color: var(--gold); }
+    .zoe-nametag strong { font-size: 0.9rem; color: var(--text); }
+    .zoe-nametag span { font-size: 0.76rem; color: var(--cyan); }
     .mood-pills {
-      position: absolute;
-      top: 16px;
-      right: 20px;
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
-      justify-content: flex-end;
-      max-width: 340px;
     }
     .self-pip {
       position: absolute;
       right: 20px;
       bottom: 20px;
-      width: 224px;
+      width: 212px;
       aspect-ratio: 16 / 10;
       border-radius: 16px;
       overflow: hidden;
-      background: #14101e;
-      border: 2px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      box-shadow: var(--shadow-soft);
       transition: border-color 0.18s ease, box-shadow 0.18s ease;
       z-index: 6;
     }
     .self-pip.talking {
       border-color: var(--mint);
-      box-shadow: 0 0 26px rgba(52, 211, 153, 0.55);
+      box-shadow: 0 0 22px rgba(52, 211, 153, 0.45);
     }
     .self-pip video {
       width: 100%;
@@ -454,9 +540,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
       left: 8px;
       bottom: 6px;
       font-size: 0.72rem;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
-      background: rgba(8, 7, 13, 0.72);
+      background: var(--glass-bg);
+      border: 1px solid var(--border);
       color: var(--text);
     }
     .self-pip .cam-off {
@@ -465,8 +552,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
       display: grid;
       place-items: center;
       color: var(--muted);
-      font-size: 0.85rem;
-      background: #151120;
+      font-size: 0.84rem;
+      background: var(--surface);
     }
     .captions {
       position: absolute;
@@ -474,31 +561,39 @@ HTML_PAGE = r"""<!DOCTYPE html>
       bottom: 18px;
       transform: translateX(-50%);
       max-width: min(640px, 72vw);
-      background: rgba(12, 10, 20, 0.82);
+      background: var(--glass-bg);
       backdrop-filter: blur(10px);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 10px 18px;
       text-align: center;
-      font-size: 0.98rem;
-      line-height: 1.4;
-      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+      font-size: 0.96rem;
+      line-height: 1.45;
+      color: var(--text);
+      box-shadow: var(--shadow-soft);
       z-index: 5;
     }
-    .captions .cap-who { font-size: 0.72rem; color: var(--rose); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
+    .captions .cap-who {
+      font-size: 0.72rem;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 2px;
+    }
     .drawer {
       position: absolute;
       left: 18px;
       bottom: 18px;
       width: 310px;
       max-height: 58vh;
-      background: rgba(18, 14, 28, 0.92);
+      background: var(--glass-bg);
       backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
       display: none;
       flex-direction: column;
       overflow: hidden;
+      box-shadow: var(--shadow-soft);
       z-index: 8;
     }
     .drawer.open { display: flex; }
@@ -511,37 +606,60 @@ HTML_PAGE = r"""<!DOCTYPE html>
       gap: 8px;
       font-size: 0.84rem;
     }
-    .dmsg { padding: 8px 10px; border-radius: 10px; line-height: 1.38; }
-    .dmsg.nick { background: #291e3e; align-self: flex-end; max-width: 90%; }
-    .dmsg.zoe { background: #181a2c; align-self: flex-start; max-width: 92%; border: 1px solid rgba(103, 232, 249, 0.22); }
+    .dmsg { padding: 8px 11px; border-radius: 12px; line-height: 1.4; color: var(--text); }
+    .dmsg.nick { background: var(--active-bg); border: 1px solid var(--active-border); align-self: flex-end; max-width: 90%; }
+    .dmsg.zoe { background: var(--surface2); align-self: flex-start; max-width: 92%; border: 1px solid var(--border); }
     .drawer-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--border); }
     .drawer-form input {
-      flex: 1; background: #100d18; color: var(--text);
-      border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 0.84rem;
+      flex: 1;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
     }
     .drawer-form button {
-      background: var(--rose); color: #160914; border: none; border-radius: 8px;
-      padding: 0 12px; font-weight: 700; cursor: pointer;
+      background: linear-gradient(135deg, #2E6E86, #4E9CB9);
+      color: #F5F5F7;
+      border: 1px solid var(--active-border);
+      border-radius: 999px;
+      padding: 0 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .call-dock-wrap {
+      background: var(--chrome);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
     }
     .call-bar {
+      width: 100%;
+      max-width: 820px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
       gap: 10px;
-      padding: 10px 16px;
-      background: rgba(14, 11, 22, 0.95);
-      border-top: 1px solid var(--border);
-      z-index: 10;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--panel, var(--surface));
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
     }
     .cbtn {
-      height: 46px;
+      min-height: 44px;
       padding: 0 16px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface2);
       color: var(--text);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -549,20 +667,92 @@ HTML_PAGE = r"""<!DOCTYPE html>
       gap: 7px;
       transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .cbtn:hover { transform: translateY(-1px); border-color: var(--rose); }
-    .cbtn.join { background: linear-gradient(135deg, #10b981, #059669); border-color: transparent; color: #041c13; padding: 0 24px; font-size: 0.95rem; }
-    .cbtn.hangup { background: linear-gradient(135deg, #e11d48, #be123c); border-color: transparent; color: white; padding: 0 22px; }
-    .cbtn.active { border-color: var(--cyan); background: #26203b; }
-    .cbtn.muted { border-color: #fb7185; color: #fda4af; }
-    select.csel {
-      height: 42px;
-      border-radius: 999px;
+    .cbtn:hover { transform: translateY(-1px); border-color: var(--mineral-mid); background: var(--active-bg); }
+    .cbtn.join {
+      background: linear-gradient(135deg, #2E6E86, #4E9CB9);
+      border-color: var(--active-border);
+      color: #F5F5F7;
+      padding: 0 22px;
+      font-size: 0.92rem;
+    }
+    .cbtn.hangup {
+      background: linear-gradient(135deg, #b91c48, #881337);
+      border-color: transparent;
+      color: #F5F5F7;
+      padding: 0 22px;
+    }
+    .cbtn.active { border-color: var(--active-border); background: var(--active-bg); }
+    .cbtn.muted { border-color: var(--crimson); color: var(--rose); }
+    details.call-drawer {
+      width: 100%;
+      max-width: 820px;
+      background: var(--surface);
       border: 1px solid var(--border);
-      background: var(--surface2);
-      color: var(--text);
-      padding: 0 12px;
-      font-size: 0.82rem;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    details.call-drawer[open] { border-color: var(--border-strong); }
+    summary.call-drawer-summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 40px;
+      padding: 6px 16px;
       cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-sec);
+      background: var(--chrome);
+      user-select: none;
+    }
+    summary.call-drawer-summary::-webkit-details-marker { display: none; }
+    summary.call-drawer-summary::after { content: "+"; font-weight: 700; color: var(--mineral-light); }
+    details.call-drawer[open] > summary.call-drawer-summary::after { content: "-"; }
+    html[data-theme="bone"] summary.call-drawer-summary::after { color: var(--mineral); }
+    .call-drawer-body {
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .call-selects {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    select, select.csel {
+      appearance: none;
+      -webkit-appearance: none;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background-color: var(--surface2);
+      color: var(--text);
+      padding: 8px 30px 8px 12px;
+      font-size: 0.82rem;
+      font-family: inherit;
+      cursor: pointer;
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position:
+        calc(100% - 14px) 50%,
+        calc(100% - 9px) 50%;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+    select:focus, select.csel:focus {
+      outline: none;
+      border-color: var(--mineral-mid);
+    }
+    select option, select optgroup {
+      background-color: var(--surface);
+      color: var(--text);
     }
     .overlay-join {
       position: absolute;
@@ -572,39 +762,56 @@ HTML_PAGE = r"""<!DOCTYPE html>
       align-items: center;
       justify-content: center;
       gap: 14px;
-      background: rgba(8, 7, 13, 0.56);
+      background: rgba(7, 7, 9, 0.56);
       backdrop-filter: blur(5px);
       z-index: 9;
     }
+    html[data-theme="bone"] .overlay-join {
+      background: rgba(233, 227, 211, 0.72);
+    }
     .overlay-join.hidden { display: none; }
     .big-join {
-      padding: 16px 34px;
+      min-height: 48px;
+      padding: 14px 32px;
       border-radius: 999px;
-      border: none;
-      background: linear-gradient(135deg, #34d399, #10b981);
-      color: #041d14;
-      font-size: 1.12rem;
-      font-weight: 800;
+      border: 1px solid var(--active-border);
+      background: linear-gradient(135deg, #2E6E86, #4E9CB9);
+      color: #F5F5F7;
+      font-size: 1.04rem;
+      font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 0 36px rgba(52, 211, 153, 0.45);
+      box-shadow: var(--shadow-soft);
     }
-    .big-join:hover { transform: scale(1.03); }
+    .big-join:hover { filter: brightness(1.08); transform: scale(1.02); }
     audio { display: none; }
+    @media (max-width: 780px) {
+      .call-bar { border-radius: 20px; }
+    }
   </style>
 </head>
 <body>
   <div class="app">
-    <header>
+    <header class="nuclide-embed-hide">
       <div class="h-left">
+        <span class="nuclide-glyph-squircle" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+            <defs>
+              <linearGradient id="nuclideVideoGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#2E6E86" />
+                <stop offset="55%" stop-color="#87BCCA" />
+                <stop offset="100%" stop-color="#E9E3D3" />
+              </linearGradient>
+            </defs>
+            <rect x="4" y="8" width="16" height="16" rx="4" stroke="url(#nuclideVideoGrad)" stroke-width="2.1" />
+            <path d="M20 13l8-4v14l-8-4" stroke="url(#nuclideVideoGrad)" stroke-width="2.1" stroke-linejoin="round" />
+          </svg>
+        </span>
         <span id="statusDot" class="dot"></span>
-        <div>
-          <div class="h-title">Zoe ⚘ ᵔᵕᵔ — Live Local Video Call</div>
-          <div class="h-sub">100% Offline Loopback ($0.00) · Research Partner Workbench · sentience_claimed=False</div>
-        </div>
+        <div class="h-title">Zoe - Live Local Video Call</div>
       </div>
       <div class="h-right">
         <span id="callTimer" class="chip">00:00</span>
-        <span id="stackChip" class="chip">Connecting…</span>
+        <span id="stackChip" class="chip">Connecting...</span>
       </div>
     </header>
 
@@ -612,12 +819,6 @@ HTML_PAGE = r"""<!DOCTYPE html>
       <div class="zoe-nametag">
         <strong>Zoe (Local Voice &amp; Mind)</strong>
         <span id="callStateText">Click Join Video Call to talk hands-free</span>
-      </div>
-
-      <div class="mood-pills" id="moodPills">
-        <span class="chip">Warmth 80</span>
-        <span class="chip">Excitement 45</span>
-        <span class="chip">Amusement 40</span>
       </div>
 
       <canvas id="zoeCanvas" width="720" height="720"></canvas>
@@ -634,53 +835,104 @@ HTML_PAGE = r"""<!DOCTYPE html>
 
       <div id="captions" class="captions">
         <div class="cap-who" id="capWho">Zoe</div>
-        <div id="capText">Hey Nick — click Join Video Call whenever you're ready. Just talk naturally and I'll listen and talk right back!</div>
+        <div id="capText">Hey Nick - click Join Video Call whenever you're ready. Just talk naturally and I'll listen and talk right back!</div>
       </div>
 
       <div id="chatDrawer" class="drawer">
         <div class="drawer-log" id="drawerLog"></div>
         <form class="drawer-form" onsubmit="event.preventDefault(); sendTyped();">
-          <input id="txtMsg" type="text" placeholder="Type a message mid-call…" autocomplete="off" />
+          <input id="txtMsg" type="text" placeholder="Type a message mid-call..." autocomplete="off" />
           <button type="submit">Send</button>
         </form>
       </div>
 
       <div id="joinOverlay" class="overlay-join">
-        <button class="big-join" onclick="joinCall()">📞 Join Video Call with Zoe</button>
-        <div style="color: var(--muted); font-size: 0.88rem; max-width: 420px; text-align: center;">
+        <button class="big-join" onclick="joinCall()">Join Video Call with Zoe</button>
+        <div style="color: var(--text-sec); font-size: 0.88rem; max-width: 420px; text-align: center;">
           Hands-free auto-listening mic + live webcam + real-time Kokoro voice &amp; reactive avatar. Press <strong>Space</strong> anytime to interrupt or send immediately.
         </div>
       </div>
     </div>
 
-    <div class="call-bar">
-      <button id="btnCall" class="cbtn join" onclick="toggleCall()">📞 Join Call</button>
-      <button id="btnMute" class="cbtn" onclick="toggleMute()">🎙️ Mic On</button>
-      <button id="btnCam" class="cbtn" onclick="toggleCam()">📷 Cam On</button>
-      <button id="btnSpeakNow" class="cbtn" onclick="manualTurnTrigger()" title="Tap or press Space to talk / send immediately">⚡ Speak / Interrupt</button>
-      <button id="btnChat" class="cbtn" onclick="toggleDrawer()">💬 Chat</button>
-      <select id="selAvatar" class="csel" onchange="switchAvatar()">
-        <option value="animated" selected>Avatar: Animated Zoe Face</option>
-        <option value="muse">Avatar: Observatory Muse Portrait</option>
-        <option value="ruby">Avatar: Living Ruby Gem</option>
-        <option value="friends">Avatar: Zoe &amp; Nick Crest</option>
-      </select>
-      <select id="selVoice" class="csel">
-        <option value="zoe" selected>Voice: Kokoro Zoe</option>
-        <option value="zoe-body">Voice: Physical Anatomy (zoe-body)</option>
-        <option value="zoe-native">Voice: Native 44-Phoneme</option>
-      </select>
-      <select id="selMode" class="csel">
-        <option value="fast_call" selected>Mode: Fast Call (0 Tokens)</option>
-        <option value="eliza_grounded">Mode: ELIZA Grounded (Dorothy Library)</option>
-        <option value="frontier">Mode: Frontier Zoe (Full Computer Access)</option>
-      </select>
+    <div class="call-dock-wrap">
+      <div class="call-bar">
+        <button id="btnCall" class="cbtn join" onclick="toggleCall()">Join Call</button>
+        <button id="btnMute" class="cbtn" onclick="toggleMute()">Mic On</button>
+        <button id="btnCam" class="cbtn" onclick="toggleCam()">Cam On</button>
+        <button id="btnSpeakNow" class="cbtn" onclick="manualTurnTrigger()" title="Tap or press Space to talk / send immediately">Speak / Interrupt</button>
+        <button id="btnChat" class="cbtn" onclick="toggleDrawer()">Chat</button>
+      </div>
+
+      <details class="call-drawer">
+        <summary class="call-drawer-summary">Call Settings, Avatar &amp; Mood Telemetry</summary>
+        <div class="call-drawer-body">
+          <div class="call-selects">
+            <select id="selAvatar" class="csel" onchange="switchAvatar()">
+              <option value="animated" selected>Avatar: Animated Zoe Face</option>
+              <option value="muse">Avatar: Observatory Muse Portrait</option>
+              <option value="ruby">Avatar: Living Ruby Gem</option>
+              <option value="friends">Avatar: Zoe &amp; Nick Crest</option>
+            </select>
+            <select id="selVoice" class="csel">
+              <option value="zoe" selected>Voice: Kokoro Zoe</option>
+              <option value="zoe-body">Voice: Physical Anatomy (zoe-body)</option>
+              <option value="zoe-native">Voice: Native 44-Phoneme</option>
+            </select>
+            <select id="selMode" class="csel">
+              <option value="fast_call" selected>Mode: Fast Call (0 Tokens)</option>
+              <option value="eliza_grounded">Mode: ELIZA Grounded (Dorothy Library)</option>
+              <option value="frontier">Mode: Frontier Zoe (Full Computer Access)</option>
+            </select>
+          </div>
+          <div class="mood-pills" id="moodPills">
+            <span class="chip">Warmth 80</span>
+            <span class="chip">Excitement 45</span>
+            <span class="chip">Amusement 40</span>
+          </div>
+        </div>
+      </details>
     </div>
   </div>
 
   <audio id="zoeAudio" crossorigin="anonymous"></audio>
 
   <script>
+    (function () {
+      var root = (typeof document !== 'undefined' && document.documentElement) ? document.documentElement : null;
+      if (!root || typeof window === 'undefined' || !window.location || typeof URLSearchParams !== 'function') return;
+      var sp = new URLSearchParams(window.location.search || '');
+      if (sp.get('embed') === '1' && typeof root.setAttribute === 'function') root.setAttribute('data-embed', '1');
+      var qTheme = sp.get('theme');
+      if (qTheme === 'bone' && typeof root.setAttribute === 'function') root.setAttribute('data-theme', 'bone');
+      else if (qTheme === 'obsidian' && typeof root.removeAttribute === 'function') root.removeAttribute('data-theme');
+    })();
+
+    function isLoopbackOrigin(origin) {
+      if (!origin || origin === 'null') return false;
+      try {
+        var u = new URL(origin);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+        var h = (u.hostname || '').toLowerCase();
+        return h === '127.0.0.1' || h === 'localhost' || h === '[::1]' || h === '::1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('message', function (ev) {
+        if (!ev || !isLoopbackOrigin(ev.origin)) return;
+        if (!ev.data || ev.data.type !== 'zoe-theme-sync') return;
+        var root = document.documentElement;
+        if (!root) return;
+        if (ev.data.theme === 'bone' && typeof root.setAttribute === 'function') {
+          root.setAttribute('data-theme', 'bone');
+        } else if (ev.data.theme === 'obsidian' && typeof root.removeAttribute === 'function') {
+          root.removeAttribute('data-theme');
+        }
+      });
+    }
+
     const canvas = document.getElementById('zoeCanvas');
     const ctx = canvas.getContext('2d');
     const portraitWrap = document.getElementById('portraitWrap');
@@ -790,21 +1042,21 @@ HTML_PAGE = r"""<!DOCTYPE html>
       setupOutputAnalyser();
       if (outAudioCtx && outAudioCtx.state === 'suspended') await outAudioCtx.resume();
       isZoeSpeaking = true;
-      setCallState('speaking', 'Zoe is speaking…');
+      setCallState('speaking', 'Zoe is speaking...');
       setCaption('Zoe', text);
       zoeAudio.src = url;
       try {
         await zoeAudio.play();
       } catch (e) {
         isZoeSpeaking = false;
-        setCallState('live', 'Listening hands-free…');
+        setCallState('live', 'Listening hands-free...');
       }
     }
 
     zoeAudio.onended = () => {
       isZoeSpeaking = false;
       cooldownUntil = performance.now() + 380;
-      if (inCall) setCallState('live', micMuted ? 'Mic muted' : 'Listening hands-free…');
+      if (inCall) setCallState('live', micMuted ? 'Mic muted' : 'Listening hands-free...');
     };
 
     function interruptZoe() {
@@ -822,7 +1074,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
       isThinking = true;
       addLog('Nick', clean);
       setCaption('Nick', clean);
-      setCallState('live', 'Zoe is replying…');
+      setCallState('live', 'Zoe is replying...');
       try {
         const resp = await fetch('/api/call-turn', {
           method: 'POST',
@@ -841,11 +1093,11 @@ HTML_PAGE = r"""<!DOCTYPE html>
           await playZoeReply(data.audio_url, data.reply);
         } else {
           setCaption('Zoe', data.reply);
-          setCallState('live', 'Listening hands-free…');
+          setCallState('live', 'Listening hands-free...');
         }
       } catch (e) {
         setCaption('System', 'Call hiccup: ' + e.message);
-        setCallState('live', 'Listening hands-free…');
+        setCallState('live', 'Listening hands-free...');
       } finally {
         isThinking = false;
       }
@@ -871,11 +1123,11 @@ HTML_PAGE = r"""<!DOCTYPE html>
         const elapsed = performance.now() - speechStartedAt;
         const blob = new Blob(recChunks, { type: mime });
         if (elapsed < MIN_SPEECH_MS || blob.size < 900) {
-          if (inCall && !isZoeSpeaking && !isThinking) setCallState('live', 'Listening hands-free…');
+          if (inCall && !isZoeSpeaking && !isThinking) setCallState('live', 'Listening hands-free...');
           return;
         }
         isThinking = true;
-        setCallState('live', 'Hearing you (offline Whisper)…');
+        setCallState('live', 'Hearing you (offline Whisper)...');
         try {
           const resp = await fetch('/api/listen', {
             method: 'POST',
@@ -893,13 +1145,13 @@ HTML_PAGE = r"""<!DOCTYPE html>
           setCaption('System', 'Mic listen error: ' + e.message);
         }
         isThinking = false;
-        if (inCall && !isZoeSpeaking) setCallState('live', 'Listening hands-free…');
+        if (inCall && !isZoeSpeaking) setCallState('live', 'Listening hands-free...');
       };
       isCapturingSpeech = true;
       speechStartedAt = performance.now();
       lastVoiceAt = speechStartedAt;
       mediaRecorder.start();
-      setCallState('listening', 'Hearing Nick speak…');
+      setCallState('listening', 'Hearing Nick speak...');
     }
 
     function stopUtteranceCapture() {
@@ -930,7 +1182,6 @@ HTML_PAGE = r"""<!DOCTYPE html>
           });
           camEnabled = true;
         } catch (camErr) {
-          // Graceful fallback to audio-only if camera permission denied or busy
           localStream = await navigator.mediaDevices.getUserMedia({
             video: false,
             audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -956,10 +1207,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
         callStartMs = Date.now();
         joinOverlay.classList.add('hidden');
         document.getElementById('btnCall').className = 'cbtn hangup';
-        document.getElementById('btnCall').textContent = '📴 End Call';
-        document.getElementById('btnMute').textContent = '🎙️ Mic On';
-        document.getElementById('btnCam').textContent = camEnabled ? '📷 Cam On' : '📷 Cam Off';
-        setCallState('live', 'Connected — listening hands-free…');
+        document.getElementById('btnCall').textContent = 'End Call';
+        document.getElementById('btnMute').textContent = 'Mic On';
+        document.getElementById('btnCam').textContent = camEnabled ? 'Cam On' : 'Cam Off';
+        setCallState('live', 'Connected - listening hands-free...');
 
         timerHandle = setInterval(() => {
           const s = Math.floor((Date.now() - callStartMs) / 1000);
@@ -968,10 +1219,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
           document.getElementById('callTimer').textContent = `${mm}:${ss}`;
         }, 1000);
 
-        // Warm spoken hello from Zoe when you join the call!
         await sendUtterance("Hey Zoe, I just joined our video call! Say a quick warm hello.");
       } catch (e) {
-        setCaption('System', 'Please allow microphone/camera access in Brave: ' + e.message);
+        setCaption('System', 'Please allow microphone/camera access: ' + e.message);
       }
     }
 
@@ -986,9 +1236,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
       camOffMsg.style.display = 'grid';
       joinOverlay.classList.remove('hidden');
       document.getElementById('btnCall').className = 'cbtn join';
-      document.getElementById('btnCall').textContent = '📞 Join Call';
+      document.getElementById('btnCall').textContent = 'Join Call';
       document.getElementById('callTimer').textContent = '00:00';
-      setCallState('', 'Call ended — click Join anytime to reconnect');
+      setCallState('', 'Call ended - click Join anytime to reconnect');
     }
 
     function toggleCall() { inCall ? leaveCall() : joinCall(); }
@@ -998,7 +1248,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
       micMuted = !micMuted;
       localStream.getAudioTracks().forEach(t => { t.enabled = !micMuted; });
       const b = document.getElementById('btnMute');
-      b.textContent = micMuted ? '🔇 Muted' : '🎙️ Mic On';
+      b.textContent = micMuted ? 'Muted' : 'Mic On';
       b.classList.toggle('muted', micMuted);
       if (micMuted) stopUtteranceCapture();
     }
@@ -1010,7 +1260,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
       camEnabled = !camEnabled;
       vt.forEach(t => { t.enabled = camEnabled; });
       camOffMsg.style.display = camEnabled ? 'none' : 'grid';
-      document.getElementById('btnCam').textContent = camEnabled ? '📷 Cam On' : '📷 Cam Off';
+      document.getElementById('btnCam').textContent = camEnabled ? 'Cam On' : 'Cam Off';
     }
 
     window.addEventListener('keydown', (e) => {
@@ -1020,14 +1270,12 @@ HTML_PAGE = r"""<!DOCTYPE html>
       }
     });
 
-    // Main 60fps animation & hands-free VAD loop
     const micBuf = new Float32Array(512);
     const outBuf = new Uint8Array(64);
 
     function frame(now) {
       requestAnimationFrame(frame);
 
-      // 1. Sample Nick's mic level + hands-free VAD
       nickLevel = 0;
       if (inCall && micAnalyser && !micMuted) {
         micAnalyser.getFloatTimeDomainData(micBuf);
@@ -1049,7 +1297,6 @@ HTML_PAGE = r"""<!DOCTYPE html>
         selfPip.classList.remove('talking');
       }
 
-      // 2. Sample Zoe's spoken audio level
       let targetZoe = 0;
       if (outAnalyser && isZoeSpeaking) {
         outAnalyser.getByteFrequencyData(outBuf);
@@ -1059,19 +1306,17 @@ HTML_PAGE = r"""<!DOCTYPE html>
       }
       zoeLevel = zoeLevel * 0.65 + targetZoe * 0.35;
 
-      // 3. Animate portrait mode if active
       if (portraitWrap.style.display === 'flex') {
         const sc = 1 + zoeLevel * 0.045 + Math.sin(now * 0.0022) * 0.008;
         portraitImg.style.transform = `scale(${sc.toFixed(4)})`;
-        const glow = Math.round(24 + zoeLevel * 58);
+        const glow = Math.round(24 + zoeLevel * 54);
         portraitImg.style.boxShadow = isZoeSpeaking
-          ? `0 0 ${glow}px rgba(103, 232, 249, 0.72)`
+          ? `0 0 ${glow}px rgba(135, 188, 202, 0.68)`
           : isCapturingSpeech
-            ? `0 0 38px rgba(244, 114, 182, 0.7)`
-            : `0 0 34px rgba(244, 114, 182, 0.28)`;
+            ? `0 0 36px rgba(217, 119, 151, 0.58)`
+            : `0 0 28px rgba(46, 110, 134, 0.30)`;
       }
 
-      // 4. Animate expressive living canvas face
       if (canvas.style.display !== 'none') drawZoeFace(now);
     }
 
@@ -1080,13 +1325,15 @@ HTML_PAGE = r"""<!DOCTYPE html>
       const cx = W / 2, cy = H / 2;
       ctx.clearRect(0, 0, W, H);
 
+      const isBone = document.documentElement.getAttribute('data-theme') === 'bone';
+      const fadeStop = isBone ? 'rgba(233, 227, 211, 0)' : 'rgba(7, 7, 9, 0)';
+
       const breathe = Math.sin(now * 0.0021) * 5;
       const sway = Math.sin(now * 0.0013) * 4;
       const warmth = (moodState.warmth ?? 80) / 127;
       const excite = (moodState.excitement ?? 45) / 127;
       const amuse = (moodState.amusement ?? 40) / 127;
 
-      // Blink timing
       if (now > nextBlinkAt) {
         blinkState = 1;
         nextBlinkAt = now + 2600 + Math.random() * 2800;
@@ -1094,28 +1341,26 @@ HTML_PAGE = r"""<!DOCTYPE html>
       blinkState *= 0.78;
       const eyeOpen = Math.max(0.08, 1 - blinkState * 1.1);
 
-      // Outer audio-reactive botanical halo
       const haloR = 235 + zoeLevel * 38 + nickLevel * 18 + Math.sin(now * 0.003) * 6;
       const grad = ctx.createRadialGradient(cx, cy, 110, cx, cy, haloR + 70);
       if (isZoeSpeaking) {
-        grad.addColorStop(0, 'rgba(103, 232, 249, 0.34)');
-        grad.addColorStop(0.55, 'rgba(244, 114, 182, 0.22)');
-        grad.addColorStop(1, 'rgba(8, 7, 13, 0)');
+        grad.addColorStop(0, 'rgba(135, 188, 202, 0.34)');
+        grad.addColorStop(0.55, 'rgba(46, 110, 134, 0.22)');
+        grad.addColorStop(1, fadeStop);
       } else if (isCapturingSpeech) {
-        grad.addColorStop(0, 'rgba(244, 114, 182, 0.36)');
-        grad.addColorStop(0.6, 'rgba(245, 185, 113, 0.16)');
-        grad.addColorStop(1, 'rgba(8, 7, 13, 0)');
+        grad.addColorStop(0, 'rgba(217, 119, 151, 0.32)');
+        grad.addColorStop(0.6, 'rgba(217, 184, 122, 0.16)');
+        grad.addColorStop(1, fadeStop);
       } else {
-        grad.addColorStop(0, 'rgba(225, 29, 72, 0.22)');
-        grad.addColorStop(0.6, 'rgba(147, 51, 234, 0.12)');
-        grad.addColorStop(1, 'rgba(8, 7, 13, 0)');
+        grad.addColorStop(0, 'rgba(46, 110, 134, 0.24)');
+        grad.addColorStop(0.6, 'rgba(135, 188, 202, 0.10)');
+        grad.addColorStop(1, fadeStop);
       }
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(cx, cy, haloR + 70, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rotating 9-petal geometric ring
       ctx.save();
       ctx.translate(cx + sway * 0.6, cy + breathe * 0.6);
       ctx.rotate(now * 0.00022);
@@ -1124,31 +1369,30 @@ HTML_PAGE = r"""<!DOCTYPE html>
         const pr = 212 + Math.sin(now * 0.004 + i) * 6 + zoeLevel * 22;
         const px = Math.cos(a) * pr;
         const py = Math.sin(a) * pr;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(244, 114, 182, 0.45)' : 'rgba(245, 185, 113, 0.42)';
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(135, 188, 202, 0.50)' : 'rgba(233, 227, 211, 0.42)';
+        if (isBone && i % 2 === 1) ctx.fillStyle = 'rgba(46, 110, 134, 0.42)';
         ctx.beginPath();
         ctx.arc(px, py, 5.5 + zoeLevel * 4, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
 
-      // Main obsidian medallion face
       ctx.save();
       ctx.translate(cx + sway, cy + breathe);
 
       const faceGrad = ctx.createRadialGradient(-35, -55, 25, 0, 0, 182);
-      faceGrad.addColorStop(0, '#3a2448');
-      faceGrad.addColorStop(0.65, '#1d142b');
-      faceGrad.addColorStop(1, '#120d1c');
+      faceGrad.addColorStop(0, '#1C2A32');
+      faceGrad.addColorStop(0.65, '#11161B');
+      faceGrad.addColorStop(1, '#0B0C10');
       ctx.fillStyle = faceGrad;
-      ctx.strokeStyle = isZoeSpeaking ? '#67e8f9' : isCapturingSpeech ? '#f472b6' : '#f5b971';
+      ctx.strokeStyle = isZoeSpeaking ? '#87BCCA' : isCapturingSpeech ? '#d97797' : '#4E9CB9';
       ctx.lineWidth = 3.5 + zoeLevel * 3;
       ctx.beginPath();
       ctx.arc(0, 0, 178, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Subtle rose forehead gem crest
-      ctx.fillStyle = '#f472b6';
+      ctx.fillStyle = '#87BCCA';
       ctx.beginPath();
       ctx.moveTo(0, -124);
       ctx.lineTo(13, -104);
@@ -1157,18 +1401,15 @@ HTML_PAGE = r"""<!DOCTYPE html>
       ctx.closePath();
       ctx.fill();
 
-      // Warm cheek blush
-      ctx.fillStyle = `rgba(244, 114, 182, ${(0.12 + warmth * 0.14).toFixed(3)})`;
+      ctx.fillStyle = `rgba(217, 119, 151, ${(0.10 + warmth * 0.14).toFixed(3)})`;
       ctx.beginPath(); ctx.ellipse(-74, 20, 28, 16, 0, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(74, 20, 28, 16, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Expressive eyes
       const eyeY = -22;
       const browLift = excite * 10 + amuse * 6 + zoeLevel * 5;
       for (const side of [-1, 1]) {
         const ex = side * 56;
-        // Eyebrow
-        ctx.strokeStyle = '#f5b971';
+        ctx.strokeStyle = '#E9E3D3';
         ctx.lineWidth = 4;
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -1176,8 +1417,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
         ctx.quadraticCurveTo(ex, eyeY - 40 - browLift, ex + 26, eyeY - 28 - browLift * 0.4);
         ctx.stroke();
 
-        // Eye glow
-        ctx.fillStyle = '#fdf8ff';
+        ctx.fillStyle = '#F5F5F7';
         ctx.beginPath();
         ctx.ellipse(ex, eyeY, 21, 18 * eyeOpen, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -1185,11 +1425,11 @@ HTML_PAGE = r"""<!DOCTYPE html>
         if (eyeOpen > 0.25) {
           const lookX = Math.sin(now * 0.0009) * 3;
           const lookY = Math.cos(now * 0.0007) * 2;
-          ctx.fillStyle = '#4c1d95';
+          ctx.fillStyle = '#2E6E86';
           ctx.beginPath();
           ctx.arc(ex + lookX, eyeY + lookY, 11, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#67e8f9';
+          ctx.fillStyle = '#87BCCA';
           ctx.beginPath();
           ctx.arc(ex + lookX, eyeY + lookY, 6, 0, Math.PI * 2);
           ctx.fill();
@@ -1200,16 +1440,15 @@ HTML_PAGE = r"""<!DOCTYPE html>
         }
       }
 
-      // Live audio-reactive mouth / smile
       const mouthY = 58;
       const smileCurve = 20 + amuse * 18 + warmth * 10;
       const openH = Math.max(2, zoeLevel * 44);
-      ctx.strokeStyle = '#f472b6';
+      ctx.strokeStyle = '#87BCCA';
       ctx.lineWidth = 5;
       ctx.lineCap = 'round';
 
       if (zoeLevel > 0.05) {
-        ctx.fillStyle = '#3b0724';
+        ctx.fillStyle = '#18242C';
         ctx.beginPath();
         ctx.moveTo(-42, mouthY);
         ctx.quadraticCurveTo(0, mouthY - 8, 42, mouthY);
@@ -1232,10 +1471,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
         const st = await (await fetch('/api/status')).json();
         const s = st.services || {};
         const okCount = ['ears', 'llm', 'eliza', 'voice'].filter(k => s[k]).length;
-        document.getElementById('stackChip').textContent = `ONLINE · ${okCount}/4 Local Engines`;
+        document.getElementById('stackChip').textContent = `ONLINE | ${okCount}/4 Local Engines`;
         updateMoodPills(st.mood);
       } catch (e) {
-        document.getElementById('stackChip').textContent = 'Reconnecting…';
+        document.getElementById('stackChip').textContent = 'Reconnecting...';
       }
     }
     refreshStatus();

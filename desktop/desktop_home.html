@@ -4102,13 +4102,15 @@ Glioblastoma botanical screening lane</textarea></label>
         const tauHdr = document.createElement('strong');
         tauHdr.textContent = 'EQ-17 Adaptive Tau Profile';
         tauBox.appendChild(tauHdr);
-        tauBox.appendChild(document.createTextNode(noEmDash(
+        const tauVal = document.createElement('span');
+        tauVal.textContent = noEmDash(
           'tau*=' + Number(tauProf.tau_star !== undefined ? tauProf.tau_star : (gistTrack.tau_star || 0)).toFixed(4) +
           ' | eff_tau=' + Number(gistTrack.effective_tau !== undefined ? gistTrack.effective_tau : (tauProf.effective_tau || 0)).toFixed(4) +
           ' | tier=' + String(tauProf.stake_tier || gistTrack.stake_tier || 'standard') +
           ' | ruler=' + String(tauProf.value_ruler_eq07 || gistTrack.value_ruler_eq07 || 'phi_band') +
           ' | clusters=' + String(gistTrack.cluster_count_c_tau !== undefined ? gistTrack.cluster_count_c_tau : '--')
-        )));
+        );
+        tauBox.appendChild(tauVal);
         kvGrid.appendChild(tauBox);
 
         const eq18Box = document.createElement('div');
@@ -4117,12 +4119,14 @@ Glioblastoma botanical screening lane</textarea></label>
         eq18Hdr.textContent = 'EQ-18 Top-K Schur-Convex Bounds';
         eq18Box.appendChild(eq18Hdr);
         const aBounds = Array.isArray(eq18.a_tau_bounds) ? ('[' + eq18.a_tau_bounds.join(', ') + ']') : '--';
-        eq18Box.appendChild(document.createTextNode(noEmDash(
+        const eq18Val = document.createElement('span');
+        eq18Val.textContent = noEmDash(
           'Phi_4=[' + Number(eq18.phi4_min || 0).toFixed(6) + ', ' + Number(eq18.phi4_max || 0).toFixed(6) + ']' +
           ' | A_tau=' + aBounds +
           ' | top_k_mass=' + Number(eq18.top_k_mass || 0).toFixed(4) +
           ' (k=' + String(eq18.k_observed !== undefined ? eq18.k_observed : '--') + ', N=' + String(eq18.vocab_size_n || 151936) + ')'
-        )));
+        );
+        eq18Box.appendChild(eq18Val);
         kvGrid.appendChild(eq18Box);
 
         if (thm15) {
@@ -4131,12 +4135,14 @@ Glioblastoma botanical screening lane</textarea></label>
           const xfHdr = document.createElement('strong');
           xfHdr.textContent = 'THM-15 Cross-Family Referee';
           xfBox.appendChild(xfHdr);
-          xfBox.appendChild(document.createTextNode(noEmDash(
+          const xfVal = document.createElement('span');
+          xfVal.textContent = noEmDash(
             String(thm15.primary_model_id || 'primary') + ' vs ' + String(thm15.secondary_model_id || 'referee') +
             ' | C_K=' + Number(thm15.coherence_c_k || 0).toFixed(4) +
             ' | D_K=' + Number(thm15.diversity_d_k || 0).toFixed(4) +
             ' | ' + String(thm15.verdict || 'NOT_RUN')
-          )));
+          );
+          xfBox.appendChild(xfVal);
           kvGrid.appendChild(xfBox);
         }
         vBody.appendChild(kvGrid);
@@ -4147,12 +4153,14 @@ Glioblastoma botanical screening lane</textarea></label>
           const citeHdr = document.createElement('strong');
           citeHdr.textContent = 'EQ-16 Counterfactual Citation Audit (' + String(citeAudit.status || 'NONE') + ')';
           citeBox.appendChild(citeHdr);
-          citeBox.appendChild(document.createTextNode(noEmDash(
+          const citeVal = document.createElement('span');
+          citeVal.textContent = noEmDash(
             'evaluated=' + String(citeAudit.sources_evaluated || 0) +
             ' | causal_retained=' + String(citeAudit.causal_citations_retained || 0) +
             ' | decorative_stripped=' + String(citeAudit.decorative_citations_stripped || 0) +
             ' | unattached_veto=' + String(Boolean(citeAudit.unattached_evidence_trap_veto))
-          )));
+          );
+          citeBox.appendChild(citeVal);
           vBody.appendChild(citeBox);
 
           if (Array.isArray(citeAudit.audited_sources) && citeAudit.audited_sources.length) {

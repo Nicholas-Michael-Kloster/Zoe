@@ -1,6 +1,45 @@
 (() => {
   "use strict";
 
+  (function initNuclideThemeAndEmbed() {
+    var root = (typeof document !== "undefined" && document.documentElement) ? document.documentElement : null;
+    if (!root || typeof window === "undefined" || !window.location || typeof URLSearchParams !== "function") return;
+    var sp = new URLSearchParams(window.location.search || "");
+    if (sp.get("embed") === "1" && typeof root.setAttribute === "function") root.setAttribute("data-embed", "1");
+    var qTheme = sp.get("theme");
+    if (qTheme === "bone" && typeof root.setAttribute === "function") root.setAttribute("data-theme", "bone");
+    else if (qTheme === "obsidian" && typeof root.removeAttribute === "function") root.removeAttribute("data-theme");
+  })();
+
+  function isLoopbackOrigin(origin) {
+    if (!origin || origin === "null") return false;
+    try {
+      var u = new URL(origin);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+      var h = (u.hostname || "").toLowerCase();
+      return h === "127.0.0.1" || h === "localhost" || h === "[::1]" || h === "::1";
+    } catch (e) {
+      return false;
+    }
+  }
+
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("message", function (ev) {
+      if (!ev || !isLoopbackOrigin(ev.origin)) return;
+      if (!ev.data || ev.data.type !== "zoe-theme-sync") return;
+      var root = document.documentElement;
+      if (!root) return;
+      if (ev.data.theme === "bone" && typeof root.setAttribute === "function") {
+        root.setAttribute("data-theme", "bone");
+      } else if (ev.data.theme === "obsidian" && typeof root.removeAttribute === "function") {
+        root.removeAttribute("data-theme");
+      }
+      if (typeof renderXrayCanvas === "function") renderXrayCanvas(STATE.lastXray, STATE.lastModeLabel);
+      if (typeof renderChladniCanvas === "function") renderChladniCanvas(STATE.lastCymatics);
+      if (typeof renderWaterfallCanvas === "function") renderWaterfallCanvas(null, STATE.lastModeLabel);
+    });
+  }
+
   const CC_KEYS = ["excitement", "boredom", "warmth", "amusement", "irritation"];
   const STATE = {
     status: null,
@@ -201,11 +240,12 @@
     if (!ctx) return;
     const w = canvas.width;
     const h = canvas.height;
-    ctx.fillStyle = "#040811";
+    const isBone = document.documentElement?.getAttribute("data-theme") === "bone";
+    ctx.fillStyle = isBone ? "#F3EFE4" : "#070709";
     ctx.fillRect(0, 0, w, h);
 
     // Subtle reference grid
-    ctx.strokeStyle = "#17253f";
+    ctx.strokeStyle = isBone ? "rgba(14, 16, 18, 0.10)" : "rgba(233, 227, 211, 0.08)";
     ctx.lineWidth = 1;
     for (let x = 32; x < w; x += 48) {
       ctx.beginPath();
@@ -270,9 +310,9 @@
       ctx.lineTo(px, midY + half);
     }
     ctx.closePath();
-    ctx.fillStyle = (hasBody || STATE.sculpt.active) ? "rgba(92, 225, 230, 0.22)" : "rgba(240, 163, 223, 0.18)";
+    ctx.fillStyle = (hasBody || STATE.sculpt.active) ? "rgba(78, 156, 185, 0.24)" : "rgba(135, 188, 202, 0.16)";
     ctx.fill();
-    ctx.strokeStyle = (hasBody || STATE.sculpt.active) ? "#5ce1e6" : "#f0a3df";
+    ctx.strokeStyle = (hasBody || STATE.sculpt.active) ? "#4E9CB9" : "#87BCCA";
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -282,9 +322,9 @@
       const ty = midY - Math.max(2, STATE.sculpt.tongue_diam * scaleY);
       ctx.beginPath();
       ctx.arc(tx, ty, 6, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(92, 225, 230, 0.35)";
+      ctx.fillStyle = "rgba(135, 188, 202, 0.35)";
       ctx.fill();
-      ctx.strokeStyle = "#5ce1e6";
+      ctx.strokeStyle = "#87BCCA";
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
@@ -313,11 +353,11 @@
     ];
     bars.forEach((b, idx) => {
       const by = 28 + idx * 54;
-      ctx.fillStyle = "#132038";
+      ctx.fillStyle = isBone ? "#E9E3D3" : "#141418";
       ctx.fillRect(gx, by, 96, 14);
       ctx.fillStyle = b.color;
       ctx.fillRect(gx, by, Math.round(96 * b.val), 14);
-      ctx.fillStyle = "#94a8c4";
+      ctx.fillStyle = isBone ? "#4A4E54" : "#A1A6AE";
       ctx.font = "11px ui-monospace, monospace";
       ctx.fillText(`${b.name} ${Math.round(b.val * 100)}%`, gx, by + 28);
     });
@@ -325,7 +365,7 @@
     const formants = (hasBody && Array.isArray(xray.formants_hz) && xray.formants_hz.length)
       ? xray.formants_hz.slice(0, 3).map((f) => Math.round(f)).join("/")
       : "F1..F3 synth";
-    ctx.fillStyle = "#e8eef7";
+    ctx.fillStyle = isBone ? "#0E1012" : "#F5F5F7";
     ctx.font = "11px ui-monospace, monospace";
     ctx.fillText(`TRACT 44-SEG [${labelText.slice(0, 22)}] | F=${formants}`, 16, 20);
     if ($("xray-readout")) {
@@ -400,7 +440,8 @@
     if (!ctx) return;
     const w = canvas.width;
     const h = canvas.height;
-    ctx.fillStyle = "#040811";
+    const isBone = document.documentElement?.getAttribute("data-theme") === "bone";
+    ctx.fillStyle = isBone ? "#F3EFE4" : "#070709";
     ctx.fillRect(0, 0, w, h);
 
     const mat = wf && Array.isArray(wf.db_matrix) && wf.db_matrix.length ? wf.db_matrix : null;
@@ -415,9 +456,9 @@
           const db = Number(row[fi]);
           const norm = Math.max(0, Math.min(1, (db + 85.0) / 75.0));
           if (norm <= 0.05) continue;
-          const r = Math.round(14 + norm * 228);
-          const g = Math.round(23 + norm * 165);
-          const b = Math.round(45 + norm * 185);
+          const r = Math.round(28 + norm * 205);
+          const g = Math.round(70 + norm * 150);
+          const b = Math.round(96 + norm * 130);
           ctx.fillStyle = `rgb(${r},${g},${b})`;
           const px = Math.floor(ti * cellW);
           const py = Math.floor(h - 20 - (fi + 1) * cellH);
@@ -426,7 +467,7 @@
       }
     } else {
       // Idle harmonic comb preview
-      ctx.strokeStyle = "#223454";
+      ctx.strokeStyle = isBone ? "rgba(14, 16, 18, 0.12)" : "rgba(233, 227, 211, 0.10)";
       ctx.lineWidth = 1;
       for (let y = 24; y < h - 20; y += 28) {
         ctx.beginPath();
@@ -434,7 +475,7 @@
         ctx.lineTo(w - 12, y);
         ctx.stroke();
       }
-      ctx.strokeStyle = "#5ce1e6";
+      ctx.strokeStyle = "#4E9CB9";
       ctx.lineWidth = 2;
       ctx.beginPath();
       for (let x = 0; x < w; x += 4) {
@@ -445,9 +486,9 @@
       ctx.stroke();
     }
 
-    ctx.fillStyle = "#94a8c4";
+    ctx.fillStyle = isBone ? "#4A4E54" : "#A1A6AE";
     ctx.font = "11px ui-monospace, monospace";
-    ctx.fillText(`0 Hz — 4200 Hz | ${labelText}`, 10, h - 6);
+    ctx.fillText(`0 Hz - 4200 Hz | ${labelText}`, 10, h - 6);
     if ($("waterfall-readout")) {
       $("waterfall-readout").textContent = labelText;
     }

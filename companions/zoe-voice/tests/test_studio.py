@@ -949,3 +949,55 @@ def test_studio_ui_sing_forwards_voice_and_preserves_animal_presets(studio) -> N
     whale_samples = sf.read(io.BytesIO(base64.b64decode(res_whale["audio_b64"])), dtype="float32")[0].shape[0]
     native_samples = sf.read(io.BytesIO(base64.b64decode(json.loads(b_nat_perf_dir)["audio_b64"])), dtype="float32")[0].shape[0]
     assert whale_samples > native_samples + 2000
+
+
+def test_studio_obsidian_bone_embed_and_theme_sync(studio) -> None:
+    """Verify Voice Studio static assets implement Obsidian + Bone, ?embed=1, zoe-theme-sync, and zero em-dashes."""
+    base, _ = studio
+    code_h, _, raw_h = _http_req(f"{base}/?embed=1&theme=bone")
+    code_c, _, raw_c = _http_req(f"{base}/static/style.css")
+    code_j, _, raw_j = _http_req(f"{base}/static/app.js")
+    assert code_h == 200 and code_c == 200 and code_j == 200
+
+    html = raw_h.decode("utf-8")
+    css = raw_c.decode("utf-8")
+    js = raw_j.decode("utf-8")
+    combined = html + "\n" + css + "\n" + js
+
+    for label, text in (("index.html", html), ("style.css", css), ("app.js", js)):
+        assert "\u2014" not in text, f"U+2014 em dash found in {label}"
+        assert "&mdash;" not in text and "&#8212;" not in text
+        assert EXTERNAL_URL_RE.findall(text) == [], f"External CDN URL in {label}"
+
+    for dom_id in ("voice-select", "song-select", "midi-fmt", "midi-tpb", "score-input", "btn-perform", "btn-sing"):
+        assert f'id="{dom_id}"' in html, f"Preserved ID #{dom_id} missing from index.html"
+
+    assert "#070709" in combined.lower()
+    assert "#e9e3d3" in combined.lower()
+    assert 'data-theme="bone"' in combined or "data-theme='bone'" in combined
+    assert "data-embed" in combined
+    assert "zoe-theme-sync" in combined
+
+    playwright = pytest.importorskip("playwright.sync_api")
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            executable_path="/usr/bin/google-chrome",
+            headless=True,
+            args=["--no-sandbox"],
+        )
+        try:
+            page = browser.new_page(viewport={"width": 1280, "height": 800})
+            page.goto(f"{base}/?embed=1&theme=bone", wait_until="domcontentloaded")
+            assert page.evaluate("() => document.documentElement.getAttribute('data-embed')") == "1"
+            assert page.evaluate("() => document.documentElement.getAttribute('data-theme')") == "bone"
+            page.evaluate(
+                "() => window.postMessage({ type: 'zoe-theme-sync', theme: 'obsidian' }, window.location.origin)"
+            )
+            page.wait_for_function("() => document.documentElement.getAttribute('data-theme') !== 'bone'", timeout=3000)
+            page.evaluate(
+                "() => window.postMessage({ type: 'zoe-theme-sync', theme: 'bone' }, window.location.origin)"
+            )
+            page.wait_for_function("() => document.documentElement.getAttribute('data-theme') === 'bone'", timeout=3000)
+        finally:
+            browser.close()
+

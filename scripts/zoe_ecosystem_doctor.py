@@ -59,9 +59,13 @@ CONSTITUTIONAL_INVARIANTS: dict[str, Any] = {
     "cloud_cost_usd": 0.0,
 }
 
-DEFAULT_REPO_ROOT = Path("/media/cowboy/research/zoe-monorepo")
+DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_AZA_ROOT = Path("/home/cowboy/zoe-aza/aza-terminal")
-DEFAULT_SAFECONVERT_ROOT = Path("/media/cowboy/research/safeconvert")
+DEFAULT_SAFECONVERT_ROOT = (
+    Path("/home/cowboy/research/SafeConvert")
+    if Path("/home/cowboy/research/SafeConvert").exists()
+    else Path("/media/cowboy/research/safeconvert")
+)
 PIXEL_PACK_REMOTE_PATH = "/sdcard/Download/zoe-unified-metacog-pack.tar.gz"
 
 LOOPBACK_SPECS: tuple[dict[str, Any], ...] = (

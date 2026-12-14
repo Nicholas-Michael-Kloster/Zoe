@@ -834,7 +834,10 @@ def test_gate2_model_router_health_env_gemma_strict_and_invalid_openai_base_url(
         cat = zmr.discover_model_catalog(
             probe_loopback=True,
             hf_home=tmp_path / "empty_hf",
-            env={"ZOE_LLM_URL": f"http://127.0.0.1:{srv.server_address[1]}"},
+            env={
+                "ZOE_LLM_URL": f"http://127.0.0.1:{srv.server_address[1]}",
+                "OLLAMA_BASE_URL": "http://127.0.0.1:1",
+            },
         )
         by_id = {m["id"]: m for m in cat["models"]}
         assert by_id["gemma-4-e4b"]["available"] is False

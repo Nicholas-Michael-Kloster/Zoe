@@ -67,7 +67,8 @@ class _StdioMcpHarness:
     ) -> None:
         env = os.environ.copy()
         env["ZOE_VOICE_HOME"] = str(zoe_home)
-        env["PYTHONPATH"] = str(REPO_ROOT)
+        existing_pp = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = f"{REPO_ROOT}{os.pathsep}{existing_pp}" if existing_pp else str(REPO_ROOT)
         if env_extra:
             env.update(env_extra)
         self.proc = subprocess.Popen(
@@ -304,7 +305,7 @@ class TestMcpServerStdio(unittest.TestCase):
         sp1 = self._assert_ok_tool(
             "zoe_voice_speak",
             {
-                "text": '[excitement=111 warmth=97] "Café resonance" — naïve test! [hmm 70]',
+                "text": '[excitement=111 warmth=97] "Café resonance" - naïve test! [hmm 70]',
                 "voice": "zoe-native",
                 "out_wav": str(w1),
             },
@@ -659,7 +660,7 @@ class TestMcpServerStdio(unittest.TestCase):
                     "method": "tools/call",
                     "params": {
                         "name": "zoe_voice_appraise",
-                        "arguments": {"user_text": "Café — naïve"},
+                        "arguments": {"user_text": "Café - naïve"},
                     },
                 },
                 ensure_ascii=False,
@@ -667,7 +668,7 @@ class TestMcpServerStdio(unittest.TestCase):
         )
         line4 = self.client.read_line()
         self.assertIsNotNone(line4)
-        self.assertIn("Café — naïve", line4 or "")
+        self.assertIn("Café - naïve", line4 or "")
         self.assertNotIn("\\u00e9", line4 or "")
         resp4 = json.loads(line4 or "")
         self.assertEqual(resp4["id"], 4)

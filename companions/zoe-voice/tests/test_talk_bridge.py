@@ -367,3 +367,73 @@ def test_video_call_frontier_mode_and_fast_call_compat(monkeypatch) -> None:
 def test_protected_dirs_intact() -> None:
     expected = Path.home() / "Downloads" / "Amanda_Askell_Audio"
     assert expected in zv_paths.PROTECTED_DIRS
+
+
+def test_talk_bridge_and_video_call_obsidian_bone_embed_and_theme_sync(
+    monkeypatch,
+    talk_bridge: ztb.TalkBridge,
+) -> None:
+    """Verify GET /?embed=1&theme=bone on Talk Bridge & Video Call serves Obsidian/Bone + zoe-theme-sync."""
+    import re
+    import shutil
+
+    monkeypatch.setattr(ztb, "_find_agy_bin", lambda: None)
+
+    def _assert_page_contract(html: str, label: str) -> None:
+        assert "\u2014" not in html, f"U+2014 em dash found in {label}"
+        assert "&mdash;" not in html and "&#8212;" not in html
+        assert "#070709" in html.lower(), f"Missing Obsidian #070709 in {label}"
+        assert "#e9e3d3" in html.lower(), f"Missing Archival Bone #E9E3D3 in {label}"
+        assert 'data-theme="bone"' in html or "data-theme='bone'" in html
+        assert "data-embed" in html
+        assert "zoe-theme-sync" in html
+        assert "appearance: none" in html.lower() or "appearance:none" in html.lower()
+        assert not re.search(
+            r"""(?:src|href|@import)\s*(?:=|\()\s*["']?https?://(?!127\.0\.0\.1|localhost|\[::1\])""",
+            html,
+            re.IGNORECASE,
+        ), f"External CDN found in {label}"
+
+    tb_srv = ztb.ThreadingHTTPServer(("127.0.0.1", 0), ztb.make_handler(talk_bridge))
+    tb_th = threading.Thread(target=tb_srv.serve_forever, daemon=True)
+    tb_th.start()
+    try:
+        tb_base = f"http://127.0.0.1:{tb_srv.server_address[1]}"
+        with urllib.request.urlopen(f"{tb_base}/?embed=1&theme=bone", timeout=5.0) as resp:
+            assert resp.status == 200
+            tb_html = resp.read().decode("utf-8")
+        _assert_page_contract(tb_html, "zoe_talk_bridge")
+    finally:
+        tb_srv.shutdown()
+        tb_srv.server_close()
+        tb_th.join(timeout=3.0)
+
+    coord = zvc.VideoCallCoordinator()
+    vc_srv = zvc.ThreadingHTTPServer(("127.0.0.1", 0), zvc.make_handler(coord))
+    vc_th = threading.Thread(target=vc_srv.serve_forever, daemon=True)
+    vc_th.start()
+    try:
+        vc_base = f"http://127.0.0.1:{vc_srv.server_address[1]}"
+        with urllib.request.urlopen(f"{vc_base}/?embed=1&theme=bone", timeout=5.0) as resp:
+            assert resp.status == 200
+            vc_html = resp.read().decode("utf-8")
+        _assert_page_contract(vc_html, "zoe_video_call")
+    finally:
+        vc_srv.shutdown()
+        vc_srv.server_close()
+        vc_th.join(timeout=3.0)
+
+    node_bin = shutil.which("node")
+    if node_bin is not None:
+        for label, html_src in (("zoe_talk_bridge", tb_html), ("zoe_video_call", vc_html)):
+            m = re.search(r"<script[^>]*>([\s\S]*?)</script>", html_src)
+            assert m is not None, f"Missing <script> in {label}"
+            js_file_check = subprocess.run(
+                [node_bin, "--check", "-"],
+                input=m.group(1),
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            assert js_file_check.returncode == 0, f"node --check failed for {label}: {js_file_check.stderr}"
+

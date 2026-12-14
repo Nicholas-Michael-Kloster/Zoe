@@ -1551,6 +1551,7 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
 
     real_token_meta: dict[str, Any] | None = None
     tools_used: list[dict[str, Any]] = []
+    raw_tools: list[dict[str, Any]] = []
     chat_mode = "offline_local"
     model_used = "offline-local"
     provider_used = "local_inprocess"
@@ -1619,7 +1620,6 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
             if (rt is not None and hasattr(rt, "get_session_snapshot"))
             else {"turns": [], "active_brain_entry": None, "active_topic": None, "turn_count": 0}
         )
-        raw_tools: list[dict[str, Any]] = []
 
         # 1. Active @kevlar_tool_gate around Multi-Turn Local Tool Router
         if not is_laugh_cmd and ub is not None and hasattr(ub, "run_local_tool_router"):

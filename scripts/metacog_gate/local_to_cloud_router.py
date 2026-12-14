@@ -14,7 +14,7 @@ Quick start:
        python3 local_to_cloud_router.py --demo
 
   2. Run live with local Ollama + Gemini API fallback:
-       export GEMINI_API_KEY="your-api-key"
+       Set GEMINI_API_KEY in your shell environment, then run:
        ollama pull gemma3:4b
        python3 local_to_cloud_router.py --prompt "What is the capital of France?"
        python3 local_to_cloud_router.py --interactive
@@ -705,7 +705,7 @@ def run_demo_and_self_tests(verbose: bool = True) -> RouterSessionStats:
     mock_local_table: Dict[str, LocalInspectionResult] = {
         "Hello, I am Nicholas": LocalInspectionResult(
             candidates=(
-                StagedCandidate("Hello Nicholas! Welcome back—I am ready to help you with coding, writing, or research whenever you are ready.", 0.36, 26, True),
+                StagedCandidate("Hello Nicholas! Welcome back - I am ready to help you with coding, writing, or research whenever you are ready.", 0.36, 26, True),
                 StagedCandidate("Hi Nicholas! How can I help?", 0.34, 8, True),
                 StagedCandidate("Hey Nicholas, glad you are here. What are we building?", 0.25, 13, True),
                 StagedCandidate("Greetings user profile Nicholas.", 0.05, 6, True),

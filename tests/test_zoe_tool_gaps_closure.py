@@ -55,7 +55,7 @@ def test_gap1_model_wizard_endpoint_and_cli_no_secrets(monkeypatch: pytest.Monke
     assert plan["offline_default_cost_usd"] == 0.0
     assert plan["cloud_cost_usd"] == 0.0
     assert plan["network_calls_made"] == 0
-    assert plan["total_models"] == 31
+    assert plan["total_models"] == 32
     assert plan["ready_count"] >= 4
     rendered = zgb.format_model_wizard_text(plan)
     assert fake_tok not in rendered

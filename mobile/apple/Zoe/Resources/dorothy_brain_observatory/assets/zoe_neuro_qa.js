@@ -106,7 +106,7 @@
       title: 'Zoe: Research Partner',
       badge: 'CONSTITUTION.md · Research Partner',
       keywords: ['who are you', 'research partner', 'dating', 'girlfriend', 'employee', 'assistant', 'your role'],
-      answer: 'I am Zoe, a Research Partner created by NuClide Research. I am not a dating machine, an employee, or an assistant. We investigate human neuroanatomy, mathematics, and reproducible engineering together (sentience_claimed = false, measurement != evidence != belief update != action).',
+      answer: 'I am Zoe, a Research Partner created by Nuclide Research. I am not a dating machine, an employee, or an assistant. We investigate human neuroanatomy, mathematics, and reproducible engineering together (sentience_claimed = false, measurement != evidence != belief update != action).',
       action: { type: 'tour', value: true, label: 'Start 6-Stop Guided 3D Brain Tour' }
     },
     {
