@@ -366,10 +366,18 @@ def gf2_rank(matrix: Sequence[Sequence[int]]) -> int:
 
 def yao_cut_lower_bound_bits(communication_matrix: Sequence[Sequence[int]]) -> int:
     """
-    Hromkovič Ch. 2: Deterministic communication complexity across a partition cut
-    is lower-bounded by ceil(log2(rank_GF2(M_f))).
+    Hromkovic Ch. 2 (Thm. 2.2.2.7 Mehlhorn-Schmidt rankfix + Ex. 2.1.5.18):
+    Deterministic communication complexity across a partition cut is lower-bounded
+    by ceil(log2(Rank(M_f))) where Rank(M_f) = rank_Q(M_f) = rank_R(M_f) >= rank_GF2(M_f).
     """
-    r = gf2_rank(communication_matrix)
+    try:
+        from desktop.zoe_hromkovic_cc_v1 import rank_q as _hrom_rank_q
+    except ImportError:
+        try:
+            from zoe_hromkovic_cc_v1 import rank_q as _hrom_rank_q  # type: ignore[no-redef]
+        except ImportError:
+            _hrom_rank_q = None
+    r = max(gf2_rank(communication_matrix), _hrom_rank_q(communication_matrix) if _hrom_rank_q else 0)
     return math.ceil(math.log2(r)) if r > 1 else r
 
 

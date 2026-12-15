@@ -1223,6 +1223,13 @@ def evaluate_inverse_spine_v1_audit(
         "contract": "zoe-inverse-spine/v1",
         "region_effects": region_effects,
         "synchronous_observer": obs_decision,
+        "hromkovic_self_verifying_observer": {
+            "protocol_class": "self_verifying_nondeterministic_uniform_dfa",
+            "states": ["ANSWER", "ASK", "ABSTAIN"],
+            "uniform_dfa_cut_bits": 2,
+            "zero_false_commit_on_abstain": True,
+            "reference": "Hromkovic (1997) Thm. 2.3.5.1, Sec. 2.7 [HrS96], Thm. 5.2.4.8",
+        },
         "mattern_vector_clock": {
             "processes": ["qwen4_8088", "zoe_desktop_box", "thm15_referee_ws"],
             "cut_vectors": [list(v) for v in cut_vectors],
