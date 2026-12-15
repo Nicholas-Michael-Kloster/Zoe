@@ -58,7 +58,13 @@ _PUNCT_RE = re.compile(r"[^a-z0-9\s]+")
 _WAKE_PATTERNS = (
     re.compile(r"\b(hi|hey|hello|yo|ok|okay)\s+(zoe|zoey|zoe\s*y|zowi|zoie)\b"),
     re.compile(r"\b(zoe|zoey)\b.*\b(it\s*s|its|this\s+is)\s+(nick|nik|nicholas|nic)\b"),
-    re.compile(r"\bwake\s+up\s+(zoe|zoey)\b"),
+    re.compile(r"\bwake\s+up\s+(zoe|zoey|zowi|zoie)\b"),
+    re.compile(
+        r"\b(?:i\s+)?(?:want\s+to|wanna|would\s+like\s+to|like\s+to|need\s+to|can\s+i|may\s+i|could\s+i|let\s+me)\s+"
+        r"(?:talk|speak|chat)\s+(?:to|with)\s+(zoe|zoey|zoe\s*y|zowi|zoie)\b"
+    ),
+    re.compile(r"\b(?:talk|speak|chat)\s+(?:to|with)\s+(zoe|zoey|zoe\s*y|zowi|zoie)\b"),
+    re.compile(r"\b(?:fire\s+up|start\s+up|bring\s+up|turn\s+on|open|launch)\s+(zoe|zoey|zoe\s*y|zowi|zoie)\b"),
 )
 _SLEEP_PATTERNS = (
     re.compile(r"\b(bye|goodbye|good\s*bye|goodnight|good\s*night|sleep|standby|stand\s+by|go\s+to\s+sleep)\s+(zoe|zoey)\b"),
@@ -408,7 +414,7 @@ def activate_zoe_computer_stack(
                 )
         status["rome_8774"] = _http_ok("http://127.0.0.1:8774/api/health", timeout=2.0)
 
-    # 8. Native Standalone Ears + Mouth + Sign Language Desktop Window (wake-word only)
+    # 8. Native Standalone Ears + Mouth + Sign Language Desktop Window & Unified Zoe Desktop (wake-word only)
     if launch_gui:
         launcher = home / "zoe-ears-mouth-sign"
         native_live = _proc_running("zoe_ears_mouth_sign_app.py")
@@ -422,6 +428,17 @@ def activate_zoe_computer_stack(
             )
             native_live = True
         status["native_ears_mouth_sign"] = native_live
+
+        talk_launcher = home / "bin" / "talk-to-zoe"
+        if talk_launcher.is_file():
+            subprocess.Popen(
+                [str(talk_launcher), "--port", "8770", "--skip-live-llm"],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            status["talk_to_zoe_desktop"] = True
     else:
         status["native_ears_mouth_sign"] = False
     return status
@@ -555,7 +572,7 @@ class ZoeWakeDaemon:
                 self.mode = "HANDS_FREE"
                 self.last_active_ts = time.time()
                 stack = activate_zoe_computer_stack()
-                notify_desktop("Zoe Is Awake!", "Hands-free 0-token voice active — talk anytime (say 'bye Zoe' for standby).")
+                notify_desktop("Zoe Is Awake!", "Hands-free 0-token voice + camera active - talk anytime (say 'bye Zoe' for standby).")
                 self._write_state(event="woke_up", stack=stack)
                 self._speak_turn(combined, pcm_bytes=pcm_bytes)
         else:

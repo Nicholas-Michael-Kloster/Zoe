@@ -4150,8 +4150,15 @@ def launch_linux_gtk_window(url: str, icon_path: Path | None) -> bool:
             uri = str(webview.get_uri() or "")
             host = (urllib.parse.urlsplit(uri).hostname or "").strip().lower()
             is_loopback = host in ("127.0.0.1", "localhost", "::1")
-            user_media_cls = getattr(WebKit2, "UserMediaPermissionRequest", None)
-            if is_loopback and user_media_cls is not None and isinstance(request, user_media_cls):
+            allowed_types = tuple(
+                cls
+                for cls in (
+                    getattr(WebKit2, "UserMediaPermissionRequest", None),
+                    getattr(WebKit2, "DeviceInfoPermissionRequest", None),
+                )
+                if cls is not None
+            )
+            if is_loopback and allowed_types and isinstance(request, allowed_types):
                 request.allow()
                 return True
         except Exception:

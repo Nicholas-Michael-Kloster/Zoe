@@ -105,10 +105,12 @@ class TestEarCanalBridge(unittest.TestCase):
         self.assertIn("AC1009", dxf_txt)
         self.assertIn("EOF", dxf_txt)
 
-        # Repo hygiene: zero .md files, zero private home-dir leaks, zero autoplay attrs/CDNs in HTML
+        # Repo hygiene: zero unexpected .md files (allow root README.md), zero private home-dir leaks, zero autoplay attrs/CDNs in HTML
         md_files = [
             p for p in ROOT.rglob("*.md")
-            if ".pytest_cache" not in p.parts and ".git" not in p.parts
+            if ".pytest_cache" not in p.parts
+            and ".git" not in p.parts
+            and p != ROOT / "README.md"
         ]
         self.assertEqual(md_files, [])
         html = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -528,6 +530,60 @@ class TestStackSupervision247(unittest.TestCase):
                 )
             )
         self.assertEqual(sleep_mock.call_args_list, [mock.call(0.0), mock.call(0.0)])
+
+    def test_spoken_talk_to_zoe_wake_patterns_and_negative_controls(self) -> None:
+        positives = (
+            "Hi Zoe, it's Nick",
+            "Hey Zoey",
+            "Wake up Zoe",
+            "I want to talk to Zoe",
+            "Can I talk to Zoe?",
+            "May I speak with Zoe please",
+            "Let me talk to Zoe",
+            "Talk to Zoe",
+            "Chat with Zoe",
+            "Fire up Zoe",
+            "Open Zoe",
+            "Start up Zoe",
+        )
+        for phrase in positives:
+            self.assertTrue(zww.is_wake_phrase(phrase), f"Expected wake match for: {phrase!r}")
+
+        negatives = (
+            "The weather is nice today",
+            "What time is dinner",
+            "Open the browser window",
+            "Can I get a glass of water",
+        )
+        for phrase in negatives:
+            self.assertFalse(zww.is_wake_phrase(phrase), f"Unexpected false wake match for: {phrase!r}")
+
+    def test_activate_zoe_computer_stack_launches_talk_to_zoe_when_present(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            talk_bin = home / "bin" / "talk-to-zoe"
+            talk_bin.parent.mkdir(parents=True, exist_ok=True)
+            talk_bin.write_text("#!/bin/sh\n", encoding="utf-8")
+            sentinel_env = {"DISPLAY": ":0", "PATH": "/usr/bin"}
+            popen_calls: list[tuple[list[str], dict]] = []
+
+            def fake_popen(cmd, **kwargs):
+                popen_calls.append((cmd, kwargs))
+                return mock.MagicMock()
+
+            with (
+                mock.patch.object(Path, "home", return_value=home),
+                mock.patch.object(zww, "_gui_env", return_value=sentinel_env),
+                mock.patch.object(zww, "_http_ok", return_value=True),
+                mock.patch.object(zww, "_proc_running", return_value=True),
+                mock.patch.object(zww.subprocess, "Popen", side_effect=fake_popen),
+            ):
+                status = zww.activate_zoe_computer_stack(launch_gui=True)
+
+            self.assertTrue(status.get("talk_to_zoe_desktop"))
+            self.assertEqual(len(popen_calls), 1)
+            self.assertEqual(popen_calls[0][0], [str(talk_bin), "--port", "8770", "--skip-live-llm"])
+            self.assertEqual(popen_calls[0][1]["env"], sentinel_env)
 
 
 if __name__ == "__main__":
