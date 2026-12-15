@@ -9,6 +9,9 @@
   "irreducible_crux_records": 4,
   "jsonl_file": "ablation_inverse_traces_v1.jsonl",
   "jsonl_sha256": "c698ec88cf7974522155ac67643ac67a443c6686eadb946d78e601ed499b8f5e",
+  "qlora_grpo_tuples_file": "qlora_grpo_tuples_v1.jsonl",
+  "qlora_grpo_tuples_sha256": "b925fb9fd9455832c89d4bf7581c730d1a580d7936858283cc8fdedabe3838c7",
+  "episodic_crux_cache_db": "verified_prime_crux_cache.sqlite3",
   "merkle_sha384_root": "b584fb2de8cfa5c2a525e0232c60d3cb972c044e264e95aad2bb177c3b98a61cee36c841c6071da7c88ff50de9ec449d",
   "constitutional": {
     "advisory_only": true,

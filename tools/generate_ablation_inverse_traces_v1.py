@@ -23,6 +23,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -411,6 +412,109 @@ def compile_synthetic_multi_isa_binaries(work_dir: Path) -> List[Tuple[str, Path
     return built
 
 
+class VerifiedPrimeCruxCache:
+    """Fast local SQLite + JSONL episodic crux cache keyed by normalized Zuse prime + semiring signature."""
+
+    def __init__(self, db_path: Path) -> None:
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS prime_crux_cache (
+                    crux_key TEXT PRIMARY KEY,
+                    isa TEXT NOT NULL,
+                    function_name TEXT NOT NULL,
+                    a_tau_target INTEGER NOT NULL,
+                    invariant_json TEXT NOT NULL,
+                    sha384 TEXT NOT NULL
+                )
+                """
+            )
+            conn.commit()
+
+    @staticmethod
+    def compute_crux_key(prime_cfg: Mapping[str, Any], semiring_summary: Mapping[str, Any]) -> str:
+        norm = {
+            "mcc_v2": int(prime_cfg.get("mcc_v2", 0)),
+            "violations": int(prime_cfg.get("piwowarski_unstructured_violations", 0)),
+            "prime_count": int(prime_cfg.get("prime_count", 0)),
+            "irreducible_crux_count": int(prime_cfg.get("irreducible_crux_count", 0)),
+            "A_hex": str(semiring_summary.get("A_hex", "0x1")),
+            "B_hex": str(semiring_summary.get("B_hex", "0x0")),
+            "log_depth": int(semiring_summary.get("log_depth", 0)),
+        }
+        return _canonical_sha384(norm)
+
+    def put_record(self, rec: Mapping[str, Any]) -> str:
+        key = self.compute_crux_key(rec["prime_cfg"], rec["semiring_summary"])
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO prime_crux_cache
+                    (crux_key, isa, function_name, a_tau_target, invariant_json, sha384)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    key,
+                    str(rec["isa"]),
+                    str(rec["function_name"]),
+                    int(rec["a_tau_target"]),
+                    json.dumps(rec["ground_truth_invariant"], sort_keys=True, separators=(",", ":")),
+                    str(rec["sha384"]),
+                ),
+            )
+            conn.commit()
+        return key
+
+    def lookup(self, prime_cfg: Mapping[str, Any], semiring_summary: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+        key = self.compute_crux_key(prime_cfg, semiring_summary)
+        with sqlite3.connect(self.db_path) as conn:
+            row = conn.execute(
+                "SELECT isa, function_name, a_tau_target, invariant_json, sha384 FROM prime_crux_cache WHERE crux_key = ?",
+                (key,),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "crux_key": key,
+            "cache_hit": True,
+            "tokens_used": 0,
+            "isa": row[0],
+            "function_name": row[1],
+            "a_tau_target": int(row[2]),
+            "ground_truth_invariant": json.loads(row[3]),
+            "sha384": row[4],
+        }
+
+
+def build_qlora_grpo_tuple(rec: Mapping[str, Any]) -> Dict[str, Any]:
+    """Export a clean (stripped_prime_crux, step_tree, verified_invariant) tuple for QLoRA/GRPO post-training."""
+    primes = list(rec["prime_cfg"].get("primes") or [])
+    step_tree = [
+        {
+            "node_id": f"p{i}",
+            "claim": f"prime({p['entry']}->{p['exit']},mcc_v2={p['mcc_v2']},viol={p['unstructured_violations']})",
+            "valid": not bool(p.get("is_irreducible_crux")),
+        }
+        for i, p in enumerate(primes, 1)
+    ]
+    return {
+        "record_id": rec["record_id"],
+        "stripped_prime_crux": {
+            "isa": rec["isa"],
+            "mcc_v2": rec["prime_cfg"]["mcc_v2"],
+            "piwowarski_unstructured_violations": rec["prime_cfg"]["piwowarski_unstructured_violations"],
+            "yao_cut_lower_bound_bits": rec["prime_cfg"]["yao_cut_lower_bound_bits"],
+            "semiring_summary": rec["semiring_summary"],
+            "a_tau_target": rec["a_tau_target"],
+        },
+        "step_tree": step_tree,
+        "verified_invariant": rec["ground_truth_invariant"],
+        "source_sha384": rec["sha384"],
+    }
+
+
 def generate_corpus(
     out_dir: Path,
     binaries: Sequence[Path] = (),
@@ -450,9 +554,14 @@ def generate_corpus(
 
     records.sort(key=lambda r: str(r["record_id"]))
     jsonl_path = out_dir / "ablation_inverse_traces_v1.jsonl"
-    with open(jsonl_path, "w", encoding="utf-8") as fh:
+    tuples_path = out_dir / "qlora_grpo_tuples_v1.jsonl"
+    cache_db_path = out_dir / "verified_prime_crux_cache.sqlite3"
+    crux_cache = VerifiedPrimeCruxCache(cache_db_path)
+    with open(jsonl_path, "w", encoding="utf-8") as fh, open(tuples_path, "w", encoding="utf-8") as tfh:
         for rec in records:
             fh.write(json.dumps(rec, sort_keys=True, separators=(",", ":")) + "\n")
+            tfh.write(json.dumps(build_qlora_grpo_tuple(rec), sort_keys=True, separators=(",", ":")) + "\n")
+            crux_cache.put_record(rec)
 
     isa_counts: Dict[str, int] = {}
     for rec in records:
@@ -468,6 +577,9 @@ def generate_corpus(
         "irreducible_crux_records": sum(1 for r in records if int(r["a_tau_target"]) >= 2),
         "jsonl_file": jsonl_path.name,
         "jsonl_sha256": hashlib.sha256(jsonl_path.read_bytes()).hexdigest(),
+        "qlora_grpo_tuples_file": tuples_path.name,
+        "qlora_grpo_tuples_sha256": hashlib.sha256(tuples_path.read_bytes()).hexdigest(),
+        "episodic_crux_cache_db": cache_db_path.name,
         "merkle_sha384_root": merkle_root,
         "constitutional": dict(CONSTITUTIONAL_FLAGS),
     }

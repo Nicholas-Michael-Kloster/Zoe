@@ -146,3 +146,23 @@ def test_phase3_ablation_multi_isa_inverse_corpus_verifier() -> None:
     assert manifest["record_count"] >= 4
     assert "x86_64" in manifest["isa_breakdown"]
     assert len(manifest["merkle_sha384_root"]) == 96
+    assert (corpus_dir / "qlora_grpo_tuples_v1.jsonl").is_file()
+    assert (corpus_dir / "verified_prime_crux_cache.sqlite3").is_file()
+
+    # Verify 0-token episodic prime-CFG crux cache hit and /api/fuzzy-trace/status wiring
+    tools_dir = str(ZOE_ROOT / "tools")
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    import generate_ablation_inverse_traces_v1 as gen  # noqa: E402
+
+    first_rec = json.loads((corpus_dir / "ablation_inverse_traces_v1.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    cache = gen.VerifiedPrimeCruxCache(corpus_dir / "verified_prime_crux_cache.sqlite3")
+    hit = cache.lookup(first_rec["prime_cfg"], first_rec["semiring_summary"])
+    assert hit is not None
+    assert hit["cache_hit"] is True
+    assert hit["tokens_used"] == 0
+
+    st_code, st_doc = zd.handle_fuzzy_trace_status(repo_root=ZOE_ROOT)
+    assert st_code == 200
+    assert st_doc["capabilities"]["inverse_spine_v1_mattern_vector_clock"] is True
+    assert st_doc["inverse_spine_v1"]["contract"] == "zoe-inverse-spine/v1"
