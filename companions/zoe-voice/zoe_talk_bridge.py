@@ -36,7 +36,12 @@ ELIZA_URL = "http://127.0.0.1:8765"
 VOICE_URL = "http://127.0.0.1:8766"
 LLM_URL = "http://127.0.0.1:8080"
 SECURITY_PYTHON_BIN = os.environ.get("ZOE_SECURITY_PYTHON", "/home/cowboy/security-tools/bin/python3")
-GUIAI_LAB_DIR = os.environ.get("ZOE_GUIAI_LAB", "/media/cowboy/research/zoe-monorepo/guiai-lab")
+_DEFAULT_GUIAI_LAB = (
+    "/home/cowboy/research/Zoe/guiai-lab"
+    if os.path.isdir("/home/cowboy/research/Zoe/guiai-lab")
+    else "/media/cowboy/research/zoe-monorepo/guiai-lab"
+)
+GUIAI_LAB_DIR = os.environ.get("ZOE_GUIAI_LAB", _DEFAULT_GUIAI_LAB)
 VISION_MAX_BODY_BYTES = 4_194_304
 DEFAULT_FRONTIER_MODEL = os.environ.get("ZOE_FRONTIER_MODEL", "gemini-4-carbon-low")
 DEFAULT_FRONTIER_EFFORT = os.environ.get("ZOE_FRONTIER_EFFORT", "medium")
@@ -524,9 +529,14 @@ class TalkBridge:
 
         eq_telemetry: dict[str, Any] = {}
         try:
-            desk_dir = "/media/cowboy/research/zoe-monorepo/desktop"
-            if desk_dir not in sys.path and os.path.isdir(desk_dir):
-                sys.path.insert(0, desk_dir)
+            for desk_dir in (
+                "/home/cowboy/research/Zoe/desktop",
+                "/media/cowboy/research/zoe-monorepo/desktop",
+            ):
+                if os.path.isdir(desk_dir):
+                    if desk_dir not in sys.path:
+                        sys.path.insert(0, desk_dir)
+                    break
             import zoe_equation_core as _zec  # type: ignore
 
             eq_telemetry = _zec.evaluate_zoe_turn(
@@ -564,9 +574,15 @@ class TalkBridge:
             out_doc["metacognition"] = eq_telemetry["metacognition"]
             out_doc["autonomy"] = eq_telemetry["autonomy"]
             out_doc["super_equation"] = eq_telemetry["super_equation"]
+            out_doc["consensus_theorem15"] = eq_telemetry["consensus_theorem15"]
+            out_doc["stopping_theorem13"] = eq_telemetry["stopping_theorem13"]
+            out_doc["bandpass_kkt"] = eq_telemetry["bandpass_kkt"]
+            out_doc["capability_rulers"] = eq_telemetry["capability_rulers"]
+            out_doc["afl_and_4stage"] = eq_telemetry["afl_and_4stage"]
             out_doc["color_6d"] = eq_telemetry["color_6d"]
             out_doc["language_resonance"] = eq_telemetry["language_resonance"]
             out_doc["lyapunov_forge"] = eq_telemetry["lyapunov_forge"]
+            out_doc["nmk_operator"] = eq_telemetry["nmk_operator"]
             out_doc["equation_receipt_sha384"] = eq_telemetry["receipt_sha384"]
         elif isinstance(eliza_resp, dict) and eliza_resp.get("metacognition"):
             out_doc["metacognition"] = eliza_resp["metacognition"]

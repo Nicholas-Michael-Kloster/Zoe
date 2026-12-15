@@ -23,7 +23,12 @@ from pathlib import Path
 import numpy as np
 from scipy import signal
 
-MONOREPO = Path(os.environ.get("ZOE_MONOREPO", "/media/cowboy/research/zoe-monorepo"))
+_DEFAULT_MONOREPO = (
+    "/home/cowboy/research/Zoe"
+    if Path("/home/cowboy/research/Zoe").is_dir()
+    else "/media/cowboy/research/zoe-monorepo"
+)
+MONOREPO = Path(os.environ.get("ZOE_MONOREPO", _DEFAULT_MONOREPO))
 _PHON = None
 MAX_NATIVE_SR = 384_000
 MAX_NATIVE_DURATION_S = 600.0

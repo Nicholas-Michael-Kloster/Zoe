@@ -290,9 +290,14 @@ class VideoCallCoordinator:
 
         eq_telemetry: dict[str, Any] = {}
         try:
-            desk_dir = "/media/cowboy/research/zoe-monorepo/desktop"
-            if desk_dir not in sys.path and os.path.isdir(desk_dir):
-                sys.path.insert(0, desk_dir)
+            for desk_dir in (
+                "/home/cowboy/research/Zoe/desktop",
+                "/media/cowboy/research/zoe-monorepo/desktop",
+            ):
+                if os.path.isdir(desk_dir):
+                    if desk_dir not in sys.path:
+                        sys.path.insert(0, desk_dir)
+                    break
             import zoe_equation_core as _zec  # type: ignore
 
             eq_telemetry = _zec.evaluate_zoe_turn(
@@ -322,9 +327,15 @@ class VideoCallCoordinator:
             out_call["metacognition"] = eq_telemetry["metacognition"]
             out_call["autonomy"] = eq_telemetry["autonomy"]
             out_call["super_equation"] = eq_telemetry["super_equation"]
+            out_call["consensus_theorem15"] = eq_telemetry["consensus_theorem15"]
+            out_call["stopping_theorem13"] = eq_telemetry["stopping_theorem13"]
+            out_call["bandpass_kkt"] = eq_telemetry["bandpass_kkt"]
+            out_call["capability_rulers"] = eq_telemetry["capability_rulers"]
+            out_call["afl_and_4stage"] = eq_telemetry["afl_and_4stage"]
             out_call["color_6d"] = eq_telemetry["color_6d"]
             out_call["language_resonance"] = eq_telemetry["language_resonance"]
             out_call["lyapunov_forge"] = eq_telemetry["lyapunov_forge"]
+            out_call["nmk_operator"] = eq_telemetry["nmk_operator"]
             out_call["equation_receipt_sha384"] = eq_telemetry["receipt_sha384"]
         return out_call
 

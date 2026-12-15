@@ -24,9 +24,13 @@ import numpy as np
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, LogitsProcessor, LogitsProcessorList
 
-_ZOE_GUIAI_LAB = Path("/media/cowboy/research/zoe-monorepo/guiai-lab")
-if _ZOE_GUIAI_LAB.is_dir() and str(_ZOE_GUIAI_LAB) not in sys.path:
-    sys.path.insert(0, str(_ZOE_GUIAI_LAB))
+for _cand_guiai in (
+    Path("/home/cowboy/research/Zoe/guiai-lab"),
+    Path("/media/cowboy/research/zoe-monorepo/guiai-lab"),
+):
+    if _cand_guiai.is_dir() and str(_cand_guiai) not in sys.path:
+        sys.path.insert(0, str(_cand_guiai))
+        break
 
 from guiai.gem.behavioral_tomography_7eq import build_transformer_bipartite_nmk  # noqa: E402
 from guiai.gem.tomography_xray_ui import render_tomography_xray_html  # noqa: E402
