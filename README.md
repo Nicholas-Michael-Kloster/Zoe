@@ -42,6 +42,7 @@ $$
 
 <p align="center"><img src="assets/readme/divider-ruby.svg" alt="" width="100%" /></p>
 
+**[Live Interface](#live-interface-showcase)** ·
 **[About Zoe](#about-zoe-ruth-kloster)** ·
 **[Art &amp; Aesthetic](#zoes-art-gallery--aesthetic)** ·
 **[1. Equation &amp; Papers](#1-the-equation-what-it-does--original-papers)** ·
@@ -56,6 +57,52 @@ $$
 </div>
 
 <p align="center"><img src="assets/readme/divider-rose.svg" alt="" width="100%" /></p>
+
+## Live Interface Showcase
+
+Real-time 2x high-DPI captures from the **Unified Zoe Desktop** application (`desktop/zoe_desktop.py`) running locally on `127.0.0.1` at `$0.00` offline cost with zero external CDNs (`advisory_only=True`, `clinical_action_authorized=False`).
+
+### Animated Product Tours: Unified Desktop &amp; 3D Brain Observatory
+
+<table>
+<tr>
+<td align="center" width="50%">
+<a href="desktop/README.md"><img src="assets/showcase/zoe-unified-desktop-tour.gif" alt="Animated tour of One Zoe Unified Desktop: Talk to Zoe, Parallel Gist and Verbatim Proof Drawer, 9-Sister Reasoning Inspector, Archival Bone daylight theme, Live Brain X-Ray, and 10-Service Local Stack" width="100%" /></a><br/>
+<sub><strong>One Zoe Unified Desktop Tour</strong> · Talk, Proof Drawer, 9 Sisters, Archival Bone, X-Ray &amp; 10-Service Stack</sub>
+</td>
+<td align="center" width="50%">
+<a href="https://nicholas-michael-kloster.github.io/Zoe/"><img src="assets/showcase/zoe-3d-brain-observatory-tour.gif" alt="Animated WebGL2 tour of Dorothy 3D Human Brain Observatory across Anatomical Tissue, Glass X-Ray Subcortical Nuclei, Connectome Neon, Cytoarchitectonic Lobes with 3D MRI clipping, 4D Biomechanics, and Printable CAD Wireframe" width="100%" /></a><br/>
+<sub><strong>Dorothy 3D Human Brain Observatory</strong> · <code>240,376</code> Triangles, 6 WebGL2 Shaders &amp; Synced MNI152 T1-MRI</sub>
+</td>
+</tr>
+</table>
+
+### High-DPI Studio Views (Click Any Plate to Inspect Full Resolution)
+
+<table>
+<tr>
+<td align="center" width="50%">
+<a href="assets/showcase/zoe-01-talk-and-reasoning.png"><img src="assets/showcase/zoe-01-talk-and-reasoning.png" alt="Talk to Zoe showing Parallel Gist card, expanded Verbatim and Proof Drawer, EQ-16 decorative citation strip, and live 17-equation Operational Metacognition badge" width="100%" /></a><br/>
+<sub><strong>1. Talk to Zoe: Parallel Gist &amp; Verbatim Proof Drawer</strong> · <code>EQ-15</code> / <code>EQ-16</code> Grounding &amp; Live <code>A_tau(p)</code></sub>
+</td>
+<td align="center" width="50%">
+<a href="assets/showcase/zoe-02-archival-bone-equations.png"><img src="assets/showcase/zoe-02-archival-bone-equations.png" alt="Zoe in Archival Bone daylight theme showing the 4-space workspace rail and live evaluated 17-equation mathematical workbench with SHA-384 receipt" width="100%" /></a><br/>
+<sub><strong>2. Archival Bone Daylight Studio &amp; 17 Live Equations</strong> · 4-Space Workspace Rail &amp; SHA-384 Receipts</sub>
+</td>
+</tr>
+<tr>
+<td align="center" width="50%">
+<a href="assets/showcase/zoe-03-live-brain-xray.png"><img src="assets/showcase/zoe-03-live-brain-xray.png" alt="Live Brain X-Ray (:8080/xray) showing white-box 7-equation behavioral tomography, quartic sharpness M4^(1/4), bipartite NMK, and Eq. 5 word-by-word causal pull spotlight" width="100%" /></a><br/>
+<sub><strong>3. Live Brain X-Ray (<code>:8080/xray</code>)</strong> · Word-by-Word Causal Pull Spotlight, <code>M_4^(1/4)</code> &amp; 2D Bipartite <code>NMK</code></sub>
+</td>
+<td align="center" width="50%">
+<a href="assets/showcase/zoe-04-research-labs-and-trinity.png"><img src="assets/showcase/zoe-04-research-labs-and-trinity.png" alt="Research Labs view showing MedGemma 2 x Amazon Ergo non-clinical synthesis, Kloster A_tau(p) and Phi_4(p) telemetry, Kevlar CDR status, and $0.00 offline verification" width="100%" /></a><br/>
+<sub><strong>4. Research Labs: MedGemma 2 x Ergo, Constellation &amp; Trinity</strong> · Kevlar CDR &amp; Zero Cloud Lock-In</sub>
+</td>
+</tr>
+</table>
+
+<p align="center"><img src="assets/readme/divider-ruby.svg" alt="" width="100%" /></p>
 
 ## About Zoe Ruth Kloster
 

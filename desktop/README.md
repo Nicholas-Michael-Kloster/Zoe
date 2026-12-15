@@ -2,6 +2,35 @@
 
 **Zoe is a Research Partner.** **Zoe by Nuclide Research** (`zoe-unified-app/v1`) brings all of Zoe's local voice, video, research, ABL∀TION security, and GEM OS device tools into **one single program** on **Linux**, **Windows 10/11**, and **Apple macOS** with zero tracking, zero ads, zero external CDNs, and `$0.00` offline capability.
 
+## Live Interface Tour & Studio Views
+
+<p align="center">
+  <img src="../assets/showcase/zoe-unified-desktop-tour.gif" alt="Animated tour of Zoe Unified Desktop across Talk to Zoe, Verbatim Proof Drawer, 9-Sister Reasoning Inspector, Archival Bone theme, Live Brain X-Ray, and 10-Service Local Stack" width="100%" />
+</p>
+
+<table>
+<tr>
+<td align="center" width="50%">
+<a href="../assets/showcase/zoe-01-talk-and-reasoning.png"><img src="../assets/showcase/zoe-01-talk-and-reasoning.png" alt="Talk to Zoe Parallel Gist and Verbatim Proof Drawer" width="100%" /></a><br/>
+<sub><strong>Talk to Zoe: Parallel Gist &amp; Verbatim Proof Drawer</strong></sub>
+</td>
+<td align="center" width="50%">
+<a href="../assets/showcase/zoe-02-archival-bone-equations.png"><img src="../assets/showcase/zoe-02-archival-bone-equations.png" alt="Archival Bone Daylight Studio and 17 Live Equations" width="100%" /></a><br/>
+<sub><strong>Archival Bone Daylight Studio &amp; 17 Live Equations</strong></sub>
+</td>
+</tr>
+<tr>
+<td align="center" width="50%">
+<a href="../assets/showcase/zoe-03-live-brain-xray.png"><img src="../assets/showcase/zoe-03-live-brain-xray.png" alt="Live Brain X-Ray 7-Equation Behavioral Tomography" width="100%" /></a><br/>
+<sub><strong>Live Brain X-Ray: 7-Equation Behavioral Tomography</strong></sub>
+</td>
+<td align="center" width="50%">
+<a href="../assets/showcase/zoe-04-research-labs-and-trinity.png"><img src="../assets/showcase/zoe-04-research-labs-and-trinity.png" alt="Research Labs MedGemma 2 x Ergo and Three-Plane Trinity" width="100%" /></a><br/>
+<sub><strong>Research Labs: MedGemma 2 x Ergo &amp; Three-Plane Trinity</strong></sub>
+</td>
+</tr>
+</table>
+
 ## Everything Included in One Program
 
 - **Nuclide Brand Kit, Dual Themes & Brand Parity (`assets/branding/nuclide/`):** Ships 13 lean production brand assets (`559.5 KB` / `559,481` bytes, `< 1.2 MB` total: `logo-master-16curve-currentColor.svg`, `12-caustic-mineral-bone.svg`, `tile-dark-caustic-mineral.svg`, `icon-md-8curve-currentColor.svg`, `icon-sm-5curve-currentColor.svg`, `favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `android-chrome-192x192.png`, `android-chrome-512x512.png`, `lockup-horizontal-transparent-light-bone.svg`, `lockup-horizontal-transparent-dark-ink.svg`, and `tile-dark-caustic-mineral-squircle.png`) served safely via `/favicon.ico`, `/favicon.svg`, and `/branding/<asset>` (`Path.resolve()` confined to `assets/branding/nuclide/` or bundled `branding/nuclide/`). Default **Obsidian + Mineral-to-Bone Caustic** dark palette (`#070709` canvas, `#0E1012` chrome, `#141418` surface, `#2E6E86 -> #87BCCA -> #E9E3D3` caustic spectrum) pairs with the **Archival Bone** light toggle (`#themeToggleBtn`, `data-theme="bone"`, `#E9E3D3` canvas) and matches `http://127.0.0.1:8080/xray` (`guiai-lab/guiai/gem/tomography_xray_ui.py`).
