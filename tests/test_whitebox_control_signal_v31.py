@@ -105,3 +105,53 @@ def test_gate_commit_vs_edmonds_karp_escalation_and_think_stripping() -> None:
     assert v_esc.commit_local_zero_cost is False
     assert v_esc.crux_slice is not None
     assert v_esc.crux_slice["compression_ratio"] > 0.65
+
+
+def test_desktop_main_runs_after_whitebox_route_wiring() -> None:
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parent.parent / "desktop" / "zoe_desktop.py"
+    text = src.read_text(encoding="utf-8")
+    wire_pos = text.rindex("_v31_wire_http_handlers()")
+    main_pos = text.rindex('if __name__ == "__main__":')
+    assert wire_pos < main_pos, "_v31_wire_http_handlers() must execute before __main__ entry"
+
+
+def test_sister_chat_attaches_whitebox_control_gate_with_top_logprobs(monkeypatch) -> None:
+    from desktop import zoe_desktop as zd
+
+    zmr = zd._load_model_router()
+    assert zmr is not None
+    fake_probs = {f"tok_{i}": (0.82 if i == 0 else 0.17 / 15.0) for i in range(16)}
+
+    def _fake_invoke(*args, **kwargs):
+        return zmr.AdapterResult(
+            ok=True,
+            model_id="qwen4-35b-a3b",
+            resolved_model_id="qwen4-35b-a3b",
+            model_used="Qwen/Qwen4-35B-A3B",
+            provider_used="local_loopback",
+            backend_type="openai_compatible_loopback",
+            status="ok",
+            reply="Measured top-16 logprobs lock accessible volume at tau=0.16.",
+            top_logprobs=fake_probs,
+            logprob_source="topk_truncated",
+        )
+
+    monkeypatch.setattr(zmr, "invoke_model_adapter", _fake_invoke)
+    res = zd.handle_sister_chat(
+        {
+            "sister": "zoe",
+            "prompt": "Confirm white-box top-16 gate wiring.",
+            "model_id": "qwen4-35b-a3b",
+            "adaptive_tau": True,
+        }
+    )
+    wb = res.get("whitebox_control_gate")
+    assert isinstance(wb, dict)
+    assert wb["action"] == "COMMIT_LOCAL_ZERO_COST"
+    assert wb["tail_exact_at_tau"] is True
+    assert wb["a_tau_min"] == wb["a_tau_max"] == 1
+    assert wb["phi4_min"] >= 0.60
+    assert res["equations_wired"] == 17
+    assert "bandpass_kkt" in res and "language_resonance" in res and "fuzzy_trace_output" in res

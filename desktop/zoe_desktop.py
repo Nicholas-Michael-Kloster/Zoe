@@ -2205,6 +2205,17 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
             scanner_state=_v26_scanner,
             top_probs=_v26_probs,
         )
+    if top_probs_map and "_v31_zd_evaluate_gate" in globals():
+        try:
+            _wb_entries = [{"token": str(k), "prob": float(v)} for k, v in top_probs_map.items()]
+            _wb_ctx = payload.get("whitebox_context") if isinstance(payload.get("whitebox_context"), Mapping) else None
+            response["whitebox_control_gate"] = _v31_zd_evaluate_gate(
+                _wb_entries,
+                context=_wb_ctx,
+                inputs_are_probs=True,
+            ).to_dict()
+        except Exception:
+            pass
     return response
 
 
@@ -4407,9 +4418,6 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    sys.exit(main())
-
 # --- WHITEBOX_CONTROL_V31 ---
 from typing import Any
 import http.server as _v31_http_server
@@ -4528,3 +4536,7 @@ def _v31_wire_http_handlers() -> None:
 
 
 _v31_wire_http_handlers()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
