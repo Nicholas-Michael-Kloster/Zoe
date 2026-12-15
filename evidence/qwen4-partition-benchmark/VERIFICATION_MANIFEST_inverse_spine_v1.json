@@ -1,0 +1,16 @@
+{
+  "contract": "nuclide-zoe-inverse-spine-partition-benchmark/v1",
+  "merkle_sha384_root": "58d9d2b25dc4142c2b1b4c2d9b54276c2af38d8c229c6f7e25f5b6abf2cd672eaa4ae84c348329a7eff20ca194c541d4",
+  "reproduce_command": "python3 tools/run_partition_benchmark.py --inverse-spine",
+  "artifacts": [
+    {
+      "file": "inverse_spine_v1_results.csv",
+      "sha256": "9e8ae0ae3f5109fb212c9de76583352fcabdfa98302172fff76db00a3d2d32f3",
+      "rows": 30
+    },
+    {
+      "file": "inverse_spine_v1_summary.json",
+      "sha256": "e6391cc9af45326a79033a8cc4a370d7cab0e6d9d2e76e5a7bef65980164510b"
+    }
+  ]
+}

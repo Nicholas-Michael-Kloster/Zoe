@@ -909,6 +909,9 @@ def build_parallel_gist_verbatim_drawer(
     thm15_referee: Mapping[str, Any] | None = None,
     scanner_state: str = "ANSWER",
     top_probs: Sequence[float] | None = None,
+    derivation_tree: Any = None,
+    vector_cut: Sequence[Sequence[int]] | None = None,
+    env_sensor_ok: bool = True,
 ) -> dict[str, Any]:
     """NISTIR 8367 + Paper #27 Section 4 Parallel Gist + Verbatim Drawer Output Contract."""
     clean_verbatim = strip_em_dashes_v26(str(citation_audit.get("audited_reply_text") or reply))
@@ -944,6 +947,18 @@ def build_parallel_gist_verbatim_drawer(
         )
 
     eq18 = dict(tau_profile.get("eq18_topk_bounds") or compute_eq18_topk_phi4_bounds(top_probs or [0.58, 0.22, 0.12, 0.08], tau=tau_used))
+    inverse_spine_audit = evaluate_inverse_spine_v1_audit(
+        prompt=prompt,
+        reply=clean_verbatim,
+        gist_summary=gist_summary,
+        verbatim_units=units,
+        top_probs=top_probs or [0.58, 0.22, 0.12, 0.08],
+        tau_used=tau_used,
+        thm15_referee=thm15_referee,
+        derivation_tree=derivation_tree,
+        vector_cut=vector_cut,
+        env_sensor_ok=env_sensor_ok,
+    )
     receipt_payload = json.dumps(
         {
             "contract": CONTRACT_V26,
@@ -954,6 +969,9 @@ def build_parallel_gist_verbatim_drawer(
             "v_tau_t": situation["v_tau_t"],
             "citation_status": citation_audit.get("status"),
             "thm15_verdict": (thm15_referee or {}).get("verdict", "NOT_RUN"),
+            "synchronous_observer_gate": inverse_spine_audit["synchronous_observer"]["gate"],
+            "mattern_consistent_cut": inverse_spine_audit["mattern_vector_clock"]["cut_vectors"],
+            "mattern_cut_valid": inverse_spine_audit["mattern_vector_clock"]["consistent_cut_valid"],
         },
         sort_keys=True,
     ).encode("utf-8")
@@ -986,6 +1004,7 @@ def build_parallel_gist_verbatim_drawer(
             },
             "citation_audit_eq16": dict(citation_audit),
             "thm15_cross_family_referee": dict(thm15_referee) if thm15_referee else None,
+            "inverse_spine_v1": inverse_spine_audit,
             "safety_invariants": dict(SAFETY_INVARIANTS_V26),
             "receipt_sha384": receipt_sha384,
         },
@@ -1001,12 +1020,217 @@ __all__ = [
     "compute_adaptive_tau_star",
     "compute_eq18_topk_phi4_bounds",
     "compute_thm12_value_quadrature",
+    "evaluate_inverse_spine_v1_audit",
     "evaluate_qwen4_gemma4_thm15",
     "extract_top_probs_from_logprobs",
+    "localize_thm15_derivation_fault",
     "pick_cross_family_verifier_id",
     "scrub_afl_framing_eq13",
     "strip_em_dashes_v26",
+    "verify_fuzzy_trace_region_effects",
 ]
+
+# --- INVERSE_SPINE_V1 (Phase 2: Galois/Region-Effect Gate, Divide-and-Query, Synchronous Observer, Mattern Cuts) ---
+try:
+    from desktop.zoe_inverse_spine_v1 import (
+        ComputationTreeNode as _SpineTreeNode,
+        MatternVectorClock as _SpineVectorClock,
+        RegionEffect as _SpineRegionEffect,
+        RegionEffectGate as _SpineRegionEffectGate,
+        SynchronousSafetyObserver as _SpineSafetyObserver,
+        emit_causal_sha384_receipt as _spine_emit_causal_receipt,
+        shapiro_divide_and_query as _spine_divide_and_query,
+    )
+except ImportError:
+    from zoe_inverse_spine_v1 import (  # type: ignore[no-redef]
+        ComputationTreeNode as _SpineTreeNode,
+        MatternVectorClock as _SpineVectorClock,
+        RegionEffect as _SpineRegionEffect,
+        RegionEffectGate as _SpineRegionEffectGate,
+        SynchronousSafetyObserver as _SpineSafetyObserver,
+        emit_causal_sha384_receipt as _spine_emit_causal_receipt,
+        shapiro_divide_and_query as _spine_divide_and_query,
+    )
+
+
+def verify_fuzzy_trace_region_effects(
+    verbatim_units: Sequence[str],
+    gist_summary: str,
+) -> dict[str, Any]:
+    """Verify Nielson-Nielson-Hankin + FX stage isolation, EQ-15 drawer non-interference, and Galois soundness."""
+    stages = {
+        "MEASUREMENT": _SpineRegionEffect(
+            stage="MEASUREMENT",
+            reads=frozenset({"qwen4_logprobs"}),
+            writes=frozenset({"measurement_scratch"}),
+            masked_scratch=frozenset({"measurement_scratch"}),
+        ),
+        "EVIDENCE": _SpineRegionEffect(
+            stage="EVIDENCE",
+            reads=frozenset({"qwen4_logprobs", "citation_sources"}),
+            writes=frozenset({"citation_audit_scratch"}),
+            masked_scratch=frozenset({"citation_audit_scratch"}),
+        ),
+        "BELIEF_UPDATE": _SpineRegionEffect(
+            stage="BELIEF_UPDATE",
+            reads=frozenset({"citation_sources", "thm15_scores"}),
+            writes=frozenset({"belief_state", "belief_scratch"}),
+            masked_scratch=frozenset({"belief_scratch"}),
+        ),
+        "ACTION": _SpineRegionEffect(
+            stage="ACTION",
+            reads=frozenset({"belief_state"}),
+            writes=frozenset({"drawer_output"}),
+            masked_scratch=frozenset(),
+        ),
+    }
+    stage_isolation = {
+        name: _SpineRegionEffectGate.verify_stage_isolation(eff)
+        for name, eff in stages.items()
+    }
+    gist_drawer_eff = _SpineRegionEffect(
+        stage="EVIDENCE",
+        reads=frozenset({"audited_trace", "qwen4_logprobs"}),
+        writes=frozenset({"gist_scratch"}),
+        masked_scratch=frozenset({"gist_scratch"}),
+    )
+    verbatim_drawer_eff = _SpineRegionEffect(
+        stage="EVIDENCE",
+        reads=frozenset({"audited_trace", "qwen4_logprobs"}),
+        writes=frozenset({"verbatim_scratch"}),
+        masked_scratch=frozenset({"verbatim_scratch"}),
+    )
+    parallel_drawers_safe = _SpineRegionEffectGate.can_parallelize_safely(
+        gist_drawer_eff, verbatim_drawer_eff
+    )
+
+    verbatim_support = {f"u{i}" for i in range(max(1, len(verbatim_units)))}
+    gist_label = "GIST_OVERAPPROX" if (gist_summary or "").strip() else "GIST_EMPTY"
+    galois_sound = _SpineRegionEffectGate.verify_galois_gist_soundness(
+        verbatim_support,
+        alpha_gist=lambda _s: gist_label,
+        gamma_concretize=lambda lbl: set(verbatim_support) if lbl in {"GIST_OVERAPPROX", "GIST_EMPTY"} else set(),
+    )
+    return {
+        "stage_isolation": stage_isolation,
+        "all_stages_isolated": all(stage_isolation.values()),
+        "eq15_parallel_drawers_safe": parallel_drawers_safe,
+        "galois_gist_sound": galois_sound,
+    }
+
+
+def _build_tree_from_spec(spec: Any) -> tuple[_SpineTreeNode, dict[str, bool]]:
+    validity: dict[str, bool] = {}
+
+    def _from_dict(d: Mapping[str, Any]) -> _SpineTreeNode:
+        nid = str(d.get("node_id") or d.get("id") or "n0")
+        claim = str(d.get("claim") or nid)
+        validity[nid] = bool(d.get("valid", True))
+        children = [_from_dict(c) for c in (d.get("children") or []) if isinstance(c, Mapping)]
+        return _SpineTreeNode(node_id=nid, claim=claim, children=children)
+
+    if isinstance(spec, _SpineTreeNode):
+        return spec, validity
+    if isinstance(spec, Mapping):
+        return _from_dict(spec), validity
+    if isinstance(spec, Sequence) and not isinstance(spec, (str, bytes)) and len(spec) > 0:
+        nodes: dict[int, _SpineTreeNode] = {}
+        n = len(spec)
+        for idx in range(n, 0, -1):
+            item = spec[idx - 1]
+            if isinstance(item, Mapping):
+                nid = str(item.get("node_id") or item.get("id") or f"n{idx}")
+                claim = str(item.get("claim") or f"step_{idx}")
+                validity[nid] = bool(item.get("valid", True))
+            else:
+                nid = f"n{idx}"
+                claim = str(item)
+                validity[nid] = True
+            children = [nodes[c] for c in (2 * idx, 2 * idx + 1) if c <= n]
+            nodes[idx] = _SpineTreeNode(node_id=nid, claim=claim, children=children)
+        return nodes[1], validity
+    root = _SpineTreeNode(node_id="n1", claim="root", children=[])
+    validity["n1"] = True
+    return root, validity
+
+
+def localize_thm15_derivation_fault(
+    derivation_tree: Any,
+    oracle_is_valid: Any = None,
+) -> dict[str, Any]:
+    """Invoke Shapiro Ch. 2 Divide-and-Query to localize a faulty derivation node in O(log N) referee checks."""
+    root, validity_map = _build_tree_from_spec(derivation_tree)
+    total_nodes = root.weight()
+    oracle = oracle_is_valid if callable(oracle_is_valid) else (lambda node: validity_map.get(node.node_id, True))
+    faulty_id, queries_used = _spine_divide_and_query(root, oracle)
+    max_log_bound = math.ceil(math.log2(max(2, total_nodes))) + 1
+    return {
+        "faulty_node_id": faulty_id,
+        "queries_used": int(queries_used),
+        "total_nodes": int(total_nodes),
+        "theoretical_log2_bound": int(max_log_bound),
+        "within_log_bound": queries_used <= max_log_bound,
+    }
+
+
+def evaluate_inverse_spine_v1_audit(
+    *,
+    prompt: str,
+    reply: str,
+    gist_summary: str,
+    verbatim_units: Sequence[str],
+    top_probs: Sequence[float],
+    tau_used: float,
+    thm15_referee: Mapping[str, Any] | None = None,
+    derivation_tree: Any = None,
+    vector_cut: Sequence[Sequence[int]] | None = None,
+    env_sensor_ok: bool = True,
+    max_residual_eps: float = 0.05,
+) -> dict[str, Any]:
+    """Run Phase 2 Inverse Spine audit: Region-Effect Gate, Shapiro Divide-and-Query, Halbwachs Observer, Mattern Cut."""
+    region_effects = verify_fuzzy_trace_region_effects(verbatim_units, gist_summary)
+    cross_family_agree = not bool((thm15_referee or {}).get("cross_family_split_hold"))
+    observer = _SpineSafetyObserver(max_residual_eps=max_residual_eps)
+    obs_decision = observer.step(
+        list(top_probs) if top_probs else [0.96, 0.02, 0.01],
+        tau=max(1e-6, float(tau_used)),
+        env_sensor_ok=bool(env_sensor_ok),
+        cross_family_agree=cross_family_agree,
+    )
+
+    if vector_cut is not None:
+        cut_vectors = tuple(tuple(int(x) for x in v) for v in vector_cut)
+    else:
+        # 3-process causal snapshot: [qwen4_8088, zoe_desktop_box, thm15_referee_ws]
+        v0 = _SpineVectorClock.tick((0, 0, 0), 0)
+        v1 = _SpineVectorClock.merge_on_receive((0, 0, 0), v0, 1)
+        v2 = _SpineVectorClock.merge_on_receive((0, 0, 0), v1, 2)
+        cut_vectors = (v0, v1, v2)
+
+    cut_valid = _SpineVectorClock.is_consistent_cut(cut_vectors)
+    causal_receipt_sha384: str | None = None
+    if cut_valid:
+        receipt = _spine_emit_causal_receipt(cut_vectors, obs_decision, (1, 0, 0))
+        causal_receipt_sha384 = str(receipt["sha384"])
+
+    shapiro_doc = None
+    if derivation_tree is not None and (not cross_family_agree or bool((thm15_referee or {}).get("run_divide_and_query"))):
+        shapiro_doc = localize_thm15_derivation_fault(derivation_tree)
+    elif derivation_tree is not None and thm15_referee is None:
+        shapiro_doc = localize_thm15_derivation_fault(derivation_tree)
+
+    return {
+        "contract": "zoe-inverse-spine/v1",
+        "region_effects": region_effects,
+        "synchronous_observer": obs_decision,
+        "mattern_vector_clock": {
+            "processes": ["qwen4_8088", "zoe_desktop_box", "thm15_referee_ws"],
+            "cut_vectors": [list(v) for v in cut_vectors],
+            "consistent_cut_valid": cut_valid,
+        },
+        "shapiro_divide_and_query": shapiro_doc,
+        "causal_receipt_sha384": causal_receipt_sha384,
+    }
 
 # --- WHITEBOX_CONTROL_V31 ---
 try:

@@ -1,0 +1,22 @@
+{
+  "contract": "zoe-ablation-inverse-traces/v1",
+  "record_count": 8,
+  "isa_breakdown": {
+    "aarch64": 4,
+    "x86_64": 4
+  },
+  "unique_recovery_records": 4,
+  "irreducible_crux_records": 4,
+  "jsonl_file": "ablation_inverse_traces_v1.jsonl",
+  "jsonl_sha256": "c698ec88cf7974522155ac67643ac67a443c6686eadb946d78e601ed499b8f5e",
+  "merkle_sha384_root": "b584fb2de8cfa5c2a525e0232c60d3cb972c044e264e95aad2bb177c3b98a61cee36c841c6071da7c88ff50de9ec449d",
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "wet_lab_validation_required": true,
+    "sentience_claimed": false,
+    "zoe_clone_claimed": false,
+    "l5_agi_qualified": false
+  }
+}

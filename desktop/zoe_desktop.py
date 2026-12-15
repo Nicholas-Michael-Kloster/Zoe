@@ -3778,6 +3778,9 @@ def handle_fuzzy_trace_evaluate(payload: dict[str, Any], repo_root: Path | None 
         thm15_referee=thm15_doc,
         scanner_state=str(payload.get("scanner_state") or "ANSWER"),
         top_probs=top_probs,
+        derivation_tree=payload.get("derivation_tree"),
+        vector_cut=payload.get("vector_cut"),
+        env_sensor_ok=bool(payload.get("env_sensor_ok", True)),
     )
     return 200, {
         "ok": True,
@@ -3787,6 +3790,7 @@ def handle_fuzzy_trace_evaluate(payload: dict[str, Any], repo_root: Path | None 
         "citation_audit_eq16": cit_audit,
         "thm15_cross_family_referee": thm15_doc,
         "fuzzy_trace_output": drawer,
+        "inverse_spine_v1": drawer["verbatim_drawer"].get("inverse_spine_v1"),
         "safety_invariants": dict(zft.SAFETY_INVARIANTS_V26),
     }
 

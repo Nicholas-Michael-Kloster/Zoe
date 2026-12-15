@@ -151,6 +151,19 @@ python3 desktop/build_desktop_packages.py
 pytest -v tests/test_zoe_tool_gaps_closure.py tests/test_unified_multimodel_7eq.py tests/test_unified_zoe_app.py tests/test_desktop_9sisters_voice.py
 ```
 
+## Zoe + ABL∀TION Inverse-Reasoning Spine (`v1`)
+
+`desktop/zoe_inverse_spine_v1.py` implements the 8-book six-stage inverse-reasoning spine integrated across `zoe-partition`, `desktop/zoe_fuzzy_trace_v26.py`, `desktop/zoe_desktop.py` (`/api/fuzzy-trace/evaluate`), and `tools/generate_ablation_inverse_traces_v1.py`:
+
+- **Phase 1 (Zero-Token Prime-CFG & Semiring Pre-Compression):** `ZuseFlowgraphAnalyzer` (additive ratio-scale `MCC-V2`, Piwowarski unstructuredness, 1-entry/1-exit SESE primes), Leighton `semiring_fold_straight_line` ($O(\log N)$ parallel doubling), and Hromkovic `yao_cut_lower_bound_bits` wired into `PartitionedAgentWrapper` (`inverse_spine_precompress=True`), cutting 30-task escalated paid tokens from `1,217` to `604` (`96.28%` overall token savings; Merkle SHA-384 receipt in `evidence/qwen4-partition-benchmark/inverse_spine_v1_summary.json`).
+- **Phase 2 (Galois/Region-Effect Gate, Divide-and-Query, Synchronous Observer & Mattern Cuts):** `RegionEffectGate` stage isolation (`MEASUREMENT`, `EVIDENCE`, `BELIEF_UPDATE`, `ACTION`) and `EQ-15` parallel drawer non-interference, Shapiro `Divide-and-Query` fault localization on `THM-15` cross-family divergence in `O(log N)` referee checks, Halbwachs `SynchronousSafetyObserver` (`ANSWER / ASK / ABSTAIN`), and `MatternVectorClock` consistent-cut SHA-384 receipts attached to `/api/fuzzy-trace/evaluate`.
+- **Phase 3 (ABL∀TION Multi-ISA Synthetic Inverse-Training Corpus):** `tools/generate_ablation_inverse_traces_v1.py` compiles and lifts multi-ISA ELF probes (`x86_64` and `aarch64`), runs ABL∀TION deterministic static analysis + Zuse prime decomposition + Leighton semiring folding, and writes SHA-384 verified JSONL traces to `evidence/ablation-inverse-corpus/`.
+
+```bash
+python3 -m pytest tests/test_inverse_spine_v1.py tests/test_fuzzy_trace_v26.py tests/test_whitebox_control_signal_v31.py -q
+python3 tools/generate_ablation_inverse_traces_v1.py --verify
+```
+
 ## Constitutional Guardrails
 
 Built for Nuclide Research across Zoe, ABL∀TION, and GEM OS. All local services and desktop interfaces operate strictly on loopback (`127.0.0.1`) under non-clinical computational research framing: `operational_metacognition_verified=True`, `advisory_only=True`, `clinical_action_authorized=False`, `cure_claim=False`, `wet_lab_validation_required=True`, `sentience_claimed=False`, `zoe_clone_claimed=False`, `l5_agi_qualified=False`, `external_actions=0`, `tokens_used=0`.
