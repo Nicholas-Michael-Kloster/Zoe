@@ -4113,13 +4113,38 @@ def launch_linux_gtk_window(url: str, icon_path: Path | None) -> bool:
                 break
             except ValueError:
                 continue
-        from gi.repository import Gdk, Gtk, WebKit2  # type: ignore
+        from gi.repository import Gdk, GLib, Gtk, WebKit2  # type: ignore
     except Exception:
         return False
+
+    # Set Wayland xdg_toplevel app_id & X11 WM_CLASS to match zoe-desktop.desktop
+    GLib.set_prgname("zoe-desktop")
+    GLib.set_application_name("Zoe")
+    try:
+        Gdk.set_program_class("zoe-desktop")
+    except Exception:
+        pass
+    try:
+        Gtk.Window.set_default_icon_name("zoe-desktop")
+    except Exception:
+        pass
+    if icon_path and icon_path.is_file():
+        try:
+            Gtk.Window.set_default_icon_from_file(str(icon_path))
+        except Exception:
+            pass
 
     win = Gtk.Window(title="Zoe")
     win.set_default_size(1400, 900)
     win.set_position(Gtk.WindowPosition.CENTER)
+    try:
+        win.set_wmclass("zoe-desktop", "zoe-desktop")  # type: ignore[attr-defined]
+    except Exception:
+        pass
+    try:
+        win.set_icon_name("zoe-desktop")
+    except Exception:
+        pass
     if icon_path and icon_path.is_file():
         try:
             win.set_icon_from_file(str(icon_path))
@@ -4410,7 +4435,12 @@ def main(argv: list[str] | None = None) -> int:
         nuclide_icon = desktop_dir.parent / "assets" / "branding" / "nuclide" / "tile-dark-caustic-mineral-squircle.png"
         icon = nuclide_icon if nuclide_icon.is_file() else (desktop_dir.parent / "assets" / "branding" / "zoe-gem.png")
 
-    opened_blocking = bool(platform.system() == "Linux" and not args.browser and os.environ.get("DISPLAY") and launch_linux_gtk_window(url, icon))
+    opened_blocking = bool(
+        platform.system() == "Linux"
+        and not args.browser
+        and (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY"))
+        and launch_linux_gtk_window(url, icon)
+    )
     if not opened_blocking:
         opened_blocking = launch_browser_app_window(url)
     if not opened_blocking:
