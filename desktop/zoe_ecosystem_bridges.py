@@ -915,18 +915,44 @@ def verify_ablation_seals(
     return [{"name": k, **v} for k, v in report["manifests"].items()]
 
 
+def _discover_ablation_cli() -> Path | None:
+    """Zero-leak runtime discovery of an optionally installed local ABLATION CLI."""
+    candidates: list[Path] = []
+    env_cli = os.environ.get("ZOE_ABLATION_CLI", "").strip()
+    if env_cli:
+        candidates.append(Path(env_cli).expanduser())
+    env_root = os.environ.get("ZOE_ABLATION_ROOT", "").strip()
+    if env_root:
+        candidates.append(Path(env_root).expanduser() / ".venv" / "bin" / "ablation")
+    candidates.extend(
+        [
+            Path(sys.executable).resolve().with_name("ablation"),
+            Path.home() / "security-tools" / "bin" / "ablation",
+        ]
+    )
+    for cand in candidates:
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return cand
+    return None
+
+
 def get_ablation_status(
     *,
     repo_root: Path = REPO_ROOT,
     aza_root: Path = DEFAULT_AZA_ROOT,
 ) -> dict[str, Any]:
-    """Return ABLATION v2.95.0 hub readiness, Kevlar Tool Gate status, and read-only seals."""
+    """Return ABLATION hub readiness, Kevlar Tool Gate status, and read-only seals."""
     seals = verify_ablation_seals(repo_root=repo_root, aza_root=aza_root)
+    cli_path = _discover_ablation_cli()
+    gem_present = GEM_BIN_PATH.is_file()
     return {
         "contract": "zoe-ablation-hub/v1",
         "gem_version": "2.95.0",
-        "gem_bin_present": GEM_BIN_PATH.is_file(),
+        "gem_bin_present": gem_present,
         "gem_bin_path": str(GEM_BIN_PATH),
+        "ablation_cli_present": cli_path is not None,
+        "ablation_cli_path": str(cli_path) if cli_path is not None else "",
+        "unified_workbench_ready": bool(cli_path is not None or gem_present),
         "kevlar_tool_gate": True,
         "epistemic_firewall": "measurement != evidence != belief update != action",
         "seals": seals,
@@ -1025,8 +1051,14 @@ def run_ablation_action(
 
 
 def _launch_ablation_workbench(*, dry_run: bool) -> dict[str, Any]:
-    present = GEM_BIN_PATH.is_file()
-    cmd = [str(GEM_BIN_PATH), "launch"]
+    cli_path = _discover_ablation_cli()
+    gem_present = GEM_BIN_PATH.is_file()
+    if cli_path is not None:
+        cmd = [str(cli_path), "app"]
+        present = True
+    else:
+        cmd = [str(GEM_BIN_PATH), "launch"]
+        present = gem_present
     if dry_run or not present:
         return {
             "contract": "zoe-ablation-hub/v1",
@@ -1034,10 +1066,12 @@ def _launch_ablation_workbench(*, dry_run: bool) -> dict[str, Any]:
             "action": "launch_workbench",
             "launched": False,
             "dry_run": bool(dry_run),
-            "gem_bin_present": present,
+            "gem_bin_present": gem_present,
             "gem_bin_path": str(GEM_BIN_PATH),
+            "ablation_cli_present": cli_path is not None,
+            "ablation_cli_path": str(cli_path) if cli_path is not None else "",
             "command": cmd,
-            "note": "Dry-run / no-spawn mode active." if dry_run else "GEM 2.95.0 binary not found on disk.",
+            "note": "Dry-run / no-spawn mode active." if dry_run else "Local workbench binary not found on disk.",
             "cloud_cost_usd": 0.0,
             "safety_invariants": dict(SAFETY_INVARIANTS),
         }
@@ -1055,8 +1089,10 @@ def _launch_ablation_workbench(*, dry_run: bool) -> dict[str, Any]:
         "action": "launch_workbench",
         "launched": True,
         "dry_run": False,
-        "gem_bin_present": True,
+        "gem_bin_present": gem_present,
         "gem_bin_path": str(GEM_BIN_PATH),
+        "ablation_cli_present": cli_path is not None,
+        "ablation_cli_path": str(cli_path) if cli_path is not None else "",
         "command": cmd,
         "cloud_cost_usd": 0.0,
         "safety_invariants": dict(SAFETY_INVARIANTS),
