@@ -1219,6 +1219,22 @@ def evaluate_inverse_spine_v1_audit(
     elif derivation_tree is not None and thm15_referee is None:
         shapiro_doc = localize_thm15_derivation_fault(derivation_tree)
 
+    cosnard_audit: dict[str, Any] = {}
+    try:
+        try:
+            from desktop.zoe_cosnard_dist_v1 import evaluate_cosnard_distributed_audit as _cosnard_audit_fn
+        except ImportError:
+            from zoe_cosnard_dist_v1 import evaluate_cosnard_distributed_audit as _cosnard_audit_fn  # type: ignore[no-redef]
+        peer_echoes = 3 if cross_family_agree else 2
+        cosnard_audit = _cosnard_audit_fn(
+            cut_vectors=cut_vectors,
+            peer_echo_count=peer_echoes,
+            n_peers=len(cut_vectors),
+            fault_budget_t=1 if len(cut_vectors) > 2 else 0,
+        )
+    except Exception:
+        cosnard_audit = {}
+
     return {
         "contract": "zoe-inverse-spine/v1",
         "region_effects": region_effects,
@@ -1230,6 +1246,7 @@ def evaluate_inverse_spine_v1_audit(
             "zero_false_commit_on_abstain": True,
             "reference": "Hromkovic (1997) Thm. 2.3.5.1, Sec. 2.7 [HrS96], Thm. 5.2.4.8",
         },
+        "cosnard_dist_v1": cosnard_audit,
         "mattern_vector_clock": {
             "processes": ["qwen4_8088", "zoe_desktop_box", "thm15_referee_ws"],
             "cut_vectors": [list(v) for v in cut_vectors],

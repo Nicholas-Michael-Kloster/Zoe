@@ -528,6 +528,37 @@ class MatternVectorClock:
         )
         return (sup_cut, inf_cut)
 
+    @staticmethod
+    def happens_before_o1(
+        c_e: Sequence[int], proc_e: int, c_e_prime: Sequence[int]
+    ) -> bool:
+        """Mattern Thm. 11 (Cosnard p. 223): O(1) single-coordinate causality test for e != e'."""
+        try:
+            from desktop.zoe_cosnard_dist_v1 import vc_happens_before_o1 as _o1
+        except ImportError:
+            try:
+                from zoe_cosnard_dist_v1 import vc_happens_before_o1 as _o1  # type: ignore[no-redef]
+            except ImportError:
+                _o1 = None
+        if _o1 is not None:
+            return bool(_o1(c_e, proc_e, c_e_prime, distinct_events=True))
+        return c_e[proc_e] <= c_e_prime[proc_e]
+
+    @staticmethod
+    def global_time_sup(cut_vectors: Sequence[Sequence[int]]) -> Tuple[int, ...]:
+        """Mattern Def. 5 (Cosnard p. 222): t_X = sup(C(c_1), ..., C(c_n))."""
+        try:
+            from desktop.zoe_cosnard_dist_v1 import cut_global_time as _sup
+        except ImportError:
+            try:
+                from zoe_cosnard_dist_v1 import cut_global_time as _sup  # type: ignore[no-redef]
+            except ImportError:
+                _sup = None
+        if _sup is not None:
+            return tuple(_sup(cut_vectors))
+        n = len(cut_vectors[0])
+        return tuple(max(v[k] for v in cut_vectors) for k in range(n))
+
 
 def emit_causal_sha384_receipt(
     cut_vectors: Sequence[Sequence[int]],
