@@ -232,6 +232,16 @@ def segmented_prefix_scan(
     op: Callable[[float, float], float] = lambda a, b: a + b,
 ) -> List[float]:
     """Leighton Sec. 1.2.2 ragged-window segmented associative scan using flag pairs."""
+    try:
+        from desktop.zoe_leighton_par_v1 import segmented_prefix as _leighton_seg
+    except ImportError:
+        try:
+            from zoe_leighton_par_v1 import segmented_prefix as _leighton_seg  # type: ignore[no-redef]
+        except ImportError:
+            _leighton_seg = None
+    if _leighton_seg is not None:
+        out, _ = _leighton_seg(values, segment_heads, op)
+        return list(out)
     if len(values) != len(segment_heads):
         raise ValueError("values and segment_heads must match in length")
     n = len(values)

@@ -1235,6 +1235,18 @@ def evaluate_inverse_spine_v1_audit(
     except Exception:
         cosnard_audit = {}
 
+    leighton_audit: dict[str, Any] = {}
+    try:
+        try:
+            from desktop.zoe_leighton_par_v1 import evaluate_leighton_pipeline_audit as _leighton_audit_fn
+        except ImportError:
+            from zoe_leighton_par_v1 import evaluate_leighton_pipeline_audit as _leighton_audit_fn  # type: ignore[no-redef]
+        leighton_audit = _leighton_audit_fn(
+            payload_bytes=(gist_summary or reply or prompt or "zoe").encode("utf-8")[:256] or b"zoe",
+        )
+    except Exception:
+        leighton_audit = {}
+
     return {
         "contract": "zoe-inverse-spine/v1",
         "region_effects": region_effects,
@@ -1247,6 +1259,7 @@ def evaluate_inverse_spine_v1_audit(
             "reference": "Hromkovic (1997) Thm. 2.3.5.1, Sec. 2.7 [HrS96], Thm. 5.2.4.8",
         },
         "cosnard_dist_v1": cosnard_audit,
+        "leighton_par_v1": leighton_audit,
         "mattern_vector_clock": {
             "processes": ["qwen4_8088", "zoe_desktop_box", "thm15_referee_ws"],
             "cut_vectors": [list(v) for v in cut_vectors],
