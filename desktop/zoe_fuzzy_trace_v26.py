@@ -1247,6 +1247,19 @@ def evaluate_inverse_spine_v1_audit(
     except Exception:
         leighton_audit = {}
 
+    zuse_audit: dict[str, Any] = {}
+    try:
+        try:
+            from desktop.zoe_zuse_complexity_v1 import evaluate_zuse_scale_audit as _zuse_audit_fn
+        except ImportError:
+            from zoe_zuse_complexity_v1 import evaluate_zuse_scale_audit as _zuse_audit_fn  # type: ignore[no-redef]
+        zuse_audit = _zuse_audit_fn(
+            top_probs=list(top_probs) if top_probs else [0.96, 0.02, 0.01],
+            tau_used=max(1e-6, float(tau_used)),
+        )
+    except Exception:
+        zuse_audit = {}
+
     return {
         "contract": "zoe-inverse-spine/v1",
         "region_effects": region_effects,
@@ -1260,6 +1273,7 @@ def evaluate_inverse_spine_v1_audit(
         },
         "cosnard_dist_v1": cosnard_audit,
         "leighton_par_v1": leighton_audit,
+        "zuse_complexity_v1": zuse_audit,
         "mattern_vector_clock": {
             "processes": ["qwen4_8088", "zoe_desktop_box", "thm15_referee_ws"],
             "cut_vectors": [list(v) for v in cut_vectors],
