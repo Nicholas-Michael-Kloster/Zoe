@@ -1,0 +1,231 @@
+{
+  "all_deterministic_assertions_passed": true,
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "l5_agi_qualified": false,
+    "sentience_claimed": false,
+    "wet_lab_validation_required": true,
+    "zoe_clone_claimed": false
+  },
+  "contract": "zoe-inverse-spine-live-proof/v1",
+  "host": {
+    "machine": "x86_64",
+    "python": "3.14.4",
+    "system": "Linux"
+  },
+  "mode": "live",
+  "prior_unscripted_observations": {
+    "gemma4_empty_peer_split_catch": {
+      "note": "When gemma4:e4b exhausted its 80-token cap in hidden thinking and returned empty text, THM-15 caught CROSS_FAMILY_SPLIT_HOLD (C_K=0.60663, D_K=0.169772, Observer Gate=ASK)."
+    },
+    "raw_qwen4_thinking_mode_budget_exhaustion": {
+      "completion_tokens": 256,
+      "ground_truth_exact": "43460687281220041731982",
+      "latency_ms": 76472.6,
+      "leighton_mrk_ms": 1.22,
+      "prompt_tokens": 502,
+      "raw_qwen4_reply": "",
+      "speedup_factor": 62506.0
+    }
+  },
+  "proof_1_straight_line_mrk": {
+    "ground_truth_exact": "43460687281220041731982",
+    "hallucination_eliminated": true,
+    "leighton_mrk_fold": {
+      "exact_match": true,
+      "latency_ms": 1.604,
+      "mrk_phases": 6,
+      "tokens_used": 0,
+      "value": "43460687281220041731982"
+    },
+    "measured_speedup_factor": 7249.4,
+    "raw_qwen4": {
+      "completion_tokens": 15,
+      "exact_match": false,
+      "latency_ms": 11628.0,
+      "parsed_digits": "20056049013007",
+      "prompt_tokens": 503,
+      "reply": "20056049013007",
+      "total_tokens": 518
+    }
+  },
+  "proof_2_firmware_cfg_compression": {
+    "ablation_wrapper_used": true,
+    "book1_hromkovic": {
+      "best_deterministic_lb_bits": 0,
+      "observer_dfa_cut_bits": 2,
+      "one_way_cc1_bits": 0,
+      "rank_gf2": 1,
+      "rank_q": 1,
+      "recommend_interactive_2round": false
+    },
+    "book2_cosnard": {
+      "chretienne_entry_fork_makespan": 2.0,
+      "eisenbeis_jalby_L0": "4",
+      "entry_to_exit_shortest_hops": 10,
+      "optimal_unroll_k": 1
+    },
+    "book3_leighton": {
+      "circuit_degree": 13,
+      "circuit_height": 26,
+      "connected_components": 1,
+      "mrk_phases": 5,
+      "retiming_min_slowdown_k": 2
+    },
+    "compact_slice_preview": "[ZOE_INVERSE_SPINE_V1|A_tau=2|Phi4=0.710|MCCv2=2|Viol=2|YaoLB=1b]\nPrimes:31(irred=7,collapsed=24) FoldDepth:2(4ops)\nHyp:unchecked_memcpy_overflow=0.78, benign_copy=0.22|Sinks:memcpy,syslog|Syms:memcpy,syslog\nHot:test rax, rax;cmp rdx, 0x1000;ja bb_9;call memcpy;test rax, rax;call syslog;test rax, rax;test rax, rax\nQ:Identify the primary memory-safety risk and exact sink instruction in one concise sentence.",
+    "estimated_compact_tokens": 103,
+    "estimated_raw_tokens": 325,
+    "estimated_token_reduction_pct": 68.31,
+    "live_ab_qwen4": {
+      "compact_crux": {
+        "completion_tokens": 72,
+        "end_to_end_ms": 37346.94,
+        "llm_latency_ms": 37294.34,
+        "mentions_memcpy_sink": true,
+        "prompt_tokens": 211,
+        "reply": "**Unchecked `memcpy` overflow:** the length check `cmp rdx, 0x1000; ja bb_9` only bounds the size against 4096 but does not validate the actual source/destination buffer capacity, so `call memcpy` can write past the allocated region (0.78 confidence), with the overflow potentially"
+      },
+      "end_to_end_speedup_factor": 0.91,
+      "prompt_token_reduction_pct": 72.02,
+      "raw_cfg": {
+        "completion_tokens": 72,
+        "latency_ms": 33875.22,
+        "mentions_memcpy_sink": false,
+        "prompt_tokens": 754,
+        "reply": "## Analysis\n\n**CFG Structure:**\n- `bb_0`\u2013`bb_5`: Linear initialization (no branches, no memory access)\n- `bb_6`: Checks `[rbp-0x38]` \u2192 branches to `bb_7` or `bb_11`\n- `bb_7`: **Critical"
+      }
+    },
+    "zero_token_preanalysis_ms": 52.6
+  },
+  "proof_3_cross_family_and_fault_injection": {
+    "cosnard_mattern_normal": {
+      "consistent_cut_valid": true,
+      "cut_vectors": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "fx_belief_unmutated": true,
+      "neiger_toueg_quorum_met": true
+    },
+    "drawer_receipt_sha384": "62d998a2cbb6188231fe058aa77041ab9d83c1a46f4381180d3fa526742308d73a62e1221eab8096b43f551679a67ac2",
+    "fault_injection_a_causal_cut": {
+      "attack_caught": true,
+      "consistent_cut_valid": false,
+      "injected_vector_cut": [
+        [
+          1,
+          3,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "synchronous_observer_gate": "ASK"
+    },
+    "fault_injection_b_erasure_recovery": {
+      "byte_exact_recovery": true,
+      "loss_pct": 33.33,
+      "payload_bytes": 278,
+      "recovery_ms": 2.452,
+      "sha384_after": "1fd97e25c466678284756c890cc4b4cb05da5aea6cdfadd6673007b394656ff1945bbc933fac6f3431ded38b33d275fd",
+      "sha384_before": "1fd97e25c466678284756c890cc4b4cb05da5aea6cdfadd6673007b394656ff1945bbc933fac6f3431ded38b33d275fd",
+      "shares_destroyed": [
+        1,
+        4
+      ],
+      "shares_total": 6
+    },
+    "gemma4": {
+      "eval_count": 33,
+      "latency_ms": 18741.45,
+      "text": "Calling `memcpy` without validating the destination buffer capacity risks a buffer overflow, leading to unpredictable behavior, data corruption, or system crashes in resource-constrained firmware."
+    },
+    "hromkovic_observer": {
+      "protocol_class": "self_verifying_nondeterministic_uniform_dfa",
+      "reference": "Hromkovic (1997) Thm. 2.3.5.1, Sec. 2.7 [HrS96], Thm. 5.2.4.8",
+      "states": [
+        "ANSWER",
+        "ASK",
+        "ABSTAIN"
+      ],
+      "uniform_dfa_cut_bits": 2,
+      "zero_false_commit_on_abstain": true
+    },
+    "leighton_pipeline": {
+      "audit_sha384": "8a968931ca7ad3f1ca3395cfca424c19b3f239817c21d88c1aafe1b1f7cf5e599a8c3dee4fe33bcf3f80528462fb4fc3",
+      "circuit_switching_p_final": 0.090706,
+      "ida_lossless_recovery": true,
+      "ranade_real_ghost_collisions": 0,
+      "ranade_steps": 3,
+      "retiming_min_slowdown_k": 2
+    },
+    "live_models_called": true,
+    "qwen4": {
+      "latency_ms": 28229.29,
+      "text": "Calling `memcpy` without validating that the destination buffer is large enough to hold the source data causes a buffer overflow, which can corrupt adjacent memory\u2014including return addresses, function pointers, and other critical data structures\u2014leading to undefined behavior, system crashes, or exploitable security vulnerabilities, especially in firmware where hardware protection mechanisms like MMU are typically absent.",
+      "top_probs": [
+        0.645088,
+        0.13935,
+        0.069832,
+        0.059906,
+        0.041169,
+        0.02628,
+        0.011907,
+        0.006468
+      ],
+      "usage": {
+        "completion_tokens": 70,
+        "prompt_tokens": 58,
+        "prompt_tokens_details": {
+          "cached_tokens": 54
+        },
+        "total_tokens": 128
+      }
+    },
+    "thm15_referee": {
+      "coherence_c_k": 0.95904,
+      "diversity_d_k": 0.015315,
+      "verdict": "CROSS_FAMILY_VERIFIED"
+    }
+  },
+  "proof_4_hromkovic_cut_asymmetry": {
+    "best_deterministic_lb_bits": 2,
+    "bits_saved_by_interactive": 1,
+    "fooling_bits": 2,
+    "latency_ms": 1.943,
+    "matrix_shape": [
+      8,
+      3
+    ],
+    "one_way_cc1_bits": 3,
+    "rank_gf2": 3,
+    "rank_q": 3,
+    "recommend_interactive_2round": true,
+    "tokens_used": 0
+  },
+  "recorded_utc": "2026-12-17T00:37:40.245707+00:00",
+  "warmup_ms": 6610.4
+}
