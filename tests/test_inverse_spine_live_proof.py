@@ -44,6 +44,24 @@ def test_offline_proof_suite_passes_all_deterministic_assertions() -> None:
     assert p4["recommend_interactive_2round"] is True
     assert p4["bits_saved_by_interactive"] >= 1
 
+    p5 = report["proof_5_zuse_complexity_and_scale"]
+    assert p5["piwo_tie_disambiguated"] is True
+    assert p5["paper27_a_tau_ratio_extensive"] is True
+    assert p5["paper27_gist_ordinal_mean_barred"] is True
+    assert p5["bache_9_axioms_vinap_pd"] is True
+
+    p6 = report["proof_6_crc_ch18_sparse_support_and_pip"]
+    assert p6["ambiguous_16tok_basis_crash"]["verified"] is True
+    assert p6["alg8_fool_6step_dfa"]["verified"] is True
+    assert p6["thm18_22_srinivasan_pip_12x3"]["feasible_original_A"] is True
+
+    p7 = report["proof_7_crc_ch34_membrane_and_otis"]
+    assert p7["ch3_hostile_infinite_import_caught"] is True
+    assert p7["ch3_milano_2_pow_1000"]["exact_match"] is True
+    assert p7["ch3_active_membranes_2_pow_8"]["exact_2n_bijection"] is True
+    assert p7["ch4_thm4_1_256proc_2otis"]["verified_exact"] is True
+    assert p7["ch4_thm4_4_16x16_transpose"]["exact_match"] is True
+
 
 def test_write_and_verify_sealed_evidence_roundtrip(tmp_path: Path) -> None:
     report = run_proof_suite(live=False)

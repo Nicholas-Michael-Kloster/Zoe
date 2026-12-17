@@ -1,22 +1,31 @@
 #!/usr/bin/env python3
 """
-Reproducible Real-Time A/B Proof Harness for the Zoe + ABLATION 3-Book Inverse Spine
-(Hromkovic 1997 + Cosnard et al. 1989 + Leighton 1992).
+Reproducible Real-Time A/B Proof Harness for the Zoe + ABLATION 6-Engine Inverse Spine
+(Hromkovic 1997 + Cosnard et al. 1989 + Leighton 1992 + Horst Zuse 1991 +
+Rajasekaran & Reif CRC Handbook Ch. 18, Ch. 3 & Ch. 4).
 
 Produces cryptographically sealed (SHA-384) real-world benchmark evidence comparing:
   1. Proof 1 (Leighton Sec. 2.6 MRK Folding): 16-step stripped x86-64 arithmetic block
      raw local LLM (:8088) vs. 0-token O(log N) MRK straight-line DAG contraction.
-  2. Proof 2 (3-Book CFG Pre-Compression): 12-block stripped firmware CFG
-     raw CFG prompt vs. Hromkovic + Cosnard + Leighton compact crux slice on :8088
-     (with explicit KV/clock warmup so wall-clock timings are fair warm-vs-warm).
-  3. Proof 3 (Cross-Family THM-15 + Live Fault Injection): live Qwen4 (:8088) <->
-     Gemma4 (:11434) referee + full 3-book Drawer audit +
+  2. Proof 2 (6-Engine CFG Pre-Compression): 12-block stripped firmware CFG
+     raw CFG prompt vs. Hromkovic + Cosnard + Leighton + Zuse + CRC Ch. 18/3/4 crux slice
+     on :8088 (with explicit KV/clock warmup so wall-clock timings are fair warm-vs-warm).
+  3. Proof 3 (Cross-Family THM-15 + Live :8770 HTTP 5-Engine Drawer + Live Fault Injection):
+     live Qwen4 (:8088) <-> Gemma4 (:11434) referee + live :8770 HTTP probe +
        - Attack A: Cosnard Mattern causal time-travel cut injection
        - Attack B: Leighton GF(2^8) Rabin IDA 33.3% (2/6 share) receipt destruction
   4. Proof 4 (Hromkovic Thm. 2.4.4.3): asymmetric 8x3 cut 1-way vs. 2-round detector.
+  5. Proof 5 (Horst Zuse 1991): P4 vs. P6 PIWO=6 ambiguity resolution via UN/UOV/H-RED,
+     Paper #27 A_tau(p) Ratio vs. Fuzzy-Trace Gist Ordinal certification, & Sec. 9.6 mean drift.
+  6. Proof 6 (CRC Ch. 18 Probabilistic Method): live Qwen4 top_logprobs=16 + ambiguous 16-tok
+     Thm. 18.17 Basis Crashing (16 -> 3, 81.2% compression), fixed Alg. 8 FOOL (64 -> 10),
+     and Thm. 18.22 Srinivasan Derandomized PIP (12x3 packing).
+  7. Proof 7 (CRC Ch. 3 Membranes & Ch. 4 OTIS): hostile skin infinite-import firewall,
+     Milano 2^1000 counter sim, Active Membrane 2^8 bijection, 256-processor Thm. 4.1 2-OTIS
+     permutation routing, and Thm. 4.4 16x16 GSM vs. GRM matrix transpose.
 
 Modes:
-  --live      Run full real-time proof against live :8088 + :11434 and seal evidence
+  --live      Run full real-time proof against live :8088, :11434 & :8770 and seal evidence
   --offline   Run deterministic 0-token verification (CI / no local LLM required)
   --verify    Verify SHA384SUMS.proof against archived evidence files on disk
 
@@ -33,6 +42,7 @@ import json
 import math
 import os
 import platform
+import random
 import sys
 import time
 import urllib.request
@@ -56,6 +66,9 @@ from desktop.zoe_leighton_par_v1 import (  # noqa: E402
     ida_encode_gf256,
 )
 from desktop.zoe_hromkovic_cc_v1 import analyze_partition_cut_hromkovic  # noqa: E402
+from desktop import zoe_zuse_complexity_v1 as _zuse_mod  # noqa: E402
+from desktop import zoe_crc_prob_method_v1 as _crc18_mod  # noqa: E402
+from desktop import zoe_crc_membrane_otis_v1 as _crc34_mod  # noqa: E402
 from desktop.zoe_fuzzy_trace_v26 import (  # noqa: E402
     audit_counterfactual_citations_eq16,
     build_parallel_gist_verbatim_drawer,
@@ -104,7 +117,7 @@ def _call_qwen4(
     }
     if logprobs:
         payload["logprobs"] = True
-        payload["top_logprobs"] = 8
+        payload["top_logprobs"] = 16
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/v1/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
@@ -222,6 +235,9 @@ def _fallback_cfg_preanalysis(cfg_ctx: Dict[str, Any], question: str) -> Tuple[D
     hrom = analyze_partition_cut_hromkovic([[1, 0]], n_inputs=len(nodes), essential_crux_vars=1, observer_states=3)
     cosn = analyze_cfg_cosnard_v1(nodes, edges, entry, sink)
     leig = analyze_cfg_leighton_v1(nodes, edges, entry, sink, affine_steps=cfg_ctx.get("affine_steps"))
+    zuse_s = _zuse_mod.analyze_cfg_zuse_v1(nodes, edges, entry, sink)
+    crc18_s = _crc18_mod.analyze_cfg_crc_ch18_v1(nodes, edges, entry, sink)
+    crc34_s = _crc34_mod.analyze_cfg_crc_membrane_otis_v1(nodes, edges, entry, sink)
     spine = {
         "available": True,
         "node_count": len(nodes),
@@ -229,6 +245,9 @@ def _fallback_cfg_preanalysis(cfg_ctx: Dict[str, Any], question: str) -> Tuple[D
         "hromkovic_cc_v1": hrom,
         "cosnard_dist_v1": cosn,
         "leighton_par_v1": leig,
+        "zuse_complexity_v1": zuse_s,
+        "crc_prob_method_v1": crc18_s,
+        "crc_membrane_otis_v1": crc34_s,
     }
     compact = (
         f"[ZOE_INVERSE_SPINE_V1|Nodes={len(nodes)}|Edges={len(edges)}|RetimingK={leig['leiserson_saxe_retiming']['min_slowdown_k']}]\n"
@@ -346,8 +365,12 @@ def run_proof_suite(
     hrom = spine.get("hromkovic_cc_v1") or {}
     cosn = spine.get("cosnard_dist_v1") or {}
     leig = spine.get("leighton_par_v1") or {}
+    zuse_s = spine.get("zuse_complexity_v1") or {}
+    crc18_s = spine.get("crc_prob_method_v1") or {}
+    crc34_s = spine.get("crc_membrane_otis_v1") or {}
     proof2: Dict[str, Any] = {
         "ablation_wrapper_used": ablation_wrapper_used,
+        "active_monograph_engines_count": sum(1 for d in (hrom, cosn, leig, zuse_s, crc18_s, crc34_s) if d),
         "zero_token_preanalysis_ms": spine_ms,
         "estimated_raw_tokens": raw_est_tokens,
         "estimated_compact_tokens": compact_est_tokens,
@@ -375,6 +398,27 @@ def run_proof_suite(
             "circuit_degree": (leig.get("straight_line_mrk") or {}).get("circuit_degree"),
             "circuit_height": (leig.get("straight_line_mrk") or {}).get("circuit_height"),
             "connected_components": (leig.get("pointer_jumping_cc") or {}).get("components"),
+        },
+        "book4_zuse": {
+            "structured": zuse_s.get("structured"),
+            "reducible": zuse_s.get("reducible"),
+            "uov": (zuse_s.get("ratio_scale_bseq_metrics") or {}).get("UOV"),
+            "vinap_pd": (zuse_s.get("ratio_scale_bseq_metrics") or {}).get("VINAP-PD"),
+            "primes": (zuse_s.get("prime_tree") or {}).get("PRIMES"),
+            "audit_sha384": zuse_s.get("audit_sha384"),
+        },
+        "book5_crc_ch18": {
+            "luby_mis_size": (crc18_s.get("luby_mis") or {}).get("mis_size"),
+            "discrepancy": (crc18_s.get("discrepancy_coloring_thm18_13") or {}).get("discrepancy"),
+            "pip_feasible": (crc18_s.get("pip_crux_packing_thm18_22") or {}).get("feasible_original_A"),
+            "audit_sha384": crc18_s.get("audit_sha384"),
+        },
+        "book5_crc_ch34": {
+            "otis_mesh_N": (crc34_s.get("otis_mesh_ch4") or {}).get("N"),
+            "otis_mesh_diameter": (crc34_s.get("otis_mesh_ch4") or {}).get("diameter_thm4_3"),
+            "edge_elec_moves": (crc34_s.get("otis_mesh_ch4") or {}).get("edge_transfer_electronic_moves"),
+            "edge_otis_moves": (crc34_s.get("otis_mesh_ch4") or {}).get("edge_transfer_otis_moves"),
+            "audit_sha384": crc34_s.get("audit_sha384"),
         },
         "live_ab_qwen4": None,
     }
@@ -539,6 +583,167 @@ def run_proof_suite(
         },
     }
 
+    # Live :8770 HTTP probe verifying all 5 Zoe drawer engines over real HTTP when live=True
+    desktop_http_probe: Optional[Dict[str, Any]] = None
+    if live:
+        try:
+            http_body = json.dumps({
+                "prompt": live_q,
+                "reply": qwen_reply,
+                "gist_summary": "Live 6-engine inverse-spine HTTP verification.",
+                "verbatim_units": ["zuse", "crc_ch18", "crc_ch34"],
+                "top_probs": top_probs,
+                "tau": float(tau_prof["effective_tau"]),
+            }).encode("utf-8")
+            h_req = urllib.request.Request(
+                "http://127.0.0.1:8770/api/fuzzy-trace/evaluate",
+                data=http_body,
+                headers={"Content-Type": "application/json", "Origin": "http://127.0.0.1:8770"},
+            )
+            t_h = time.perf_counter()
+            with urllib.request.urlopen(h_req, timeout=15.0) as h_resp:
+                h_data = json.loads(h_resp.read().decode("utf-8"))
+            h_ms = round((time.perf_counter() - t_h) * 1000.0, 2)
+            h_sp = h_data.get("inverse_spine_v1") or {}
+            engine_contracts = {
+                k: (h_sp.get(k) or {}).get("contract")
+                for k in ("cosnard_dist_v1", "leighton_par_v1", "zuse_complexity_v1", "crc_prob_method_v1", "crc_membrane_otis_v1")
+            }
+            desktop_http_probe = {
+                "endpoint": "http://127.0.0.1:8770/api/fuzzy-trace/evaluate",
+                "http_status": 200,
+                "latency_ms": h_ms,
+                "engines_present": sum(1 for v in engine_contracts.values() if v),
+                "engine_contracts": engine_contracts,
+                "causal_receipt_sha384": h_sp.get("causal_receipt_sha384"),
+            }
+        except Exception as exc:
+            desktop_http_probe = {"endpoint": "http://127.0.0.1:8770/api/fuzzy-trace/evaluate", "error": str(exc)}
+
+    proof3["live_desktop_8770_http"] = desktop_http_probe
+
+    # ------------------------------------------------------------------
+    # PROOF 5: Horst Zuse (1991) Structural Ambiguity & Measurement Scale
+    # ------------------------------------------------------------------
+    t_zu = time.perf_counter()
+    p4_fg = _zuse_mod.ZuseFlowgraph(
+        [str(i) for i in range(1, 13)],
+        [(str(u), str(v)) for u, v in [(1, 2), (2, 3), (3, 4), (3, 5), (4, 6), (5, 6), (6, 7), (7, 8), (7, 9), (8, 10), (9, 10), (10, 11), (11, 2), (11, 12)]],
+        "1", "12",
+    )
+    p6_fg = _zuse_mod.ZuseFlowgraph(
+        [str(i) for i in range(1, 13)],
+        [(str(u), str(v)) for u, v in [(1, 2), (2, 3), (3, 4), (3, 5), (4, 6), (5, 6), (6, 7), (7, 8), (7, 9), (8, 10), (9, 10), (10, 11), (11, 8), (11, 12)]],
+        "1", "12",
+    )
+    v_p4 = _zuse_mod.evaluate_zuse_minimal_vector(p4_fg)
+    v_p6 = _zuse_mod.evaluate_zuse_minimal_vector(p6_fg)
+    z_scale = _zuse_mod.certify_zoe_kloster_scale_hierarchy(tau=0.05)
+    z_drift = _zuse_mod.verify_ordinal_mean_instability()
+    z_bache = _zuse_mod.verify_bache_9_axioms_on_vinap()
+    zuse_ms = round((time.perf_counter() - t_zu) * 1000.0, 3)
+    proof5: Dict[str, Any] = {
+        "latency_ms": zuse_ms,
+        "tokens_used": 0,
+        "p4_structured": {"PIWO": v_p4["PIWO"], "UN": v_p4["UN"], "UOV": v_p4["UOV"], "H-RED": v_p4["H-RED"], "PRIMES": v_p4["PRIMES"], "BAND": v_p4["BAND"]},
+        "p6_unstructured": {"PIWO": v_p6["PIWO"], "UN": v_p6["UN"], "UOV": v_p6["UOV"], "UO": v_p6["UO"], "H-RED": v_p6["H-RED"], "PRIMES": v_p6["PRIMES"], "UNSTZ": v_p6["UNSTZ"]},
+        "piwo_tie_disambiguated": (v_p4["PIWO"] == v_p6["PIWO"] == 6) and (v_p4["UOV"] == 0) and (v_p6["UOV"] == 1) and (v_p6["H-RED"] == -1),
+        "paper27_a_tau_ratio_extensive": z_scale["accessible_volume_a_tau"]["modified_extensive_structure"],
+        "paper27_gist_ordinal_mean_barred": not z_scale["fuzzy_trace_gist_tiers"]["arithmetic_mean_meaningful"],
+        "sec96_mean_drifted": z_drift["mean_nearest_program_drifted"],
+        "sec96_medians_invariant": z_drift["all_medians_invariant"],
+        "bache_9_axioms_vinap_pd": z_bache["all_9_axioms_satisfied_vinap_pd"],
+    }
+
+    # ------------------------------------------------------------------
+    # PROOF 6: CRC Handbook Ch. 18 (Sparse Basis Crashing, FOOL & PIP)
+    # ------------------------------------------------------------------
+    t_c18 = time.perf_counter()
+    ambig_16 = [0.28, 0.21, 0.14, 0.09, 0.06, 0.05, 0.04, 0.03, 0.025, 0.02, 0.015, 0.012, 0.01, 0.008, 0.006, 0.004]
+    bc_live = _crc18_mod.evaluate_crc_ch18_support_audit(top_probs=top_probs, tau_used=0.05, eps=0.10)
+    bc_16 = _crc18_mod.evaluate_crc_ch18_support_audit(top_probs=ambig_16, tau_used=0.05, eps=0.10)
+    aut_m3 = _crc18_mod.RegularAutomaton(3, 2, 0, ((0, 1), (1, 2), (2, 0)), (0.0, 1.0, 2.0))
+    fooled_6 = _crc18_mod.fool_automata([[0.4, 0.6], [0.7, 0.3], [0.5, 0.5], [0.3, 0.7], [0.6, 0.4], [0.2, 0.8]], [aut_m3], eps=0.10)
+    rng_pip = random.Random(42)
+    A_pip = [[round(rng_pip.uniform(0.15, 0.65), 2) for _ in range(12)] for _ in range(3)]
+    w_pip = [round(rng_pip.uniform(0.3, 1.0), 2) for _ in range(12)]
+    w_pip[0] = 1.0
+    pip_12 = _crc18_mod.srinivasan_derandomized_pip(A_pip, [2.4, 2.3, 2.5], w_pip, precision_d=4)
+    crc18_ms = round((time.perf_counter() - t_c18) * 1000.0, 3)
+    proof6: Dict[str, Any] = {
+        "latency_ms": crc18_ms,
+        "tokens_used": 0,
+        "live_qwen4_basis_crash": bc_live["basis_crashing_thm18_17"],
+        "ambiguous_16tok_basis_crash": {
+            "original_support": bc_16["basis_crashing_thm18_17"]["original_support"],
+            "crashed_support": bc_16["basis_crashing_thm18_17"]["crashed_support"],
+            "compression_pct": round(100.0 * (1.0 - bc_16["basis_crashing_thm18_17"]["crashed_support"] / 16.0), 2),
+            "max_rel_error": bc_16["basis_crashing_thm18_17"]["max_rel_error"],
+            "verified": bc_16["basis_crashing_thm18_17"]["relative_fooling_verified"],
+        },
+        "alg8_fool_6step_dfa": {
+            "full_product_size": fooled_6["full_product_size"],
+            "fooled_support_size": fooled_6["support_size"],
+            "compression_pct": round(100.0 * (1.0 - fooled_6["support_size"] / fooled_6["full_product_size"]), 2),
+            "max_relative_state_error": fooled_6["max_relative_state_error"],
+            "verified": fooled_6["relative_fooling_verified"],
+        },
+        "thm18_22_srinivasan_pip_12x3": {
+            "selected_count": sum(pip_12["x"]),
+            "objective": pip_12["objective"],
+            "lp_opt_star": pip_12["lp_opt_star"],
+            "feasible_original_A": pip_12["feasible_original_A"],
+        },
+    }
+
+    # ------------------------------------------------------------------
+    # PROOF 7: CRC Handbook Ch. 3 Membranes & Ch. 4 OTIS (256-Proc Scale)
+    # ------------------------------------------------------------------
+    t_c34 = time.perf_counter()
+    hostile_tree = _crc34_mod.MembraneTree.from_brackets("[_1 [_2 [_3 ]_3 ]_2 ]_1")
+    hostile_sa = _crc34_mod.audit_symport_antiport_system(
+        hostile_tree, {"e"}, [_crc34_mod.SymportAntiportRule(1, in_ms=_crc34_mod.Multiset({"e": 2}))]
+    )
+    mil_1000 = _crc34_mod.milano_deterministic_counter_sim({"a": 1}, {"a": {"a": 2}}, steps=1000)
+    am_8 = _crc34_mod.build_truth_assignment_p_system(8)
+    perm_256 = list(range(256))
+    random.Random(99).shuffle(perm_256)
+    otis_256 = _crc34_mod.route_permutation_2otis(16, perm_256)
+    mesh_16 = _crc34_mod.OTISMesh(16)
+    mat_16 = [[r * 16 + c for c in range(16)] for r in range(16)]
+    expected_t16 = [[mat_16[c][r] for c in range(16)] for r in range(16)]
+    gsm_t16, gsm_c16 = mesh_16.transpose_gsm(mat_16, mode="SIMD")
+    grm_t16, grm_c16 = mesh_16.transpose_grm(mat_16)
+    crc34_ms = round((time.perf_counter() - t_c34) * 1000.0, 3)
+    proof7: Dict[str, Any] = {
+        "latency_ms": crc34_ms,
+        "tokens_used": 0,
+        "ch3_hostile_infinite_import_caught": not hostile_sa["well_formed_no_infinite_import"],
+        "ch3_milano_2_pow_1000": {
+            "exact_match": mil_1000["counts"]["a"] == (1 << 1000),
+            "bit_length": mil_1000["bit_length"],
+            "decimal_digits": len(str(mil_1000["counts"]["a"])),
+        },
+        "ch3_active_membranes_2_pow_8": {
+            "steps_taken": am_8["steps_taken"],
+            "total_membranes": am_8["total_membranes_including_skin"],
+            "skin_check_count": am_8["skin_check_count"],
+            "exact_2n_bijection": am_8["exact_2n_bijection"],
+        },
+        "ch4_thm4_1_256proc_2otis": {
+            "total_processors": otis_256["total_processors"],
+            "otis_moves_used": otis_256["otis_moves_used"],
+            "verified_exact": otis_256["verified_exact"],
+        },
+        "ch4_thm4_4_16x16_transpose": {
+            "gsm_electronic": gsm_c16.electronic,
+            "gsm_otis": gsm_c16.otis,
+            "grm_electronic": grm_c16.electronic,
+            "grm_otis": grm_c16.otis,
+            "exact_match": (gsm_t16 == expected_t16) and (grm_t16 == expected_t16),
+        },
+    }
+
     # ------------------------------------------------------------------
     # PROOF 4: Hromkovic Thm. 2.4.4.3 1-Way vs 2-Round Cut Asymmetry
     # ------------------------------------------------------------------
@@ -569,6 +774,18 @@ def run_proof_suite(
         and proof3["fault_injection_a_causal_cut"]["attack_caught"] is True
         and proof3["fault_injection_b_erasure_recovery"]["byte_exact_recovery"] is True
         and proof4["recommend_interactive_2round"] is True
+        and proof5["piwo_tie_disambiguated"] is True
+        and proof5["paper27_a_tau_ratio_extensive"] is True
+        and proof5["paper27_gist_ordinal_mean_barred"] is True
+        and proof5["bache_9_axioms_vinap_pd"] is True
+        and proof6["ambiguous_16tok_basis_crash"]["verified"] is True
+        and proof6["alg8_fool_6step_dfa"]["verified"] is True
+        and proof6["thm18_22_srinivasan_pip_12x3"]["feasible_original_A"] is True
+        and proof7["ch3_hostile_infinite_import_caught"] is True
+        and proof7["ch3_milano_2_pow_1000"]["exact_match"] is True
+        and proof7["ch3_active_membranes_2_pow_8"]["exact_2n_bijection"] is True
+        and proof7["ch4_thm4_1_256proc_2otis"]["verified_exact"] is True
+        and proof7["ch4_thm4_4_16x16_transpose"]["exact_match"] is True
     )
 
     report: Dict[str, Any] = {
@@ -586,6 +803,9 @@ def run_proof_suite(
         "proof_2_firmware_cfg_compression": proof2,
         "proof_3_cross_family_and_fault_injection": proof3,
         "proof_4_hromkovic_cut_asymmetry": proof4,
+        "proof_5_zuse_complexity_and_scale": proof5,
+        "proof_6_crc_ch18_sparse_support_and_pip": proof6,
+        "proof_7_crc_ch34_membrane_and_otis": proof7,
         "prior_unscripted_observations": {
             "raw_qwen4_thinking_mode_budget_exhaustion": {
                 "ground_truth_exact": str(gt),
@@ -610,9 +830,12 @@ def _render_markdown_report(report: Dict[str, Any]) -> str:
     p2 = report["proof_2_firmware_cfg_compression"]
     p3 = report["proof_3_cross_family_and_fault_injection"]
     p4 = report["proof_4_hromkovic_cut_asymmetry"]
+    p5 = report["proof_5_zuse_complexity_and_scale"]
+    p6 = report["proof_6_crc_ch18_sparse_support_and_pip"]
+    p7 = report["proof_7_crc_ch34_membrane_and_otis"]
 
     lines: List[str] = [
-        "# Zoe + ABLATION 3-Book Inverse Spine: Verified Real-Time Live Proof",
+        "# Zoe + ABLATION 6-Engine Inverse Spine: Verified Real-Time Live Proof",
         "",
         f"- **Contract:** `{report['contract']}`",
         f"- **Mode:** `{report['mode']}`",
@@ -634,11 +857,14 @@ def _render_markdown_report(report: Dict[str, Any]) -> str:
 
     lines.extend([
         "",
-        "## Proof 2: 12-Block Stripped Firmware CFG (All 3 Books Live Pre-Analysis & Compression)",
-        f"- **0-Token 3-Book Pre-Analysis Latency:** `{p2['zero_token_preanalysis_ms']} ms`",
+        "## Proof 2: 12-Block Stripped Firmware CFG (All 6 Monograph Engines Live Pre-Analysis & Compression)",
+        f"- **0-Token 6-Engine Pre-Analysis Latency:** `{p2['zero_token_preanalysis_ms']} ms` (`active_engines={p2['active_monograph_engines_count']}/6`)",
         f"- **Book #1 Hromkovic:** `rank_gf2={p2['book1_hromkovic']['rank_gf2']}`, `rank_q={p2['book1_hromkovic']['rank_q']}`, `observer_dfa_cut_bits={p2['book1_hromkovic']['observer_dfa_cut_bits']}b`",
         f"- **Book #2 Cosnard:** `entry_to_exit_shortest_hops={p2['book2_cosnard']['entry_to_exit_shortest_hops']}`, `eisenbeis_jalby_L0={p2['book2_cosnard']['eisenbeis_jalby_L0']}`, `optimal_unroll_k={p2['book2_cosnard']['optimal_unroll_k']}`, `fork_makespan={p2['book2_cosnard']['chretienne_entry_fork_makespan']}`",
         f"- **Book #3 Leighton:** `retiming_k*={p2['book3_leighton']['retiming_min_slowdown_k']}`, `mrk_phases={p2['book3_leighton']['mrk_phases']}`, `degree={p2['book3_leighton']['circuit_degree']}`, `height={p2['book3_leighton']['circuit_height']}`, `connected_components={p2['book3_leighton']['connected_components']}`",
+        f"- **Book #4 Zuse:** `structured={p2['book4_zuse']['structured']}`, `reducible={p2['book4_zuse']['reducible']}`, `UOV={p2['book4_zuse']['uov']}`, `VINAP-PD={p2['book4_zuse']['vinap_pd']}`, `PRIMES={p2['book4_zuse']['primes']}`",
+        f"- **Book #5 CRC Ch. 18:** `luby_mis_size={p2['book5_crc_ch18']['luby_mis_size']}`, `discrepancy={p2['book5_crc_ch18']['discrepancy']}`, `pip_feasible={p2['book5_crc_ch18']['pip_feasible']}`",
+        f"- **Book #5 CRC Ch. 3 & 4:** `otis_mesh_N={p2['book5_crc_ch34']['otis_mesh_N']}`, `diameter={p2['book5_crc_ch34']['otis_mesh_diameter']}`, `edge_moves={p2['book5_crc_ch34']['edge_elec_moves']}E + {p2['book5_crc_ch34']['edge_otis_moves']}O`",
     ])
     if p2.get("live_ab_qwen4"):
         ab = p2["live_ab_qwen4"]
@@ -651,9 +877,16 @@ def _render_markdown_report(report: Dict[str, Any]) -> str:
 
     lines.extend([
         "",
-        "## Proof 3: Cross-Family THM-15 + 3-Book Drawer Audit + Live Fault Injection",
+        "## Proof 3: Cross-Family THM-15 + Live :8770 HTTP 5-Engine Drawer + Live Fault Injection",
         f"- **THM-15 Cross-Family Referee:** `verdict={p3['thm15_referee']['verdict']}` | `C_K={p3['thm15_referee']['coherence_c_k']}` | `D_K={p3['thm15_referee']['diversity_d_k']}`",
         f"- **Drawer SHA-384 Receipt:** `{p3['drawer_receipt_sha384']}`",
+        *(
+            [
+                f"- **Live :8770 HTTP `/api/fuzzy-trace/evaluate`:** `HTTP {p3['live_desktop_8770_http'].get('http_status')}` in `{p3['live_desktop_8770_http'].get('latency_ms')} ms` | `engines_present={p3['live_desktop_8770_http'].get('engines_present')}/5` (`{sorted(k for k, v in (p3['live_desktop_8770_http'].get('engine_contracts') or {}).items() if v)}`)"
+            ]
+            if isinstance(p3.get("live_desktop_8770_http"), dict) and p3["live_desktop_8770_http"].get("http_status") == 200
+            else []
+        ),
         f"- **Cosnard Mattern Normal Cut:** `valid={p3['cosnard_mattern_normal']['consistent_cut_valid']}` | `fx_belief_unmutated={p3['cosnard_mattern_normal']['fx_belief_unmutated']}` | `neiger_toueg_quorum_met={p3['cosnard_mattern_normal']['neiger_toueg_quorum_met']}`",
         f"- **Leighton Pipeline Audit:** `retiming_k*={p3['leighton_pipeline']['retiming_min_slowdown_k']}` | `ida_lossless={p3['leighton_pipeline']['ida_lossless_recovery']}` | `ranade_steps={p3['leighton_pipeline']['ranade_steps']}` (`collisions={p3['leighton_pipeline']['ranade_real_ghost_collisions']}`) | `cs_p_final={p3['leighton_pipeline']['circuit_switching_p_final']}`",
         f"- **Attack A (Causal Time-Travel Cut `{p3['fault_injection_a_causal_cut']['injected_vector_cut']}`):** `consistent_cut_valid={p3['fault_injection_a_causal_cut']['consistent_cut_valid']}` | `attack_caught={p3['fault_injection_a_causal_cut']['attack_caught']}`",
@@ -661,6 +894,27 @@ def _render_markdown_report(report: Dict[str, Any]) -> str:
         "",
         "## Proof 4: Hromkovic Thm. 2.4.4.3 1-Way vs. 2-Round Escalation Detector",
         f"- **8x3 Cut Matrix (`{p4['latency_ms']} ms`, `0` tokens):** `rank_gf2={p4['rank_gf2']}`, `rank_q={p4['rank_q']}`, `best_2way_det_lb={p4['best_deterministic_lb_bits']}b`, `one_way_cc1={p4['one_way_cc1_bits']}b`, `recommend_interactive_2round={p4['recommend_interactive_2round']}` (saves `{p4['bits_saved_by_interactive']}b` across cut).",
+        "",
+        "## Proof 5: Horst Zuse (1991) Structural Ambiguity & Paper #27 Scale Certification",
+        f"- **Latency (`0` tokens):** `{p5['latency_ms']} ms` | `piwo_tie_disambiguated={p5['piwo_tie_disambiguated']}`",
+        f"- **P4 (Structured Loop):** `PIWO={p5['p4_structured']['PIWO']}`, `UN={p5['p4_structured']['UN']}`, `UOV={p5['p4_structured']['UOV']}`, `H-RED={p5['p4_structured']['H-RED']}`, `PRIMES={p5['p4_structured']['PRIMES']}`, `BAND={p5['p4_structured']['BAND']}`",
+        f"- **P6 (Unstructured 2-Entry Jump):** `PIWO={p5['p6_unstructured']['PIWO']}`, `UN={p5['p6_unstructured']['UN']}`, `UOV={p5['p6_unstructured']['UOV']}`, `UO={p5['p6_unstructured']['UO']}`, `H-RED={p5['p6_unstructured']['H-RED']}`, `UNSTZ={p5['p6_unstructured']['UNSTZ']}`",
+        f"- **Paper #27 & Bache Axioms:** `A_tau_ratio_extensive={p5['paper27_a_tau_ratio_extensive']}`, `gist_ordinal_mean_barred={p5['paper27_gist_ordinal_mean_barred']}`, `sec96_mean_drifted={p5['sec96_mean_drifted']}`, `sec96_medians_invariant={p5['sec96_medians_invariant']}`, `bache_9_axioms_vinap_pd={p5['bache_9_axioms_vinap_pd']}`",
+        "",
+        "## Proof 6: CRC Handbook Ch. 18 (Sparse Basis Crashing, Automata Fooling & PIP)",
+        f"- **Latency (`0` tokens):** `{p6['latency_ms']} ms`",
+        f"- **Live Qwen4 Thm. 18.17 Basis Crash:** `support {p6['live_qwen4_basis_crash']['original_support']} -> {p6['live_qwen4_basis_crash']['crashed_support']}` | `max_rel_err={p6['live_qwen4_basis_crash']['max_rel_error']}` | `verified={p6['live_qwen4_basis_crash']['relative_fooling_verified']}`",
+        f"- **Ambiguous 16-Token Basis Crash:** `support {p6['ambiguous_16tok_basis_crash']['original_support']} -> {p6['ambiguous_16tok_basis_crash']['crashed_support']}` (`{p6['ambiguous_16tok_basis_crash']['compression_pct']}%` compressed) | `max_rel_err={p6['ambiguous_16tok_basis_crash']['max_rel_error']}`",
+        f"- **Fixed Alg. 8 FOOL (6-Step Mod-3 DFA):** `{p6['alg8_fool_6step_dfa']['full_product_size']} -> {p6['alg8_fool_6step_dfa']['fooled_support_size']}` trajectories (`{p6['alg8_fool_6step_dfa']['compression_pct']}%` compressed) | `max_rel_state_err={p6['alg8_fool_6step_dfa']['max_relative_state_error']:.2e}`",
+        f"- **Thm. 18.22 Srinivasan Derandomized PIP (12x3):** `selected={p6['thm18_22_srinivasan_pip_12x3']['selected_count']}/12` | `obj={p6['thm18_22_srinivasan_pip_12x3']['objective']}` (`LP OPT*={p6['thm18_22_srinivasan_pip_12x3']['lp_opt_star']}`) | `feasible={p6['thm18_22_srinivasan_pip_12x3']['feasible_original_A']}`",
+        "",
+        "## Proof 7: CRC Handbook Ch. 3 Membrane Systems & Ch. 4 OTIS (256-Processor Scale)",
+        f"- **Latency (`0` tokens):** `{p7['latency_ms']} ms`",
+        f"- **Ch. 3 Hostile Infinite-Import Firewall:** `caught={p7['ch3_hostile_infinite_import_caught']}`",
+        f"- **Ch. 3 Milano Counter Simulation:** `2^1000` exact=`{p7['ch3_milano_2_pow_1000']['exact_match']}` (`{p7['ch3_milano_2_pow_1000']['bit_length']}` bits, `{p7['ch3_milano_2_pow_1000']['decimal_digits']}` decimal digits)",
+        f"- **Ch. 3 Active Membranes (`2^8`):** `{p7['ch3_active_membranes_2_pow_8']['total_membranes']}` membranes in `{p7['ch3_active_membranes_2_pow_8']['steps_taken']}` steps | `exact_2n_bijection={p7['ch3_active_membranes_2_pow_8']['exact_2n_bijection']}`",
+        f"- **Ch. 4 Thm. 4.1 256-Processor 2-OTIS Routing:** `verified_exact={p7['ch4_thm4_1_256proc_2otis']['verified_exact']}` | `otis_moves={p7['ch4_thm4_1_256proc_2otis']['otis_moves_used']}`",
+        f"- **Ch. 4 Thm. 4.4 16x16 Matrix Transpose:** `GSM={p7['ch4_thm4_4_16x16_transpose']['gsm_electronic']}E + {p7['ch4_thm4_4_16x16_transpose']['gsm_otis']}O` | `GRM={p7['ch4_thm4_4_16x16_transpose']['grm_electronic']}E + {p7['ch4_thm4_4_16x16_transpose']['grm_otis']}O` | `exact_match={p7['ch4_thm4_4_16x16_transpose']['exact_match']}`",
         "",
         "## Reproducibility",
         "```bash",

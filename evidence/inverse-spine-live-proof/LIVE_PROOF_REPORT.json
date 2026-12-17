@@ -35,16 +35,16 @@
     "hallucination_eliminated": true,
     "leighton_mrk_fold": {
       "exact_match": true,
-      "latency_ms": 1.604,
+      "latency_ms": 1.574,
       "mrk_phases": 6,
       "tokens_used": 0,
       "value": "43460687281220041731982"
     },
-    "measured_speedup_factor": 7249.4,
+    "measured_speedup_factor": 5774.3,
     "raw_qwen4": {
       "completion_tokens": 15,
       "exact_match": false,
-      "latency_ms": 11628.0,
+      "latency_ms": 9088.7,
       "parsed_digits": "20056049013007",
       "prompt_tokens": 503,
       "reply": "20056049013007",
@@ -53,6 +53,7 @@
   },
   "proof_2_firmware_cfg_compression": {
     "ablation_wrapper_used": true,
+    "active_monograph_engines_count": 6,
     "book1_hromkovic": {
       "best_deterministic_lb_bits": 0,
       "observer_dfa_cut_bits": 2,
@@ -74,6 +75,27 @@
       "mrk_phases": 5,
       "retiming_min_slowdown_k": 2
     },
+    "book4_zuse": {
+      "audit_sha384": "2a3dec9e5bf7e2061c8ee87e6b3888c99a806b2567c42f94d36d602ebc5ca3585643f7a1649fa24a14d312fdf8a0c41a",
+      "primes": 2,
+      "reducible": true,
+      "structured": true,
+      "uov": 0,
+      "vinap_pd": 3
+    },
+    "book5_crc_ch18": {
+      "audit_sha384": "6d5d9815e1b72ac79674c4111aa727a20d63787a150ca9bee00a6f5dd1fb334f21f0f6b3fb1c571bdd407e20b5c18a0d",
+      "discrepancy": 1,
+      "luby_mis_size": 7,
+      "pip_feasible": true
+    },
+    "book5_crc_ch34": {
+      "audit_sha384": "5036e33fc497162a86ea945f1140a578d874d2ee45ea0dc574a3a4319f9cba5f4e5540440504471b2719ed4b2cfd50f3",
+      "edge_elec_moves": 18,
+      "edge_otis_moves": 4,
+      "otis_mesh_N": 4,
+      "otis_mesh_diameter": 5
+    },
     "compact_slice_preview": "[ZOE_INVERSE_SPINE_V1|A_tau=2|Phi4=0.710|MCCv2=2|Viol=2|YaoLB=1b]\nPrimes:31(irred=7,collapsed=24) FoldDepth:2(4ops)\nHyp:unchecked_memcpy_overflow=0.78, benign_copy=0.22|Sinks:memcpy,syslog|Syms:memcpy,syslog\nHot:test rax, rax;cmp rdx, 0x1000;ja bb_9;call memcpy;test rax, rax;call syslog;test rax, rax;test rax, rax\nQ:Identify the primary memory-safety risk and exact sink instruction in one concise sentence.",
     "estimated_compact_tokens": 103,
     "estimated_raw_tokens": 325,
@@ -81,23 +103,23 @@
     "live_ab_qwen4": {
       "compact_crux": {
         "completion_tokens": 72,
-        "end_to_end_ms": 37346.94,
-        "llm_latency_ms": 37294.34,
+        "end_to_end_ms": 23443.74,
+        "llm_latency_ms": 23384.31,
         "mentions_memcpy_sink": true,
         "prompt_tokens": 211,
         "reply": "**Unchecked `memcpy` overflow:** the length check `cmp rdx, 0x1000; ja bb_9` only bounds the size against 4096 but does not validate the actual source/destination buffer capacity, so `call memcpy` can write past the allocated region (0.78 confidence), with the overflow potentially"
       },
-      "end_to_end_speedup_factor": 0.91,
+      "end_to_end_speedup_factor": 1.03,
       "prompt_token_reduction_pct": 72.02,
       "raw_cfg": {
         "completion_tokens": 72,
-        "latency_ms": 33875.22,
+        "latency_ms": 24083.61,
         "mentions_memcpy_sink": false,
         "prompt_tokens": 754,
         "reply": "## Analysis\n\n**CFG Structure:**\n- `bb_0`\u2013`bb_5`: Linear initialization (no branches, no memory access)\n- `bb_6`: Checks `[rbp-0x38]` \u2192 branches to `bb_7` or `bb_11`\n- `bb_7`: **Critical"
       }
     },
-    "zero_token_preanalysis_ms": 52.6
+    "zero_token_preanalysis_ms": 59.43
   },
   "proof_3_cross_family_and_fault_injection": {
     "cosnard_mattern_normal": {
@@ -149,7 +171,7 @@
       "byte_exact_recovery": true,
       "loss_pct": 33.33,
       "payload_bytes": 278,
-      "recovery_ms": 2.452,
+      "recovery_ms": 3.096,
       "sha384_after": "1fd97e25c466678284756c890cc4b4cb05da5aea6cdfadd6673007b394656ff1945bbc933fac6f3431ded38b33d275fd",
       "sha384_before": "1fd97e25c466678284756c890cc4b4cb05da5aea6cdfadd6673007b394656ff1945bbc933fac6f3431ded38b33d275fd",
       "shares_destroyed": [
@@ -160,7 +182,7 @@
     },
     "gemma4": {
       "eval_count": 33,
-      "latency_ms": 18741.45,
+      "latency_ms": 15800.16,
       "text": "Calling `memcpy` without validating the destination buffer capacity risks a buffer overflow, leading to unpredictable behavior, data corruption, or system crashes in resource-constrained firmware."
     },
     "hromkovic_observer": {
@@ -182,19 +204,41 @@
       "ranade_steps": 3,
       "retiming_min_slowdown_k": 2
     },
+    "live_desktop_8770_http": {
+      "causal_receipt_sha384": "6f617bab0eea9d83ae87d1c57e9ee8aacd46fb0bbe0e6ea6e70ce8e35fc08b6fb7f49914cbd801a1fb31be046b719842",
+      "endpoint": "http://127.0.0.1:8770/api/fuzzy-trace/evaluate",
+      "engine_contracts": {
+        "cosnard_dist_v1": "zoe-cosnard-dist/v1",
+        "crc_membrane_otis_v1": "zoe-crc-membrane-otis/v1",
+        "crc_prob_method_v1": "zoe-crc-prob-method/v1",
+        "leighton_par_v1": "zoe-leighton-par/v1",
+        "zuse_complexity_v1": "zoe-zuse-complexity/v1"
+      },
+      "engines_present": 5,
+      "http_status": 200,
+      "latency_ms": 52.81
+    },
     "live_models_called": true,
     "qwen4": {
-      "latency_ms": 28229.29,
+      "latency_ms": 19861.28,
       "text": "Calling `memcpy` without validating that the destination buffer is large enough to hold the source data causes a buffer overflow, which can corrupt adjacent memory\u2014including return addresses, function pointers, and other critical data structures\u2014leading to undefined behavior, system crashes, or exploitable security vulnerabilities, especially in firmware where hardware protection mechanisms like MMU are typically absent.",
       "top_probs": [
-        0.645088,
-        0.13935,
-        0.069832,
-        0.059906,
-        0.041169,
-        0.02628,
-        0.011907,
-        0.006468
+        0.62381,
+        0.134754,
+        0.067528,
+        0.05793,
+        0.039811,
+        0.025413,
+        0.011515,
+        0.006255,
+        0.005947,
+        0.005561,
+        0.005214,
+        0.004331,
+        0.003517,
+        0.003197,
+        0.002769,
+        0.00245
       ],
       "usage": {
         "completion_tokens": 70,
@@ -215,7 +259,7 @@
     "best_deterministic_lb_bits": 2,
     "bits_saved_by_interactive": 1,
     "fooling_bits": 2,
-    "latency_ms": 1.943,
+    "latency_ms": 1.123,
     "matrix_shape": [
       8,
       3
@@ -226,6 +270,92 @@
     "recommend_interactive_2round": true,
     "tokens_used": 0
   },
-  "recorded_utc": "2026-12-17T00:37:40.245707+00:00",
-  "warmup_ms": 6610.4
+  "proof_5_zuse_complexity_and_scale": {
+    "bache_9_axioms_vinap_pd": true,
+    "latency_ms": 6.276,
+    "p4_structured": {
+      "BAND": 25,
+      "H-RED": 0,
+      "PIWO": 6,
+      "PRIMES": 3,
+      "UN": 2,
+      "UOV": 0
+    },
+    "p6_unstructured": {
+      "H-RED": -1,
+      "PIWO": 6,
+      "PRIMES": 2,
+      "UN": 0,
+      "UNSTZ": 0.3333,
+      "UO": 1,
+      "UOV": 1
+    },
+    "paper27_a_tau_ratio_extensive": true,
+    "paper27_gist_ordinal_mean_barred": true,
+    "piwo_tie_disambiguated": true,
+    "sec96_mean_drifted": true,
+    "sec96_medians_invariant": true,
+    "tokens_used": 0
+  },
+  "proof_6_crc_ch18_sparse_support_and_pip": {
+    "alg8_fool_6step_dfa": {
+      "compression_pct": 84.38,
+      "fooled_support_size": 10,
+      "full_product_size": 64,
+      "max_relative_state_error": 1.795547652712441e-16,
+      "verified": true
+    },
+    "ambiguous_16tok_basis_crash": {
+      "compression_pct": 81.25,
+      "crashed_support": 3,
+      "max_rel_error": 0.0,
+      "original_support": 16,
+      "verified": true
+    },
+    "latency_ms": 9.911,
+    "live_qwen4_basis_crash": {
+      "crashed_support": 3,
+      "max_rel_error": 0.0,
+      "method": "exact_basis_crash_small_s_fallback",
+      "original_support": 16,
+      "relative_fooling_verified": true
+    },
+    "thm18_22_srinivasan_pip_12x3": {
+      "feasible_original_A": true,
+      "lp_opt_star": 3.82,
+      "objective": 4.61,
+      "selected_count": 6
+    },
+    "tokens_used": 0
+  },
+  "proof_7_crc_ch34_membrane_and_otis": {
+    "ch3_active_membranes_2_pow_8": {
+      "exact_2n_bijection": true,
+      "skin_check_count": 256,
+      "steps_taken": 9,
+      "total_membranes": 257
+    },
+    "ch3_hostile_infinite_import_caught": true,
+    "ch3_milano_2_pow_1000": {
+      "bit_length": 1001,
+      "decimal_digits": 302,
+      "exact_match": true
+    },
+    "ch4_thm4_1_256proc_2otis": {
+      "otis_moves_used": 2,
+      "total_processors": 256,
+      "verified_exact": true
+    },
+    "ch4_thm4_4_16x16_transpose": {
+      "exact_match": true,
+      "grm_electronic": 0,
+      "grm_otis": 1,
+      "gsm_electronic": 24,
+      "gsm_otis": 2
+    },
+    "latency_ms": 17.125,
+    "tokens_used": 0
+  },
+  "recorded_utc": "2026-12-17T02:38:47.241923+00:00",
+  "warmup_ms": 2888.9
 }
