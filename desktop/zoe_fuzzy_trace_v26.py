@@ -1260,6 +1260,29 @@ def evaluate_inverse_spine_v1_audit(
     except Exception:
         zuse_audit = {}
 
+    crc_prob_audit: dict[str, Any] = {}
+    try:
+        try:
+            from desktop.zoe_crc_prob_method_v1 import evaluate_crc_ch18_support_audit as _crc18_audit_fn
+        except ImportError:
+            from zoe_crc_prob_method_v1 import evaluate_crc_ch18_support_audit as _crc18_audit_fn  # type: ignore[no-redef]
+        crc_prob_audit = _crc18_audit_fn(
+            top_probs=list(top_probs) if top_probs else [0.96, 0.02, 0.01],
+            tau_used=max(1e-6, float(tau_used)),
+        )
+    except Exception:
+        crc_prob_audit = {}
+
+    crc_mo_audit: dict[str, Any] = {}
+    try:
+        try:
+            from desktop.zoe_crc_membrane_otis_v1 import evaluate_crc_membrane_otis_audit as _crc34_audit_fn
+        except ImportError:
+            from zoe_crc_membrane_otis_v1 import evaluate_crc_membrane_otis_audit as _crc34_audit_fn  # type: ignore[no-redef]
+        crc_mo_audit = _crc34_audit_fn(n_compartments=9, otis_d=2)
+    except Exception:
+        crc_mo_audit = {}
+
     return {
         "contract": "zoe-inverse-spine/v1",
         "region_effects": region_effects,
@@ -1274,6 +1297,8 @@ def evaluate_inverse_spine_v1_audit(
         "cosnard_dist_v1": cosnard_audit,
         "leighton_par_v1": leighton_audit,
         "zuse_complexity_v1": zuse_audit,
+        "crc_prob_method_v1": crc_prob_audit,
+        "crc_membrane_otis_v1": crc_mo_audit,
         "mattern_vector_clock": {
             "processes": ["qwen4_8088", "zoe_desktop_box", "thm15_referee_ws"],
             "cut_vectors": [list(v) for v in cut_vectors],
