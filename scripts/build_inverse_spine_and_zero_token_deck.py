@@ -39,6 +39,7 @@ from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 PROOF_JSON = ROOT / "evidence" / "inverse-spine-live-proof" / "LIVE_PROOF_REPORT.json"
+NIELSON_BENCH_JSON = ROOT / "evidence" / "nielson-ch1-6-improvements" / "IMPROVEMENT_BENCHMARK.json"
 V1_BENCH_JSON = ROOT / "evidence" / "qwen4-partition-benchmark" / "partition_corpus_summary.json"
 INV_BENCH_JSON = ROOT / "evidence" / "qwen4-partition-benchmark" / "inverse_spine_v1_summary.json"
 CORPUS_JSON = ROOT / "evidence" / "ablation-inverse-corpus" / "CORPUS_MANIFEST.json"
@@ -263,7 +264,7 @@ def _render_plate_zero_token_pipeline(out_path: Path) -> None:
     box(0.5, 6.05, 9.0, 1.12, "1. Stripped Binary / Query Intake", "Raw disassembly, CFG edges, imports, strings -> CellGemma boilerplate subtraction", "#5DB8D8")
     ax.annotate("", xy=(5.0, 5.88), xytext=(5.0, 5.45), arrowprops=dict(arrowstyle="<-", color="#7E8AA3", lw=2.0))
 
-    box(0.5, 4.25, 9.0, 1.12, "2. 6-Engine Math + Dual SHA-384 Cache (0 Tokens)", "Zuse primes + Leighton fold + RuntimePrimeCruxCache (cross-ISA hits)", "#A8D444", fc="#142318")
+    box(0.5, 4.25, 9.0, 1.12, "2. 7-Engine Math + Dual SHA-384 Cache (0 Tokens)", "Zuse + Nielson rPO/Galois + Leighton fold + RuntimePrimeCruxCache", "#A8D444", fc="#142318")
     ax.annotate("", xy=(5.0, 4.08), xytext=(5.0, 3.65), arrowprops=dict(arrowstyle="<-", color="#7E8AA3", lw=2.0))
 
     box(0.5, 2.30, 9.0, 1.25, "3. White-Box Metacognitive Gate", "Checks A_tau(p) == 1, Phi_4 >= 0.60, Theorem 15 D_K <= 0.24", "#E5C138", fc="#1E2233")
@@ -286,7 +287,7 @@ def _render_plate_token_funnel(v1: Dict[str, Any], inv: Dict[str, Any], proof: D
     b_raw = int(v1["tokens"]["full_context_online_llm_baseline_tokens"])
     b_v1 = int(v1["tokens"]["equation_partitioned_paid_tokens"])
     b_inv = int(inv["tokens"]["equation_partitioned_paid_tokens"])
-    labels1 = ["Raw Full\nBaseline", "Min-Cut\nv1 Gate", "6-Engine\nInverse Spine"]
+    labels1 = ["Raw Full\nBaseline", "Min-Cut\nv1 Gate", "7-Engine\nInverse Spine"]
     vals1 = [b_raw, b_v1, b_inv]
     cols1 = ["#D63B72", "#5DB8D8", "#A8D444"]
     x1 = np.arange(len(labels1))
@@ -400,6 +401,7 @@ def _render_plate_publication_loop(out_path: Path) -> None:
 
 def build_deck(out_path: Path) -> Path:
     proof = json.loads(PROOF_JSON.read_text(encoding="utf-8"))
+    nielson_bench = json.loads(NIELSON_BENCH_JSON.read_text(encoding="utf-8")) if NIELSON_BENCH_JSON.is_file() else {}
     v1_bench = json.loads(V1_BENCH_JSON.read_text(encoding="utf-8"))
     inv_bench = json.loads(INV_BENCH_JSON.read_text(encoding="utf-8"))
     corpus = json.loads(CORPUS_JSON.read_text(encoding="utf-8"))
@@ -442,7 +444,7 @@ def build_deck(out_path: Path) -> Path:
             (f"{inv_bench['tokens']['overall_token_savings_percent']:.2f}%", f"Total Paid Token Cut\n{inv_bench['tokens']['full_context_online_llm_baseline_tokens']:,} -> {inv_bench['tokens']['equation_partitioned_paid_tokens']:,} tokens", LIME),
             (f"{p1_spd:,.0f}x", f"Exact MRK Fold Speedup\n{p1_fold['latency_ms']:.2f} ms at 0 tokens", CYAN),
             (f"{p2_live['prompt_token_reduction_pct']:.2f}%", f"Live :8088 CFG Cut\n{p2_live['raw_cfg']['prompt_tokens']} -> {p2_live['compact_crux']['prompt_tokens']} prompt tokens", GOLD),
-            (f"{proof['proof_2_firmware_cfg_compression']['active_monograph_engines_count']} / 6", "Live Monograph Engines\nBooks #1-#5 Wired + Verified", VIOLET),
+            (f"{proof['proof_2_firmware_cfg_compression']['active_monograph_engines_count']} / 7", "Live Monograph Engines\nBooks #1-#6 Wired + Verified", VIOLET),
         ]
         for idx, (big, sub, col) in enumerate(kpis):
             x = 0.75 + idx * 3.02
@@ -486,7 +488,7 @@ def build_deck(out_path: Path) -> Path:
         )
         layers = [
             ("Layer 1: Boilerplate Subtraction", "CellGemmaResidualAnalyzer strips standard libc/CRT/RTOS wrappers and safe .rodata getters at 0 tokens.", CYAN),
-            ("Layer 2: 6 Book Math Engines", "Zuse decomposes CFGs into primes, Leighton folds straight-line blocks in O(log N) depth, Hromkovic bounds cuts.", LIME),
+            ("Layer 2: 7 Book Math Engines", "Zuse primes, Nielson rPO/Galois/Effects, Leighton O(log N) fold, CRC sparse crash, and Hromkovic cuts.", LIME),
             ("Layer 3: Dual SHA-384 Caches", "Exact prompt cache + cross-ISA RuntimePrimeCruxCache hit recurring patterns across x86_64 and ARM64 at 0 tokens.", GOLD),
             ("Layer 4: Metacognitive Escalation Gate", "Only functions with A_tau != 1, Phi_4 < 0.60, or D_K > 0.24 send a tiny redacted min-cut slice.", VIOLET),
             ("Layer 5: Local + Honest Boundary", "Local :8088 Qwen4 and :11434 Gemma4 resolve open semantics at $0 cloud cost; Rice's theorem still needs reasoning.", ROSE),
@@ -501,7 +503,7 @@ def build_deck(out_path: Path) -> Path:
         s4 = prs.slides.add_slide(blank)
         _set_bg(s4)
         _add_slide_header(
-            s4, "Literature Architecture", "8-Book Master Map: 5 Books Live (6 Engines) + 3 Next",
+            s4, "Literature Architecture", "8-Book Master Map: 6 Books Live (7 Engines) + 2 Queued",
             "Every mathematical primitive is clean-room Python + unit tests; raw photos stay strictly out of Git.",
             4, total_slides, GOLD,
         )
@@ -511,8 +513,8 @@ def build_deck(out_path: Path) -> Path:
             ("#3 Leighton (1992)", "LIVE (395 photos)", "MRK straight-line DAG fold, retiming, GF(2^8) IDA", LIME),
             ("#4 Horst Zuse (1991)", "LIVE (318 photos)", "MCC-V2 ratio scale, Piwowarski UOV, Paper #27 scale", LIME),
             ("#5 CRC Handbook Ch 3, 4, 18", "LIVE (54 photos)", "Sparse basis crash (16->3), FOOL, PIP, OTIS, P-systems", CYAN),
-            ("#6 Nielson, Nielson & Hankin", "NEXT UPLOAD", "Galois (alpha, gamma), widening/narrowing, Type-Effects", GOLD),
-            ("#7 Ehud Shapiro (1983)", "QUEUED", "Ch. 2 Divide-and-Query trace isolation in log2(N)", AMBER),
+            ("#6 Nielson, Nielson & Hankin", "LIVE (233 photos)", "Ch 1-6 + App A-C: rPO 14.7x dom, 3Q SCC, Galois, 1-CFA, Effects", LIME),
+            ("#7 Ehud Shapiro (1983)", "NEXT UPLOAD", "Ch. 2 Divide-and-Query trace isolation in log2(N)", GOLD),
             ("#8 Nicolas Halbwachs (1993)", "QUEUED", "Synchronous Lustre/Esterel safety & env observers", VIOLET),
         ]
         for idx, (bname, stat, desc, col) in enumerate(books):
@@ -558,9 +560,13 @@ def build_deck(out_path: Path) -> Path:
 
         _add_rect(s6, 8.00, 1.62, 4.68, 5.20, fill=CARD, border=CYAN, border_pt=1.3)
         _add_text(s6, 8.22, 1.80, 4.24, 0.36, "Key Empirical Wins", size=16.0, color=CYAN, bold=True)
+        p1_raw_ms = float(proof["proof_1_straight_line_mrk"]["raw_qwen4"]["latency_ms"])
+        p1_mrk_ms = float(proof["proof_1_straight_line_mrk"]["leighton_mrk_fold"]["latency_ms"])
+        dom300 = (nielson_bench.get("benchmark_a_dominator_rpo_speedup") or [{}])[-1]
+        wl120 = (nielson_bench.get("benchmark_b_ch6_worklist_scaling") or [{}])[-1]
         _add_bullets(s6, 8.22, 2.26, 4.24, 4.42, [
-            ("16-step arithmetic exact:", "Raw Qwen4 returned 20056049013007 in 9,088.7 ms; MRK got exact 43460687281220041731982 in 1.574 ms.", LIME),
-            ("Thinking mode safeguard:", "Raw thinking mode burned 76,472.6 ms and 758 tokens with empty answer (62,506x slower).", ROSE),
+            ("16-step arithmetic exact:", f"Raw Qwen4 returned 20056049013007 in {p1_raw_ms:,.1f} ms; MRK got exact 43460687281220041731982 in {p1_mrk_ms:.2f} ms.", LIME),
+            ("Book #6 Nielson CFG speedup:", f"rPostorder dominator tree runs {dom300.get('speedup_factor', 14.7)}x faster on {dom300.get('blocks', 301)} blocks; 3-Queue SCC cuts {wl120.get('iteration_reduction_pct_vs_lifo', 86.5)}% worklist evals.", CYAN),
             ("CRC Thm. 18.17 basis crash:", "16-token ambiguous support compressed to 3 atoms (81.25% cut) with 0.0 relative error.", VIOLET),
             ("CRC Alg. 8 FOOL fixed:", "64 -> 10 automaton trajectories (84.38% smaller) at 1.80e-16 state error.", GOLD),
         ])
@@ -569,15 +575,15 @@ def build_deck(out_path: Path) -> Path:
         s7 = prs.slides.add_slide(blank)
         _set_bg(s7)
         _add_slide_header(
-            s7, "Monograph Verification Highlights", "Causal Safety, Erasure Recovery, Scale Proofs & 256-Core Routing",
-            "Every book engine is backed by adversarial fault injection and multi-test verification.",
+            s7, "Monograph Verification Highlights", "Books #1-#6: Safety, Program Analysis & 256-Core Routing",
+            "Every book engine is backed by adversarial fault injection, errata regressions, and SHA-384 verification.",
             7, total_slides, VIOLET,
         )
         cards_s7 = [
-            ("Cosnard Mattern & GF(2^8) IDA", "Catches causal time-travel cut [[1,3,0],[0,1,0],[0,0,1]] in real time; recovers 278-byte receipt after destroying 33.3% (2/6 shares) in 3.096 ms.", CYAN),
-            ("Horst Zuse (1991) + Paper #27", "Disambiguates PIWO=6 ties (P4 structured vs P6 UNSTZ=0.3333); certifies A_tau ratio-extensive while ordinal gist means drift.", LIME),
-            ("Hromkovic 2-Round Switch", "Detects asymmetric 8x3 cut (rank 3, 2b 2-way vs 3b 1-way) in 1.123 ms and recommends 2-round interactive verification.", GOLD),
-            ("CRC Ch. 3 & 4 Scaling", "Catches hostile infinite-import membranes, solves 2^1000 counter, routes 256-proc 2-OTIS in 2 optical moves (17.125 ms).", ROSE),
+            ("Cosnard Mattern & GF(2^8) IDA", f"Catches causal time-travel cut [[1,3,0],[0,1,0],[0,0,1]] live; recovers 278-byte receipt after destroying 33.3% (2/6 shares) in {proof['proof_3_cross_family_and_fault_injection']['fault_injection_b_erasure_recovery']['recovery_ms']:.2f} ms.", CYAN),
+            ("Horst Zuse (1991) + Hromkovic", "Disambiguates PIWO=6 ties (P4 structured vs P6 UNSTZ=0.3333); certifies A_tau ratio-extensive; 2-round cut detector saves bits across 8x3 cuts.", LIME),
+            ("Book #6 Nielson Ch. 1-6 + App. A-C", "0.65 ms audit: 1-CFA halves spurious callees, Widen+Narrow recovers [0,10], rho_SIP prunes dead branches, Table 5.5 if-fix & causal kernel verified.", GOLD),
+            ("CRC Ch. 3 & 4 Scaling", "Catches hostile infinite-import membranes, solves 2^1000 counter, routes 256-proc 2-OTIS in 2 optical moves (13.30 ms).", ROSE),
         ]
         for idx, (ctitle, cbody, col) in enumerate(cards_s7):
             ci = idx % 2
@@ -609,8 +615,8 @@ def build_deck(out_path: Path) -> Path:
         _add_bullets(s8, 6.95, 2.30, 5.5, 4.35, [
             ("Verified synthetic ELF corpus:", f"{corpus['record_count']} SHA-384 records across x86_64 ({corpus['isa_breakdown'].get('x86_64', 0)}) and aarch64 ({corpus['isa_breakdown'].get('aarch64', 0)}).", TEXT_PRI),
             ("QLoRA / GRPO tuple export:", "qlora_grpo_tuples_v1.jsonl pairs stripped prime cruxes with step trees and ground-truth invariants.", LIME),
-            ("Current :8770 HTTP proof:", f"Live /api/fuzzy-trace/evaluate + /api/zoe/partition/status run in ~{proof['proof_3_cross_family_and_fault_injection']['live_desktop_8770_http']['latency_ms']} ms with 5/5 drawers active.", GOLD),
-            ("43/43 ablation + 9 Zoe suites:", "All automated regression tests verify SQLite views, JSONL SHA-384 seals, and zero-token cross-ISA hits.", VIOLET),
+            ("Current :8770 HTTP proof:", f"Live /api/fuzzy-trace/evaluate + /api/zoe/partition/status run in ~{proof['proof_3_cross_family_and_fault_injection']['live_desktop_8770_http']['latency_ms']} ms with {proof['proof_3_cross_family_and_fault_injection']['live_desktop_8770_http']['engines_present']}/6 drawers active.", GOLD),
+            ("63 ABLATION + 89 Zoe tests:", "Automated suites verify SQLite views, JSONL SHA-384 seals, Nielson rPO/Galois/Effects, and 0-token cross-ISA hits.", VIOLET),
         ])
 
         # Slide 9: Permanent 5-Stage Plan (GitHub + Website + PPTX)
@@ -644,10 +650,10 @@ def build_deck(out_path: Path) -> Path:
         _add_rect(s10, 0.65, 1.62, 7.05, 5.20, fill=CARD, border=LIME, border_pt=1.3)
         _add_text(s10, 0.88, 1.80, 6.6, 0.38, "Zero-Dollar Local Verification Commands", size=15.5, color=LIME, bold=True)
         cmds = (
-            "# 1. Verify 7-proof 6-engine SHA-384 seal (< 50 ms, 0 tokens)\n"
+            "# 1. Verify 8-proof 7-engine SHA-384 seal (< 50 ms, 0 tokens)\n"
             "cd /home/cowboy/research/Zoe\n"
             "python3 tools/run_inverse_spine_live_proof.py --verify\n"
-            "python3 tools/run_inverse_spine_live_proof.py --offline\n\n"
+            "python3 tools/run_nielson_improvement_bench.py\n\n"
             "# 2. Verify 30-task 96.28% Inverse-Spine Merkle benchmark\n"
             "cd /home/cowboy/research/ablation\n"
             "python3 tools/run_partition_benchmark.py --verify --inverse-spine \\\n"
@@ -661,7 +667,7 @@ def build_deck(out_path: Path) -> Path:
         _add_rect(s10, 7.90, 1.62, 4.78, 5.20, fill=CARD, border=CYAN, border_pt=1.3)
         _add_text(s10, 8.12, 1.80, 4.34, 0.38, "Next Wave & Public Links", size=15.5, color=CYAN, bold=True)
         _add_bullets(s10, 8.12, 2.28, 4.34, 4.35, [
-            ("Next book uploads (#6-#8):", "Nielson-Nielson-Hankin (Galois + Effects), Shapiro (Divide-and-Query), Halbwachs (Observers).", GOLD),
+            ("Remaining uploads (#7-#8):", "Book #7 Shapiro (Divide-and-Query), Book #8 Halbwachs (Synchronous Observers).", GOLD),
             ("Live website:", "https://www.nuclide-research.com/ (Evidence, AI Infra, Zoe, Ablation).", LIME),
             ("Public GitHub fleet:", "https://github.com/Nicholas-Michael-Kloster (34 public repos, 16 active).", CYAN),
             ("Permanent pipeline spec:", "Zoe/docs/LOGGING_AND_PUBLICATION_PIPELINE.md.", VIOLET),

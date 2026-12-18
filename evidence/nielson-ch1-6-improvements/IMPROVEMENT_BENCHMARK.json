@@ -1,0 +1,81 @@
+{
+  "all_passed": true,
+  "benchmark_a_dominator_rpo_speedup": [
+    {
+      "blocks": 51,
+      "exact_dominator_parity": true,
+      "legacy_bfs_ms": 0.185,
+      "nielson_rpo_ms": 0.071,
+      "speedup_factor": 2.62
+    },
+    {
+      "blocks": 151,
+      "exact_dominator_parity": true,
+      "legacy_bfs_ms": 1.26,
+      "nielson_rpo_ms": 0.173,
+      "speedup_factor": 7.3
+    },
+    {
+      "blocks": 301,
+      "exact_dominator_parity": true,
+      "legacy_bfs_ms": 4.866,
+      "nielson_rpo_ms": 0.33,
+      "speedup_factor": 14.73
+    }
+  ],
+  "benchmark_b_ch6_worklist_scaling": [
+    {
+      "blocks": 61,
+      "exact_fixpoint_parity": true,
+      "iteration_reduction_pct_vs_lifo": 78.43,
+      "lifo_naive_iters": 394,
+      "reducible": true,
+      "round_robin_passes": 4,
+      "rpostorder_iters": 85,
+      "scc_3queue_iters": 85
+    },
+    {
+      "blocks": 121,
+      "exact_fixpoint_parity": true,
+      "iteration_reduction_pct_vs_lifo": 86.53,
+      "lifo_naive_iters": 1255,
+      "reducible": true,
+      "round_robin_passes": 4,
+      "rpostorder_iters": 169,
+      "scc_3queue_iters": 169
+    }
+  ],
+  "benchmark_c_cross_isa_7engine_crux_cache": {
+    "aarch64_action": "LOCAL_CACHE_HIT",
+    "aarch64_cloud_tokens_used": 0,
+    "aarch64_prime_crux_cache_hit": true,
+    "aarch64_savings_ratio": 1.0,
+    "latest_receipt_sha384": "16ffb09d7077c218c6a87fe367e08c9dafe7294f658b143256b1ddc55061340d3778e64160eb21411c7d298e5f36e9fb",
+    "ledger_jsonl_entries": 2,
+    "ledger_max_active_engines": 7,
+    "ledger_total_runs": 2,
+    "remote_calls_total": 1,
+    "x86_action": "ESCALATE_RESIDUAL_SLICE",
+    "x86_active_engines": 7
+  },
+  "benchmark_d_precision_and_errata": {
+    "cfa0_result_callees": 2,
+    "cfa1_result_callees": 1,
+    "cfa1_spurious_callee_reduction_pct": 50.0,
+    "coupled_signs_pruned_dead_else": true,
+    "sip_pruned_impossible_branch": true,
+    "sip_synthesized_const": 3,
+    "table_5_5_if_theta0_sound": true
+  },
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "l5_agi_qualified": false,
+    "sentience_claimed": false,
+    "wet_lab_validation_required": true,
+    "zoe_clone_claimed": false
+  },
+  "contract": "zoe-nielson-improvement-bench/v1",
+  "recorded_utc": "2026-12-18T21:54:28.617566+00:00"
+}

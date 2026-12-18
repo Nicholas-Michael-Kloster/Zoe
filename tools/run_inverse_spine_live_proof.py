@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Reproducible Real-Time A/B Proof Harness for the Zoe + ABLATION 6-Engine Inverse Spine
+Reproducible Real-Time A/B Proof Harness for the Zoe + ABLATION 7-Engine Inverse Spine
 (Hromkovic 1997 + Cosnard et al. 1989 + Leighton 1992 + Horst Zuse 1991 +
-Rajasekaran & Reif CRC Handbook Ch. 18, Ch. 3 & Ch. 4).
+Rajasekaran & Reif CRC Handbook Ch. 18, Ch. 3 & Ch. 4 +
+Nielson, Nielson & Hankin 1999 Principles of Program Analysis Ch. 1-6 & App. A-C).
 
 Produces cryptographically sealed (SHA-384) real-world benchmark evidence comparing:
   1. Proof 1 (Leighton Sec. 2.6 MRK Folding): 16-step stripped x86-64 arithmetic block
@@ -73,6 +74,7 @@ from desktop.zoe_hromkovic_cc_v1 import analyze_partition_cut_hromkovic  # noqa:
 from desktop import zoe_zuse_complexity_v1 as _zuse_mod  # noqa: E402
 from desktop import zoe_crc_prob_method_v1 as _crc18_mod  # noqa: E402
 from desktop import zoe_crc_membrane_otis_v1 as _crc34_mod  # noqa: E402
+from desktop import zoe_nielson_analysis_v1 as _nielson_mod  # noqa: E402
 from desktop.zoe_fuzzy_trace_v26 import (  # noqa: E402
     audit_counterfactual_citations_eq16,
     build_parallel_gist_verbatim_drawer,
@@ -242,6 +244,7 @@ def _fallback_cfg_preanalysis(cfg_ctx: Dict[str, Any], question: str) -> Tuple[D
     zuse_s = _zuse_mod.analyze_cfg_zuse_v1(nodes, edges, entry, sink)
     crc18_s = _crc18_mod.analyze_cfg_crc_ch18_v1(nodes, edges, entry, sink)
     crc34_s = _crc34_mod.analyze_cfg_crc_membrane_otis_v1(nodes, edges, entry, sink)
+    nielson_s = _nielson_mod.analyze_cfg_nielson_v1(nodes, edges, entry, sink)
     spine = {
         "available": True,
         "node_count": len(nodes),
@@ -252,6 +255,7 @@ def _fallback_cfg_preanalysis(cfg_ctx: Dict[str, Any], question: str) -> Tuple[D
         "zuse_complexity_v1": zuse_s,
         "crc_prob_method_v1": crc18_s,
         "crc_membrane_otis_v1": crc34_s,
+        "nielson_analysis_v1": nielson_s,
     }
     compact = (
         f"[ZOE_INVERSE_SPINE_V1|Nodes={len(nodes)}|Edges={len(edges)}|RetimingK={leig['leiserson_saxe_retiming']['min_slowdown_k']}]\n"
@@ -372,9 +376,10 @@ def run_proof_suite(
     zuse_s = spine.get("zuse_complexity_v1") or {}
     crc18_s = spine.get("crc_prob_method_v1") or {}
     crc34_s = spine.get("crc_membrane_otis_v1") or {}
+    nielson_s = spine.get("nielson_analysis_v1") or {}
     proof2: Dict[str, Any] = {
         "ablation_wrapper_used": ablation_wrapper_used,
-        "active_monograph_engines_count": sum(1 for d in (hrom, cosn, leig, zuse_s, crc18_s, crc34_s) if d),
+        "active_monograph_engines_count": sum(1 for d in (hrom, cosn, leig, zuse_s, crc18_s, crc34_s, nielson_s) if d),
         "zero_token_preanalysis_ms": spine_ms,
         "estimated_raw_tokens": raw_est_tokens,
         "estimated_compact_tokens": compact_est_tokens,
@@ -423,6 +428,16 @@ def run_proof_suite(
             "edge_elec_moves": (crc34_s.get("otis_mesh_ch4") or {}).get("edge_transfer_electronic_moves"),
             "edge_otis_moves": (crc34_s.get("otis_mesh_ch4") or {}).get("edge_transfer_otis_moves"),
             "audit_sha384": crc34_s.get("audit_sha384"),
+        },
+        "book6_nielson": {
+            "reducible_cfg": nielson_s.get("reducible_cfg"),
+            "loop_connectedness_d": nielson_s.get("loop_connectedness_d"),
+            "scc_count": nielson_s.get("scc_count"),
+            "scc_3queue_iters": (nielson_s.get("ch6_worklist_telemetry") or {}).get("scc_3queue_iters"),
+            "lifo_naive_iters": (nielson_s.get("ch6_worklist_telemetry") or {}).get("lifo_naive_iters"),
+            "round_robin_passes": (nielson_s.get("ch6_worklist_telemetry") or {}).get("round_robin_passes"),
+            "within_kam_ullman_bound": (nielson_s.get("ch6_worklist_telemetry") or {}).get("within_kam_ullman_bound"),
+            "audit_sha384": nielson_s.get("audit_sha384"),
         },
         "live_ab_qwen4": None,
     }
@@ -611,7 +626,14 @@ def run_proof_suite(
             h_sp = h_data.get("inverse_spine_v1") or {}
             engine_contracts = {
                 k: (h_sp.get(k) or {}).get("contract")
-                for k in ("cosnard_dist_v1", "leighton_par_v1", "zuse_complexity_v1", "crc_prob_method_v1", "crc_membrane_otis_v1")
+                for k in (
+                    "cosnard_dist_v1",
+                    "leighton_par_v1",
+                    "zuse_complexity_v1",
+                    "crc_prob_method_v1",
+                    "crc_membrane_otis_v1",
+                    "nielson_analysis_v1",
+                )
             }
             desktop_http_probe = {
                 "endpoint": "http://127.0.0.1:8770/api/fuzzy-trace/evaluate",
@@ -803,6 +825,65 @@ def run_proof_suite(
         "bits_saved_by_interactive": int(hr["one_way_cc1_bits"]) - int(hr["best_deterministic_lb_bits"]),
     }
 
+    # ------------------------------------------------------------------
+    # PROOF 8: Nielson, Nielson & Hankin (1999) Ch. 1-6 + App. A-C Suite
+    # ------------------------------------------------------------------
+    t_ni = time.perf_counter()
+    ni_audit = _nielson_mod.evaluate_nielson_program_analysis_audit(
+        verbatim_units=("u0", "u1", "u2"),
+        gist_summary="nielson_verified_gist",
+    )
+    irr_c3 = _nielson_mod.check_cfg_reducibility_and_loop_connectedness(
+        ["r", "n1", "n2"],
+        [("r", "n1"), ("r", "n2"), ("n1", "n2"), ("n2", "n1")],
+        ["r"],
+    )
+    ex439 = _nielson_mod.compute_ex439_sign_range_reduced_partition()
+    f_y = _nielson_mod.FunFn("y", _nielson_mod.FunVar("y", 4), 5, "Y")
+    f_z = _nielson_mod.FunFn("z", _nielson_mod.FunConst(25, 6), 7, "Z")
+    f_x = _nielson_mod.FunFn(
+        "x",
+        _nielson_mod.FunIf(_nielson_mod.FunBinOp(">", _nielson_mod.FunVar("x", 1), _nielson_mod.FunConst(0, 2), 3), f_y, f_z, 8),
+        9,
+        "F",
+    )
+    e327 = _nielson_mod.FunLet(
+        "f",
+        f_x,
+        _nielson_mod.FunApp(_nielson_mod.FunApp(_nielson_mod.FunVar("f", 10), _nielson_mod.FunConst(3, 11), 12), _nielson_mod.FunConst(0, 13), 14),
+        15,
+    )
+    coupled_327 = _nielson_mod.solve_0cfa_with_signs(e327, coupled=True)
+    staged_327 = _nielson_mod.solve_0cfa_with_signs(e327, coupled=False)
+    e_if_err = _nielson_mod.FunIf(
+        _nielson_mod.FunBinOp("<=", _nielson_mod.FunBinOp("+", _nielson_mod.FunVar("x", 1), _nielson_mod.FunConst(1, 2), 3), _nielson_mod.FunConst(0, 4), 5),
+        _nielson_mod.FunConst(1, 6),
+        _nielson_mod.FunConst(2, 7),
+        8,
+    )
+    w_if_fix = _nielson_mod.infer_w_cfa(e_if_err, gamma={"x": _nielson_mod.TVar("'a")}, annotated=False)
+    sip_synth = _nielson_mod.SIPValue(frozenset({"+"}), _nielson_mod.Interval(2, 4), frozenset({"odd"})).reduce()
+    sip_pruned = _nielson_mod.SIPValue(frozenset({"0", "+"}), _nielson_mod.Interval.const(0), frozenset({"odd"})).reduce().is_bot
+    ni_ms = round((time.perf_counter() - t_ni) * 1000.0, 3)
+    proof8: Dict[str, Any] = {
+        "latency_ms": ni_ms,
+        "tokens_used": 0,
+        "eq15_galois_sound": ni_audit["eq15_dual_trace_galois"]["galois_overapprox_sound"],
+        "widen_narrow_loop_bounds": ni_audit["widen_narrow_ch4"]["narrowed"],
+        "widen_narrow_eq47_verified": ni_audit["widen_narrow_ch4"]["lemma_4_16_eq47_verified"],
+        "kcfa1_ex334_exact": ni_audit["kcfa1_ex334_exact"],
+        "coupled_ex327_dead_branch_pruned": (coupled_327["dcache"][15] == frozenset({"0"})) and (staged_327["dcache"][15] == frozenset({"0", "+"})),
+        "ex439_reduced_tensor_atoms": f"{ex439['feasible_AB_count']}/{ex439['total_atoms']}",
+        "sip_impossible_branch_pruned": sip_pruned,
+        "sip_exact_const_synthesized": sip_synth.interval.lo,
+        "fig_c3_irreducible_caught": (irr_c3["reducible"] is False) and (len(irr_c3["irreducible_witness_edges"]) == 1),
+        "table_5_5_if_theta0_fix_verified": w_if_fix["subst"].apply_type(_nielson_mod.TVar("'a")) == _nielson_mod.TBase("int"),
+        "zoe_kernel_causal_behaviour_valid": ni_audit["causal_behaviour_ch5"]["causal_order_valid"],
+        "tofte_talpin_scratch_masked": "r_scratch" in ni_audit["region_observe_ch5"]["masked_local_regions"],
+        "dual_galois_guard_safe": ni_audit["dual_galois_guard_ch4"]["safe"],
+        "audit_sha384": ni_audit["audit_sha384"],
+    }
+
     all_passed = (
         proof1["leighton_mrk_fold"]["exact_match"]
         and proof2["estimated_token_reduction_pct"] > 50.0
@@ -822,6 +903,15 @@ def run_proof_suite(
         and proof7["ch3_active_membranes_2_pow_8"]["exact_2n_bijection"] is True
         and proof7["ch4_thm4_1_256proc_2otis"]["verified_exact"] is True
         and proof7["ch4_thm4_4_16x16_transpose"]["exact_match"] is True
+        and proof8["eq15_galois_sound"] is True
+        and proof8["widen_narrow_eq47_verified"] is True
+        and proof8["kcfa1_ex334_exact"] is True
+        and proof8["coupled_ex327_dead_branch_pruned"] is True
+        and proof8["sip_impossible_branch_pruned"] is True
+        and proof8["sip_exact_const_synthesized"] == 3
+        and proof8["fig_c3_irreducible_caught"] is True
+        and proof8["table_5_5_if_theta0_fix_verified"] is True
+        and proof8["zoe_kernel_causal_behaviour_valid"] is True
     )
 
     report: Dict[str, Any] = {
@@ -842,6 +932,7 @@ def run_proof_suite(
         "proof_5_zuse_complexity_and_scale": proof5,
         "proof_6_crc_ch18_sparse_support_and_pip": proof6,
         "proof_7_crc_ch34_membrane_and_otis": proof7,
+        "proof_8_nielson_program_analysis": proof8,
         "prior_unscripted_observations": {
             "raw_qwen4_thinking_mode_budget_exhaustion": {
                 "ground_truth_exact": str(gt),
@@ -869,9 +960,10 @@ def _render_markdown_report(report: Dict[str, Any]) -> str:
     p5 = report["proof_5_zuse_complexity_and_scale"]
     p6 = report["proof_6_crc_ch18_sparse_support_and_pip"]
     p7 = report["proof_7_crc_ch34_membrane_and_otis"]
+    p8 = report["proof_8_nielson_program_analysis"]
 
     lines: List[str] = [
-        "# Zoe + ABLATION 6-Engine Inverse Spine: Verified Real-Time Live Proof",
+        "# Zoe + ABLATION 7-Engine Inverse Spine: Verified Real-Time Live Proof",
         "",
         f"- **Contract:** `{report['contract']}`",
         f"- **Mode:** `{report['mode']}`",
@@ -893,14 +985,15 @@ def _render_markdown_report(report: Dict[str, Any]) -> str:
 
     lines.extend([
         "",
-        "## Proof 2: 12-Block Stripped Firmware CFG (All 6 Monograph Engines Live Pre-Analysis & Compression)",
-        f"- **0-Token 6-Engine Pre-Analysis Latency:** `{p2['zero_token_preanalysis_ms']} ms` (`active_engines={p2['active_monograph_engines_count']}/6`)",
+        "## Proof 2: 12-Block Stripped Firmware CFG (All 7 Monograph Engines Live Pre-Analysis & Compression)",
+        f"- **0-Token 7-Engine Pre-Analysis Latency:** `{p2['zero_token_preanalysis_ms']} ms` (`active_engines={p2['active_monograph_engines_count']}/7`)",
         f"- **Book #1 Hromkovic:** `rank_gf2={p2['book1_hromkovic']['rank_gf2']}`, `rank_q={p2['book1_hromkovic']['rank_q']}`, `observer_dfa_cut_bits={p2['book1_hromkovic']['observer_dfa_cut_bits']}b`",
         f"- **Book #2 Cosnard:** `entry_to_exit_shortest_hops={p2['book2_cosnard']['entry_to_exit_shortest_hops']}`, `eisenbeis_jalby_L0={p2['book2_cosnard']['eisenbeis_jalby_L0']}`, `optimal_unroll_k={p2['book2_cosnard']['optimal_unroll_k']}`, `fork_makespan={p2['book2_cosnard']['chretienne_entry_fork_makespan']}`",
         f"- **Book #3 Leighton:** `retiming_k*={p2['book3_leighton']['retiming_min_slowdown_k']}`, `mrk_phases={p2['book3_leighton']['mrk_phases']}`, `degree={p2['book3_leighton']['circuit_degree']}`, `height={p2['book3_leighton']['circuit_height']}`, `connected_components={p2['book3_leighton']['connected_components']}`",
         f"- **Book #4 Zuse:** `structured={p2['book4_zuse']['structured']}`, `reducible={p2['book4_zuse']['reducible']}`, `UOV={p2['book4_zuse']['uov']}`, `VINAP-PD={p2['book4_zuse']['vinap_pd']}`, `PRIMES={p2['book4_zuse']['primes']}`",
         f"- **Book #5 CRC Ch. 18:** `luby_mis_size={p2['book5_crc_ch18']['luby_mis_size']}`, `discrepancy={p2['book5_crc_ch18']['discrepancy']}`, `pip_feasible={p2['book5_crc_ch18']['pip_feasible']}`",
         f"- **Book #5 CRC Ch. 3 & 4:** `otis_mesh_N={p2['book5_crc_ch34']['otis_mesh_N']}`, `diameter={p2['book5_crc_ch34']['otis_mesh_diameter']}`, `edge_moves={p2['book5_crc_ch34']['edge_elec_moves']}E + {p2['book5_crc_ch34']['edge_otis_moves']}O`",
+        f"- **Book #6 Nielson (1999):** `reducible={p2['book6_nielson']['reducible_cfg']}`, `d(G)={p2['book6_nielson']['loop_connectedness_d']}`, `SCCs={p2['book6_nielson']['scc_count']}`, `3-queue SCC iters={p2['book6_nielson']['scc_3queue_iters']}` vs `naive LIFO={p2['book6_nielson']['lifo_naive_iters']}`, `Kam-Ullman={p2['book6_nielson']['within_kam_ullman_bound']}`",
     ])
     if p2.get("live_ab_qwen4"):
         ab = p2["live_ab_qwen4"]
@@ -918,7 +1011,7 @@ def _render_markdown_report(report: Dict[str, Any]) -> str:
         f"- **Drawer SHA-384 Receipt:** `{p3['drawer_receipt_sha384']}`",
         *(
             [
-                f"- **Live :8770 HTTP `/api/fuzzy-trace/evaluate`:** `HTTP {p3['live_desktop_8770_http'].get('http_status')}` in `{p3['live_desktop_8770_http'].get('latency_ms')} ms` | `engines_present={p3['live_desktop_8770_http'].get('engines_present')}/5` (`{sorted(k for k, v in (p3['live_desktop_8770_http'].get('engine_contracts') or {}).items() if v)}`)"
+                f"- **Live :8770 HTTP `/api/fuzzy-trace/evaluate`:** `HTTP {p3['live_desktop_8770_http'].get('http_status')}` in `{p3['live_desktop_8770_http'].get('latency_ms')} ms` | `engines_present={p3['live_desktop_8770_http'].get('engines_present')}/6` (`{sorted(k for k, v in (p3['live_desktop_8770_http'].get('engine_contracts') or {}).items() if v)}`)"
             ]
             if isinstance(p3.get("live_desktop_8770_http"), dict) and p3["live_desktop_8770_http"].get("http_status") == 200
             else []
@@ -951,6 +1044,13 @@ def _render_markdown_report(report: Dict[str, Any]) -> str:
         f"- **Ch. 3 Active Membranes (`2^8`):** `{p7['ch3_active_membranes_2_pow_8']['total_membranes']}` membranes in `{p7['ch3_active_membranes_2_pow_8']['steps_taken']}` steps | `exact_2n_bijection={p7['ch3_active_membranes_2_pow_8']['exact_2n_bijection']}`",
         f"- **Ch. 4 Thm. 4.1 256-Processor 2-OTIS Routing:** `verified_exact={p7['ch4_thm4_1_256proc_2otis']['verified_exact']}` | `otis_moves={p7['ch4_thm4_1_256proc_2otis']['otis_moves_used']}`",
         f"- **Ch. 4 Thm. 4.4 16x16 Matrix Transpose:** `GSM={p7['ch4_thm4_4_16x16_transpose']['gsm_electronic']}E + {p7['ch4_thm4_4_16x16_transpose']['gsm_otis']}O` | `GRM={p7['ch4_thm4_4_16x16_transpose']['grm_electronic']}E + {p7['ch4_thm4_4_16x16_transpose']['grm_otis']}O` | `exact_match={p7['ch4_thm4_4_16x16_transpose']['exact_match']}`",
+        "",
+        "## Proof 8: Nielson, Nielson & Hankin (1999) Ch. 1-6 + App. A-C Program Analysis",
+        f"- **Latency (`0` tokens):** `{p8['latency_ms']} ms` | `audit_sha384={p8['audit_sha384'][:24]}...`",
+        f"- **Ch. 3 1-CFA & Dead-Branch Pruning:** `1-CFA Ex. 3.34 exact={p8['kcfa1_ex334_exact']}` | `Coupled Ex. 3.27 pruned={p8['coupled_ex327_dead_branch_pruned']}`",
+        f"- **Ch. 4 Galois, Widening/Narrowing & Reduced Product:** `widen+narrow bounds={p8['widen_narrow_loop_bounds']}` (`eq47={p8['widen_narrow_eq47_verified']}`) | `Ex. 4.39 AB={p8['ex439_reduced_tensor_atoms']}` | `rho_SIP pruned={p8['sip_impossible_branch_pruned']}`, `const_synth={p8['sip_exact_const_synthesized']}` | `Dual Galois safe={p8['dual_galois_guard_safe']}`",
+        f"- **Ch. 5 Type/Effect, Regions & Causal Behaviours:** `Table 5.5 if-theta0 fix={p8['table_5_5_if_theta0_fix_verified']}` | `Tofte-Talpin scratch masked={p8['tofte_talpin_scratch_masked']}` | `Zoe Kernel causal valid={p8['zoe_kernel_causal_behaviour_valid']}`",
+        f"- **App. C Reducibility:** `Fig. C.3 irreducible caught={p8['fig_c3_irreducible_caught']}`",
         "",
         "## Reproducibility",
         "```bash",

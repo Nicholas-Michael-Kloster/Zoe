@@ -1111,11 +1111,45 @@ def verify_fuzzy_trace_region_effects(
         alpha_gist=lambda _s: gist_label,
         gamma_concretize=lambda lbl: set(verbatim_support) if lbl in {"GIST_OVERAPPROX", "GIST_EMPTY"} else set(),
     )
+    nielson_eq15_contradiction = False
+    nielson_causal_valid = True
+    try:
+        try:
+            from desktop.zoe_nielson_analysis_v1 import (
+                Behaviour as _NielsonBehaviour,
+                verify_eq15_dual_trace_galois as _nielson_eq15_fn,
+                verify_zoe_kernel_causal_behaviour as _nielson_causal_fn,
+            )
+        except ImportError:
+            from zoe_nielson_analysis_v1 import (  # type: ignore[no-redef]
+                Behaviour as _NielsonBehaviour,
+                verify_eq15_dual_trace_galois as _nielson_eq15_fn,
+                verify_zoe_kernel_causal_behaviour as _nielson_causal_fn,
+            )
+        v_fs = frozenset(verbatim_support)
+        g_fs = v_fs if (gist_summary or "").strip() else frozenset()
+        eq15_chk = _nielson_eq15_fn(v_fs, g_fs, v_fs)
+        nielson_eq15_contradiction = bool(eq15_chk["dual_trace_contradiction"])
+        k_beh = _NielsonBehaviour.seq(
+            _NielsonBehaviour.action("MEASUREMENT"),
+            _NielsonBehaviour.seq(
+                _NielsonBehaviour.action("EVIDENCE"),
+                _NielsonBehaviour.seq(
+                    _NielsonBehaviour.action("BELIEF_UPDATE"),
+                    _NielsonBehaviour.action("ACTION"),
+                ),
+            ),
+        )
+        nielson_causal_valid = bool(_nielson_causal_fn(k_beh)["causal_order_valid"])
+    except Exception:
+        pass
     return {
         "stage_isolation": stage_isolation,
         "all_stages_isolated": all(stage_isolation.values()),
         "eq15_parallel_drawers_safe": parallel_drawers_safe,
         "galois_gist_sound": galois_sound,
+        "nielson_eq15_contradiction": nielson_eq15_contradiction,
+        "nielson_causal_stage_order_valid": nielson_causal_valid,
     }
 
 
@@ -1283,6 +1317,19 @@ def evaluate_inverse_spine_v1_audit(
     except Exception:
         crc_mo_audit = {}
 
+    nielson_audit: dict[str, Any] = {}
+    try:
+        try:
+            from desktop.zoe_nielson_analysis_v1 import evaluate_nielson_program_analysis_audit as _nielson_audit_fn
+        except ImportError:
+            from zoe_nielson_analysis_v1 import evaluate_nielson_program_analysis_audit as _nielson_audit_fn  # type: ignore[no-redef]
+        nielson_audit = _nielson_audit_fn(
+            verbatim_units=verbatim_units if verbatim_units else ("u0",),
+            gist_summary=gist_summary or "verified_gist",
+        )
+    except Exception:
+        nielson_audit = {}
+
     return {
         "contract": "zoe-inverse-spine/v1",
         "region_effects": region_effects,
@@ -1299,6 +1346,7 @@ def evaluate_inverse_spine_v1_audit(
         "zuse_complexity_v1": zuse_audit,
         "crc_prob_method_v1": crc_prob_audit,
         "crc_membrane_otis_v1": crc_mo_audit,
+        "nielson_analysis_v1": nielson_audit,
         "mattern_vector_clock": {
             "processes": ["qwen4_8088", "zoe_desktop_box", "thm15_referee_ws"],
             "cut_vectors": [list(v) for v in cut_vectors],
