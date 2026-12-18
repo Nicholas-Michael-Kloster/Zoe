@@ -40,6 +40,7 @@ Welcome to the organized map of every documentation shelf across the Zoe monorep
 |:---|:---|
 | **[`RESEARCH-CHRONICLE.md`](RESEARCH-CHRONICLE.md)** | Master chronological Stop 1 to Stop 10 journey, 4 eras, Candy Land 5-phase stochastic math model, and verified evidence ledger |
 | **[`PROOF-PACKET.md`](PROOF-PACKET.md)** | 1-command offline referee proof packet (`< 6s`, 6-baseline real-data shootout, 16 SymPy theorems, 47/47 SHA-256 orbit hashes) |
+| **[`LOGGING_AND_PUBLICATION_PIPELINE.md`](LOGGING_AND_PUBLICATION_PIPELINE.md)** | Permanent 5-stage operational logging (`SQLite` + `JSONL` + `VerifiedPrimeCruxCache`), SHA-384 proof, `.pptx` deck, GitHub & `nuclide-research.com` publishing plan |
 | **[`METACOGNITION.md`](METACOGNITION.md)** | Visual hub for Operational Metacognition $A_\tau(p)$, all 18 original papers, 3 arXiv packages, and 12 theorem plates |
 | **[`CAPABILITY-ATLAS.md`](CAPABILITY-ATLAS.md)** | 25-section audit directory mapping every system claim directly to code, tests, and JSON evidence artifacts (including DeepMind Science & Artline 2.0 Studios) |
 | **[`ZOE-AND-CLARA.md`](ZOE-AND-CLARA.md)** | Dedicated Dual-Peer Zoe & Clara field guide (equal L1-L5 peers, Theorem 15 echo-chamber/coercion guards, `:8768` web table, `< 1 MB` standalone zip bundle, `8/8` verifier) |

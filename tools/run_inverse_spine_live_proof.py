@@ -50,7 +50,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-ABLATION_ROOT = Path("/home/cowboy/ablation")
+ABLATION_ROOT = (
+    REPO_ROOT.parent / "ablation"
+    if (REPO_ROOT.parent / "ablation" / "ablation").is_dir()
+    else Path("/home/cowboy/ablation")
+)
 DEFAULT_EVIDENCE_DIR = REPO_ROOT / "evidence" / "inverse-spine-live-proof"
 
 for _p in (str(REPO_ROOT), str(ABLATION_ROOT)):
@@ -616,6 +620,38 @@ def run_proof_suite(
                 "engines_present": sum(1 for v in engine_contracts.values() if v),
                 "engine_contracts": engine_contracts,
                 "causal_receipt_sha384": h_sp.get("causal_receipt_sha384"),
+            }
+            # Also verify live /api/zoe/partition/evaluate & /status ledger persistence on :8770
+            p_eval_body = json.dumps({
+                "mode": "zoe-partition",
+                "escalate_to": "handoff",
+                "prompt": 'Return ONLY short JSON {"role": str, "confidence": float} for this structured memcpy guard.',
+                "context": {
+                    "func_addr": "0x401280",
+                    "imports": ["strlen", "memcpy"],
+                    "cfg_edges": [("entry", "guard"), ("guard", "copy"), ("guard", "done"), ("copy", "done")],
+                    "entry_block": "entry",
+                    "sink_block": "done",
+                },
+            }).encode("utf-8")
+            p_eval_req = urllib.request.Request(
+                "http://127.0.0.1:8770/api/zoe/partition/evaluate",
+                data=p_eval_body,
+                headers={"Content-Type": "application/json", "Origin": "http://127.0.0.1:8770"},
+            )
+            with urllib.request.urlopen(p_eval_req, timeout=90.0) as pe_resp:
+                pe_data = json.loads(pe_resp.read().decode("utf-8"))
+            st_req = urllib.request.Request("http://127.0.0.1:8770/api/zoe/partition/status")
+            with urllib.request.urlopen(st_req, timeout=10.0) as st_resp:
+                st_data = json.loads(st_resp.read().decode("utf-8"))
+            st_ledger = st_data.get("ledger") or {}
+            desktop_http_probe["partition_ledger_live"] = {
+                "evaluate_action": (pe_data.get("decision") or {}).get("action"),
+                "total_runs": st_ledger.get("total_runs", 0),
+                "tokens_saved": st_ledger.get("tokens_saved", 0),
+                "collapsed_primes": st_ledger.get("collapsed_primes", 0),
+                "jsonl_log_entries": st_ledger.get("jsonl_log_entries", 0),
+                "latest_receipt_sha384": st_ledger.get("latest_receipt_sha384", ""),
             }
         except Exception as exc:
             desktop_http_probe = {"endpoint": "http://127.0.0.1:8770/api/fuzzy-trace/evaluate", "error": str(exc)}

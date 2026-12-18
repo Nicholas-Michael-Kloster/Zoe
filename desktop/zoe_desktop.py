@@ -3347,14 +3347,40 @@ def _read_live_partition_ledger() -> dict[str, Any]:
         "cloud_tokens_used": 0,
         "tokens_saved": 0,
         "token_savings_ratio": 1.0,
+        "collapsed_primes": 0,
+        "prime_crux_cache_hits": 0,
+        "sum_yao_lb_bits": 0,
+        "latest_receipt_sha384": "",
+        "jsonl_log_path": str(default_dir / "ablation_inverse_spine_ledger.jsonl"),
+        "jsonl_log_entries": 0,
     }
+    jsonl_p = default_dir / "ablation_inverse_spine_ledger.jsonl"
+    if jsonl_p.is_file():
+        try:
+            out["jsonl_log_entries"] = sum(
+                1 for line in jsonl_p.read_text(encoding="utf-8").splitlines() if line.strip()
+            )
+        except Exception:
+            pass
     if not db_path.is_file():
         return out
     try:
         con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=1.5)
         try:
+            tables = {
+                str(r[0])
+                for r in con.execute(
+                    "SELECT name FROM sqlite_master WHERE type IN ('table', 'view')"
+                ).fetchall()
+            }
+            tbl = "partition_events" if "partition_events" in tables else (
+                "partition_runs" if "partition_runs" in tables else ""
+            )
+            if not tbl:
+                return out
+            cols = {str(r[1]) for r in con.execute(f"PRAGMA table_info({tbl})").fetchall()}
             row = con.execute(
-                """
+                f"""
                 SELECT
                     COUNT(*),
                     COALESCE(SUM(CASE WHEN action IN ('LOCAL_COMMIT', 'LOCAL_HANDOFF_READY') THEN 1 ELSE 0 END), 0),
@@ -3363,9 +3389,29 @@ def _read_live_partition_ledger() -> dict[str, Any]:
                     COALESCE(SUM(raw_baseline_tokens), 0),
                     COALESCE(SUM(cloud_tokens_used), 0),
                     COALESCE(SUM(tokens_saved), 0)
-                FROM partition_runs
+                FROM {tbl}
                 """
             ).fetchone()
+            extra = (0, 0, 0, "")
+            if {"collapsed_primes", "prime_crux_cache_hit", "yao_lb_bits", "receipt_sha384"} <= cols:
+                er = con.execute(
+                    f"""
+                    SELECT
+                        COALESCE(SUM(collapsed_primes), 0),
+                        COALESCE(SUM(prime_crux_cache_hit), 0),
+                        COALESCE(SUM(yao_lb_bits), 0)
+                    FROM {tbl}
+                    """
+                ).fetchone()
+                lr = con.execute(
+                    f"SELECT receipt_sha384 FROM {tbl} ORDER BY id DESC LIMIT 1"
+                ).fetchone()
+                extra = (
+                    int(er[0] or 0) if er else 0,
+                    int(er[1] or 0) if er else 0,
+                    int(er[2] or 0) if er else 0,
+                    str(lr[0] or "") if lr else "",
+                )
         finally:
             con.close()
         if row:
@@ -3381,6 +3427,10 @@ def _read_live_partition_ledger() -> dict[str, Any]:
                     "cloud_tokens_used": int(row[5] or 0),
                     "tokens_saved": saved_t,
                     "token_savings_ratio": round(saved_t / base_t, 4) if base_t > 0 else 1.0,
+                    "collapsed_primes": extra[0],
+                    "prime_crux_cache_hits": extra[1],
+                    "sum_yao_lb_bits": extra[2],
+                    "latest_receipt_sha384": extra[3],
                 }
             )
     except Exception:
@@ -3407,6 +3457,14 @@ def handle_partition_status(repo_root: Path | None = None) -> tuple[int, dict[st
             except Exception:
                 pass
 
+    inv_bench_summary: dict[str, Any] = {}
+    inv_cand = root / "evidence" / "qwen4-partition-benchmark" / "inverse_spine_v1_summary.json"
+    if inv_cand.is_file():
+        try:
+            inv_bench_summary = json.loads(inv_cand.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+
     unit_p = Path.home() / ".config" / "systemd" / "user" / "zoe-qwen4.service"
     dflash_p = Path.home() / "research" / "models" / "qwen4-35b-a3b" / "dflash-Qwen4-35B-A3B-Q4_K_M.gguf"
     return 200, {
@@ -3417,6 +3475,7 @@ def handle_partition_status(repo_root: Path | None = None) -> tuple[int, dict[st
         "qwen4_dflash_mtp_present": dflash_p.is_file(),
         "ledger": ledger,
         "benchmark": bench_summary,
+        "inverse_spine_benchmark": inv_bench_summary,
         "supported_modes": ["zoe-auto", "zoe-partition"],
         "supported_targets": ["handoff", "agy", "codex", "claude", "openai", "gemini", "bedrock"],
         "safety_invariants": dict(SAFETY_INVARIANTS),

@@ -31,7 +31,11 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 ZOE_ROOT = Path(__file__).resolve().parents[1]
 DESKTOP_DIR = ZOE_ROOT / "desktop"
-ABLATION_ROOT = Path("/home/cowboy/ablation")
+ABLATION_ROOT = (
+    ZOE_ROOT.parent / "ablation"
+    if (ZOE_ROOT.parent / "ablation" / "ablation").is_dir()
+    else Path("/home/cowboy/ablation")
+)
 
 for p in (str(DESKTOP_DIR), str(ABLATION_ROOT)):
     if p not in sys.path:
