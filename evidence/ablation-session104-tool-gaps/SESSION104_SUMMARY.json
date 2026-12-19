@@ -1,0 +1,1202 @@
+{
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cloud_tokens_used": 0,
+    "cure_claim": false,
+    "external_actions": 0,
+    "l5_agi_qualified": false,
+    "pytorch_required": false,
+    "sentience_claimed": false,
+    "wet_lab_validation_required": true,
+    "zoe_clone_claimed": false
+  },
+  "contract": "zoe-ablation-session104-tool-gaps-public-summary/v1",
+  "date": "2026-12-19",
+  "deterministic": {
+    "active_engines_7_of_7_count": 16,
+    "constitutional": {
+      "advisory_only": true,
+      "clinical_action_authorized": false,
+      "cloud_tokens_used": 0,
+      "cure_claim": false,
+      "external_actions": 0,
+      "l5_agi_qualified": false,
+      "pytorch_required": false,
+      "sentience_claimed": false,
+      "wet_lab_validation_required": true,
+      "zoe_clone_claimed": false
+    },
+    "contract": "ibm-re-session104-tool-gap-proof/v1",
+    "evaluated_functions_count": 16,
+    "exact_fixpoint_parity_count": 16,
+    "gap1_mips_n32_lines_before_after": {
+      "after": 384,
+      "before": 1
+    },
+    "gap2_m88k_valid_insns_before_after": {
+      "after": 192,
+      "before": 0
+    },
+    "gap3_parisc_ldap_init_reachable_before_after": {
+      "after": 107,
+      "before": 1
+    },
+    "gap4_sparse_sparc_detected": true,
+    "gaps_closed": 4,
+    "merkle_root_sha384": "1752dd0651c6b227ef4edae2d69ad927b2c658bbf4c239e32cda9b7d2865e4e454b88ab97802d7093919e76bebefa335",
+    "overall_nielson_worklist_cut_pct": 91.19,
+    "staged_binaries_count": 10,
+    "total_nielson_3q_scc_iters": 1267,
+    "total_nielson_naive_iters": 14379
+  },
+  "gap1": {
+    "binary": "sgi_mips_i4lmd",
+    "e_flags": "0x30000024 (EF_MIPS_ARCH_4 | EF_MIPS_ABI2 | EF_MIPS_CPIC)",
+    "functions": [
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 31,
+          "cfg_reachable_blocks": 20,
+          "cfg_total_blocks": 26,
+          "disasm_lines": 384,
+          "domain_callees_sample": [
+            "__ct__8CMNTraceGPCcR7ostream",
+            "__ls__8CMNTraceGPCc",
+            "__ls__8CMNTraceGc",
+            "getStressPercentage__6LMDThrCGv",
+            "getThr__6LMDThrCGv",
+            "__ls__8CMNTraceGUi",
+            "__dt__8CMNTraceGv",
+            "LMDAccessCheck__GP11LMDhandle_tPUi"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x10069770: addiu    $sp, $sp, -0x680",
+          "format_enrichment": {
+            "callees": [],
+            "func_name": null,
+            "kind": "none",
+            "modules": [],
+            "signature": null,
+            "source_file": null
+          },
+          "nielson_3q_iters": 26,
+          "nielson_naive_iters": 179,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 85.47,
+          "second_insn": "0x10069774: sd       $gp, 0x5c8($sp)",
+          "semantic_anchors_count": 61,
+          "slice_reduction_pct": 83.15,
+          "sparse_evidence": false
+        },
+        "arch": "mips32",
+        "before": {
+          "disasm_lines": 1,
+          "halt_reason": "CS_MODE_MIPS32 rejected sd $gp"
+        },
+        "binary": "sgi_mips_i4lmd",
+        "label": "LMDPrdAdd",
+        "merkle_receipt_sha384": "f8e770e81be6b3229a485464605a3b3dd0a9799faeff1b0eeac47c21dcc5adc8b72a5792e4b27edb085f698940495045",
+        "resolved_func_name": "LMDPrdAdd__GP13ifor_uuid_s_tPcN32P19ifor_prod_info_46_sN22P11LMDhandle_tPUi",
+        "va": "0x10069770"
+      },
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 24,
+          "cfg_reachable_blocks": 3,
+          "cfg_total_blocks": 20,
+          "disasm_lines": 384,
+          "domain_callees_sample": [
+            "StaticCtor___8CMNTraceSGv"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x100431e0: addiu    $sp, $sp, -0x30",
+          "format_enrichment": {
+            "callees": [],
+            "func_name": null,
+            "kind": "none",
+            "modules": [],
+            "signature": null,
+            "source_file": null
+          },
+          "nielson_3q_iters": 20,
+          "nielson_naive_iters": 100,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 80.0,
+          "second_insn": "0x100431e4: sd       $gp, 0x10($sp)",
+          "semantic_anchors_count": 2,
+          "slice_reduction_pct": 85.25,
+          "sparse_evidence": false
+        },
+        "arch": "mips32",
+        "before": {
+          "disasm_lines": 1,
+          "halt_reason": "CS_MODE_MIPS32 rejected sd"
+        },
+        "binary": "sgi_mips_i4lmd",
+        "label": "LMDNetLocalAccessCheck",
+        "merkle_receipt_sha384": "ffb5bbe0721e16161a8284db192c954ece702635ef069d5fbfa5a0e668d560c6d87d07bd6091564ac54e71fd30b4aaa0",
+        "resolved_func_name": "LMDNetLocalAccessCheck",
+        "va": "0x100431e0"
+      },
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 72,
+          "cfg_reachable_blocks": 30,
+          "cfg_total_blocks": 60,
+          "disasm_lines": 384,
+          "domain_callees_sample": [
+            "nls_unbundle",
+            "strlen"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x100a0600: addiu    $sp, $sp, -0xe0",
+          "format_enrichment": {
+            "callees": [],
+            "func_name": null,
+            "kind": "none",
+            "modules": [],
+            "signature": null,
+            "source_file": null
+          },
+          "nielson_3q_iters": 67,
+          "nielson_naive_iters": 402,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 83.33,
+          "second_insn": "0x100a0604: sd       $gp, 0xa0($sp)",
+          "semantic_anchors_count": 3,
+          "slice_reduction_pct": 85.99,
+          "sparse_evidence": false
+        },
+        "arch": "mips32",
+        "before": {
+          "disasm_lines": 1,
+          "halt_reason": "CS_MODE_MIPS32 rejected sd"
+        },
+        "binary": "sgi_mips_i4lmd",
+        "label": "DecodeAndCheckVendor",
+        "merkle_receipt_sha384": "b8334accde341ddf4de81136a7c41a937118941136a5f6ee7f312c31a82664ca243c23facc89209a2f52c7ebf6f76d8a",
+        "resolved_func_name": "DecodeAndCheckVendor",
+        "va": "0x100a0600"
+      },
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 17,
+          "cfg_reachable_blocks": 6,
+          "cfg_total_blocks": 18,
+          "disasm_lines": 384,
+          "domain_callees_sample": [],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x10043030: addiu    $sp, $sp, -0x30",
+          "format_enrichment": {
+            "callees": [],
+            "func_name": null,
+            "kind": "none",
+            "modules": [],
+            "signature": null,
+            "source_file": null
+          },
+          "nielson_3q_iters": 21,
+          "nielson_naive_iters": 38,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 44.74,
+          "second_insn": "0x10043034: sd       $gp, 0x10($sp)",
+          "semantic_anchors_count": 1,
+          "slice_reduction_pct": 84.25,
+          "sparse_evidence": false
+        },
+        "arch": "mips32",
+        "before": {
+          "disasm_lines": 1,
+          "halt_reason": "CS_MODE_MIPS32 rejected sd"
+        },
+        "binary": "sgi_mips_i4lmd",
+        "label": "LMDNetListen",
+        "merkle_receipt_sha384": "a65b69319adc6e3aa74a75104408e4c3c2c03792fe8546c6058c8b934255589baedca832bf5ea4f6f9f0346a3c1454cb",
+        "resolved_func_name": "LMDNetListen",
+        "va": "0x10043030"
+      }
+    ],
+    "gap_id": "GAP-1",
+    "sha256": "7de474ea3d57c4a745b9780b28c1507f871b79ba2a86c19f75505e28c35628e4",
+    "title": "WindowAnalyzer SGI IRIX MIPS-IV N32 (EF_MIPS_ABI2 -> CS_MODE_MIPS64)"
+  },
+  "gap2": {
+    "builder_edges_total": 26068,
+    "builder_funcs_total": 3832,
+    "functions": [
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 59,
+          "cfg_reachable_blocks": 38,
+          "cfg_total_blocks": 44,
+          "disasm_lines": 192,
+          "domain_callees_sample": [
+            "0x101630",
+            "0x101230",
+            "exit",
+            "strcpy",
+            "fprintf",
+            "getenv",
+            "putenv",
+            "fopen"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x100f20: subu     r31,r31,0x250  ; [FUNC_START]",
+          "format_enrichment": {
+            "callees": [],
+            "func_name": null,
+            "kind": "none",
+            "modules": [],
+            "signature": null,
+            "source_file": null
+          },
+          "nielson_3q_iters": 59,
+          "nielson_naive_iters": 671,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 91.21,
+          "second_insn": "0x100f24: st       r1,r31,0x24",
+          "semantic_anchors_count": 10,
+          "slice_reduction_pct": 62.91,
+          "sparse_evidence": false
+        },
+        "arch": "m88k",
+        "before": {
+          "valid_mc88100_insns": 0,
+          "wa_arch": "x86_64_fallback"
+        },
+        "binary": "dx_m88k_dxencode",
+        "label": "dx_m88k_dxencode::0x100f20",
+        "merkle_receipt_sha384": "4f0bbf70b2d0a4009dbb14591e145a5abb14de379f6a9f65a4cf08b72311f3231891a9a8ea4a0376f2222d07bc265d68",
+        "resolved_func_name": "0x100f20",
+        "va": "0x100f20"
+      },
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 50,
+          "cfg_reachable_blocks": 32,
+          "cfg_total_blocks": 40,
+          "disasm_lines": 192,
+          "domain_callees_sample": [
+            "exit",
+            "getppid",
+            "sprintf",
+            "getenv",
+            "strcpy",
+            "0x101650",
+            "atoi",
+            "printf"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x100fe0: subu     r31,r31,0x260  ; [FUNC_START]",
+          "format_enrichment": {
+            "callees": [],
+            "func_name": null,
+            "kind": "none",
+            "modules": [],
+            "signature": null,
+            "source_file": null
+          },
+          "nielson_3q_iters": 53,
+          "nielson_naive_iters": 450,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 88.22,
+          "second_insn": "0x100fe4: st       r1,r31,0x34",
+          "semantic_anchors_count": 12,
+          "slice_reduction_pct": 63.06,
+          "sparse_evidence": false
+        },
+        "arch": "m88k",
+        "before": {
+          "valid_mc88100_insns": 0,
+          "wa_arch": "x86_64_fallback"
+        },
+        "binary": "dx_m88k_dxdecode",
+        "label": "dx_m88k_dxdecode::0x100fe0",
+        "merkle_receipt_sha384": "8bbca17f70334916065ea47cfd7b0d9e30267006f0606488acbd3ff443485ade7380ec648c10a3dbeb7b0c1fd662b08f",
+        "resolved_func_name": "0x100fe0",
+        "va": "0x100fe0"
+      },
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 89,
+          "cfg_reachable_blocks": 63,
+          "cfg_total_blocks": 68,
+          "disasm_lines": 256,
+          "domain_callees_sample": [
+            "0x29fa90",
+            "0x29e1a0",
+            "0x123840",
+            "0x297d60",
+            "0x292d80",
+            "0x290c70",
+            "0x28bb70",
+            "0x29afd0"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x11ce20: subu     r31,r31,0x50  ; [FUNC_START]",
+          "format_enrichment": {
+            "callees": [],
+            "func_name": null,
+            "kind": "none",
+            "modules": [],
+            "signature": null,
+            "source_file": null
+          },
+          "nielson_3q_iters": 139,
+          "nielson_naive_iters": 1195,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 88.37,
+          "second_insn": "0x11ce24: st       r1,r31,0x24",
+          "semantic_anchors_count": 0,
+          "slice_reduction_pct": 81.09,
+          "sparse_evidence": true
+        },
+        "arch": "m88k",
+        "before": {
+          "valid_mc88100_insns": 0,
+          "wa_arch": "x86_64_fallback"
+        },
+        "binary": "dx_m88k_builder",
+        "label": "dx_m88k_builder::0x11ce20",
+        "merkle_receipt_sha384": "9e439bdf734a394b64c9dff9487e492c06493aca1fdbc5d2e1135d21806b93be1201ecec66df50406d57e222fccd7201",
+        "resolved_func_name": "0x11ce20",
+        "va": "0x11ce20"
+      }
+    ],
+    "gap_id": "GAP-2",
+    "title": "WindowAnalyzer Motorola m88k Dispatch via M88kDecoder (ELF32 BE + BCS COFF)"
+  },
+  "gap3": {
+    "functions": [
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 166,
+          "cfg_reachable_blocks": 107,
+          "cfg_total_blocks": 121,
+          "disasm_lines": 485,
+          "domain_callees_sample": [
+            "0x28dc8",
+            "0x298f4",
+            "0x298e8",
+            "0x10078",
+            "0x29920",
+            "0x293dc",
+            "0x28e10",
+            "0x29a94"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x29884: stw      rp,-14(sp)  ; [FUNC_START?]",
+          "format_enrichment": {
+            "callees": [
+              "InitDebug",
+              "PrintDebug",
+              "D$5",
+              "strstr",
+              "ldap_url_parse",
+              "auto_server_locate__FP19LDAP_Server_Requesti",
+              "malloc",
+              "gethostname",
+              "free",
+              "calloc",
+              "new_select_info",
+              "strdup",
+              "free_select_info",
+              "getenv",
+              "strcmp",
+              "pthread_mutexattr_init",
+              "pthread_mutex_init",
+              "pthread_mutexattr_destroy",
+              "pthread_key_create",
+              "pthread_mutex_destroy",
+              "strncpy"
+            ],
+            "func_name": "ldap_init",
+            "kind": "hpux_som",
+            "modules": [],
+            "signature": "struct ldap * ldap_init(char * defhost, int defport)",
+            "source_file": "ldap_open.c"
+          },
+          "nielson_3q_iters": 121,
+          "nielson_naive_iters": 3385,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 96.43,
+          "second_insn": "0x29888: stw      ,ma r3,80(sp)",
+          "semantic_anchors_count": 23,
+          "slice_reduction_pct": 79.7,
+          "sparse_evidence": false
+        },
+        "arch": "pa-risc",
+        "before": {
+          "cfg_reachable_blocks": 1,
+          "nielson_3q_iters": 72,
+          "nielson_naive_iters": 166
+        },
+        "binary": "mod_ibm_ldap.so",
+        "label": "mod_ibm_ldap.so::ldap_init",
+        "merkle_receipt_sha384": "47a5082f5a81e0505b3128d8778fa88e932751c54b36a0689c9ca82ffd59ad8037c9545c3342f8ff6d8d9b9346f4cf88",
+        "resolved_func_name": "ldap_init",
+        "va": "0x29884"
+      },
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 137,
+          "cfg_reachable_blocks": 88,
+          "cfg_total_blocks": 97,
+          "disasm_lines": 384,
+          "domain_callees_sample": [
+            "0xffd0",
+            "0x3063c",
+            "0xf400",
+            "0x2f0b0",
+            "0xfbb0",
+            "0x2f0c8",
+            "0x30554",
+            "0x2274c"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x3004c: stw      rp,-14(sp)  ; [FUNC_START?]",
+          "format_enrichment": {
+            "callees": [
+              "strdup",
+              "strlen",
+              "xlate_local_to_utf8",
+              "free",
+              "ldap_scan_for_operator_anomalies__FPc",
+              "_isspace",
+              "PrintDebug",
+              "D$3",
+              "put_simple_filter__FP10berelementPc",
+              "ber_printf",
+              "strchr",
+              "D$7",
+              "D$8"
+            ],
+            "func_name": "put_filter",
+            "kind": "hpux_som",
+            "modules": [],
+            "signature": "int put_filter(struct berelement * ber, const char * input_str, int xlate_mode)",
+            "source_file": "search.c"
+          },
+          "nielson_3q_iters": 215,
+          "nielson_naive_iters": 3004,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 92.84,
+          "second_insn": "0x30050: stw      ,ma r3,80(sp)",
+          "semantic_anchors_count": 15,
+          "slice_reduction_pct": 75.1,
+          "sparse_evidence": false
+        },
+        "arch": "pa-risc",
+        "before": {
+          "cfg_reachable_blocks": 1,
+          "nielson_3q_iters": 57,
+          "nielson_naive_iters": 125
+        },
+        "binary": "mod_ibm_ldap.so",
+        "label": "mod_ibm_ldap.so::put_filter",
+        "merkle_receipt_sha384": "301cab276dc6f80ba3c707687a2fe7b74c746aff1b4cd1ee44a51235b636505acf071a059f5706db08cf2befea9a49be",
+        "resolved_func_name": "put_filter",
+        "va": "0x3004c"
+      },
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 92,
+          "cfg_reachable_blocks": 53,
+          "cfg_total_blocks": 68,
+          "disasm_lines": 284,
+          "domain_callees_sample": [
+            "0x203d0",
+            "0x10078",
+            "0x207e8",
+            "0x10138",
+            "0x2048c",
+            "0xfcd0",
+            "0x100d8",
+            "0x204fc"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x20388: stw      rp,-14(sp)  ; [FUNC_START?]",
+          "format_enrichment": {
+            "callees": [
+              "PrintDebug",
+              "any_are_critical",
+              "strcasecmp",
+              "ldap_simple_bind_direct",
+              "calloc",
+              "memcpy",
+              "free",
+              "alloc_ber_with_options",
+              "ber_printf",
+              "ber_free",
+              "ber_printf_w",
+              "put_ctrls_into_ber",
+              "send_initial_request"
+            ],
+            "func_name": "ldap_sasl_bind_direct",
+            "kind": "hpux_som",
+            "modules": [],
+            "signature": "int ldap_sasl_bind_direct(struct ldap * ld, const char * dn, const char * mechanism, const struct berval * cred, struct _LDAPControl * * serverctrls, struct _LDAPControl * * clientctrls, int * msgidp)",
+            "source_file": "bind.c"
+          },
+          "nielson_3q_iters": 68,
+          "nielson_naive_iters": 922,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 92.62,
+          "second_insn": "0x2038c: stw      ,ma r3,c0(sp)",
+          "semantic_anchors_count": 15,
+          "slice_reduction_pct": 73.42,
+          "sparse_evidence": false
+        },
+        "arch": "pa-risc",
+        "before": {
+          "cfg_reachable_blocks": 1,
+          "nielson_3q_iters": 31,
+          "nielson_naive_iters": 93
+        },
+        "binary": "mod_ibm_ldap.so",
+        "label": "mod_ibm_ldap.so::ldap_sasl_bind_direct",
+        "merkle_receipt_sha384": "797108a9124dd602d4f5060bf01c2088fd5ce14fe9ddd202a43de503d9bbd3deffa49c3a5a0dad2af68a05c2f08ea25b",
+        "resolved_func_name": "ldap_sasl_bind_direct",
+        "va": "0x20388"
+      },
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 91,
+          "cfg_reachable_blocks": 27,
+          "cfg_total_blocks": 69,
+          "disasm_lines": 384,
+          "domain_callees_sample": [
+            "nls_unbundle",
+            "nls_check_version",
+            "nls_encode_version",
+            "nls_encode_lic_annot__FPc",
+            "nls_encode_prd_name__FPc"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0xcc660: b        ,l 0xcc678,rp",
+          "format_enrichment": {
+            "callees": [
+              "nls_unbundle",
+              "nls_check_version",
+              "nls_encode_version",
+              "nls_encode_lic_annot__FPc",
+              "nls_encode_prd_name__FPc"
+            ],
+            "func_name": "DecodeAndCheckVendor",
+            "kind": "hpux_som",
+            "modules": [],
+            "signature": null,
+            "source_file": null
+          },
+          "nielson_3q_iters": 77,
+          "nielson_naive_iters": 343,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 77.55,
+          "second_insn": "0xcc664: nop      ",
+          "semantic_anchors_count": 6,
+          "slice_reduction_pct": 77.96,
+          "sparse_evidence": false
+        },
+        "arch": "pa-risc",
+        "before": {
+          "cfg_reachable_blocks": 1,
+          "nielson_3q_iters": 41,
+          "nielson_naive_iters": 107
+        },
+        "binary": "hpux_parisc_i4lmd",
+        "label": "hpux_parisc_i4lmd::DecodeAndCheckVendor",
+        "merkle_receipt_sha384": "c25e271f7345ee7ae615769cc985e5e6b0b3da98b18d4ef72f797cc60d382341d96796426d21c4e4ee72f61adaa44f34",
+        "resolved_func_name": "DecodeAndCheckVendor",
+        "va": "0xcc660"
+      },
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 35,
+          "cfg_reachable_blocks": 5,
+          "cfg_total_blocks": 37,
+          "disasm_lines": 384,
+          "domain_callees_sample": [
+            "__sinit_lmdnet_cpp___Fv",
+            "__ct__13Iostream_initFv_1",
+            "LMDLicReq__F9ifor_rt_tP13ifor_uuid_s_tiPcN23N34UiT413ifor_uuid_s_tT4T3T4dPdT17PiPUiT4P16ifor_ntarget_s_tT4T3T4T19T20"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x81e58: b        ,l 0x81e70,rp",
+          "format_enrichment": {
+            "callees": [
+              "__sinit_lmdnet_cpp___Fv",
+              "__ct__13Iostream_initFv_1",
+              "LMDLicReq__F9ifor_rt_tP13ifor_uuid_s_tiPcN23N34UiT413ifor_uuid_s_tT4T3T4dPdT17PiPUiT4P16ifor_ntarget_s_tT4T3T4T19T20"
+            ],
+            "func_name": "LMDNetLocalAccessCheck",
+            "kind": "hpux_som",
+            "modules": [],
+            "signature": null,
+            "source_file": null
+          },
+          "nielson_3q_iters": 37,
+          "nielson_naive_iters": 72,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 48.61,
+          "second_insn": "0x81e5c: nop      ",
+          "semantic_anchors_count": 4,
+          "slice_reduction_pct": 79.88,
+          "sparse_evidence": false
+        },
+        "arch": "pa-risc",
+        "before": {
+          "cfg_reachable_blocks": 1,
+          "nielson_3q_iters": 113,
+          "nielson_naive_iters": 1376
+        },
+        "binary": "hpux_parisc_i4lmd",
+        "label": "hpux_parisc_i4lmd::LMDNetLocalAccessCheck",
+        "merkle_receipt_sha384": "2b6a334a32381058fc7aa2c36d496e250df8a86f7e431c26a1e9ed2b71e62cf4c0b96eb17425a40d4658568f3a19495b",
+        "resolved_func_name": "LMDNetLocalAccessCheck",
+        "va": "0x81e58"
+      }
+    ],
+    "gap_id": "GAP-3",
+    "title": "PA-RISC b,l Call Fallthrough, cmpb/cmpib Branches & SOM Export-Stub CFG Traversal"
+  },
+  "gap4": {
+    "functions": [
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 92,
+          "cfg_reachable_blocks": 53,
+          "cfg_total_blocks": 68,
+          "disasm_lines": 284,
+          "domain_callees_sample": [
+            "0x203d0",
+            "0x10078",
+            "0x207e8",
+            "0x10138",
+            "0x2048c",
+            "0xfcd0",
+            "0x100d8",
+            "0x204fc"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x20388: stw      rp,-14(sp)  ; [FUNC_START?]",
+          "format_enrichment": {
+            "callees": [
+              "PrintDebug",
+              "any_are_critical",
+              "strcasecmp",
+              "ldap_simple_bind_direct",
+              "calloc",
+              "memcpy",
+              "free",
+              "alloc_ber_with_options",
+              "ber_printf",
+              "ber_free",
+              "ber_printf_w",
+              "put_ctrls_into_ber",
+              "send_initial_request"
+            ],
+            "func_name": "ldap_sasl_bind_direct",
+            "kind": "hpux_som",
+            "modules": [],
+            "signature": "int ldap_sasl_bind_direct(struct ldap * ld, const char * dn, const char * mechanism, const struct berval * cred, struct _LDAPControl * * serverctrls, struct _LDAPControl * * clientctrls, int * msgidp)",
+            "source_file": "bind.c"
+          },
+          "nielson_3q_iters": 68,
+          "nielson_naive_iters": 922,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 92.62,
+          "second_insn": "0x2038c: stw      ,ma r3,c0(sp)",
+          "semantic_anchors_count": 15,
+          "slice_reduction_pct": 73.42,
+          "sparse_evidence": false
+        },
+        "arch": "pa-risc",
+        "before": {
+          "resolved_func_name": "0x20388",
+          "source_file": null
+        },
+        "binary": "mod_ibm_ldap.so",
+        "label": "mod_ibm_ldap.so::ldap_sasl_bind_direct",
+        "merkle_receipt_sha384": "797108a9124dd602d4f5060bf01c2088fd5ce14fe9ddd202a43de503d9bbd3deffa49c3a5a0dad2af68a05c2f08ea25b",
+        "resolved_func_name": "ldap_sasl_bind_direct",
+        "va": "0x20388"
+      },
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 80,
+          "cfg_reachable_blocks": 52,
+          "cfg_total_blocks": 56,
+          "disasm_lines": 295,
+          "domain_callees_sample": [
+            "0x30208",
+            "0x303a4",
+            "DOSPUTMESSAGE"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x30000: enter    0x18, 0  ; [FUNC_START ord_1]",
+          "format_enrichment": {
+            "callees": [
+              "DOSPUTMESSAGE"
+            ],
+            "func_name": null,
+            "kind": "os2_ne",
+            "modules": [
+              "DOSCALLS",
+              "MSG"
+            ],
+            "signature": null,
+            "source_file": null
+          },
+          "nielson_3q_iters": 103,
+          "nielson_naive_iters": 1142,
+          "nielson_reducible": false,
+          "nielson_worklist_cut_pct": 90.98,
+          "second_insn": "0x30004: push     di",
+          "semantic_anchors_count": 1,
+          "slice_reduction_pct": 83.83,
+          "sparse_evidence": false
+        },
+        "arch": "x86_16",
+        "before": {
+          "resolved_os2_apis": []
+        },
+        "binary": "ATALK2V2.OS2",
+        "label": "ATALK2V2.OS2::ord_1",
+        "merkle_receipt_sha384": "726825edec73f4bfb73199b2e311b938f42cebf6da010f437b48ae644a2032aad7e23a959afb3dfa706c9d1e5ffe2163",
+        "resolved_func_name": "ord_1",
+        "va": "0x30000"
+      },
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 69,
+          "cfg_reachable_blocks": 48,
+          "cfg_total_blocks": 58,
+          "disasm_lines": 345,
+          "domain_callees_sample": [
+            "0x8b519",
+            "0x8b565",
+            "0x8b57d",
+            "0x8b58a",
+            "0x8b597",
+            "0x8b5c4",
+            "0x8b5d1",
+            "0x8b5de"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x8b501: push     ebp  ; [FUNC_START DESKKFMCERTIFICATEDIALOG]",
+          "format_enrichment": {
+            "callees": [
+              "DosQueryHType",
+              "DosExit",
+              "DosSetFilePtr",
+              "DosWrite",
+              "DosAllocMem",
+              "DosFreeMem",
+              "DosGetInfoBlocks",
+              "DosQueryModuleName",
+              "DosCreateMutexSem",
+              "DosQuerySysInfo",
+              "DosGetResource",
+              "DosFreeResource",
+              "DosRaiseException",
+              "DosUnwindException",
+              "DosSetSignalExceptionFocus",
+              "DosFlatToSel"
+            ],
+            "func_name": "DESKKFMCERTIFICATEDIALOG",
+            "kind": "os2_lx",
+            "modules": [
+              "INOTES",
+              "INEM",
+              "IVIEW",
+              "IEDIT",
+              "IWKSREP",
+              "IADMIN",
+              "IASSIST",
+              "IVIEWMAP",
+              "ILSIDE",
+              "IACTPANE",
+              "IACTIONS",
+              "DOSCALLS",
+              "PMGPI",
+              "PMWIN",
+              "NLS",
+              "PMDRAG"
+            ],
+            "signature": null,
+            "source_file": null
+          },
+          "nielson_3q_iters": 73,
+          "nielson_naive_iters": 210,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 65.24,
+          "second_insn": "0x8b502: mov      ecx, dword ptr [0x1387c0]",
+          "semantic_anchors_count": 17,
+          "slice_reduction_pct": 83.47,
+          "sparse_evidence": false
+        },
+        "arch": "x86_32",
+        "before": {
+          "resolved_os2_apis": []
+        },
+        "binary": "IDESK.DLL",
+        "label": "IDESK.DLL::DESKKFMCERTIFICATEDIALOG",
+        "merkle_receipt_sha384": "971bb385a9edf2e285665b348de18416d124889329486f6007e50611dc009e33c270723e9e16199d83ae5895a5a8f488",
+        "resolved_func_name": "DESKKFMCERTIFICATEDIALOG",
+        "va": "0x8b501"
+      },
+      {
+        "after": {
+          "active_engines": 7,
+          "cfg_edges": 121,
+          "cfg_reachable_blocks": 63,
+          "cfg_total_blocks": 91,
+          "disasm_lines": 256,
+          "domain_callees_sample": [
+            "0x1a18c",
+            "0x1a198"
+          ],
+          "exact_fixpoint_parity": true,
+          "first_insn": "0x6ff8: save     %sp, -0x60, %sp  ; [FUNC_START]",
+          "format_enrichment": {
+            "callees": [],
+            "func_name": null,
+            "kind": "none",
+            "modules": [],
+            "signature": null,
+            "source_file": null
+          },
+          "nielson_3q_iters": 120,
+          "nielson_naive_iters": 1344,
+          "nielson_reducible": true,
+          "nielson_worklist_cut_pct": 91.07,
+          "second_insn": "0x6ffc: st       %i0, [%fp+0x44]",
+          "semantic_anchors_count": 0,
+          "slice_reduction_pct": 81.39,
+          "sparse_evidence": true
+        },
+        "arch": "sparc",
+        "before": {
+          "blind_commit_risk": true,
+          "sparse_evidence_guard": false
+        },
+        "binary": "dx_sparc_sunos4_dxencode",
+        "label": "dx_sparc_sunos4_dxencode::0x6ff8 (stripped)",
+        "merkle_receipt_sha384": "eb59f0faac430d45a766f98f40ceb10f267b919562543760d6b6406e014c31ec3c86a490da040c368719cdd51fca9f02",
+        "resolved_func_name": "0x6ff8",
+        "va": "0x6ff8"
+      }
+    ],
+    "gap_id": "GAP-4",
+    "title": "HP-UX SOM $DEBUG$ & OS/2 NE/LX Enrichment + Sparse-Evidence & Position-Bias Guards"
+  },
+  "gap_worklist_breakdown": [
+    {
+      "functions_count": 4,
+      "naive_lifo_iters": 719,
+      "reduction_pct": 81.36,
+      "short_label": "Gap #1: SGI MIPS-IV N32",
+      "three_queue_scc_iters": 134
+    },
+    {
+      "functions_count": 3,
+      "naive_lifo_iters": 2316,
+      "reduction_pct": 89.16,
+      "short_label": "Gap #2: Motorola m88k",
+      "three_queue_scc_iters": 251
+    },
+    {
+      "functions_count": 5,
+      "naive_lifo_iters": 7726,
+      "reduction_pct": 93.3,
+      "short_label": "Gap #3: PA-RISC CFGs",
+      "three_queue_scc_iters": 518
+    },
+    {
+      "functions_count": 4,
+      "naive_lifo_iters": 3618,
+      "reduction_pct": 89.94,
+      "short_label": "Gap #4: Enriched + Guard",
+      "three_queue_scc_iters": 364
+    }
+  ],
+  "live_proof": {
+    "cloud_tokens_used": 0,
+    "constitutional": {
+      "advisory_only": true,
+      "clinical_action_authorized": false,
+      "cloud_tokens_used": 0,
+      "cure_claim": false,
+      "external_actions": 0,
+      "l5_agi_qualified": false,
+      "pytorch_required": false,
+      "sentience_claimed": false,
+      "wet_lab_validation_required": true,
+      "zoe_clone_claimed": false
+    },
+    "contract": "ibm-re-session104-live-proof/v1",
+    "functions_tested": 6,
+    "live_results": [
+      {
+        "action": "LOCAL_COMMIT",
+        "active_engines": 7,
+        "arch": "mips32",
+        "binary": "sgi_mips_i4lmd",
+        "cross_family_dk": 0.00081786,
+        "disasm_lines": 384,
+        "elapsed_ms": 48098.96,
+        "gap_tag": "GAP-1",
+        "label": "sgi_mips_i4lmd::LMDPrdAdd",
+        "ledger_receipt_sha384": 49,
+        "ollama_online": true,
+        "peer_label": "DIAGNOSTIC_LOG",
+        "permutation_label": null,
+        "position_bias_detected": false,
+        "predicted_label": "DIAGNOSTIC_LOG",
+        "qwen_online": true,
+        "raw_baseline_tokens": 3509,
+        "resolved_func_name": "LMDPrdAdd__GP13ifor_uuid_s_tPcN32P19ifor_prod_info_46_sN22P11LMDhandle_tPUi",
+        "semantic_anchors_count": 61,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "va": "0x10069770"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "m88k",
+        "binary": "dx_m88k_dxencode",
+        "cross_family_dk": 0.10588679,
+        "disasm_lines": 192,
+        "elapsed_ms": 31425.68,
+        "gap_tag": "GAP-2",
+        "label": "dx_m88k_dxencode::0x100f20",
+        "ledger_receipt_sha384": 50,
+        "ollama_online": true,
+        "peer_label": "FILE_IO",
+        "permutation_label": null,
+        "position_bias_detected": false,
+        "predicted_label": "FILE_IO",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1619,
+        "resolved_func_name": "0x100f20",
+        "semantic_anchors_count": 10,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "va": "0x100f20"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "pa-risc",
+        "binary": "mod_ibm_ldap.so",
+        "cross_family_dk": 0.00248652,
+        "disasm_lines": 485,
+        "elapsed_ms": 37959.96,
+        "gap_tag": "GAP-3",
+        "label": "mod_ibm_ldap.so::ldap_init",
+        "ledger_receipt_sha384": 51,
+        "ollama_online": true,
+        "peer_label": "NET_IPC_RPC",
+        "permutation_label": null,
+        "position_bias_detected": false,
+        "predicted_label": "NET_IPC_RPC",
+        "qwen_online": true,
+        "raw_baseline_tokens": 3751,
+        "resolved_func_name": "ldap_init",
+        "semantic_anchors_count": 23,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "va": "0x29884"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "pa-risc",
+        "binary": "mod_ibm_ldap.so",
+        "cross_family_dk": 0.04599675,
+        "disasm_lines": 284,
+        "elapsed_ms": 37018.94,
+        "gap_tag": "GAP-4-INV",
+        "label": "mod_ibm_ldap.so::ldap_sasl_bind_direct",
+        "ledger_receipt_sha384": 52,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "permutation_label": null,
+        "position_bias_detected": false,
+        "predicted_label": "CRYPTO_AUTH",
+        "qwen_online": true,
+        "raw_baseline_tokens": 2156,
+        "resolved_func_name": "ldap_sasl_bind_direct",
+        "semantic_anchors_count": 15,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "va": "0x20388"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "x86_16",
+        "binary": "ATALK2V2.OS2",
+        "cross_family_dk": 0.05687018,
+        "disasm_lines": 295,
+        "elapsed_ms": 36626.88,
+        "gap_tag": "GAP-4-OS2",
+        "label": "ATALK2V2.OS2::ord_1",
+        "ledger_receipt_sha384": 53,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "permutation_label": null,
+        "position_bias_detected": false,
+        "predicted_label": "CRYPTO_AUTH",
+        "qwen_online": true,
+        "raw_baseline_tokens": 2254,
+        "resolved_func_name": "ord_1",
+        "semantic_anchors_count": 1,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "va": "0x30000"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "sparc",
+        "binary": "dx_sparc_sunos4_dxencode",
+        "cross_family_dk": 3.6e-07,
+        "disasm_lines": 256,
+        "elapsed_ms": 33126.49,
+        "gap_tag": "GAP-4-SPARSE",
+        "label": "dx_sparc_sunos4_dxencode::0x6ff8",
+        "ledger_receipt_sha384": 54,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "permutation_label": null,
+        "position_bias_detected": false,
+        "predicted_label": "CRYPTO_AUTH",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1768,
+        "resolved_func_name": "0x6ff8",
+        "semantic_anchors_count": 0,
+        "sparse_evidence": true,
+        "sparse_evidence_guard_triggered": true,
+        "va": "0x6ff8"
+      }
+    ],
+    "merkle_root_sha384": "11ad8565e4b9f690389703e3239e5382fb6c0ab939d5767f8f96946de3fa43708d447e67b2b4730f78d8a27fdb54ee9f",
+    "newly_unlocked_dominator_benchmark": {
+      "all_exact_parity": true,
+      "cases": [
+        {
+          "edges": 166,
+          "exact_parity": true,
+          "label": "mod_ibm_ldap.so::ldap_init (pa-risc)",
+          "legacy_ms": 0.4156,
+          "nielson_rpostorder_ms": 0.1143,
+          "reachable_blocks": 107,
+          "speedup_x": 3.64,
+          "total_blocks": 121
+        },
+        {
+          "edges": 137,
+          "exact_parity": true,
+          "label": "mod_ibm_ldap.so::put_filter (pa-risc)",
+          "legacy_ms": 0.3333,
+          "nielson_rpostorder_ms": 0.1066,
+          "reachable_blocks": 88,
+          "speedup_x": 3.13,
+          "total_blocks": 97
+        },
+        {
+          "edges": 92,
+          "exact_parity": true,
+          "label": "mod_ibm_ldap.so::ldap_sasl_bind (pa-risc)",
+          "legacy_ms": 0.1402,
+          "nielson_rpostorder_ms": 0.0662,
+          "reachable_blocks": 53,
+          "speedup_x": 2.12,
+          "total_blocks": 68
+        },
+        {
+          "edges": 59,
+          "exact_parity": true,
+          "label": "dx_m88k_dxencode::0x100f20 (m88k)",
+          "legacy_ms": 0.0662,
+          "nielson_rpostorder_ms": 0.0386,
+          "reachable_blocks": 38,
+          "speedup_x": 1.72,
+          "total_blocks": 44
+        },
+        {
+          "edges": 91,
+          "exact_parity": true,
+          "label": "hpux_i4lmd::DecodeAndCheckVendor (pa-risc)",
+          "legacy_ms": 0.0531,
+          "nielson_rpostorder_ms": 0.037,
+          "reachable_blocks": 27,
+          "speedup_x": 1.44,
+          "total_blocks": 69
+        },
+        {
+          "edges": 31,
+          "exact_parity": true,
+          "label": "sgi_mips_i4lmd::LMDPrdAdd (mips-iv n32)",
+          "legacy_ms": 0.0259,
+          "nielson_rpostorder_ms": 0.0206,
+          "reachable_blocks": 20,
+          "speedup_x": 1.26,
+          "total_blocks": 26
+        }
+      ],
+      "mean_speedup_x": 2.22
+    },
+    "persistent_ledger_delta": {
+      "db_path": "/home/cowboy/.zoe/ablation_partition_ledger.db",
+      "latest_receipt_sha384": "461dbce93f22a5e0e006012122bdae7a7f8fa13e936bc660bd4c04e86d5d964d7cc5354d807ed35ce2dd2e0d24e2424e",
+      "max_active_engines": 7,
+      "new_events_logged": 6,
+      "total_calls_after": 54,
+      "total_calls_before": 48
+    },
+    "total_raw_baseline_tokens_saved": 15057,
+    "ts_utc": "2026-12-19T23:11:44Z"
+  },
+  "nine_sister_council": {
+    "lead": "sage (-1,1)",
+    "support": "zoe (0,0)",
+    "verifier": [
+      "tosi (1,-1)",
+      "mono (2,-1)"
+    ]
+  },
+  "verification_gates": {
+    "cloud_tokens_used": 0,
+    "dual_pass_diff_bytes": 0,
+    "matrix_check_mismatches": 0,
+    "matrix_check_rows": 215,
+    "pytest_failed": 0,
+    "pytest_passed": 85,
+    "pytest_skipped": 2,
+    "raw_ibm_binaries_in_git": 0,
+    "results_sha256_ok": "5/5",
+    "stderr_bytes": "0+0",
+    "target_binaries_executed": 0,
+    "workspace_verify_entries": 10911,
+    "workspace_verify_mismatches": 0
+  }
+}
