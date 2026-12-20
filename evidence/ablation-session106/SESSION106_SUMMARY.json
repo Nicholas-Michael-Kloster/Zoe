@@ -1,0 +1,539 @@
+{
+  "ablation_commit": "89b5f02dd78a172bef8be0c629c4868444842520",
+  "ablation_version": "v2.98.0",
+  "constellation_2026": {
+    "catalog_models": 27,
+    "sisters_mapped": 9,
+    "vendor_families": 10,
+    "vendors": [
+      "Google",
+      "Alibaba",
+      "NVIDIA",
+      "OpenAI",
+      "Recursive",
+      "Ai2",
+      "Mistral",
+      "IBM",
+      "Perplexity",
+      "SemanticRouter"
+    ]
+  },
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cloud_tokens_used": 0,
+    "cure_claim": false,
+    "external_actions": 0,
+    "l5_agi_qualified": false,
+    "pytorch_required": false,
+    "sentience_claimed": false,
+    "wet_lab_validation_required": true,
+    "zoe_clone_claimed": false
+  },
+  "contract": "zoe-ablation-session106-tool-gaps/v1",
+  "date_utc": "2026-12-20",
+  "deterministic": {
+    "diff_rc": 0,
+    "merkle_sha384": "cbb1bf1b7aaf739d26b9482aca5ccf8542e47e7be98e3349dcffeb4dee93487cc0036283cfe796ec7b86aa0257e082e3",
+    "rc1": 0,
+    "rc2": 0,
+    "results_sha256_verified": "5/5 OK",
+    "stderr_bytes": "0+0"
+  },
+  "gap1_alpha_ecoff": {
+    "after_named_callees": 69379,
+    "before_named_callees": 19982,
+    "highlights": {
+      "TWS_SSL_connect": {
+        "after_anchors": 15,
+        "after_named": 8,
+        "before_anchors": 1,
+        "before_named": 0,
+        "dk": 0.00444206,
+        "live_action": "LOCAL_COMMIT",
+        "live_label": "CRYPTO_AUTH"
+      },
+      "send_the_mailBDMFT": {
+        "after_anchors": 24,
+        "after_named": 23,
+        "before_anchors": 3,
+        "before_named": 2
+      }
+    },
+    "lost_labels_after": 0,
+    "per_binary": [
+      {
+        "after": 21573,
+        "before": 6143,
+        "binary": "tws_osf_alpha_netman",
+        "recovered": 15430
+      },
+      {
+        "after": 23589,
+        "before": 6869,
+        "binary": "tws_osf_alpha_mailman",
+        "recovered": 16720
+      },
+      {
+        "after": 24217,
+        "before": 6970,
+        "binary": "tws_osf_alpha_batchman",
+        "recovered": 17247
+      }
+    ],
+    "recovered_symbols": 49397
+  },
+  "gap2_xcoff32": {
+    "after_ctx_strings": 3362,
+    "after_wa_strings": 3362,
+    "before_ctx_strings": 1,
+    "before_wa_strings": 1,
+    "binary": "ppc_iplrom_1997.xcoff",
+    "exact_parity": true,
+    "iplc_after_anchors": 22,
+    "iplc_before_anchors": 18
+  },
+  "gap3_x86_16_rom": [
+    {
+      "after_blocks": 39,
+      "after_edges": 88,
+      "after_engines": 7,
+      "before_blocks": 1,
+      "before_edges": 0,
+      "before_engines": 0,
+      "label": "madge_multi::_rom0_init_target",
+      "mechanism": "Trampoline 0x15 -> 0x12c",
+      "naive_iters": 826,
+      "scc_iters": 107,
+      "worklist_cut_pct": 87.05
+    },
+    {
+      "after_blocks": 25,
+      "after_edges": 46,
+      "after_engines": 7,
+      "before_blocks": 1,
+      "before_edges": 2,
+      "before_engines": 7,
+      "label": "7526b323::sub_aa32_cmd_dispatch",
+      "mechanism": "64-entry cs: jump table @ 0xaa40",
+      "naive_iters": 93,
+      "scc_iters": 25,
+      "worklist_cut_pct": 73.12
+    },
+    {
+      "after_blocks": 43,
+      "after_edges": 70,
+      "after_engines": 7,
+      "before_blocks": 13,
+      "before_edges": 51,
+      "before_engines": 7,
+      "label": "7526b323::sub_191f4_comm_handler",
+      "mechanism": "43-entry cs: jump table @ 0x1923b",
+      "naive_iters": 149,
+      "scc_iters": 46,
+      "worklist_cut_pct": 69.13
+    },
+    {
+      "after_blocks": 25,
+      "after_edges": 51,
+      "after_engines": 7,
+      "before_blocks": 25,
+      "before_edges": 51,
+      "before_engines": 7,
+      "label": "7527v122::sub_110d2_panel_svc",
+      "mechanism": "Irreducible d=4 preserved",
+      "naive_iters": 471,
+      "scc_iters": 44,
+      "worklist_cut_pct": 90.66
+    }
+  ],
+  "gap4_strings_recovery": {
+    "cd7200_0x44e0_after": [
+      "init_phandle_array"
+    ],
+    "cd7200_0x44e0_before": [],
+    "madge_0x3_strings_count": 8,
+    "stripped_guard_catches_live": 2
+  },
+  "live_proof": {
+    "cloud_tokens_used": 0,
+    "dominator_benchmark": {
+      "all_exact_parity": true,
+      "cases": [
+        {
+          "edges": 88,
+          "exact_idom_parity": true,
+          "label": "madge_multi::_rom0_init_target (x86_16 trampoline)",
+          "legacy_ms": 0.107,
+          "reachable_blocks": 39,
+          "rpostorder_ms": 0.0744,
+          "speedup_x": 1.44,
+          "total_blocks": 64
+        },
+        {
+          "edges": 46,
+          "exact_idom_parity": true,
+          "label": "7526b323::sub_aa32 (x86_16 cs: jmptbl)",
+          "legacy_ms": 0.0261,
+          "reachable_blocks": 25,
+          "rpostorder_ms": 0.0287,
+          "speedup_x": 0.91,
+          "total_blocks": 25
+        },
+        {
+          "edges": 70,
+          "exact_idom_parity": true,
+          "label": "7526b323::sub_191f4 (x86_16 cs: jmptbl)",
+          "legacy_ms": 0.0747,
+          "reachable_blocks": 43,
+          "rpostorder_ms": 0.0504,
+          "speedup_x": 1.48,
+          "total_blocks": 45
+        },
+        {
+          "edges": 51,
+          "exact_idom_parity": true,
+          "label": "7527v122::sub_110d2 (x86_16 ROM d=4)",
+          "legacy_ms": 0.0376,
+          "reachable_blocks": 25,
+          "rpostorder_ms": 0.0269,
+          "speedup_x": 1.4,
+          "total_blocks": 44
+        }
+      ],
+      "mean_speedup_x": 1.31
+    },
+    "escalations": 5,
+    "ledger_total_events": 79,
+    "live_merkle_sha384": "b6de146a66ab05312dc278a3b5f610eb4461d086608cfb5382435bb0d9f48b5d6842191f995bdd7ae6e748939a5f14a9",
+    "live_triage_count": 8,
+    "local_commits": 3,
+    "results": [
+      {
+        "action": "LOCAL_COMMIT",
+        "active_engines": 7,
+        "arch": "alpha",
+        "binary": "tws_osf_alpha_netman",
+        "cfg_follow_meta": {
+          "jump_table": null,
+          "trampolines_followed": []
+        },
+        "cross_family_dk": 0.00444206,
+        "disasm_lines": 256,
+        "domain_callees_top6": [
+          "SSL_connect",
+          "SSL_get_current_cipher",
+          "SSL_CIPHER_get_name",
+          "issuemsgtobuf",
+          "ERR_get_error",
+          "ERR_error_string"
+        ],
+        "elapsed_ms": 77871.95,
+        "label": "alpha_netman::TWS_SSL_connect",
+        "ledger_receipt_sha384": 72,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "position_bias_detected": false,
+        "predicted_label": "CRYPTO_AUTH",
+        "qwen_online": true,
+        "raw_baseline_tokens": 2415,
+        "resolved_func_name": "TWS_SSL_connect",
+        "semantic_anchors_count": 15,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP1-ALPHA",
+        "va": "0x120120e00"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "alpha",
+        "binary": "tws_osf_alpha_mailman",
+        "cfg_follow_meta": {
+          "jump_table": null,
+          "trampolines_followed": []
+        },
+        "cross_family_dk": 0.72583453,
+        "disasm_lines": 256,
+        "domain_callees_top6": [
+          "memcmp",
+          "isFSmember",
+          "isAgentHostedByMe",
+          "IsUpperCpu",
+          "isMyDomainManager",
+          "IsManagedXagent"
+        ],
+        "elapsed_ms": 39595.46,
+        "label": "alpha_mailman::send_the_mailBDMFT",
+        "ledger_receipt_sha384": 73,
+        "ollama_online": true,
+        "peer_label": "NET_IPC_RPC",
+        "position_bias_detected": false,
+        "predicted_label": "DIAGNOSTIC_LOG",
+        "qwen_online": true,
+        "raw_baseline_tokens": 2350,
+        "resolved_func_name": "send_the_mailBDMFT",
+        "semantic_anchors_count": 24,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP1-ALPHA",
+        "va": "0x1200981a0"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "alpha",
+        "binary": "tws_osf_alpha_netman",
+        "cfg_follow_meta": {
+          "jump_table": null,
+          "trampolines_followed": []
+        },
+        "cross_family_dk": 0.68675592,
+        "disasm_lines": 256,
+        "domain_callees_top6": [
+          "qual_file",
+          "setUseQualHome",
+          "LinkToCCLOGTkt",
+          "nm_init",
+          "nm_daemonize",
+          "do_opens"
+        ],
+        "elapsed_ms": 36630.7,
+        "label": "alpha_netman::main",
+        "ledger_receipt_sha384": 74,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "position_bias_detected": false,
+        "predicted_label": "DIAGNOSTIC_LOG",
+        "qwen_online": true,
+        "raw_baseline_tokens": 2514,
+        "resolved_func_name": "main",
+        "semantic_anchors_count": 19,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP1-ALPHA",
+        "va": "0x12008a450"
+      },
+      {
+        "action": "LOCAL_COMMIT",
+        "active_engines": 7,
+        "arch": "ppc32",
+        "binary": "ppc_iplrom_1997.xcoff",
+        "cfg_follow_meta": {
+          "jump_table": null,
+          "trampolines_followed": []
+        },
+        "cross_family_dk": 0.00532221,
+        "disasm_lines": 256,
+        "domain_callees_top6": [
+          "platform_decider",
+          "full_cache_flush",
+          "chkeypos",
+          "key_switch_test",
+          "CRC32",
+          "read_NVRAM_bytes"
+        ],
+        "elapsed_ms": 66063.04,
+        "label": "iplrom1997::iplc",
+        "ledger_receipt_sha384": 75,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "position_bias_detected": false,
+        "predicted_label": "CRYPTO_AUTH",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1925,
+        "resolved_func_name": "iplc",
+        "semantic_anchors_count": 22,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [
+          "read_int_mask",
+          "nio_post",
+          "scsi_post",
+          "findscsi"
+        ],
+        "tag": "GAP2-XCOFF",
+        "va": "0x7b64"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "x86_16",
+        "binary": "rom_madge_multi.rom",
+        "cfg_follow_meta": {
+          "jump_table": null,
+          "trampolines_followed": [
+            {
+              "from_va": "0x15",
+              "to_va": "0x12c"
+            }
+          ]
+        },
+        "cross_family_dk": 0.63664766,
+        "disasm_lines": 213,
+        "domain_callees_top6": [
+          "0x2fc",
+          "0x270",
+          "0x30a",
+          "0x85c",
+          "0x359"
+        ],
+        "elapsed_ms": 41978.69,
+        "label": "madge_multi::_rom0_init_target",
+        "ledger_receipt_sha384": 76,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "position_bias_detected": false,
+        "predicted_label": "AMBIGUOUS_STRIPPED",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1308,
+        "resolved_func_name": "_rom0_init_target",
+        "semantic_anchors_count": 9,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [
+          "PCIR",
+          "$PnP",
+          "MDGROM",
+          "Madge Modular BootROM",
+          "for Smart Ringnodes",
+          "Copyright (c) 1989-1996 Madge Networks"
+        ],
+        "tag": "GAP3-TRAMP",
+        "va": "0x15"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "x86_16",
+        "binary": "rom_7526b323.bin",
+        "cfg_follow_meta": {
+          "jump_table": {
+            "dispatch_va": "0xaa40",
+            "seg_base": "0x9dc0",
+            "table_entries": 64,
+            "table_va": "0xaa45",
+            "unique_targets": 24
+          },
+          "trampolines_followed": []
+        },
+        "cross_family_dk": 7.13e-06,
+        "disasm_lines": 222,
+        "domain_callees_top6": [
+          "0xaf9a",
+          "0xb00a",
+          "0xaff0"
+        ],
+        "elapsed_ms": 33959.17,
+        "label": "7526b323::sub_aa32_cmd_dispatch",
+        "ledger_receipt_sha384": 77,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "position_bias_detected": false,
+        "predicted_label": "CRYPTO_AUTH",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1302,
+        "resolved_func_name": "0xaa32",
+        "semantic_anchors_count": 0,
+        "sparse_evidence": true,
+        "sparse_evidence_guard_triggered": true,
+        "strings_sample": [],
+        "tag": "GAP3-JMPTBL",
+        "va": "0xaa32"
+      },
+      {
+        "action": "LOCAL_COMMIT",
+        "active_engines": 7,
+        "arch": "ppc32",
+        "binary": "ppc_cd7200_bootfile.exe",
+        "cfg_follow_meta": {
+          "jump_table": null,
+          "trampolines_followed": []
+        },
+        "cross_family_dk": 0.00073307,
+        "disasm_lines": 128,
+        "domain_callees_top6": [
+          "0x5c60",
+          "0xf240",
+          "0xf040",
+          "0x9020",
+          "0x141c0",
+          "0xd080"
+        ],
+        "elapsed_ms": 69461.65,
+        "label": "cd7200::sub_44e0_init_phandle",
+        "ledger_receipt_sha384": 78,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "position_bias_detected": false,
+        "predicted_label": "CRYPTO_AUTH",
+        "qwen_online": true,
+        "raw_baseline_tokens": 849,
+        "resolved_func_name": "0x44e0",
+        "semantic_anchors_count": 1,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [
+          "init_phandle_array"
+        ],
+        "tag": "GAP4-NEAR",
+        "va": "0x44e0"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "x86_16",
+        "binary": "rom_7527v122.bin",
+        "cfg_follow_meta": {
+          "jump_table": null,
+          "trampolines_followed": []
+        },
+        "cross_family_dk": 6.03e-06,
+        "disasm_lines": 180,
+        "domain_callees_top6": [
+          "0x1138c",
+          "0x115ba",
+          "0x118bc",
+          "0x11c66",
+          "0x11e78",
+          "0x12026"
+        ],
+        "elapsed_ms": 38287.34,
+        "label": "7527v122::sub_110d2_stripped_guard",
+        "ledger_receipt_sha384": 79,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "position_bias_detected": false,
+        "predicted_label": "CRYPTO_AUTH",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1372,
+        "resolved_func_name": "0x110d2",
+        "semantic_anchors_count": 0,
+        "sparse_evidence": true,
+        "sparse_evidence_guard_triggered": true,
+        "strings_sample": [],
+        "tag": "GAP4-GUARD",
+        "va": "0x110d2"
+      }
+    ],
+    "sparse_evidence_guard_catches": 2,
+    "total_baseline_tokens_saved": 14035
+  },
+  "nine_sister_council": {
+    "coordinator": "Zoe (0,0)",
+    "lead": "Tosi (1,-1)",
+    "support": "Tetra (1,0)",
+    "verifier": "Sage (-1,1) + Mono (2,-1)"
+  },
+  "session": "Session 106 Tool Gap Closures & 2026 Multi-Family Local Model Constellation",
+  "tests": {
+    "ablation_failed": 0,
+    "ablation_passed": 110,
+    "ablation_skipped": 2,
+    "zoe_failed": 0,
+    "zoe_passed": 30
+  }
+}

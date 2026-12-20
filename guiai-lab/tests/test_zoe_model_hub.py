@@ -559,3 +559,44 @@ def test_constellation_council_security_validation_and_receipt(tmp_path: Path) -
     ):
         with pytest.raises(ValueError):
             _assert_loopback_url(bad_url)
+
+
+def test_2026_ollama_constellation_catalog_and_role_selection(tmp_path: Path) -> None:
+    from guiai.gem.zoe_model_hub import (
+        OLLAMA_CONSTELLATION_CATALOG,
+        select_zoe_ollama_model,
+        summarize_ollama_constellation,
+    )
+
+    assert len(OLLAMA_CONSTELLATION_CATALOG) == 25
+    tags = [
+        "gemma4:26b",
+        "gemma4:e4b",
+        "medgemma2:latest",
+        "embeddinggemma-biomed:latest",
+        "functiongemma:latest",
+        "shieldgemma:2b",
+        "qwen3-coder:30b",
+        "nemotron-3.5-decision:latest",
+        "gpt-oss:20b",
+        "molmo3:latest",
+        "granite4:3b",
+    ]
+    assert select_zoe_ollama_model("re_peer_consensus", tags, exclude_vendor="Alibaba") == "gemma4:26b"
+    assert select_zoe_ollama_model("safety_guardrail", tags) == "shieldgemma:2b"
+    assert select_zoe_ollama_model("tool_router", tags) == "functiongemma:latest"
+    assert select_zoe_ollama_model("biomedical_advisory", tags) == "medgemma2:latest"
+    assert select_zoe_ollama_model("embeddings_biomed", tags) == "embeddinggemma-biomed:latest"
+    assert select_zoe_ollama_model("vision_book_ocr", tags, preferred_vendor="Ai2") == "molmo3:latest"
+
+    summary = summarize_ollama_constellation(tags, qwen4_online=True, qwen05_online=True, probed=True)
+    assert summary["installed_count"] == 13
+    assert summary["vendor_count"] >= 6
+    assert "Google" in summary["by_vendor"] and "Alibaba" in summary["by_vendor"]
+
+    # Zero-network offline status still exposes catalog cleanly with network_calls_made == 0
+    status = get_constellation_status(probe_loopback=False, hf_home=tmp_path)
+    assert status["network_calls_made"] == 0
+    assert status["ollama_constellation"]["probed"] is False
+    assert status["ollama_constellation"]["catalog_count"] == 27
+

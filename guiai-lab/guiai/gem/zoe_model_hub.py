@@ -103,6 +103,7 @@ MAX_RESPONSE_BYTES: int = 2_097_152
 MAX_HTTP_TIMEOUT_SEC: float = 30.0
 
 DEFAULT_LOCAL_QWEN_URL: str = "http://127.0.0.1:8080"
+DEFAULT_QWEN4_MTP_URL: str = "http://127.0.0.1:8088"
 DEFAULT_OLLAMA_URL: str = "http://127.0.0.1:11434"
 DEFAULT_ELIZA_STUDIO_URL: str = "http://127.0.0.1:8765"
 DEFAULT_VOICE_STUDIO_URL: str = "http://127.0.0.1:8766"
@@ -168,6 +169,131 @@ _CONSTELLATION_HF_MODELS: dict[str, dict[str, Any]] = {
     "cellgemma": {"model_id": "google/cellgemma-e4b", "prefixes": ("models--google--cellgemma",), "lane": "cellgemma_partner"},
     "bioclip": {"model_id": BIOCLIP_MODEL_ID, "prefixes": ("models--imageomics--bioclip",), "lane": "flora_bioclip"},
 }
+
+OLLAMA_CONSTELLATION_CATALOG: dict[str, dict[str, Any]] = {
+    # Google DeepMind (10 models)
+    "gemma4:26b": {"vendor": "Google", "sister": "gemma", "roles": ("re_peer_consensus", "reasoning_moe", "code_re_moe", "vision_book_ocr"), "active_b": 4.0, "is_moe": True, "priority": 98},
+    "gemma4:12b": {"vendor": "Google", "sister": "gemma", "roles": ("re_peer_consensus", "vision_book_ocr", "reasoning_balanced"), "active_b": 12.0, "is_moe": False, "priority": 88},
+    "gemma4:e4b": {"vendor": "Google", "sister": "gemma", "roles": ("re_peer_consensus", "vision_book_ocr", "fast_edge"), "active_b": 4.0, "is_moe": False, "priority": 82},
+    "gemma4:e2b": {"vendor": "Google", "sister": "lumen", "roles": ("fast_edge", "re_peer_consensus", "vision_book_ocr"), "active_b": 2.0, "is_moe": False, "priority": 72},
+    "medgemma2:26b": {"vendor": "Google", "sister": "flora", "roles": ("biomedical_advisory", "reasoning_moe"), "active_b": 4.0, "is_moe": True, "priority": 96},
+    "medgemma2:latest": {"vendor": "Google", "sister": "zoe", "roles": ("biomedical_advisory", "fast_edge"), "active_b": 4.0, "is_moe": False, "priority": 88},
+    "embeddinggemma-biomed:latest": {"vendor": "Google", "sister": "flora", "roles": ("embeddings_biomed", "embeddings_general"), "active_b": 0.74, "is_moe": False, "priority": 96},
+    "embeddinggemma:latest": {"vendor": "Google", "sister": "gemma", "roles": ("embeddings_general", "embeddings_code"), "active_b": 0.3, "is_moe": False, "priority": 84},
+    "functiongemma:latest": {"vendor": "Google", "sister": "eliza", "roles": ("tool_router", "fast_edge"), "active_b": 0.27, "is_moe": False, "priority": 96},
+    "shieldgemma:2b": {"vendor": "Google", "sister": "mono", "roles": ("safety_guardrail", "decision_classifier"), "active_b": 2.0, "is_moe": False, "priority": 95},
+    # Alibaba / Qwen (5 Ollama specialists complementing :8088 Qwen4-35B-A3B & :8080 Qwen2.5-0.5B)
+    "qwen3-coder:30b": {"vendor": "Alibaba", "sister": "tosi", "roles": ("code_re_moe", "reasoning_moe", "re_peer_consensus"), "active_b": 3.0, "is_moe": True, "priority": 95},
+    "qwen3.5:latest": {"vendor": "Alibaba", "sister": "gemma", "roles": ("vision_book_ocr", "reasoning_balanced", "re_peer_consensus"), "active_b": 9.0, "is_moe": False, "priority": 80},
+    "qwen3.5:4b": {"vendor": "Alibaba", "sister": "eliza", "roles": ("vision_book_ocr", "fast_edge", "re_peer_consensus"), "active_b": 4.0, "is_moe": False, "priority": 68},
+    "qwen3-embedding:4b": {"vendor": "Alibaba", "sister": "sage", "roles": ("embeddings_code", "embeddings_general"), "active_b": 4.0, "is_moe": False, "priority": 90},
+    "qwen3-embedding:0.6b": {"vendor": "Alibaba", "sister": "eliza", "roles": ("embeddings_code", "embeddings_general", "fast_edge"), "active_b": 0.6, "is_moe": False, "priority": 74},
+    # NVIDIA (3 models)
+    "nemotron-3.5-decision:latest": {"vendor": "NVIDIA", "sister": "sage", "roles": ("decision_classifier", "re_peer_consensus", "safety_guardrail"), "active_b": 8.0, "is_moe": False, "priority": 97},
+    "nemotron-3-nano:30b-a3b": {"vendor": "NVIDIA", "sister": "sage", "roles": ("reasoning_moe", "re_peer_consensus", "code_re_moe"), "active_b": 3.0, "is_moe": True, "priority": 92},
+    "nemotron-3-nano:4b": {"vendor": "NVIDIA", "sister": "sage", "roles": ("fast_edge", "re_peer_consensus"), "active_b": 4.0, "is_moe": False, "priority": 76},
+    # OpenAI, Recursive, Ai2, Mistral, IBM, Perplexity, SemanticRouter (7 models)
+    "gpt-oss:20b": {"vendor": "OpenAI", "sister": "zoe", "roles": ("reasoning_moe", "re_peer_consensus", "code_re_moe"), "active_b": 3.6, "is_moe": True, "priority": 94},
+    "flint-1.1:latest": {"vendor": "Recursive", "sister": "tosi", "roles": ("code_re_moe", "reasoning_moe", "re_peer_consensus"), "active_b": 2.5, "is_moe": True, "priority": 93},
+    "molmo3:latest": {"vendor": "Ai2", "sister": "tetra", "roles": ("vision_book_ocr", "spatial_3d"), "active_b": 4.5, "is_moe": False, "priority": 95},
+    "ministral-3:8b": {"vendor": "Mistral", "sister": "gemma", "roles": ("re_peer_consensus", "reasoning_balanced", "tool_router"), "active_b": 8.0, "is_moe": False, "priority": 84},
+    "granite4:3b": {"vendor": "IBM", "sister": "tetra", "roles": ("fast_edge", "re_peer_consensus", "tool_router"), "active_b": 3.0, "is_moe": False, "priority": 78},
+    "pplx-decider-flash:latest": {"vendor": "Perplexity", "sister": "mono", "roles": ("decision_classifier", "re_peer_consensus"), "active_b": 4.0, "is_moe": False, "priority": 90},
+    "d3.1-nano:latest": {"vendor": "SemanticRouter", "sister": "eliza", "roles": ("decision_classifier", "tool_router", "fast_edge"), "active_b": 2.2, "is_moe": False, "priority": 86},
+}
+
+
+def _norm_ollama_tag(tag: str) -> str:
+    s = str(tag or "").strip()
+    return f"{s}:latest" if (s and ":" not in s and "/" not in s) else s
+
+
+def select_zoe_ollama_model(
+    role: str,
+    available_tags: list[str] | tuple[str, ...],
+    *,
+    preferred_vendor: str | None = None,
+    exclude_vendor: str | None = None,
+    default_tag: str = "gemma4:e4b",
+) -> str:
+    """Select the strongest installed local Ollama model for a Zoe role at 0 cloud tokens."""
+    installed = {_norm_ollama_tag(t).lower(): str(t).strip() for t in (available_tags or ()) if str(t).strip()}
+    ranked: list[tuple[int, int, str]] = []
+    for cat_tag, meta in OLLAMA_CONSTELLATION_CATALOG.items():
+        if role not in meta["roles"]:
+            continue
+        if exclude_vendor and meta["vendor"].lower() == exclude_vendor.lower():
+            continue
+        live = installed.get(_norm_ollama_tag(cat_tag).lower())
+        if not live:
+            continue
+        bonus = 100 if (preferred_vendor and meta["vendor"].lower() == preferred_vendor.lower()) else 0
+        primary_bonus = 20 if (meta["roles"] and meta["roles"][0] == role) else 0
+        ranked.append((bonus + primary_bonus + int(meta["priority"]), int(bool(meta["is_moe"])), live))
+    if not ranked:
+        return default_tag
+    ranked.sort(key=lambda item: (-item[0], -item[1], item[2]))
+    return ranked[0][2]
+
+
+def summarize_ollama_constellation(
+    available_tags: list[str] | tuple[str, ...],
+    *,
+    qwen4_online: bool = False,
+    qwen05_online: bool = False,
+    probed: bool = True,
+) -> dict[str, Any]:
+    """Summarize live Ollama + loopback local models by vendor, role, and 9-Sister seat."""
+    installed = {_norm_ollama_tag(t).lower(): str(t).strip() for t in (available_tags or ()) if str(t).strip()}
+    by_vendor: dict[str, list[str]] = {}
+    by_sister: dict[str, list[str]] = {}
+    by_role: dict[str, list[str]] = {}
+    matched: list[str] = []
+    missing: list[str] = []
+    if qwen4_online:
+        by_vendor.setdefault("Alibaba", []).append("Qwen/Qwen4-35B-A3B")
+        by_sister.setdefault("zoe", []).append("Qwen/Qwen4-35B-A3B")
+        by_role.setdefault("primary_whitebox", []).append("Qwen/Qwen4-35B-A3B")
+        matched.append("Qwen/Qwen4-35B-A3B")
+    if qwen05_online:
+        by_vendor.setdefault("Alibaba", []).append("Qwen/Qwen2.5-0.5B-Instruct")
+        by_sister.setdefault("eliza", []).append("Qwen/Qwen2.5-0.5B-Instruct")
+        by_role.setdefault("xray_logits", []).append("Qwen/Qwen2.5-0.5B-Instruct")
+        matched.append("Qwen/Qwen2.5-0.5B-Instruct")
+    for cat_tag, meta in OLLAMA_CONSTELLATION_CATALOG.items():
+        live = installed.get(_norm_ollama_tag(cat_tag).lower())
+        if live:
+            matched.append(live)
+            by_vendor.setdefault(meta["vendor"], []).append(live)
+            by_sister.setdefault(meta["sister"], []).append(live)
+            for r in meta["roles"]:
+                by_role.setdefault(r, []).append(live)
+        else:
+            missing.append(cat_tag)
+    return {
+        "probed": probed,
+        "installed_count": len(matched),
+        "catalog_count": len(OLLAMA_CONSTELLATION_CATALOG) + 2,
+        "vendor_count": len(by_vendor),
+        "by_vendor": by_vendor,
+        "by_sister": by_sister,
+        "by_role": by_role,
+        "recommended_roles": {
+            r: select_zoe_ollama_model(r, list(available_tags or ()))
+            for r in (
+                "re_peer_consensus",
+                "code_re_moe",
+                "decision_classifier",
+                "biomedical_advisory",
+                "vision_book_ocr",
+                "safety_guardrail",
+                "tool_router",
+                "embeddings_biomed",
+                "embeddings_code",
+            )
+        },
+        "missing_catalog_models": missing,
+    }
 
 # Average residue molecular weights (Da, monoisotopic/average residue mass minus water)
 _AA_MASS_DA: dict[str, float] = {
@@ -525,6 +651,7 @@ def get_constellation_status(
 
     urls = {
         "llama_qwen_8080": (env_map.get("LOCAL_QWEN_URL") or DEFAULT_LOCAL_QWEN_URL).strip(),
+        "qwen4_mtp_8088": (env_map.get("ZOE_QWEN4_URL") or DEFAULT_QWEN4_MTP_URL).strip(),
         "ollama_11434": DEFAULT_OLLAMA_URL,
         "eliza_studio_8765": DEFAULT_ELIZA_STUDIO_URL,
         "zoe_voice_studio_8766": DEFAULT_VOICE_STUDIO_URL,
@@ -538,10 +665,13 @@ def get_constellation_status(
 
     probes: dict[str, dict[str, Any]] = {}
     calls_made = 0
+    ollama_tags: list[str] = []
     if probe_loopback:
         for key, base in urls.items():
             _assert_loopback_url(base)
         probes["llama_qwen_8080"] = _probe_v1_models(urls["llama_qwen_8080"])
+        calls_made += 1
+        probes["qwen4_mtp_8088"] = _probe_v1_models(urls["qwen4_mtp_8088"])
         calls_made += 1
         for key, suffix in (
             ("ollama_11434", "/api/tags"),
@@ -553,7 +683,19 @@ def get_constellation_status(
             endpoint = _assert_loopback_url(urls[key]) + suffix
             try:
                 data = _hardened_loopback_get_json(endpoint, timeout_sec=0.6)
-                probes[key] = {"available": True, "endpoint": endpoint, "data_keys": sorted(data.keys())[:10]}
+                probe_entry: dict[str, Any] = {
+                    "available": True,
+                    "endpoint": endpoint,
+                    "data_keys": sorted(data.keys())[:10],
+                }
+                if key == "ollama_11434" and isinstance(data.get("models"), list):
+                    ollama_tags = [
+                        str(item.get("name"))
+                        for item in data["models"]
+                        if isinstance(item, dict) and item.get("name")
+                    ]
+                    probe_entry["models"] = ollama_tags
+                probes[key] = probe_entry
             except Exception as exc:
                 probes[key] = {"available": False, "endpoint": endpoint, "reason": str(exc)}
             calls_made += 1
@@ -565,6 +707,13 @@ def get_constellation_status(
                 "probed": False,
                 "reason": "probe_loopback=False",
             }
+
+    ollama_constellation = summarize_ollama_constellation(
+        ollama_tags,
+        qwen4_online=bool(probes.get("qwen4_mtp_8088", {}).get("available")),
+        qwen05_online=bool(probes.get("llama_qwen_8080", {}).get("available")),
+        probed=probe_loopback,
+    )
 
     cached_count = sum(1 for item in hf_cache.values() if item["cached"])
     subsystems = _detect_subsystems()
@@ -603,6 +752,7 @@ def get_constellation_status(
         "total_catalog_models": len(hf_cache),
         "probe_loopback": probe_loopback,
         "loopback_probes": probes,
+        "ollama_constellation": ollama_constellation,
         "subsystems": subsystems,
         "sister_council": _build_council_manifest(),
         "sister_triad_hz": {k: list(v) for k, v in SISTER_TRIAD_HZ.items()},
@@ -1697,12 +1847,15 @@ __all__ = [
     "MAX_PROMPT_CHARS",
     "MAX_PROTEIN_RESIDUES",
     "MAX_RESPONSE_BYTES",
+    "OLLAMA_CONSTELLATION_CATALOG",
     "PROTEIN_RESIDUE_RE",
     "SISTER_TRIAD_HZ",
     "ZOE_HUB_CONTRACT",
     "get_constellation_status",
     "run_esm2_protein_lane",
     "run_zoe_unified_constellation",
+    "select_zoe_ollama_model",
+    "summarize_ollama_constellation",
     "validate_audio_wav_b64",
     "validate_protein_sequence",
 ]

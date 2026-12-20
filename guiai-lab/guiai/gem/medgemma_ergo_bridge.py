@@ -78,6 +78,7 @@ MEDGEMMA_VARIANTS: dict[str, dict[str, Any]] = {
     "E4B": {
         "variant": "E4B",
         "model_id": "google/medgemma-2-E4B-it",
+        "ollama_tag": "medgemma2:latest",
         "fallback_model_id": "google/medgemma-1.5-4b-it",
         "architecture": "Gemma 4 E4B dense / any-to-any (~4B effective, ~8B total with embeddings)",
         "context_tokens": 131_072,
@@ -89,6 +90,7 @@ MEDGEMMA_VARIANTS: dict[str, dict[str, Any]] = {
     "26B": {
         "variant": "26B",
         "model_id": "google/medgemma-2-26B-A4B-it",
+        "ollama_tag": "medgemma2:26b",
         "fallback_model_id": "google/medgemma-2-E4B-it",
         "architecture": "Gemma 4 26B Sparse MoE (~25.2B total, ~3.8B-4B active per token, 550M vision encoder)",
         "context_tokens": 131_072,
