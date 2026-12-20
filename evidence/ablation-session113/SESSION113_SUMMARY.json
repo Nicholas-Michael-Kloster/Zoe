@@ -1,0 +1,1109 @@
+{
+  "ablation_version": "3.2.0",
+  "deterministic_dual_pass": {
+    "diff_rc": 0,
+    "gap1": {
+      "binaries": [
+        {
+          "after_arch": "ia64",
+          "after_edges": 6740,
+          "after_exports": 879,
+          "after_funcs": 876,
+          "after_plt": 338,
+          "after_strings": 1674,
+          "audited_functions": [
+            {
+              "active_engines": 7,
+              "arch": "ia64",
+              "callee_count": 279,
+              "cfg_edges": 8,
+              "disasm_lines": 192,
+              "distinct_entry_sink": true,
+              "exact_fixpoint_parity": true,
+              "first_3_insns": [
+                "0x406d0c0: alloc    r32 = ar.pfs, 47, 7, 0",
+                "0x406d0c5: mov      r33 = b0",
+                "0x406d0ca: addl     r71 = 0, gp"
+              ],
+              "label": "perl_hp11_ia64_5002::yyparse",
+              "lemma_c9_rpostorder_verified": true,
+              "naive_iters": 17,
+              "reachable_blocks": 9,
+              "scc_3q_iters": 9,
+              "top_callees": [
+                "safemalloc",
+                "save_destructor",
+                "safemalloc",
+                "safemalloc",
+                "yyerror",
+                "yylex"
+              ],
+              "va": "0x406d0c0",
+              "wl_cut_pct": 47.06
+            },
+            {
+              "active_engines": 7,
+              "arch": "ia64",
+              "callee_count": 519,
+              "cfg_edges": 14,
+              "disasm_lines": 192,
+              "distinct_entry_sink": true,
+              "exact_fixpoint_parity": true,
+              "first_3_insns": [
+                "0x403e890: alloc    r65 = ar.pfs, 37, 5, 0",
+                "0x403e895: mov      r66 = b0",
+                "0x403e89a: adds     r9 = 0, r12"
+              ],
+              "label": "perl_hp11_ia64_5002::yylex",
+              "lemma_c9_rpostorder_verified": true,
+              "naive_iters": 33,
+              "reachable_blocks": 13,
+              "scc_3q_iters": 13,
+              "top_callees": [
+                "__milli_strchr",
+                "yylex",
+                "__milli_strncmp",
+                "__milli_strncmp",
+                "__milli_strchr",
+                "__milli_strchr"
+              ],
+              "va": "0x403e890",
+              "wl_cut_pct": 60.61
+            }
+          ],
+          "before_arch": "unknown",
+          "before_edges": 0,
+          "before_funcs": 748,
+          "before_plt": 0,
+          "before_strings": 388,
+          "label": "perl_hp11_ia64_5002",
+          "named_edge_pct": 98.07,
+          "named_edges": 6610,
+          "unwind_entries": 876,
+          "wa_arch": "ia64",
+          "wa_plt": 1214
+        },
+        {
+          "after_arch": "ia64",
+          "after_edges": 11425,
+          "after_exports": 1395,
+          "after_funcs": 1400,
+          "after_plt": 412,
+          "after_strings": 2675,
+          "audited_functions": [
+            {
+              "active_engines": 7,
+              "arch": "ia64",
+              "callee_count": 309,
+              "cfg_edges": 4,
+              "disasm_lines": 192,
+              "distinct_entry_sink": true,
+              "exact_fixpoint_parity": true,
+              "first_3_insns": [
+                "0x40a82f0: alloc    r32 = ar.pfs, 49, 7, 0",
+                "0x40a82f5: mov      r33 = b0",
+                "0x40a82fa: adds     r18 = 0, r12"
+              ],
+              "label": "perl_hp11_ia64_561::Perl_yyparse",
+              "lemma_c9_rpostorder_verified": true,
+              "naive_iters": 9,
+              "reachable_blocks": 5,
+              "scc_3q_iters": 5,
+              "top_callees": [
+                "Perl_safemalloc",
+                "Perl_save_destructor_x",
+                "Perl_safemalloc",
+                "Perl_safemalloc",
+                "Perl_yyerror",
+                "Perl_yylex"
+              ],
+              "va": "0x40a82f0",
+              "wl_cut_pct": 44.44
+            },
+            {
+              "active_engines": 7,
+              "arch": "ia64",
+              "callee_count": 634,
+              "cfg_edges": 13,
+              "disasm_lines": 191,
+              "distinct_entry_sink": true,
+              "exact_fixpoint_parity": true,
+              "first_3_insns": [
+                "0x406b820: alloc    r65 = ar.pfs, 37, 6, 0",
+                "0x406b825: mov      r66 = b0",
+                "0x406b82a: adds     r9 = 0, r12"
+              ],
+              "label": "perl_hp11_ia64_561::Perl_yylex",
+              "lemma_c9_rpostorder_verified": true,
+              "naive_iters": 27,
+              "reachable_blocks": 11,
+              "scc_3q_iters": 11,
+              "top_callees": [
+                "__milli_strchr",
+                "Perl_form",
+                "Perl_yyerror",
+                "Perl_pad_allocmy",
+                "__milli_strchr",
+                "Perl_form"
+              ],
+              "va": "0x406b820",
+              "wl_cut_pct": 59.26
+            }
+          ],
+          "before_arch": "unknown",
+          "before_edges": 0,
+          "before_funcs": 1122,
+          "before_plt": 0,
+          "before_strings": 1591,
+          "label": "perl_hp11_ia64_561",
+          "named_edge_pct": 99.8,
+          "named_edges": 11402,
+          "unwind_entries": 1400,
+          "wa_arch": "ia64",
+          "wa_plt": 1802
+        }
+      ],
+      "gap": "S112-GAP-1: HP-UX 11i Intel Itanium IA-64 (EM_IA_64=50) pure-stdlib bundle decoder, .IA_64.unwind & PLT",
+      "total_edges_after": 18165,
+      "total_edges_before": 0,
+      "total_plt_after": 750,
+      "total_plt_before": 0
+    },
+    "gap2": {
+      "after_arch": "pa-risc",
+      "after_edges": 9367,
+      "after_exports": 1453,
+      "after_funcs": 1528,
+      "after_strings": 758,
+      "audited_functions": [
+        {
+          "active_engines": 7,
+          "arch": "pa-risc",
+          "callee_count": 310,
+          "cfg_edges": 14,
+          "disasm_lines": 256,
+          "distinct_entry_sink": true,
+          "exact_fixpoint_parity": true,
+          "first_3_insns": [
+            "0xb050: stw      rp,-14(sp)  ; [FUNC_START?]",
+            "0xb054: copy     r3,r1",
+            "0xb058: copy     sp,r3"
+          ],
+          "label": "gtar_hp::extract_archive",
+          "lemma_c9_rpostorder_verified": true,
+          "naive_iters": 43,
+          "reachable_blocks": 16,
+          "scc_3q_iters": 16,
+          "top_callees": [
+            "saverec",
+            "userec",
+            "decode_header",
+            "0xb14c",
+            "confirm",
+            "0xb14c"
+          ],
+          "va": "0xb050",
+          "wl_cut_pct": 62.79
+        },
+        {
+          "active_engines": 7,
+          "arch": "pa-risc",
+          "callee_count": 53,
+          "cfg_edges": 41,
+          "disasm_lines": 256,
+          "distinct_entry_sink": true,
+          "exact_fixpoint_parity": true,
+          "first_3_insns": [
+            "0x150bc: stw      rp,-14(sp)  ; [FUNC_START?]",
+            "0x150c0: copy     r3,r1",
+            "0x150c4: copy     sp,r3"
+          ],
+          "label": "gtar_hp::read_header",
+          "lemma_c9_rpostorder_verified": true,
+          "naive_iters": 146,
+          "reachable_blocks": 42,
+          "scc_3q_iters": 50,
+          "top_callees": [
+            "findrec",
+            "0x15110",
+            "0x1551c",
+            "from_oct",
+            "0x15144",
+            "0x15168"
+          ],
+          "va": "0x150bc",
+          "wl_cut_pct": 65.75
+        },
+        {
+          "active_engines": 7,
+          "arch": "pa-risc",
+          "callee_count": 20,
+          "cfg_edges": 69,
+          "disasm_lines": 256,
+          "distinct_entry_sink": true,
+          "exact_fixpoint_parity": true,
+          "first_3_insns": [
+            "0x58d8: stw      rp,-14(sp)  ; [FUNC_START?]",
+            "0x58dc: ldo      40(sp),sp",
+            "0x58e0: stw      r26,-64(sp)"
+          ],
+          "label": "gtar_hp::main",
+          "lemma_c9_rpostorder_verified": true,
+          "naive_iters": 241,
+          "reachable_blocks": 63,
+          "scc_3q_iters": 63,
+          "top_callees": [
+            "0x5c24",
+            "0x5bdc",
+            "0x59bc",
+            "0x59dc",
+            "0x5b90",
+            "0x59bc"
+          ],
+          "va": "0x58d8",
+          "wl_cut_pct": 73.86
+        }
+      ],
+      "before_error": "SomError: unsupported dynamic-loader version 0x81a5880 (BC fallback arch='x86_64', 0 funcs, 0 edges)",
+      "binary": "gtar_hp",
+      "gap": "S112-GAP-2: Static HP-UX PA-RISC 1.1 SOM parsing ($SHLIB_INFO$ empty/absent)",
+      "named_edge_pct": 32.67,
+      "named_edges": 3060,
+      "som_compilation_units": 221,
+      "som_symbols": 3280,
+      "som_unwind_entries": 660,
+      "static_linked": true,
+      "wa_arch": "pa-risc"
+    },
+    "gap3": {
+      "after_edges": 7428,
+      "after_funcs": 1176,
+      "after_plt": 581,
+      "audited_functions": [
+        {
+          "active_engines": 7,
+          "arch": "ppc64",
+          "callee_count": 13,
+          "cfg_edges": 75,
+          "disasm_lines": 198,
+          "distinct_entry_sink": true,
+          "exact_fixpoint_parity": true,
+          "first_3_insns": [
+            "0x35a80: mfcr     r12",
+            "0x35a84: std      r22, -0x50(r1)",
+            "0x35a88: std      r23, -0x48(r1)"
+          ],
+          "label": "ppc64_libcwbodbc::SQLConnect",
+          "lemma_c9_rpostorder_verified": true,
+          "naive_iters": 1350,
+          "reachable_blocks": 52,
+          "scc_3q_iters": 92,
+          "top_callees": [
+            "_Znam",
+            "_Znam",
+            "_Znam",
+            "_Z8sztofromIwcEmPT_PKT0_mm",
+            "_Z8sztofromIwcEmPT_PKT0_mm",
+            "_Z8sztofromIwcEmPT_PKT0_mm"
+          ],
+          "va": "0x35a80",
+          "wl_cut_pct": 93.19
+        },
+        {
+          "active_engines": 7,
+          "arch": "ppc64",
+          "callee_count": 14,
+          "cfg_edges": 76,
+          "disasm_lines": 256,
+          "distinct_entry_sink": true,
+          "exact_fixpoint_parity": true,
+          "first_3_insns": [
+            "0x37ac0: mflr     r0",
+            "0x37ac4: std      r27, -0x28(r1)",
+            "0x37ac8: std      r29, -0x18(r1)"
+          ],
+          "label": "ppc64_libcwbodbc::SQLExecDirect",
+          "lemma_c9_rpostorder_verified": true,
+          "naive_iters": 623,
+          "reachable_blocks": 53,
+          "scc_3q_iters": 60,
+          "top_callees": [
+            "_ZN10PiSvDTrace8logEntryEv",
+            "_ZN11LockDownObjC1EPvRi",
+            "_ZNK8odbcComm3a2wEPKcPwmRmS3_",
+            "_ZN15ERROR_LIST_INFO11vstoreErrorEjz",
+            "_ZdlPv",
+            "_Znwm"
+          ],
+          "va": "0x37ac0",
+          "wl_cut_pct": 90.37
+        },
+        {
+          "active_engines": 7,
+          "arch": "ppc64",
+          "callee_count": 9,
+          "cfg_edges": 37,
+          "disasm_lines": 156,
+          "distinct_entry_sink": true,
+          "exact_fixpoint_parity": true,
+          "first_3_insns": [
+            "0x37140: mfcr     r12",
+            "0x37144: std      r22, -0x50(r1)",
+            "0x37148: std      r23, -0x48(r1)"
+          ],
+          "label": "ppc64_libcwbodbc::SQLDriverConnect",
+          "lemma_c9_rpostorder_verified": true,
+          "naive_iters": 334,
+          "reachable_blocks": 24,
+          "scc_3q_iters": 41,
+          "top_callees": [
+            "_Znam",
+            "_Znam",
+            "_Z8sztofromIwcEmPT_PKT0_mm",
+            "_Z20cow_SQLDriverConnectPvS_PwsS0_sPst",
+            "_ZdaPv",
+            "_ZdaPv"
+          ],
+          "va": "0x37140",
+          "wl_cut_pct": 87.72
+        },
+        {
+          "active_engines": 7,
+          "arch": "ppc64",
+          "callee_count": 13,
+          "cfg_edges": 62,
+          "disasm_lines": 230,
+          "distinct_entry_sink": true,
+          "exact_fixpoint_parity": true,
+          "first_3_insns": [
+            "0x3c990: mflr     r0",
+            "0x3c994: std      r27, -0x28(r1)",
+            "0x3c998: std      r29, -0x18(r1)"
+          ],
+          "label": "ppc64_libcwbodbc::SQLPrepare",
+          "lemma_c9_rpostorder_verified": true,
+          "naive_iters": 533,
+          "reachable_blocks": 42,
+          "scc_3q_iters": 59,
+          "top_callees": [
+            "_ZN10PiSvDTrace8logEntryEv",
+            "_ZN11LockDownObjC1EPvRi",
+            "_ZNK8odbcComm3a2wEPKcPwmRmS3_",
+            "_ZN14STATEMENT_INFO17IsStmtPrepareableEv",
+            "_ZdlPv",
+            "_ZN11LockDownObjD1Ev"
+          ],
+          "va": "0x3c990",
+          "wl_cut_pct": 88.93
+        }
+      ],
+      "bc_wa_plt_parity": true,
+      "before_edges": 7,
+      "before_funcs": 546,
+      "before_plt": 0,
+      "binary": "ppc64_libcwbodbc.so",
+      "edge_gain_x": 1061.14,
+      "gap": "S112-GAP-3: Linux PPC64 BE ELFv1 ET_DYN .opd dereferencing & GNU ld lazy PLT stubs",
+      "ppc64le_ref_edges": 6780,
+      "ppc64le_ref_funcs": 1190,
+      "ppc64le_ref_plt": 582,
+      "sqlconnect_after_code_va": "0x35a80",
+      "sqlconnect_before_opd_va": "0xfb2c8",
+      "wa_plt": 581
+    },
+    "gap4_gap5": {
+      "gap4_pkzip_implode": {
+        "archive": "Java-OS2/javaos2.zip",
+        "gap": "S112-GAP-4: Pure-stdlib PKZIP Method 6 (Implode/Explode) decompressor & CLI",
+        "implode_after_crc32_verified": 10,
+        "implode_before_extracted": 0,
+        "implode_members": [
+          {
+            "compress_size": 238,
+            "crc32": "0x4c772ad7",
+            "crc32_verified": true,
+            "filename": "JAVAOS2.ICF",
+            "flag_bits": "0x0",
+            "sha256": "9492b586dcd03fb539b49ebdd31ba3a3bbd10de98659e041ffb3a6a8a03d338e",
+            "uncompressed_size": 590
+          },
+          {
+            "compress_size": 14109,
+            "crc32": "0xc6d1886f",
+            "crc32_verified": true,
+            "filename": "JAVAOS2.PKG",
+            "flag_bits": "0x6",
+            "sha256": "f632d72cb4fa305faba4aa92a5b27631af109ac51cc43823e1df72ac9997376b",
+            "uncompressed_size": 269408
+          },
+          {
+            "compress_size": 799,
+            "crc32": "0xccb4a58e",
+            "crc32_verified": true,
+            "filename": "EPFISINC.PKG",
+            "flag_bits": "0x0",
+            "sha256": "4bf642417d6532f2c28f753bdea409b31b1bac2e20a37e75124b6843bd0e7e40",
+            "uncompressed_size": 3001
+          },
+          {
+            "compress_size": 386,
+            "crc32": "0xdaca5ba0",
+            "crc32_verified": true,
+            "filename": "javaos2.dsc",
+            "flag_bits": "0x0",
+            "sha256": "4073118da7ccb0f9756856d17ab13a4f005c1f1bbcf5e96f91278cff5d11fca6",
+            "uncompressed_size": 583
+          },
+          {
+            "compress_size": 5001,
+            "crc32": "0x4ce177f3",
+            "crc32_verified": true,
+            "filename": "read.me",
+            "flag_bits": "0x6",
+            "sha256": "b6ba2a60c1e109b638fbcb631a9ed75004f76d23fff757e7956c0fc2befa3644",
+            "uncompressed_size": 16224
+          },
+          {
+            "compress_size": 1805,
+            "crc32": "0x3139c19c",
+            "crc32_verified": true,
+            "filename": "javainf1.txt",
+            "flag_bits": "0x0",
+            "sha256": "64a184035a5c31229c5c6e657bb13f7e2e69a15ed3138eb06e0cd3a3065094e8",
+            "uncompressed_size": 3436
+          },
+          {
+            "compress_size": 80220,
+            "crc32": "0x498cfefb",
+            "crc32_verified": true,
+            "filename": "install.exe",
+            "flag_bits": "0x0",
+            "sha256": "b20ae6e756b5186d3fd4657505336b81acdaef293e415cbf548397c63a4c67e3",
+            "uncompressed_size": 145447
+          },
+          {
+            "compress_size": 6231,
+            "crc32": "0x68e87d60",
+            "crc32_verified": true,
+            "filename": "epfihelp.inf",
+            "flag_bits": "0x6",
+            "sha256": "7faccb69364e19f0c3ee72879caf6219274a0c48c7304869450f92140d9a8652",
+            "uncompressed_size": 8464
+          },
+          {
+            "compress_size": 493,
+            "crc32": "0x18adef10",
+            "crc32_verified": true,
+            "filename": "javaresp.rsp",
+            "flag_bits": "0x0",
+            "sha256": "1aae5857166fdcd1f3044b154c649e1651207ee014d0c69d6a18b94917f145dc",
+            "uncompressed_size": 1229
+          },
+          {
+            "compress_size": 2160,
+            "crc32": "0xdbe99a6f",
+            "crc32_verified": true,
+            "filename": "java.adf",
+            "flag_bits": "0x6",
+            "sha256": "3c51243525af40ae2a757246ceaacf2c0bf119aef0c05b82dcffe5b9d0925393",
+            "uncompressed_size": 6451
+          }
+        ],
+        "member_count": 39,
+        "method_counts": {
+          "implode": 10,
+          "stored": 29
+        },
+        "total_extracted_bytes": 4608007,
+        "total_extracted_members": 39,
+        "unlocked_os2_lx_install_exe": {
+          "arch": "x86_32",
+          "edges": 817,
+          "exports": 1,
+          "filename": "install.exe",
+          "funcs": 335,
+          "plt": 99,
+          "sample_function_audit": {
+            "active_engines": 7,
+            "arch": "x86_32",
+            "callee_count": 108,
+            "cfg_edges": 62,
+            "disasm_lines": 247,
+            "distinct_entry_sink": true,
+            "exact_fixpoint_parity": true,
+            "first_3_insns": [
+              "0x109a4: push     ebp",
+              "0x109a5: mov      ebp, esp",
+              "0x109a7: sub      esp, 0x5f4"
+            ],
+            "label": "javaos2_install.exe::0x109a4",
+            "lemma_c9_rpostorder_verified": true,
+            "naive_iters": 565,
+            "reachable_blocks": 45,
+            "scc_3q_iters": 45,
+            "top_callees": [
+              "0x14e14",
+              "0x10000",
+              "0x1b3d8",
+              "0x1b48c",
+              "0x1b530",
+              "0x1b368"
+            ],
+            "va": "0x109a4",
+            "wl_cut_pct": 92.04
+          },
+          "strings": 505
+        }
+      },
+      "gap5_aix_xcoff32_debug_guard": {
+        "after_wa_image_size": 142376,
+        "after_wa_plt": 279,
+        "after_wa_strings": 712,
+        "audited_functions": [
+          {
+            "active_engines": 7,
+            "arch": "ppc32",
+            "callee_count": 82,
+            "cfg_edges": 37,
+            "disasm_lines": 256,
+            "distinct_entry_sink": true,
+            "exact_fixpoint_parity": true,
+            "first_3_insns": [
+              "0x1a0d8: mflr     r0",
+              "0x1a0dc: stmw     r28, -0x10(r1)",
+              "0x1a0e0: stw      r0, 8(r1)"
+            ],
+            "label": "gtar_aix::extract_archive",
+            "lemma_c9_rpostorder_verified": true,
+            "naive_iters": 217,
+            "reachable_blocks": 26,
+            "scc_3q_iters": 32,
+            "top_callees": [
+              "saverec",
+              "userec",
+              "decode_header",
+              "confirm",
+              "skip_extended_headers",
+              "skip_file"
+            ],
+            "va": "0x1a0d8",
+            "wl_cut_pct": 85.25
+          },
+          {
+            "active_engines": 7,
+            "arch": "ppc32",
+            "callee_count": 19,
+            "cfg_edges": 47,
+            "disasm_lines": 256,
+            "distinct_entry_sink": true,
+            "exact_fixpoint_parity": true,
+            "first_3_insns": [
+              "0x18b9c: mflr     r0",
+              "0x18ba0: stmw     r29, -0xc(r1)",
+              "0x18ba4: stw      r0, 8(r1)"
+            ],
+            "label": "gtar_aix::read_header",
+            "lemma_c9_rpostorder_verified": true,
+            "naive_iters": 306,
+            "reachable_blocks": 34,
+            "scc_3q_iters": 61,
+            "top_callees": [
+              "findrec",
+              "from_oct",
+              "from_oct",
+              "userec",
+              "free",
+              "ck_malloc"
+            ],
+            "va": "0x18b9c",
+            "wl_cut_pct": 80.07
+          },
+          {
+            "active_engines": 7,
+            "arch": "ppc32",
+            "callee_count": 26,
+            "cfg_edges": 34,
+            "disasm_lines": 196,
+            "distinct_entry_sink": true,
+            "exact_fixpoint_parity": true,
+            "first_3_insns": [
+              "0x278: mflr     r0",
+              "0x27c: stmw     r28, -0x10(r1)",
+              "0x280: stw      r0, 8(r1)"
+            ],
+            "label": "gtar_aix::main",
+            "lemma_c9_rpostorder_verified": true,
+            "naive_iters": 123,
+            "reachable_blocks": 26,
+            "scc_3q_iters": 26,
+            "top_callees": [
+              "options",
+              "name_init",
+              "init_volume_number",
+              "update_archive",
+              "junk_archive",
+              "create_archive"
+            ],
+            "va": "0x278",
+            "wl_cut_pct": 78.86
+          }
+        ],
+        "before_extract_archive_blocks": 1,
+        "before_extract_archive_engines": 0,
+        "before_extract_archive_lines": 2,
+        "binary": "gtar_aix",
+        "gap": "S112-GAP-5: AIX 3.2/4.1 low-VA XCOFF32 .debug/.data overwrite guard in WindowAnalyzer._load_xcoff()"
+      }
+    },
+    "results_sha256_ok": "5/5",
+    "stderr_bytes": "0+0",
+    "summary": {
+      "ablation_version": "3.2.0",
+      "audited_newly_unlocked_functions": 15,
+      "constitutional": {
+        "advisory_only": true,
+        "binaries_executed": 0,
+        "clinical_action_authorized": false,
+        "cloud_tokens_used": 0,
+        "cure_claim": false,
+        "external_actions": 0,
+        "images_mounted": 0,
+        "l5_agi_qualified": false,
+        "pytorch_required": false,
+        "sentience_claimed": false,
+        "wet_lab_validation_required": true,
+        "zoe_clone_claimed": false
+      },
+      "deterministic_merkle_sha384": "db2697a535f51b7cd33187bfdf08051797fe56b1bf5adbcf9477186a984b4968fbf8ba63ad8e2899fde431dc2a120579",
+      "engines_7_of_7": "15/15",
+      "exact_fixpoint_parity": "15/15",
+      "gaps_closed": "5/5",
+      "highlights": {
+        "gap1_ia64_edges": "0 -> 18165 (plt 0 -> 750)",
+        "gap2_static_som_gtar_hp": "CRASH -> 1528 funcs / 1453 exports / 9367 edges",
+        "gap3_ppc64_be_libcwbodbc": "plt 0 -> 581 (BC==WA), edges 7 -> 7428 (1061.14x)",
+        "gap4_pkzip_implode_javaos2": "0/10 -> 10/10 CRC-32 OK (39/39 extracted; install.exe 335 funcs)",
+        "gap5_aix_gtar_xcoff32": "extract_archive 2 -> 256 lines, 1 -> 26 blocks, 0/7 -> 7/7 engines"
+      },
+      "lemma_c9_rpostorder_verified": "15/15",
+      "overall_naive_iters": 4567,
+      "overall_scc_3q_iters": 583,
+      "overall_wl_cut_pct": 87.23,
+      "session": "IBM-RE Session 113 Tool-Gap Closure Verification (ablation v3.2.0)"
+    }
+  },
+  "live_0cloud_proof": {
+    "auto_selected_cpu_budget_peers": [
+      "ministral-3:8b"
+    ],
+    "cloud_tokens_used": 0,
+    "constitutional": {
+      "advisory_only": true,
+      "binaries_executed": 0,
+      "clinical_action_authorized": false,
+      "cloud_tokens_used": 0,
+      "cure_claim": false,
+      "external_actions": 0,
+      "images_mounted": 0,
+      "l5_agi_qualified": false,
+      "pytorch_required": false,
+      "sentience_claimed": false,
+      "wet_lab_validation_required": true,
+      "zoe_clone_claimed": false
+    },
+    "dominator_benchmark_newly_unlocked": {
+      "all_exact_parity": true,
+      "cases": [
+        {
+          "arch": "ia64",
+          "edges": 4,
+          "exact_idom_parity": true,
+          "label": "perl_hp11_ia64_561::Perl_yyparse (IA-64)",
+          "legacy_ms": 0.0033,
+          "reachable_blocks": 5,
+          "rpostorder_ms": 0.0046,
+          "speedup_x": 0.73,
+          "total_blocks": 5
+        },
+        {
+          "arch": "pa-risc",
+          "edges": 14,
+          "exact_idom_parity": true,
+          "label": "gtar_hp::extract_archive (Static PA-RISC SOM)",
+          "legacy_ms": 0.0042,
+          "reachable_blocks": 6,
+          "rpostorder_ms": 0.0062,
+          "speedup_x": 0.67,
+          "total_blocks": 16
+        },
+        {
+          "arch": "ppc64",
+          "edges": 75,
+          "exact_idom_parity": true,
+          "label": "ppc64_libcwbodbc::SQLConnect (PPC64 BE ELFv1)",
+          "legacy_ms": 0.1008,
+          "reachable_blocks": 46,
+          "rpostorder_ms": 0.0531,
+          "speedup_x": 1.9,
+          "total_blocks": 52
+        },
+        {
+          "arch": "x86_32",
+          "edges": 62,
+          "exact_idom_parity": true,
+          "label": "javaos2_install.exe::0x109a4 (OS/2 LX via Zip6)",
+          "legacy_ms": 0.0448,
+          "reachable_blocks": 36,
+          "rpostorder_ms": 0.0406,
+          "speedup_x": 1.1,
+          "total_blocks": 45
+        },
+        {
+          "arch": "ppc32",
+          "edges": 37,
+          "exact_idom_parity": true,
+          "label": "gtar_aix::extract_archive (AIX 3.2 XCOFF32)",
+          "legacy_ms": 0.027,
+          "reachable_blocks": 26,
+          "rpostorder_ms": 0.0288,
+          "speedup_x": 0.94,
+          "total_blocks": 26
+        }
+      ],
+      "mean_speedup_x": 1.07
+    },
+    "escalations": 5,
+    "ledger_after": {
+      "cloud_tokens_used": 0,
+      "escalated_calls": 58,
+      "latest_receipt_sha384": "c49affa215bad9cc8d8e54f505ce3a23eb0e140f684bcba3627aafd2533884ae3e68121f6018c128d870eb25e1604a0b",
+      "latest_ts_utc": "2026-12-20T20:00:07Z",
+      "local_resolution_rate": 0.6081,
+      "local_settled_calls": 90,
+      "max_active_engines": 7,
+      "prime_crux_cache_hits": 0,
+      "raw_baseline_tokens": 204175,
+      "sum_yao_lb_bits": 108,
+      "token_savings_ratio": 1.0,
+      "tokens_saved": 204175,
+      "total_calls": 148,
+      "total_collapsed_primes": 5837,
+      "total_escalated_slice_tokens": 0,
+      "total_irreducible_cruxes": 1238
+    },
+    "ledger_before": {
+      "cloud_tokens_used": 0,
+      "escalated_calls": 53,
+      "latest_receipt_sha384": "636690b084a76f4f085680c34b0bc3f8d5a5cdf6ec2e0d35e86ebba16074fe896d3b3e00d4fb9c279ccfb1bd19ae1c7e",
+      "latest_ts_utc": "2026-12-20T19:32:30Z",
+      "local_resolution_rate": 0.6214,
+      "local_settled_calls": 87,
+      "max_active_engines": 7,
+      "prime_crux_cache_hits": 0,
+      "raw_baseline_tokens": 190172,
+      "sum_yao_lb_bits": 100,
+      "token_savings_ratio": 1.0,
+      "tokens_saved": 190172,
+      "total_calls": 140,
+      "total_collapsed_primes": 5753,
+      "total_escalated_slice_tokens": 0,
+      "total_irreducible_cruxes": 1196
+    },
+    "live_isas_covered": [
+      "ia64",
+      "pa-risc",
+      "ppc32",
+      "ppc64",
+      "x86_32"
+    ],
+    "live_merkle_sha384": "994087f3347d3d5180795fb5c8514ed750a2f73205d8cd944484fd3110db0ceb079a6ae272733e769632b6d7a606f9af",
+    "live_triage_count": 8,
+    "local_commits": 3,
+    "ollama_online_count": 8,
+    "qwen_online_count": 8,
+    "results": [
+      {
+        "action": "LOCAL_COMMIT",
+        "active_engines": 7,
+        "arch": "ia64",
+        "binary": "perl",
+        "cfg_edges": 4,
+        "cross_family_dk": 1.21e-05,
+        "disasm_lines": 192,
+        "distinct_entry_sink": true,
+        "domain_callees_top6": [
+          "Perl_safemalloc",
+          "Perl_save_destructor_x",
+          "Perl_yyerror",
+          "Perl_yylex",
+          "Perl_saferealloc",
+          "Perl_block_start"
+        ],
+        "elapsed_ms": 47686.58,
+        "label": "perl_hp11_ia64_561::Perl_yyparse",
+        "ledger_receipt_sha384": 141,
+        "ollama_online": true,
+        "peer_label": "PARSER",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "PARSER",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1542,
+        "resolved_func_name": "Perl_yyparse",
+        "semantic_anchors_count": 63,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP1-IA64-561",
+        "va": "0x40a82f0"
+      },
+      {
+        "action": "LOCAL_COMMIT",
+        "active_engines": 7,
+        "arch": "ia64",
+        "binary": "perl",
+        "cfg_edges": 8,
+        "cross_family_dk": 1.4e-07,
+        "disasm_lines": 192,
+        "distinct_entry_sink": true,
+        "domain_callees_top6": [
+          "safemalloc",
+          "save_destructor",
+          "yyerror",
+          "yylex",
+          "newPROG",
+          "block_end"
+        ],
+        "elapsed_ms": 35793.92,
+        "label": "perl_hp11_ia64_5002::yyparse",
+        "ledger_receipt_sha384": 142,
+        "ollama_online": true,
+        "peer_label": "PARSER",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "PARSER",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1566,
+        "resolved_func_name": "yyparse",
+        "semantic_anchors_count": 57,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP1-IA64-5002",
+        "va": "0x406d0c0"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "pa-risc",
+        "binary": "gtar_hp",
+        "cfg_edges": 14,
+        "cross_family_dk": 0.51390028,
+        "disasm_lines": 256,
+        "distinct_entry_sink": true,
+        "domain_callees_top6": [
+          "saverec",
+          "userec",
+          "decode_header",
+          "0xb14c",
+          "confirm",
+          "0xb124"
+        ],
+        "elapsed_ms": 45836.81,
+        "label": "gtar_hp::extract_archive",
+        "ledger_receipt_sha384": 143,
+        "ollama_online": true,
+        "peer_label": "PARSER",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "DIAGNOSTIC_LOG",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1707,
+        "resolved_func_name": "extract_archive",
+        "semantic_anchors_count": 36,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP2-SOM-EXTR",
+        "va": "0xb050"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "pa-risc",
+        "binary": "gtar_hp",
+        "cfg_edges": 41,
+        "cross_family_dk": 0.77328342,
+        "disasm_lines": 256,
+        "distinct_entry_sink": true,
+        "domain_callees_top6": [
+          "findrec",
+          "0x15110",
+          "0x1551c",
+          "from_oct",
+          "0x15144",
+          "0x15168"
+        ],
+        "elapsed_ms": 38991.0,
+        "label": "gtar_hp::read_header",
+        "ledger_receipt_sha384": 144,
+        "ollama_online": true,
+        "peer_label": "MEMORY_MGR",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "PARSER",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1945,
+        "resolved_func_name": "read_header",
+        "semantic_anchors_count": 13,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP2-SOM-READ",
+        "va": "0x150bc"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "ppc64",
+        "binary": "ppc64_libcwbodbc.so",
+        "cfg_edges": 75,
+        "cross_family_dk": 0.99839298,
+        "disasm_lines": 198,
+        "distinct_entry_sink": true,
+        "domain_callees_top6": [
+          "sztofrom",
+          "cow_SQLConnect",
+          "strlen"
+        ],
+        "elapsed_ms": 39446.43,
+        "label": "ppc64_libcwbodbc::SQLConnect",
+        "ledger_receipt_sha384": 145,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "DATABASE_SQL",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1482,
+        "resolved_func_name": "SQLConnect",
+        "semantic_anchors_count": 4,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP3-P64BE-1",
+        "va": "0x35a80"
+      },
+      {
+        "action": "LOCAL_COMMIT",
+        "active_engines": 7,
+        "arch": "ppc64",
+        "binary": "ppc64_libcwbodbc.so",
+        "cfg_edges": 76,
+        "cross_family_dk": 1.7e-07,
+        "disasm_lines": 256,
+        "distinct_entry_sink": true,
+        "domain_callees_top6": [
+          "PiSvDTrace::logEntry",
+          "LockDownObj",
+          "odbcComm::a2w",
+          "ERROR_LIST_INFO::vstoreError",
+          "STATEMENT_INFO::execDirect",
+          "LockDownObj"
+        ],
+        "elapsed_ms": 37489.99,
+        "label": "ppc64_libcwbodbc::SQLExecDirect",
+        "ledger_receipt_sha384": 146,
+        "ollama_online": true,
+        "peer_label": "DATABASE_SQL",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "DATABASE_SQL",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1929,
+        "resolved_func_name": "SQLExecDirect",
+        "semantic_anchors_count": 9,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP3-P64BE-2",
+        "va": "0x37ac0"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "x86_32",
+        "binary": "install.exe",
+        "cfg_edges": 62,
+        "cross_family_dk": 0.78435046,
+        "disasm_lines": 247,
+        "distinct_entry_sink": true,
+        "domain_callees_top6": [
+          "0x14e14",
+          "0x10000",
+          "0x1b3d8",
+          "0x1b48c",
+          "0x1b530",
+          "0x1b368"
+        ],
+        "elapsed_ms": 50526.39,
+        "label": "javaos2_install.exe::0x109a4",
+        "ledger_receipt_sha384": 147,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "AMBIGUOUS_STRIPPED",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1878,
+        "resolved_func_name": "0x109a4",
+        "semantic_anchors_count": 18,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [
+          "MKMSGSEG",
+          "OSO001.MSG"
+        ],
+        "tag": "GAP4-ZIP6-LX",
+        "va": "0x109a4"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "ppc32",
+        "binary": "gtar_aix",
+        "cfg_edges": 37,
+        "cross_family_dk": 0.32028814,
+        "disasm_lines": 256,
+        "distinct_entry_sink": true,
+        "domain_callees_top6": [
+          "saverec",
+          "userec",
+          "decode_header",
+          "confirm",
+          "skip_extended_headers",
+          "skip_file"
+        ],
+        "elapsed_ms": 44043.49,
+        "label": "gtar_aix::extract_archive",
+        "ledger_receipt_sha384": 148,
+        "ollama_online": true,
+        "peer_label": "FILE_IO",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "FILE_IO",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1954,
+        "resolved_func_name": "extract_archive",
+        "semantic_anchors_count": 36,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [
+          "extr_init"
+        ],
+        "tag": "GAP5-XCOFF32",
+        "va": "0x1a0d8"
+      }
+    ],
+    "session": "IBM-RE Session 113 Live Tool-Gap Closure Verification (ablation v3.2.0)",
+    "total_baseline_tokens_saved": 14003
+  },
+  "regression_suite": {
+    "combined_regression_tests": "88/88",
+    "failed": 0,
+    "session113_tests": "9/9"
+  },
+  "session": "IBM-RE Session 113 Tool-Gap Closure Verification (ablation v3.2.0)"
+}
