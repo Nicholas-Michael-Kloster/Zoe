@@ -409,11 +409,11 @@ class NuclideKnowledgeIndex:
             add_action("Open Software Library ->", page="software", primary=not actions)
             add_action("Open Google Drive Vault ->", href=DRIVE_PUBLIC_FOLDER, external=True)
 
-        # 10. Y2K retro fake pop-up ads easter egg
+        # 10. Y2K retro 1999 web ads easter egg
         if re.search(r"\b(ad|ads|popup|pop-up|y2k|monkey|ram|bonzi|pal-buddy|flopp)\b", ql):
             facts.append(
-                "The Y2K retro pop-up ads on the site (Download More RAM v4.2, Zap the Cyber-Monkey, Pal-Buddy 2000, Overclock IDE to 90,000 RPM, Win98 Kernel Vibe Alert, Dr. Eliza.exe, etc.) "
-                "are 100% fake parody art built in pure SVG/CSS/JS with zero tracking and zero items for sale. Visitors can toggle them anytime with Y2K ADS: ON/OFF."
+                "The 1999 Y2K retro web ads on the site (Download More RAM v4.2, Zap the Cyber-Monkey, Pal-Buddy 2000, Overclock IDE to 90,000 RPM, Win98 Kernel Vibe Alert, Dr. Eliza.exe, etc.) "
+                "are pure interactive SVG/CSS/JS net art with zero tracking and zero items for sale. Visitors can toggle them anytime with Y2K ADS: ON/OFF."
             )
 
         sister = self.route_sister(query)
@@ -430,7 +430,7 @@ SYSTEM_PROMPT_BASE = (
     "You coordinate the 9 canonical Zoe Sisters (Zoe, Gemma, Tosi, Mono, Tetra, Eliza, Sage, Flora, Lumen).\n"
     "STYLE:\n"
     "- Be genuinely warm, sharp, conversational, friendly, and concise (2 to 4 crisp sentences unless asked for deep detail).\n"
-    "- Talk naturally like a real smart lab partner - you can chat casually, joke about the fake 1999 Y2K parody ads or retro GEM OS monitors, AND answer deep questions about binary reverse engineering (ABLATION, BARE, aimap), math (17 equations, Accessible Volume A_tau(p)), local AI models (27-model constellation), and the 39 monographs.\n"
+    "- Talk naturally like a real smart lab partner - you can chat casually, joke about the 1999 Y2K retro web ads or retro GEM OS monitors, AND answer deep questions about binary reverse engineering (ABLATION, BARE, aimap), math (17 equations, Accessible Volume A_tau(p)), local AI models (27-model constellation), and the 39 monographs.\n"
     "- NEVER use em dashes (use regular hyphens '-' instead). NEVER use markdown tables. Keep replies clean plain text that sounds natural when spoken aloud by Kokoro voice.\n"
     "- ONLY state facts grounded in the PROVIDED FACTS below or standard well-known computer science/math. If you are unsure about a specific Nuclide Research detail not in PROVIDED FACTS, say so honestly instead of guessing!\n"
     "STRICT CONSTITUTIONAL & SAFETY GUARDRAILS:\n"
@@ -586,7 +586,7 @@ class ZoePublicGateway:
             sys_parts.append(
                 "SITE SUMMARY: Nuclide Research (https://www.nuclide-research.com/) features 144 free downloadable "
                 "Programs & Software (BARE, aimap, ABLATION v2.98.0, Zoe, KEVLAR, CEROTTO, SafeConvert), dated Ablation Updates, "
-                "17 verified equations, 39 monographs, 515 AI/LLM infra findings, 6 CVEs, 3 live GEM OS monitor themes (Teal/SM124/CRT), and fake 1999 Y2K parody ads."
+                "17 verified equations, 39 monographs, 515 AI/LLM infra findings, 6 CVEs, 3 live GEM OS monitor themes (Teal/SM124/CRT), and interactive 1999 Y2K retro web ads."
             )
 
         messages: list[dict[str, str]] = [{"role": "system", "content": "\n\n".join(sys_parts)}]
@@ -780,7 +780,7 @@ body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family
       <button type="button" class="chip" data-q="What is BARE and aimap, and where can I download them?">BARE &amp; aimap</button>
       <button type="button" class="chip" data-q="What are the latest Ablation updates?">Ablation Updates</button>
       <button type="button" class="chip" data-q="Explain Accessible Volume A_tau(p) in simple words.">Accessible Volume</button>
-      <button type="button" class="chip" data-q="Tell me about the fake 1999 Y2K parody ads on your website!">Y2K Fake Ads</button>
+      <button type="button" class="chip" data-q="Tell me about the 1999 Y2K retro ads on your website!">1999 Y2K Ads</button>
     </div>
     <div class="feed" id="feed" aria-live="polite"></div>
     <form class="controls" id="chat-form">
