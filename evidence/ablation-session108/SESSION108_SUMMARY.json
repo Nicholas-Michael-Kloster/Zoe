@@ -1,0 +1,1000 @@
+{
+  "ablation_commit": "168f75331d030be362a4676eb609767ea431d1e6",
+  "ablation_version": "v2.99.0",
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cloud_tokens_used": 0,
+    "cure_claim": false,
+    "external_actions": 0,
+    "l5_agi_qualified": false,
+    "pytorch_required": false,
+    "sentience_claimed": false,
+    "wet_lab_validation_required": true,
+    "zoe_clone_claimed": false
+  },
+  "contract": "zoe-ablation-session108-tool-gaps/v1",
+  "council_9_sisters": {
+    "coordinator": "Zoe (0,0)",
+    "layout": "Tetra (1,0)",
+    "lead": "Sage (-1,1)",
+    "verifier": "Mono (2,-1)"
+  },
+  "date_utc": "2026-12-20",
+  "deterministic": {
+    "diff_rc": 0,
+    "merkle_sha384": "110fafbe554cd60fd44dc691b333813e2e18f965f84ac60965576d6d2d5771ad0f6e8e6ac4c1dc36e0ffc0769b0efb3d",
+    "rc1": 0,
+    "rc2": 0,
+    "results_sha256_verified": "5/5 OK",
+    "stderr_bytes": "0+0"
+  },
+  "gap1_hpux_som": {
+    "binaries": [
+      {
+        "after_exports": 1853,
+        "after_plt": 238,
+        "before_exports": 94,
+        "before_plt": 0,
+        "binary": "ondemand_hpux_arssockd",
+        "delta_exports": 1759,
+        "delta_plt": 238,
+        "sample_plt": [
+          "SQLAllocHandle",
+          "SQLBindCol",
+          "SQLBindParameter",
+          "SQLCancel",
+          "SQLConnect",
+          "SQLDisconnect",
+          "SQLEndTran",
+          "SQLExecDirect",
+          "SQLExecute",
+          "SQLFetch"
+        ],
+        "stub_aliases_count": 214,
+        "wa_plt_count": 3063
+      },
+      {
+        "after_exports": 347,
+        "after_plt": 139,
+        "before_exports": 22,
+        "before_plt": 0,
+        "binary": "ondemand_hpux_arsdb",
+        "delta_exports": 325,
+        "delta_plt": 139,
+        "sample_plt": [
+          "SQLAllocConnect",
+          "SQLAllocEnv",
+          "SQLAllocStmt",
+          "SQLBindCol",
+          "SQLConnect",
+          "SQLDisconnect",
+          "SQLError",
+          "SQLExecDirect",
+          "SQLFetch",
+          "SQLFreeConnect"
+        ],
+        "stub_aliases_count": 22,
+        "wa_plt_count": 546
+      },
+      {
+        "after_exports": 303,
+        "after_plt": 110,
+        "before_exports": 2,
+        "before_plt": 0,
+        "binary": "ondemand_hpux_arsload",
+        "delta_exports": 301,
+        "delta_plt": 110,
+        "sample_plt": [
+          "__creat64",
+          "__fgetpos64",
+          "__fopen64",
+          "__freopen64",
+          "__fseeko64",
+          "__fsetpos64",
+          "__fstat64",
+          "__fstatvfs64",
+          "__fstatvfsdev64",
+          "__ftello64"
+        ],
+        "stub_aliases_count": 3,
+        "wa_plt_count": 443
+      },
+      {
+        "after_exports": 1698,
+        "after_plt": 116,
+        "before_exports": 429,
+        "before_plt": 116,
+        "binary": "gs_hp_parisc_som",
+        "delta_exports": 1269,
+        "delta_plt": 0,
+        "sample_plt": [
+          "XAllocColor",
+          "XCloseDisplay",
+          "XCopyArea",
+          "XCreateGC",
+          "XCreatePixmap",
+          "XCreateWindow",
+          "XDrawLine",
+          "XDrawString",
+          "XFillRectangle",
+          "XFillRectangles"
+        ],
+        "stub_aliases_count": 697,
+        "wa_plt_count": 3633
+      }
+    ],
+    "gap": "GAP-1 & GAP-4A: HP-UX PA-RISC SOM Imports, Code Symbols & 24-Byte Export-Stub Aliases",
+    "stub_callee_proof": {
+      "gs_scan_binary_token_0x5aa88_after_callees": 86,
+      "gs_scan_binary_token_0x5aa88_before_callees": 0,
+      "gs_zbuildfont1_0x2bc10_after_callees": 26,
+      "gs_zbuildfont1_0x2bc10_before_callees": 0,
+      "gs_zbuildfont1_callees_sample": [
+        "dict_int_param",
+        "dict_lookup",
+        "dict_lookup",
+        "dict_lookup",
+        "0x2c0c4",
+        "dict_int_param",
+        "dict_int_param",
+        "dict_float_param",
+        "dict_float_param",
+        "dict_float_array_param"
+      ],
+      "gs_zbuildfont1_spine": {
+        "active_engines": 7,
+        "cfg_edges": 27,
+        "disasm_lines": 192,
+        "domain_callees_top8": [
+          "dict_int_param",
+          "dict_lookup",
+          "0x2c0c4",
+          "dict_float_param",
+          "dict_float_array_param",
+          "dict_bool_param",
+          "build_gs_simple_font",
+          "get_gs_font_uid"
+        ],
+        "exact_fixpoint_parity": true,
+        "func_name": "zbuildfont1",
+        "naive_iters": 97,
+        "scc_3q_iters": 25,
+        "semantic_anchors_count": 12,
+        "slice_reduction_pct": 63.01,
+        "strings_sample": [],
+        "wl_cut_pct": 74.23
+      },
+      "ondemand_arssockd_login_spine": {
+        "active_engines": 7,
+        "cfg_edges": 69,
+        "disasm_lines": 192,
+        "domain_callees_top8": [
+          "0x23228",
+          "ArcCSP_ServerUnifiedLogin",
+          "ArcCS_ServerLogin",
+          "ArcCS_Startup",
+          "memset",
+          "malloc",
+          "strcpy",
+          "ArcCSP_Version"
+        ],
+        "exact_fixpoint_parity": true,
+        "func_name": "ArcCS_ServerUnifiedLogin",
+        "naive_iters": 274,
+        "scc_3q_iters": 68,
+        "semantic_anchors_count": 12,
+        "slice_reduction_pct": 69.81,
+        "strings_sample": [],
+        "wl_cut_pct": 75.18
+      }
+    },
+    "total_exports_after": 4201,
+    "total_exports_before": 547,
+    "total_plt_after": 603,
+    "total_plt_before": 116
+  },
+  "gap2_aix_xcoff32": {
+    "binaries": [
+      {
+        "after_ldr_imports": 129,
+        "after_plt": 116,
+        "before_ldr_imports": 129,
+        "before_plt": 0,
+        "binary": "expedite_stunnel_aix",
+        "named_call_edges": 10628,
+        "named_edge_pct": 99.99,
+        "sample_plt": [
+          "_Errno",
+          "__assert",
+          "__divu64",
+          "__mod_init",
+          "_exit",
+          "atexit",
+          "atoi",
+          "bind",
+          "bsearch",
+          "bzero"
+        ],
+        "total_call_edges": 10629,
+        "wa_plt_has_all_glinks": true
+      },
+      {
+        "after_ldr_imports": 90,
+        "after_plt": 78,
+        "before_ldr_imports": 90,
+        "before_plt": 0,
+        "binary": "expedite_openssl_aix",
+        "named_call_edges": 17286,
+        "named_edge_pct": 100.0,
+        "sample_plt": [
+          "__assert",
+          "__divu64",
+          "__mod_init",
+          "abort",
+          "access",
+          "alarm",
+          "atoi",
+          "atol",
+          "bind",
+          "bsearch"
+        ],
+        "total_call_edges": 17286,
+        "wa_plt_has_all_glinks": true
+      },
+      {
+        "after_ldr_imports": 85,
+        "after_plt": 63,
+        "before_ldr_imports": 85,
+        "before_plt": 0,
+        "binary": "devscan_v160_aix",
+        "named_call_edges": 3752,
+        "named_edge_pct": 59.41,
+        "sample_plt": [
+          "_Errno",
+          "__assert",
+          "access",
+          "atoi",
+          "cf_update_odm",
+          "close",
+          "exit",
+          "fclose",
+          "fflush",
+          "fgets"
+        ],
+        "total_call_edges": 6315,
+        "wa_plt_has_all_glinks": true
+      },
+      {
+        "after_ldr_imports": 126,
+        "after_plt": 114,
+        "before_ldr_imports": 0,
+        "before_plt": 0,
+        "binary": "gs_aix_xcoff32",
+        "named_call_edges": 526,
+        "named_edge_pct": 15.35,
+        "sample_plt": [
+          "XAllocColor",
+          "XCloseDisplay",
+          "XCopyArea",
+          "XCreateGC",
+          "XCreatePixmap",
+          "XCreateWindow",
+          "XDrawLine",
+          "XDrawString",
+          "XFillRectangle",
+          "XFillRectangles"
+        ],
+        "total_call_edges": 3427,
+        "wa_plt_has_all_glinks": true
+      }
+    ],
+    "gap": "GAP-2: AIX XCOFF32 .loader .debug(0xFFFFFFFF) Guard & Glink Stub PLT Wiring",
+    "gs_aix_0x47488_spine": {
+      "active_engines": 7,
+      "cfg_edges": 32,
+      "disasm_lines": 114,
+      "domain_callees_top8": [
+        "0xd57c",
+        "0xd380",
+        "0xd694",
+        "0xdc1c",
+        "0x482bc",
+        "0x48954",
+        "0x48458",
+        "0x488f4"
+      ],
+      "exact_fixpoint_parity": true,
+      "func_name": "0x47488",
+      "naive_iters": 76,
+      "scc_3q_iters": 23,
+      "semantic_anchors_count": 3,
+      "slice_reduction_pct": 77.75,
+      "strings_sample": [
+        "zdtransform",
+        "zitransform",
+        "zidtransform"
+      ],
+      "wl_cut_pct": 69.74
+    },
+    "stripped_devscan_0x10021ec0_spine": {
+      "active_engines": 7,
+      "cfg_edges": 74,
+      "disasm_lines": 192,
+      "domain_callees_top8": [
+        "gettimeofday",
+        "0x10000920",
+        "0x10017100",
+        "0x10016f00",
+        "0x10018060",
+        "0x10017fa0",
+        "strncmp",
+        "0x1002a000"
+      ],
+      "exact_fixpoint_parity": true,
+      "func_name": "0x10021ec0",
+      "naive_iters": 755,
+      "scc_3q_iters": 54,
+      "semantic_anchors_count": 2,
+      "slice_reduction_pct": 85.3,
+      "strings_sample": [],
+      "wl_cut_pct": 92.85
+    },
+    "total_named_edges_after": 32192,
+    "total_plt_after": 371,
+    "total_plt_before": 0
+  },
+  "gap3_openvms_vax": {
+    "binaries": [
+      {
+        "after_edges": 14690,
+        "after_funcs": 1054,
+        "after_plt": 180,
+        "before_edges": 12405,
+        "before_funcs": 1054,
+        "before_plt": 0,
+        "binary": "mq_decvax_MQML.EXE",
+        "named_edges": 14685,
+        "sample_plt": [
+          "CMA$TIS_SHR+0x38",
+          "CMA$TIS_SHR+0x48",
+          "DECC$SHR+0x2020",
+          "DECC$SHR+0x218",
+          "DECC$SHR+0x258",
+          "DECC$SHR+0x2b8",
+          "DECC$SHR+0x300",
+          "DECC$SHR+0x3070",
+          "DECC$SHR+0x3098",
+          "DECC$SHR+0x309c"
+        ]
+      },
+      {
+        "after_edges": 5172,
+        "after_funcs": 837,
+        "after_plt": 174,
+        "before_edges": 0,
+        "before_funcs": 171,
+        "before_plt": 0,
+        "binary": "mq_decvax_MQMCS_R.EXE",
+        "named_edges": 4846,
+        "sample_plt": [
+          "CMA$OPEN_RTL+0x18",
+          "CMA$OPEN_RTL+0x4c8",
+          "CMA$OPEN_RTL+0x4d8",
+          "CMA$OPEN_RTL+0x538",
+          "CMA$OPEN_RTL+0x568",
+          "CMA$OPEN_RTL+0x5f8",
+          "CMA$OPEN_RTL+0x608",
+          "CMA$OPEN_RTL+0x618",
+          "CMA$OPEN_RTL+0x648",
+          "CMA$OPEN_RTL+0x668"
+        ]
+      },
+      {
+        "after_edges": 688,
+        "after_funcs": 50,
+        "after_plt": 50,
+        "before_edges": 688,
+        "before_funcs": 50,
+        "before_plt": 50,
+        "binary": "mq_decvax_AMQSDLQ.EXE",
+        "named_edges": 688,
+        "sample_plt": [
+          "CMA$TIS_SHR+0x38",
+          "DECC$SHR+0x18",
+          "DECC$SHR+0x2018",
+          "DECC$SHR+0x201c",
+          "DECC$SHR+0x2020",
+          "DECC$SHR+0x2d0",
+          "DECC$SHR+0x2d8",
+          "DECC$SHR+0x2e0",
+          "DECC$SHR+0x2e8",
+          "DECC$SHR+0x300"
+        ]
+      }
+    ],
+    "gap": "GAP-3: OpenVMS VAX $FIXUP$ 0x0C Offset, Shareable Code Promotion & VAX CFG Mnemonics",
+    "mqmcs_r_top_promoted_func": {
+      "callees_count": 213,
+      "name": "XCSFFST__body",
+      "spine": {
+        "active_engines": 7,
+        "cfg_edges": 54,
+        "disasm_lines": 132,
+        "domain_callees_top8": [
+          "CMA$TIS_SHR+0x48",
+          "xihQueryThreadEntry",
+          "xtr_CEI_entry",
+          "vms_post_disable",
+          "xtr_message",
+          "xcsGetMessage",
+          "DECC$SHR+0x698",
+          "DECC$SHR+0x660"
+        ],
+        "exact_fixpoint_parity": true,
+        "func_name": "XCSFFST__body",
+        "naive_iters": 502,
+        "scc_3q_iters": 45,
+        "semantic_anchors_count": 39,
+        "slice_reduction_pct": 39.2,
+        "strings_sample": [],
+        "wl_cut_pct": 91.04
+      },
+      "va": "0x187e6"
+    },
+    "mqml_kqiSelectorsToAttrs_spine": {
+      "active_engines": 7,
+      "cfg_edges": 84,
+      "disasm_lines": 163,
+      "domain_callees_top8": [
+        "MQMCS+0x370",
+        "DECC$SHR+0x6a8",
+        "zapCheckValidName",
+        "DECC$SHR+0x3e0",
+        "MQMCS+0x380",
+        "DECC$SHR+0x698",
+        "DECC$SHR+0x688",
+        "MQMCS+0x270"
+      ],
+      "exact_fixpoint_parity": true,
+      "func_name": "kqiSelectorsToAttrs",
+      "naive_iters": 548,
+      "scc_3q_iters": 84,
+      "semantic_anchors_count": 12,
+      "slice_reduction_pct": 57.37,
+      "strings_sample": [],
+      "wl_cut_pct": 84.67
+    },
+    "vax_mnemonic_classification": {
+      "beql": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "bneq": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "brb": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "brw": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "bsbb": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "bsbw": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "callg": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "calls": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "casel": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "jsb": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "rei": [
+        false,
+        true,
+        false,
+        false
+      ],
+      "rsb": [
+        false,
+        true,
+        false,
+        false
+      ]
+    }
+  },
+  "gap4_alpha_pe_and_constellation": {
+    "after_str_xrefs": 84,
+    "before_str_xrefs": 0,
+    "binary": "mq_alphant_deinst.exe",
+    "constellation_cpu_budget_routing": {
+      "max_total_b_10": "ministral-3:8b",
+      "max_total_b_4": "granite4:3b",
+      "uncapped": "gemma4:26b"
+    },
+    "funcs_with_strings": 27,
+    "gap": "GAP-4B & GAP-4C: DEC Alpha NT PE32 ldah+lda String Xrefs & Constellation CPU Budget Cap",
+    "sub_403220_spine": {
+      "active_engines": 7,
+      "cfg_edges": 64,
+      "disasm_lines": 192,
+      "domain_callees_top8": [
+        "0x42c360",
+        "0x42c190",
+        "0x42c820",
+        "0x405548",
+        "0x408dc0",
+        "0x42bdc0",
+        "0x4036b0",
+        "0x42c678"
+      ],
+      "exact_fixpoint_parity": true,
+      "func_name": "0x403220",
+      "naive_iters": 142,
+      "scc_3q_iters": 63,
+      "semantic_anchors_count": 6,
+      "slice_reduction_pct": 71.38,
+      "strings_sample": [
+        "\\csdship.log",
+        "COMPONENT",
+        "SOFTWARE\\IBM\\%s\\%s\\Components"
+      ],
+      "wl_cut_pct": 55.63
+    },
+    "sub_403220_strings": [
+      "\\csdship.log",
+      "COMPONENT",
+      "SOFTWARE\\IBM\\%s\\%s\\Components"
+    ],
+    "sub_4042f0_spine": {
+      "active_engines": 7,
+      "cfg_edges": 45,
+      "disasm_lines": 192,
+      "domain_callees_top8": [
+        "0x402bb0",
+        "0x42c190",
+        "0x42bdc0",
+        "0x409c90",
+        "SHELL32.dll!SHGetSpecialFolderLocation",
+        "SHELL32.dll!SHGetPathFromIDList",
+        "0x423230",
+        "0x409a10"
+      ],
+      "exact_fixpoint_parity": true,
+      "func_name": "0x4042f0",
+      "naive_iters": 104,
+      "scc_3q_iters": 44,
+      "semantic_anchors_count": 14,
+      "slice_reduction_pct": 71.57,
+      "strings_sample": [
+        "%s\\%s\\%s.lnk",
+        "UPDATE action is invalid for icons, they can only be deleted or added"
+      ],
+      "wl_cut_pct": 57.69
+    },
+    "sub_4042f0_strings": [
+      "%s\\%s\\%s.lnk",
+      "UPDATE action is invalid for icons, they can only be deleted or added"
+    ]
+  },
+  "live_proof": {
+    "auto_selected_cpu_budget_peers": [
+      "ministral-3:8b"
+    ],
+    "cloud_tokens_used": 0,
+    "constitutional": {
+      "advisory_only": true,
+      "clinical_action_authorized": false,
+      "cloud_tokens_used": 0,
+      "cure_claim": false,
+      "external_actions": 0,
+      "l5_agi_qualified": false,
+      "pytorch_required": false,
+      "sentience_claimed": false,
+      "wet_lab_validation_required": true,
+      "zoe_clone_claimed": false
+    },
+    "dominator_benchmark_newly_unlocked": {
+      "all_exact_parity": true,
+      "cases": [
+        {
+          "arch": "vax",
+          "edges": 84,
+          "exact_idom_parity": true,
+          "label": "decvax_MQML::kqiSelectorsToAttrs (VAX CFG)",
+          "legacy_ms": 0.0498,
+          "reachable_blocks": 80,
+          "rpostorder_ms": 0.0581,
+          "speedup_x": 0.86,
+          "total_blocks": 84
+        },
+        {
+          "arch": "vax",
+          "edges": 54,
+          "exact_idom_parity": true,
+          "label": "decvax_MQMCS_R::XCSFFST__body (VAX SHR)",
+          "legacy_ms": 0.0654,
+          "reachable_blocks": 35,
+          "rpostorder_ms": 0.0376,
+          "speedup_x": 1.74,
+          "total_blocks": 39
+        },
+        {
+          "arch": "ppc32",
+          "edges": 74,
+          "exact_idom_parity": true,
+          "label": "devscan_aix::sub_10021ec0 (AIX glink)",
+          "legacy_ms": 0.0707,
+          "reachable_blocks": 54,
+          "rpostorder_ms": 0.0568,
+          "speedup_x": 1.24,
+          "total_blocks": 54
+        },
+        {
+          "arch": "alpha",
+          "edges": 45,
+          "exact_idom_parity": true,
+          "label": "alphant_deinst::sub_4042f0 (Alpha PE32)",
+          "legacy_ms": 0.0344,
+          "reachable_blocks": 44,
+          "rpostorder_ms": 0.0368,
+          "speedup_x": 0.93,
+          "total_blocks": 44
+        }
+      ],
+      "mean_speedup_x": 1.19
+    },
+    "escalations": 7,
+    "ledger_after": {
+      "cloud_tokens_used": 0,
+      "escalated_calls": 40,
+      "latest_receipt_sha384": "2143db40c40a0fbda66fcd2d51cf784a795d434e1e88a96136159b171cd82d19be00be19506df3a6d1993da818bf7e3a",
+      "latest_ts_utc": "2026-12-20T13:55:00Z",
+      "local_resolution_rate": 0.6364,
+      "local_settled_calls": 70,
+      "max_active_engines": 7,
+      "prime_crux_cache_hits": 0,
+      "raw_baseline_tokens": 151508,
+      "sum_yao_lb_bits": 72,
+      "token_savings_ratio": 1.0,
+      "tokens_saved": 151508,
+      "total_calls": 110,
+      "total_collapsed_primes": 4732,
+      "total_escalated_slice_tokens": 0,
+      "total_irreducible_cruxes": 1019
+    },
+    "ledger_before": {
+      "cloud_tokens_used": 0,
+      "escalated_calls": 33,
+      "latest_receipt_sha384": "033793ed273ec6730c1304412af9922b8c06a807ccc476515e82304d49ed7ebfe08e88e459e2484d0238e341ba607ffe",
+      "latest_ts_utc": "2026-12-20T03:51:33Z",
+      "local_resolution_rate": 0.6765,
+      "local_settled_calls": 69,
+      "max_active_engines": 7,
+      "prime_crux_cache_hits": 0,
+      "raw_baseline_tokens": 140779,
+      "sum_yao_lb_bits": 64,
+      "token_savings_ratio": 1.0,
+      "tokens_saved": 140779,
+      "total_calls": 102,
+      "total_collapsed_primes": 3078,
+      "total_escalated_slice_tokens": 0,
+      "total_irreducible_cruxes": 868
+    },
+    "live_merkle_sha384": "a92901b4354a0f7efc0ae76db8fd4cb474addff55bc54c1c216f887521d6c03f20c8ec2545333633c10b4b223292ba32",
+    "live_triage_count": 8,
+    "local_commits": 1,
+    "ollama_online_count": 8,
+    "qwen_online_count": 8,
+    "results": [
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "pa-risc",
+        "binary": "ondemand_hpux_arsdb",
+        "cross_family_dk": 0.73663141,
+        "disasm_lines": 192,
+        "domain_callees_top6": [
+          "0x9ddc",
+          "printf",
+          "sprintf",
+          "ArcPROF_BufferGetPrivateProfileString",
+          "mkdir",
+          "ArcOS_GetUserName"
+        ],
+        "elapsed_ms": 44070.96,
+        "label": "ondemand_arsdb::ArcDBMS_DatabaseCreate",
+        "ledger_receipt_sha384": 103,
+        "ollama_online": true,
+        "peer_label": "FILE_IO",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "DATABASE_SQL",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1507,
+        "resolved_func_name": "ArcDBMS_DatabaseCreate",
+        "semantic_anchors_count": 23,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP1-SOM",
+        "va": "0x9d60"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "pa-risc",
+        "binary": "gs_hp_parisc_som",
+        "cross_family_dk": 0.37128348,
+        "disasm_lines": 192,
+        "domain_callees_top6": [
+          "dict_int_param",
+          "dict_lookup",
+          "0x2c0c4",
+          "dict_float_param",
+          "dict_float_array_param",
+          "dict_bool_param"
+        ],
+        "elapsed_ms": 29372.93,
+        "label": "gs_hp_parisc::zbuildfont1_stub",
+        "ledger_receipt_sha384": 104,
+        "ollama_online": true,
+        "peer_label": "PARSER",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "DIAGNOSTIC_LOG",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1577,
+        "resolved_func_name": "zbuildfont1",
+        "semantic_anchors_count": 12,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP1-STUB",
+        "va": "0x2bc10"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "ppc32",
+        "binary": "devscan_v160_aix",
+        "cross_family_dk": 0.49682331,
+        "disasm_lines": 192,
+        "domain_callees_top6": [
+          "gettimeofday",
+          "0x10000920",
+          "0x10017100",
+          "0x10016f00",
+          "0x10018060",
+          "0x10017fa0"
+        ],
+        "elapsed_ms": 38559.98,
+        "label": "devscan_aix::sub_10021ec0_glink",
+        "ledger_receipt_sha384": 105,
+        "ollama_online": true,
+        "peer_label": "MEMORY_MGR",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "AMBIGUOUS_STRIPPED",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1574,
+        "resolved_func_name": "0x10021ec0",
+        "semantic_anchors_count": 2,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP2-XCOFF",
+        "va": "0x10021ec0"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "ppc32",
+        "binary": "gs_aix_xcoff32",
+        "cross_family_dk": 0.58329431,
+        "disasm_lines": 114,
+        "domain_callees_top6": [
+          "0xd57c",
+          "0xd380",
+          "0xd694",
+          "0xdc1c",
+          "0x482bc",
+          "0x48954"
+        ],
+        "elapsed_ms": 33778.13,
+        "label": "gs_aix_xcoff32::sub_47488_glink",
+        "ledger_receipt_sha384": 106,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "DIAGNOSTIC_LOG",
+        "qwen_online": true,
+        "raw_baseline_tokens": 814,
+        "resolved_func_name": "0x47488",
+        "semantic_anchors_count": 3,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [
+          "zdtransform",
+          "zitransform",
+          "zidtransform"
+        ],
+        "tag": "GAP2-PAD",
+        "va": "0x47488"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "vax",
+        "binary": "mq_decvax_MQML.EXE",
+        "cross_family_dk": 0.83965255,
+        "disasm_lines": 163,
+        "domain_callees_top6": [
+          "MQMCS+0x370",
+          "DECC$SHR+0x6a8",
+          "zapCheckValidName",
+          "DECC$SHR+0x3e0",
+          "MQMCS+0x380",
+          "DECC$SHR+0x698"
+        ],
+        "elapsed_ms": 36541.53,
+        "label": "decvax_MQML::kqiSelectorsToAttrs",
+        "ledger_receipt_sha384": 107,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "DIAGNOSTIC_LOG",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1181,
+        "resolved_func_name": "kqiSelectorsToAttrs",
+        "semantic_anchors_count": 12,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP3-VAX",
+        "va": "0x3fa88"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "vax",
+        "binary": "mq_decvax_MQMCS_R.EXE",
+        "cross_family_dk": 0.06427042,
+        "disasm_lines": 132,
+        "domain_callees_top6": [
+          "CMA$TIS_SHR+0x48",
+          "xihQueryThreadEntry",
+          "xtr_CEI_entry",
+          "vms_post_disable",
+          "xtr_message",
+          "xcsGetMessage"
+        ],
+        "elapsed_ms": 31187.28,
+        "label": "decvax_MQMCS_R::XCSFFST__body",
+        "ledger_receipt_sha384": 108,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "CRYPTO_AUTH",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1063,
+        "resolved_func_name": "XCSFFST__body",
+        "semantic_anchors_count": 39,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [],
+        "tag": "GAP3-SHR",
+        "va": "0x187e6"
+      },
+      {
+        "action": "ESCALATE_CRUX",
+        "active_engines": 7,
+        "arch": "alpha",
+        "binary": "mq_alphant_deinst.exe",
+        "cross_family_dk": 0.71442585,
+        "disasm_lines": 192,
+        "domain_callees_top6": [
+          "0x402bb0",
+          "0x42c190",
+          "0x42bdc0",
+          "0x409c90",
+          "SHELL32.dll!SHGetSpecialFolderLocation",
+          "SHELL32.dll!SHGetPathFromIDList"
+        ],
+        "elapsed_ms": 46146.74,
+        "label": "alphant_deinst::sub_4042f0_shell_path",
+        "ledger_receipt_sha384": 109,
+        "ollama_online": true,
+        "peer_label": "CRYPTO_AUTH",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "FILE_IO",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1527,
+        "resolved_func_name": "0x4042f0",
+        "semantic_anchors_count": 14,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [
+          "%s\\%s\\%s.lnk",
+          "UPDATE action is invalid for icons, they can only be deleted or added"
+        ],
+        "tag": "GAP4-ALPHA",
+        "va": "0x4042f0"
+      },
+      {
+        "action": "LOCAL_COMMIT",
+        "active_engines": 7,
+        "arch": "alpha",
+        "binary": "mq_alphant_deinst.exe",
+        "cross_family_dk": 0.00887713,
+        "disasm_lines": 192,
+        "domain_callees_top6": [
+          "0x42c360",
+          "0x42c190",
+          "0x42c820",
+          "0x405548",
+          "0x408dc0",
+          "0x42bdc0"
+        ],
+        "elapsed_ms": 49850.15,
+        "label": "alphant_deinst::sub_403220_uninstall",
+        "ledger_receipt_sha384": 110,
+        "ollama_online": true,
+        "peer_label": "DIAGNOSTIC_LOG",
+        "peer_model": "ministral-3:8b",
+        "predicted_label": "DIAGNOSTIC_LOG",
+        "qwen_online": true,
+        "raw_baseline_tokens": 1486,
+        "resolved_func_name": "0x403220",
+        "semantic_anchors_count": 6,
+        "sparse_evidence": false,
+        "sparse_evidence_guard_triggered": false,
+        "strings_sample": [
+          "\\csdship.log",
+          "COMPONENT",
+          "SOFTWARE\\IBM\\%s\\%s\\Components"
+        ],
+        "tag": "GAP4-ALPHA",
+        "va": "0x403220"
+      }
+    ],
+    "session": "IBM-RE Session 108 Live Tool-Gap Closure Verification",
+    "total_baseline_tokens_saved": 10729
+  },
+  "tests_failed": 0,
+  "tests_passed": 119
+}
