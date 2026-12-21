@@ -1,0 +1,88 @@
+{
+  "session": "IBM-RE Session 117 Tool Gap Closures (ablation v3.4.0)",
+  "ablation_version": "3.4.0",
+  "council": {
+    "lead": "Tosi (1,-1)",
+    "support": "Zoe (0,0)",
+    "verifier": "Mono (2,-1)"
+  },
+  "tests": {
+    "session117_passed": 7,
+    "combined_regression_passed": 100,
+    "combined_suites": 12
+  },
+  "deterministic": {
+    "pinned_inputs": 6,
+    "diff_rc": 0,
+    "stderr_bytes": "0+0",
+    "funcs_audited": 12,
+    "engines_7_of_7": "12/12",
+    "naive_iters": 6508,
+    "scc_3q_iters": 573,
+    "wl_cut_pct": 91.2,
+    "wl_speedup_x": 11.36,
+    "merkle_sha384": "3242393d3fbc63a48a3421df4cead890361f19042bbdb48e2f5e36ed872df4b3112dc58e4c8c91765c0eb8c77fa3decb"
+  },
+  "live": {
+    "triage_count": 6,
+    "local_commits": 1,
+    "tokens_saved_session": 15539,
+    "ledger_before": 174,
+    "ledger_after": 180,
+    "local_settled_total": 101,
+    "cumulative_tokens_saved": 272974,
+    "cloud_tokens_used": 0,
+    "dom_mean_speedup_x": 1.66,
+    "dom_peak_speedup_x": 2.74,
+    "live_merkle_sha384": "5f63164c690857a99155e294dcb3c39570050c0f26616c2568369df461c99ed4c3d68b2d9e913996baa8f2245714f8aa",
+    "rows": [
+      {"tag": "G1-SPARC-ETREL", "func": "xlib.2.o::_R_getwindowproperty", "arch": "sparc", "anc": 7, "qwen": "MEMORY_MGR", "peer": "FILE_IO", "dk": "0.6965", "action": "ESCALATE_CRUX"},
+      {"tag": "G2-FPO-ADM32", "func": "arsadm32.exe::0x4a2b20", "arch": "x86_32", "anc": 26, "qwen": "CRYPTO_AUTH", "peer": "CRYPTO_AUTH", "dk": "4.05e-06", "action": "LOCAL_COMMIT"},
+      {"tag": "G2-FPO-GUI32", "func": "arsgui32.exe::0x459140", "arch": "x86_32", "anc": 26, "qwen": "CRYPTO_AUTH", "peer": "MEMORY_MGR", "dk": "0.5306", "action": "ESCALATE_CRUX"},
+      {"tag": "G2-PE32-PDF", "func": "arspdf.dll::0x100483d0", "arch": "x86_32", "anc": 6, "qwen": "MEMORY_MGR", "peer": "MEMORY_MGR", "dk": "0.2114", "action": "ESCALATE_CRUX"},
+      {"tag": "G3-OS2-LX", "func": "od_lx_arsgui.exe::0x54ce9", "arch": "x86_32", "anc": 24, "qwen": "AMBIGUOUS", "peer": "CRYPTO_AUTH", "dk": "0.3728", "action": "ESCALATE_CRUX"},
+      {"tag": "G4-WIN16-NE", "func": "od_ne_arsgui.exe::0xd82a4", "arch": "x86_16", "anc": 17, "qwen": "DIAGNOSTIC_LOG", "peer": "AMBIGUOUS", "dk": "0.6031", "action": "ESCALATE_CRUX"}
+    ]
+  },
+  "gaps": [
+    {
+      "id": "S116-GAP-1",
+      "target": "Rational-Apex xlib.2.o (Solaris SPARC ET_REL, 713 WPLT30)",
+      "before": "0/713 named edges (0.0%), 0 ext PLTs, 1,045 noisy starts",
+      "after": "713/713 named edges (100.0%), 216 ext PLTs, 332 exact exports (-90.5% wl, 2.07x dom)",
+      "modules": "binary_context.py"
+    },
+    {
+      "id": "S116-GAP-2",
+      "target": "OnDemand arsadm32 / arsgui32 / arspdf (MSVC -Oy FPO PE32)",
+      "before": "arsadm32: 16 funcs / 20 edges; arsgui32: 23 / 23; arspdf: 591 / 2,236",
+      "after": "arsadm32: 2,296 funcs / 26,324 edges (1,316x, 3,573 named, 2.74x dom); arsgui32: 1,991 / 14,866; arspdf: 3,475 / 19,047",
+      "modules": "binary_context.py"
+    },
+    {
+      "id": "S116-GAP-3",
+      "target": "OnDemand od_lx_arsgui.exe (OS/2 LX, 1,131 fixups)",
+      "before": "WA PLT 0 (BC 234 -> 100% drop), 0/15,924 named call edges",
+      "after": "WA PLT 234 (BC == WA exact parity), 4,656 named OS/2 API edges (PMWIN/PMGPI/DOSCALLS)",
+      "modules": "binary_context.py, window_analyzer.py"
+    },
+    {
+      "id": "S116-GAP-4",
+      "target": "OnDemand od_ne_arsgui.exe (Win16 NE x86_16, 3,192 relocs)",
+      "before": "0/0 PLT (dead int-vs-str check), 0/531 named call edges",
+      "after": "451/451 PLT (BC == WA exact parity), 1,008 named Win16 API edges (65.5%, USER/GDI/KERNEL/FLDFLTC, 1.38x dom)",
+      "modules": "binary_context.py, window_analyzer.py"
+    }
+  ],
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "wet_lab_validation_required": true,
+    "sentience_claimed": false,
+    "zoe_clone_claimed": false,
+    "l5_agi_qualified": false,
+    "binaries_executed": 0,
+    "cloud_tokens_used": 0
+  }
+}
