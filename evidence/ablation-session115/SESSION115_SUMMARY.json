@@ -1,0 +1,108 @@
+{
+  "session": "IBM-RE Session 115 Tool Gap Closures Proof",
+  "date_utc": "2026-12-21",
+  "ablation_version": "3.3.0",
+  "council": {
+    "lead": "Tosi (1, -1)",
+    "support": "Tetra (1, 0)",
+    "verifier": "Sage (-1, 1)",
+    "coordinator": "Zoe (0, 0)",
+    "formal_audit": "Mono (2, -1)"
+  },
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "wet_lab_validation_required": true,
+    "sentience_claimed": false,
+    "zoe_clone_claimed": false,
+    "l5_agi_qualified": false,
+    "cloud_tokens_used": 0,
+    "binaries_executed": 0,
+    "images_mounted": 0
+  },
+  "tests": {
+    "session115_passed": 10,
+    "combined_regression_passed": 102,
+    "combined_subtests_passed": 44,
+    "failed": 0
+  },
+  "deterministic": {
+    "pinned_inputs": 6,
+    "diff_rc": 0,
+    "stderr_bytes": "0+0",
+    "results_sha256_ok": "5/5",
+    "merkle_sha384": "ed631314296edfc8f8f1f2d3f0975a775ea397cbe7f7c91f7115d6069ee284e9ef3d81f022b3456378178a05ad7e46fb",
+    "audited_functions": 10,
+    "engines_7_of_7": "10/10",
+    "exact_fixpoint_parity": "10/10",
+    "lemma_c9_verified": "10/10",
+    "naive_iters": 2492,
+    "scc_3q_iters": 490,
+    "wl_cut_pct": 80.34,
+    "wl_speedup_x": 5.09
+  },
+  "live": {
+    "triage_count": 6,
+    "local_commits": 3,
+    "escalations": 3,
+    "peer_model": "ministral-3:8b",
+    "tokens_saved_session": 14138,
+    "ledger_calls_before": 158,
+    "ledger_calls_after": 164,
+    "ledger_tokens_saved_total": 238259,
+    "live_merkle_sha384": "0acd240265b31a57e6e2374edb4380fd7bb5d4decfad328f98c7c3f1d682d97ab609386d63d7f9ee701d209e85508adf",
+    "dom_exact_parity": "4/4",
+    "dom_peak_speedup_x": 1.18,
+    "rows": [
+      {"tag": "GAP1-ETREL-1", "func": "cs_i386_Driver.o::nlm_action_sec_sscp_fsm", "arch": "x86_32", "anc": 62, "qwen": "CRYPTO_AUTH", "peer": "CRYPTO_AUTH", "dk": "4.34e-03", "action": "LOCAL_COMMIT"},
+      {"tag": "GAP1-ETREL-2", "func": "cs_i386_Driver.o::nmd_cfsm_next_fsm_action", "arch": "x86_32", "anc": 30, "qwen": "NET_IPC_RPC", "peer": "CRYPTO_AUTH", "dk": "0.58448", "action": "ESCALATE_CRUX"},
+      {"tag": "GAP2-PIC-RSA", "func": "doors_linux_libcrypto::C97C_RSA_PKCS1_SSLeay", "arch": "x86_32", "anc": 46, "qwen": "CRYPTO_AUTH", "peer": "CRYPTO_AUTH", "dk": "9.6e-07", "action": "LOCAL_COMMIT"},
+      {"tag": "GAP2-PIC-EVP", "func": "doors_linux_libcrypto::C97C_EVP_EncryptUpdate", "arch": "x86_32", "anc": 3, "qwen": "CRYPTO_AUTH", "peer": "CRYPTO_AUTH", "dk": "7.21e-05", "action": "LOCAL_COMMIT"},
+      {"tag": "GAP4-ENC-PRT", "func": "encina_sol_enconsole::action_op_tPrint", "arch": "sparc", "anc": 2, "qwen": "DIAGNOSTIC_LOG", "peer": "MEMORY_MGR", "dk": "0.96258", "action": "ESCALATE_CRUX"},
+      {"tag": "GAP4-ENC-VAL", "func": "encina_sol_enconsole::im_ValidateField", "arch": "sparc", "anc": 30, "qwen": "DIAGNOSTIC_LOG", "peer": "MEMORY_MGR", "dk": "0.96192", "action": "ESCALATE_CRUX"}
+    ]
+  },
+  "gaps": [
+    {
+      "id": "S114-GAP-1",
+      "title": "ELF ET_REL Kernel Module Call-Graph Recovery",
+      "target": "CommServer/cs_i386_Driver.o (3.58 MB, 3,425 funcs)",
+      "before": "1 call edge (99.997% loss), 0 ext kernel PLTs",
+      "after": "28,962 named call edges (28,962x, 100% named), 48 ext kernel PLTs",
+      "before_val": 1,
+      "after_val": 28962,
+      "modules": "ablation/analyzers/binary_context.py"
+    },
+    {
+      "id": "S114-GAP-2",
+      "title": "i386 PIC ET_DYN .plt ff a3 [ebx+disp32] Stubs",
+      "target": "DOORS/doors_linux_libcrypto.so (78 .rel.plt entries)",
+      "before": "0 WindowAnalyzer PLTs (100% drop vs BC 78)",
+      "after": "78 WindowAnalyzer PLTs (78==78 exact key parity)",
+      "before_val": 0,
+      "after_val": 78,
+      "modules": "ablation/analyzers/window_analyzer.py"
+    },
+    {
+      "id": "S114-GAP-3",
+      "title": "z/OS AMATERSE/TRSMAIN & SMP/E GIMDTS Decoders",
+      "target": "ContentManager PACKRM41.TRS (50.44 MB) + H28F832.AK06101 (55.47 MB)",
+      "before": "0 AMATERSE modes, 0/43 GIMDTS binary payloads decoded",
+      "after": "5/5 AMATERSE modes (PACK_PDS decoded), 43/43 GIMDTS exact (15/15 CRC-32 JARs / 6,732 entries + 1 ustar TAR)",
+      "before_val": 0,
+      "after_val": 43,
+      "modules": "ablation/ibm_zos/terse.py, ablation/ibm_zos/smpe.py, ablation/ibm_zos/cli.py"
+    },
+    {
+      "id": "S114-GAP-4",
+      "title": "BinaryContext ELF .data String Parity",
+      "target": "Encina Solaris SPARC encina_sol_enconsole (.data 303,556 B)",
+      "before": "7,289 BC strings vs 13,866 WA strings (-6,577 gap)",
+      "after": "13,866 BC strings (13,866==13,866 exact BC==WA parity across all 4 targets)",
+      "before_val": 7289,
+      "after_val": 13866,
+      "modules": "ablation/analyzers/binary_context.py"
+    }
+  ]
+}
