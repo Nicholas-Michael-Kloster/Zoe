@@ -1,0 +1,86 @@
+{
+  "session": 121,
+  "ablation_version": "3.6.0",
+  "council": {
+    "lead": "Zoe (0,0)",
+    "support": "Gemma (0,-1)",
+    "verifier": "Mono (2,-1)"
+  },
+  "tests": {
+    "session121_passed": 8,
+    "combined_regression_passed": 121,
+    "combined_suites": 14,
+    "failed": 0
+  },
+  "deterministic": {
+    "run_dir": "analysis/session121/20261221T141500Z-session120-tool-gap-closures-proof/",
+    "inputs_pinned": 13,
+    "results_sealed": 5,
+    "diff_rc": 0,
+    "stderr_bytes": "0+0",
+    "merkle_sha384": "b8f4fe9681fe2e78a23167e83510dfc024b0bf3d8c0e6c13f787491146c4e9605a2c9094216571cd3db66c27f13f62eb",
+    "newly_unlocked_functions": 10,
+    "active_7of7_count": 9,
+    "overall_wl_cut_pct": 84.92,
+    "overall_wl_speedup_x": 6.63
+  },
+  "live": {
+    "triages": 6,
+    "local_commit_count": 0,
+    "cross_family_agreement_count": 3,
+    "session_tokens_saved": 11978,
+    "ledger_before_runs": 204,
+    "ledger_total_runs": 210,
+    "ledger_local_settlements": 107,
+    "ledger_tokens_saved": 334678,
+    "dom_mean_speedup_x": 0.86,
+    "dom_peak_speedup_x": 1.17,
+    "dom_exact_parity": true,
+    "live_merkle_sha384": "0118f1a8eec8fd61ad6dd511183b414098c20136038b056e749fc6a7ee6ff0d4a5d28a968db9147c9697500d9b7ecb43",
+    "rows": [
+      {"tag": "G1-ROCM-HIPRTC", "func": "0xf6680 (libhiprtc.so)", "arch": "ppc64le", "anc": 3, "qwen": "MEMORY_MGR", "peer": "MEMORY_MGR", "dk": "0.001702", "action": "ESCALATE_CRUX"},
+      {"tag": "G1-ROCM-HSAROC", "func": "0xdd940 (libhsa_rt)", "arch": "ppc64le", "anc": 0, "qwen": "DIAGNOSTIC_LOG", "peer": "AMBIGUOUS", "dk": "0.531834", "action": "ESCALATE_CRUX"},
+      {"tag": "G2-LOADL-PPC32", "func": "JNIJobElement::fillJava", "arch": "ppc32", "anc": 14, "qwen": "AMBIGUOUS", "peer": "MEMORY_MGR", "dk": "0.383471", "action": "ESCALATE_CRUX"},
+      {"tag": "G2-XCAT-PPC32", "func": "CimomHTTP::prepRequest", "arch": "ppc32", "anc": 15, "qwen": "NET_IPC_RPC", "peer": "NET_IPC_RPC", "dk": "0.079438", "action": "ESCALATE_CRUX"},
+      {"tag": "G3-VV-I386-SO", "func": "TFSG::ReadFile (i386)", "arch": "x86_32", "anc": 23, "qwen": "FILE_IO", "peer": "FILE_IO", "dk": "0.002735", "action": "ESCALATE_CRUX"},
+      {"tag": "G4-IA64-SQUID", "func": "CSquid_CQActivity::Scan", "arch": "ia64", "anc": 47, "qwen": "DIAGNOSTIC_LOG", "peer": "AMBIGUOUS", "dk": "0.711022", "action": "ESCALATE_CRUX"}
+    ]
+  },
+  "gaps": [
+    {
+      "id": "S120-GAP-1",
+      "target": "ROCm 7.14.0 ppc64le (all_gather, libhiprtc, libhsa)",
+      "before": "WA PLT 0 across all 3 (0 live anchors)",
+      "after": "677/677 WA PLTs (BC == WA exact: 158, 175, 344 via 5-insn ELFv2 + .init)",
+      "modules": "window_analyzer.py"
+    },
+    {
+      "id": "S120-GAP-2",
+      "target": "LoadLeveler & xCAT PPC32 Secure-PLT (liblljni, libxcatcim, cim_client)",
+      "before": "1 & 6 edges on .so; 176 vs 88 PLT double-count",
+      "after": "1 -> 1,519 (100%) & 6 -> 5,403 (99.96%) edges; 121==121, 181==181, 88==88 PLT",
+      "modules": "binary_context.py, window_analyzer.py"
+    },
+    {
+      "id": "S120-GAP-3",
+      "target": "ViaVoice-SDK non-PIC i386 DT_TEXTREL (audfile.so, libvtbnfc31.so)",
+      "before": "3 & 3 call edges out of 3,419 0xE8 calls",
+      "after": "3 -> 410 (100%) & 3 -> 2,437 (100%) edges (474.5x) via .rel.text R_386_PC32",
+      "modules": "binary_context.py"
+    },
+    {
+      "id": "S120-GAP-4",
+      "target": "ROCm KPAK v1 (rccl_gfx90a.kpack) + HP-UX IA-64 ClearCase (3 .so)",
+      "before": "No KPAK parser; IA-64 15.6% / 57.9% / 59.6% named",
+      "after": "15 gfx90a hsaco (193.4 MB -> EM_AMDGPU); 24,859/24,859 (100.0%) IA-64 named",
+      "modules": "rocm_kpack.py, insn_ia64.py, pkg_archives.py, cli.py"
+    },
+    {
+      "id": "S120-GAP-5",
+      "target": "PPC476-Toolchain 105MB .xz RPM (498.1 MB unpacked)",
+      "before": "PkgArchiveError: exceeds 256 MiB payload cap",
+      "after": "6,032 header files at 0 decompression; streamed 62,908 B ELF member in 0.27s",
+      "modules": "pkg_archives.py, cli.py"
+    }
+  ]
+}
