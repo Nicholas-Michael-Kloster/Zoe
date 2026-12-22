@@ -22,7 +22,7 @@ from desktop.zoe_equation_core import (  # noqa: E402
 )
 from desktop.zoe_fuzzy_trace_v26 import evaluate_cluster_bandpass_and_stagnation  # noqa: E402
 
-SWELLMARK_CLI = Path("/home/cowboy/.gemini/config/plugins/zoe-swellmark/scripts/swellmark.py")
+SWELLMARK_CLI = Path.home() / ".gemini" / "config" / "plugins" / "zoe-swellmark" / "scripts" / "swellmark.py"
 
 
 def test_synonym_splitting_bypass_closed_by_cluster_bandpass():

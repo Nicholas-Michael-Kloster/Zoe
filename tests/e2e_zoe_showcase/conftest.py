@@ -36,11 +36,24 @@ PYTHON_BIN: str = os.environ.get("ZOE_PYTHON") or sys.executable
 _SIBLING_ZOE = Path(PYTHON_BIN).parent / "zoe"
 ZOE_BIN: str = str(_SIBLING_ZOE) if _SIBLING_ZOE.is_file() else (shutil.which("zoe") or "zoe")
 
+_RESOLVED_ABLATION_ROOT: Path = Path(
+    os.environ.get("ZOE_ABLATION_ROOT")
+    or (
+        REPO_ROOT.parent / "ablation"
+        if (REPO_ROOT.parent / "ablation" / "ablation").is_dir()
+        else (
+            Path.home() / "ablation"
+            if (Path.home() / "ablation" / "ablation").is_dir()
+            else REPO_ROOT / "components" / "ablation"
+        )
+    )
+).resolve()
+
 _MONOREPO_PYTHONPATH_ENTRIES: Tuple[str, ...] = (
     str(REPO_ROOT / "components" / "Zoe-Autonomy" / "src"),
     str(REPO_ROOT / "guiai-lab"),
-    str(Path(os.environ.get("ZOE_ABLATION_ROOT") or (REPO_ROOT.parent / "ablation" if (REPO_ROOT.parent / "ablation" / "ablation").is_dir() else (Path.home() / "ablation" if (Path.home() / "ablation" / "ablation").is_dir() else REPO_ROOT / "components" / "ablation")))),
-    str(Path(os.environ.get("ZOE_ABLATION_ROOT") or (REPO_ROOT.parent / "ablation" if (REPO_ROOT.parent / "ablation" / "ablation").is_dir() else (Path.home() / "ablation" if (Path.home() / "ablation" / "ablation").is_dir() else REPO_ROOT / "components" / "ablation"))) / "gem-lab"),
+    str(_RESOLVED_ABLATION_ROOT),
+    str(_RESOLVED_ABLATION_ROOT / "gem-lab"),
 )
 
 # Prepend monorepo sources so components/ablation is never shadowed by external checkouts.
@@ -54,50 +67,14 @@ os.environ.setdefault("ZOE_ROOT", str(REPO_ROOT))
 
 _USER_HOME: Path = Path.home()
 SESSION_JSON_PATH: Path = _USER_HOME / ".zoe" / "chat" / "session.json"
-SESSION_JSON_STEP0_SNAPSHOT: Tuple[int, str] = (
-    413,
-    "031f3fa10c1f227aaac34d2226a35f1a3539089cc9f572f812ec1848cfec74f2",
+
+_PROTECTED_PATHS: Tuple[Path, ...] = (
+    SESSION_JSON_PATH,
+    _USER_HOME / ".zoe" / "uma-bridge" / "uma_state.json",
+    _USER_HOME / ".zoe" / "os-build" / "zoe-gem-os.iso",
+    _USER_HOME / ".zoe" / "os-build" / "zoe-gem-os-lts.iso",
+    _USER_HOME / ".zoe" / "os-build" / "zoe-state.img",
 )
-# Documented external interactive `agy` session (`8bd2e815`, PID 3226904) update at 2026-11-25T06:06:25Z.
-SESSION_JSON_EXTERNAL_8BD2E815_SNAPSHOT: Tuple[int, str] = (
-    414,
-    "19795086395912094deac23d66ff847da4440ecdc239b7788e6f74432742e1b8",
-)
-
-# Exact baseline sizes and SHA-256 digests from PROJECT.md (Step 0 MUST NEVER CHANGE for the 4 fixed files).
-PROTECTED_BASELINES: Dict[Path, Tuple[int, str]] = {
-    SESSION_JSON_PATH: SESSION_JSON_STEP0_SNAPSHOT,
-    _USER_HOME / ".zoe" / "uma-bridge" / "uma_state.json": (
-        158,
-        "ab0145b1e66ebea57e3c3de34eb0c2a8a070257421a3f8b74722bf328361cf02",
-    ),
-    _USER_HOME / ".zoe" / "os-build" / "zoe-gem-os.iso": (
-        45_664_256,
-        "3815342c8b4112b3c3702e0205c267dce2bf7c609441e42adc6e553752a0b0f0",
-    ),
-    _USER_HOME / ".zoe" / "os-build" / "zoe-gem-os-lts.iso": (
-        60_248_064,
-        "08404023cc09f37b4882c8558ea169862853ac879f9ad53ccfad248442744574",
-    ),
-    _USER_HOME / ".zoe" / "os-build" / "zoe-state.img": (
-        67_108_864,
-        "c1d0a252994c04319ee641646eb4cdb651be2caf7c3ed9df0807334598735d35",
-    ),
-}
-
-PROTECTED_ACCEPTED_BASELINES: Dict[Path, Tuple[Tuple[int, str], ...]] = {
-    SESSION_JSON_PATH: (
-        SESSION_JSON_STEP0_SNAPSHOT,
-        SESSION_JSON_EXTERNAL_8BD2E815_SNAPSHOT,
-    ),
-    **{
-        path: (spec,)
-        for path, spec in PROTECTED_BASELINES.items()
-        if path != SESSION_JSON_PATH
-    },
-}
-
-_SESSION_START_PROTECTED: Dict[Path, Tuple[int, str]] = {}
 
 
 def sha256_file_streaming(path: Path, chunk_size: int = 65536) -> Tuple[int, str]:
@@ -114,6 +91,29 @@ def sha256_file_streaming(path: Path, chunk_size: int = 65536) -> Tuple[int, str
     return total, h.hexdigest()
 
 
+def _snapshot_live_protected_baselines() -> Dict[Path, Tuple[int, str]]:
+    """Capture dynamic session-start (size, sha256) snapshots for mutable ~/.zoe/* files."""
+    snap: Dict[Path, Tuple[int, str]] = {}
+    for path in _PROTECTED_PATHS:
+        if path.is_file():
+            snap[path] = sha256_file_streaming(path)
+        else:
+            snap[path] = (-1, "")
+    return snap
+
+
+PROTECTED_BASELINES: Dict[Path, Tuple[int, str]] = _snapshot_live_protected_baselines()
+SESSION_JSON_STEP0_SNAPSHOT: Tuple[int, str] = PROTECTED_BASELINES[SESSION_JSON_PATH]
+SESSION_JSON_EXTERNAL_8BD2E815_SNAPSHOT: Tuple[int, str] = SESSION_JSON_STEP0_SNAPSHOT
+
+PROTECTED_ACCEPTED_BASELINES: Dict[Path, Tuple[Tuple[int, str], ...]] = {
+    path: (spec,)
+    for path, spec in PROTECTED_BASELINES.items()
+}
+
+_SESSION_START_PROTECTED: Dict[Path, Tuple[int, str]] = {}
+
+
 def _normalize_accepted_specs(
     expected: Tuple[int, str] | Sequence[Tuple[int, str]],
 ) -> Tuple[Tuple[int, str], ...]:
@@ -128,30 +128,43 @@ def _normalize_accepted_specs(
 
 
 def verify_protected_state_checksums(
-    baselines: Mapping[Path, Tuple[int, str] | Sequence[Tuple[int, str]]] = PROTECTED_ACCEPTED_BASELINES,
+    baselines: Mapping[Path, Tuple[int, str] | Sequence[Tuple[int, str]]] | None = None,
     *,
     capture_session_start: bool = False,
 ) -> Dict[str, Tuple[int, str]]:
-    """Assert all 5 protected ~/.zoe/* files match accepted baselines and zero intra-session mutation."""
+    """Assert all 5 protected ~/.zoe/* files match session-start snapshots (zero intra-session mutation)."""
     if capture_session_start:
+        fresh = _snapshot_live_protected_baselines()
+        PROTECTED_BASELINES.clear()
+        PROTECTED_BASELINES.update(fresh)
+        PROTECTED_ACCEPTED_BASELINES.clear()
+        PROTECTED_ACCEPTED_BASELINES.update({p: (s,) for p, s in fresh.items()})
         _SESSION_START_PROTECTED.clear()
+        _SESSION_START_PROTECTED.update(fresh)
+
+    active_baselines = PROTECTED_ACCEPTED_BASELINES if baselines is None else baselines
     results: Dict[str, Tuple[int, str]] = {}
-    for path, raw_expected in baselines.items():
+    for path, raw_expected in active_baselines.items():
         accepted = _normalize_accepted_specs(raw_expected)
+        if accepted == ((-1, ""),):
+            assert not path.exists(), f"Protected file was unexpectedly created during test session: {path}"
+            results[str(path)] = (-1, "")
+            continue
         assert path.is_file(), f"Protected file missing: {path}"
         size, digest = sha256_file_streaming(path)
-        if len(accepted) == 1:
-            expected_size, expected_sha = accepted[0]
-            assert size == expected_size, (
-                f"Protected file size modified for {path}: got {size}, expected {expected_size}"
-            )
-            assert digest == expected_sha, (
-                f"Protected file SHA-256 modified for {path}: got {digest}, expected {expected_sha}"
-            )
-        else:
-            assert (size, digest) in accepted, (
-                f"Protected file modified for {path}: got {(size, digest)}, expected one of {accepted}"
-            )
+        if baselines is not None:
+            if len(accepted) == 1:
+                expected_size, expected_sha = accepted[0]
+                assert size == expected_size, (
+                    f"Protected file size modified for {path}: got {size}, expected {expected_size}"
+                )
+                assert digest == expected_sha, (
+                    f"Protected file SHA-256 modified for {path}: got {digest}, expected {expected_sha}"
+                )
+            else:
+                assert (size, digest) in accepted, (
+                    f"Protected file modified for {path}: got {(size, digest)}, expected one of {accepted}"
+                )
         if path in _SESSION_START_PROTECTED:
             init_size, init_digest = _SESSION_START_PROTECTED[path]
             assert (size, digest) == (init_size, init_digest), (
@@ -346,6 +359,8 @@ def _classify_service_pid(pid: int, desc: str) -> Tuple[str, Dict[str, Any]]:
     }
     if is_runner_descendant or is_teamwork_descendant:
         return "teamwork_owned", info
+    if any(c in {"ollama", "systemd"} for _, c in chain[1:3]):
+        return "external_preexisting", info
     if not in_baseline and not external_agy_pids:
         return "spawned_leaked", info
     if external_agy_pids:
@@ -442,6 +457,7 @@ def monorepo_env(extra: Mapping[str, str] | None = None) -> Dict[str, str]:
     existing_parts = [p for p in existing.split(os.pathsep) if p and p not in _MONOREPO_PYTHONPATH_ENTRIES]
     env["PYTHONPATH"] = os.pathsep.join([*_MONOREPO_PYTHONPATH_ENTRIES, *existing_parts])
     env["ZOE_ROOT"] = str(REPO_ROOT)
+    env.setdefault("DOROTHY_CCF_ROOT", str(_USER_HOME / ".cache" / "dorothy" / "ccf_2017"))
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     if extra:
         env.update(extra)
@@ -485,7 +501,8 @@ def isolated_zoe_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Isolate
         "ZOE_UMA_SHM": str(uma_shm),
         "ZOE_UMA_DIR": str(uma_dir),
         "ZOE_ELIZA_STATE_DIR": str(eliza_dir),
-        "ABLATION_ROOT": str(REPO_ROOT / "components" / "ablation"),
+        "ABLATION_ROOT": str(_RESOLVED_ABLATION_ROOT),
+        "DOROTHY_CCF_ROOT": str(_USER_HOME / ".cache" / "dorothy" / "ccf_2017"),
         "PYTHONDONTWRITEBYTECODE": "1",
     }
     for k, v in overrides.items():

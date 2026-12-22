@@ -66,6 +66,11 @@ int main(void) {
     CHECK("knot_early_parity", fabs(zoe_kloster_knot_f64(p_knot, 4, ZOE_LENS_EARLY_NORMAL) - direct_early) < 1e-14);
     double m4_exp = pow(pow(0.10, 4) + pow(0.72, 4) + pow(0.13, 4) + pow(0.05, 4), 0.25);
     CHECK("m4_sharpness", fabs(zoe_m4_sharpness_f64(p_knot, 4) - m4_exp) < 1e-15);
+    static double p_large[16384];
+    p_large[0] = 0.85;
+    for (size_t li = 1; li < 16384; ++li) p_large[li] = 0.15 / 16383.0;
+    CHECK("m4_sharpness_gt_8192", fabs(zoe_m4_sharpness_f64(p_large, 16384) - 0.85) < 1e-9);
+    CHECK("m4_sharpness_null_nan", isnan(zoe_m4_sharpness_f64(NULL, 0)));
 
     /* 26-30: Capped-Tsallis Bandpass KKT solver (normal, sparse, plateau, invalid) */
     double q_norm[6] = {4.2, 3.5, 2.9, 2.3, 1.8, 1.1};

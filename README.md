@@ -10,7 +10,7 @@
 
 **A local AI assistant, unified desktop workbench, and Operational Metacognition control engine that measures whether an LLM actually knows the answer before it speaks.**
 
-[Install](#quickstart) · [Desktop App](desktop/README.md) · [How the Math Works](#how-zoe-uses-operational-metacognition) · [Use with ABL∀TION](#using-zoe-with-ablation) · [Releases (`v1.0.0`)](https://github.com/Nicholas-Michael-Kloster/Zoe/releases) · [Full Technical Archive (`Zoe-Master`)](https://github.com/Nicholas-Michael-Kloster/Zoe-Master) · [Website](https://www.nuclide-research.com/zoe)
+[Install](#quickstart) · [Desktop App](desktop/README.md) · [How the Math Works](#how-zoe-uses-operational-metacognition) · [Use with ABL∀TION](#using-zoe-with-ablation) · [Releases (`v1.1.0`)](https://github.com/Nicholas-Michael-Kloster/Zoe/releases) · [Full Technical Archive (`Zoe-Master`)](https://github.com/Nicholas-Michael-Kloster/Zoe-Master) · [Website](https://www.nuclide-research.com/zoe)
 
 </div>
 
@@ -49,17 +49,18 @@ zoe start
 Real output from `zoe gate --preset tail100k`:
 
 ```text
-Zoe White-Box Gate v1.0.0
+Zoe White-Box Gate v1.1.0
   Preset         : tail100k (Decisive 85% winner with 15% probability dust across 100,000 tail tokens (Shannon inflates to ~3.1 bits; A_0.16 stays 1 and Phi_4 stays 0.85))
   Verdict        : COMMIT_LOCAL
   Vocab / p_max  : N=100001 | p_max=0.8500
   A_tau (tau=0.16): 1 viable options
   Sharpness Phi4 : 0.8500 (threshold >= 0.60)
+  Calibrated P   : 1.0000 (RBF-SVM + Platt + PAVA isotonic)
   Shannon H(p)   : 3.1013 bits (comparison only)
-  Reason         : One sharp option above tau=0.16 (A_tau=1, Phi_4=0.8500 >= 0.60, D_K=0.0000 <= 0.24). Safe for zero-cost local commit.
+  Reason         : One sharp option above tau=0.16 (A_tau=1, Phi_4=0.8500 >= 0.60, D_K=0.0000 <= 0.24, P_cal=1.0000). Safe for zero-cost local commit.
 ```
 
-Portable desktop archives for **Linux**, **Windows**, and **macOS** plus the standalone Python wheel (`zoe_ai-1.0.0-py3-none-any.whl`) are published on the [GitHub Releases](https://github.com/Nicholas-Michael-Kloster/Zoe/releases) page.
+Portable desktop archives for **Linux**, **Windows**, and **macOS** plus the standalone Python wheel (`zoe_ai-1.1.0-py3-none-any.whl`) are published on the [GitHub Releases](https://github.com/Nicholas-Michael-Kloster/Zoe/releases) page.
 
 ---
 
@@ -130,9 +131,12 @@ Zoe+Ablation RE: true (x86_64) analyzed=1 local_commits=0 escalations=0 merkle=5
 | Command | Purpose |
 |:---|:---|
 | `zoe start [--port 8770]` | Launch the Zoe Unified Desktop app on loopback |
-| `zoe gate [--preset tail100k \| --probs 0.85,0.10,0.05]` | Run the offline white-box gate (`COMMIT_LOCAL` / `DELIBERATE` / `ABSTAIN_ESCALATE`) |
+| `zoe gate [--preset tail100k \| --probs 0.85,0.10,0.05]` | Run the calibrated offline white-box gate (`COMMIT_LOCAL` / `DELIBERATE` / `ABSTAIN_ESCALATE`) |
+| `zoe bandpass [--json]` | Run Paper `#40` Cluster-Quotiented Bandpass KKT (`0.0%` tail leak, Vendi diversity, Theorem 4 clone guard) |
+| `zoe verify-protocol [--demo \| --cipher "{Nb}Kab"]` | Run Paper `#41` Galois-Kinded SPDL & Abelian Diffie-Hellman Dolev-Yao protocol verifier |
+| `zoe spine [--demo \| --cfg-json <path>]` | Run the self-contained 8-Book Computer Science Inverse-Reasoning Spine (`Zuse`, `Leighton`, `Hromkovic`, `Nielson`, `Shapiro`, `Halbwachs`, `Cosnard`, `CRC`) |
 | `zoe sisters "<task>"` | Route a task across the 9-Sister Honeycomb Council (`0` cloud tokens) |
-| `zoe check` | Verify Python, white-box gate self-test, desktop runtime, and local loopback services |
+| `zoe check` | Verify Python, white-box gate, Paper `#40`/`#41`/Spine self-tests, desktop runtime, and local loopback services |
 | `zoe list` / `zoe gem list` / `zoe clara --serve` | Access extended GEM workbench and Dual-Peer Clara subcommands (when `guiai-lab` is installed) |
 
 ---

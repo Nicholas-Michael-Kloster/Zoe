@@ -155,3 +155,68 @@ def test_sister_chat_attaches_whitebox_control_gate_with_top_logprobs(monkeypatc
     assert wb["phi4_min"] >= 0.60
     assert res["equations_wired"] == 17
     assert "bandpass_kkt" in res and "language_resonance" in res and "fuzzy_trace_output" in res
+
+
+def test_extreme_positive_logits_no_overflow_and_exact_nonpositive_logprobs() -> None:
+    # Extreme positive logits must shift safely without OverflowError
+    extreme = reconstruct_topk_simplex([-1000.0, 1000.0], vocab_size=151_936, inputs_are_probs=False)
+    assert extreme.probs[0] == 1.0
+    assert extreme.probs[1] == 0.0
+    assert extreme.p_tail == 0.0
+
+    # Normal non-positive logprobs preserve exact exp(val) and p_tail (shift == 0.0)
+    normal = reconstruct_topk_simplex([math.log(0.70), math.log(0.15)], vocab_size=100, inputs_are_probs=False)
+    assert abs(normal.probs[0] - 0.70) < 1e-12
+    assert abs(normal.probs[1] - 0.15) < 1e-12
+    assert abs(normal.p_tail - 0.15) < 1e-12
+
+
+def test_edmonds_karp_crux_slice_prunes_bb_va_intervals_and_explicit_headers() -> None:
+    dead_insns = "\n".join(f"0x40108{i:x}: mov rdi, 0x{i:x}" for i in range(16))
+    disasm_va = (
+        "0x401000: push rbp\n"
+        "0x401004: je 0x401080\n"
+        "0x401010: call recv\n"
+        "0x401015: jmp 0x401100\n"
+        f"{dead_insns}\n"
+        "0x401100: call system\n"
+        "0x401105: ret\n"
+    )
+    crux_va = edmonds_karp_crux_slice(
+        {
+            "func_addr": "0x401000",
+            "imports": ["recv", "system"],
+            "cfg_edges": [
+                ("bb_401000", "bb_401010"),
+                ("bb_401000", "bb_401080"),
+                ("bb_401010", "bb_401100"),
+            ],
+            "entry_block": "bb_401000",
+            "sink_block": "bb_401100",
+            "disasm": disasm_va,
+        }
+    )
+    assert "bb_401080" in crux_va.pruned_blocks
+    assert "0x401080: mov rdi" not in crux_va.compressed_disasm
+    assert "0x401010: call recv" in crux_va.compressed_disasm
+    assert "0x401100: call system" in crux_va.compressed_disasm
+    assert crux_va.crux_slice_tokens < crux_va.raw_baseline_tokens
+
+    disasm_hdr = (
+        "entry:\npush rbp\n"
+        "crt_init:\n" + "\n".join(f"mov r{i % 8}, {i}" for i in range(20)) + "\n"
+        "sink:\ncall system\nret\n"
+    )
+    crux_hdr = edmonds_karp_crux_slice(
+        {
+            "func_addr": "0x402000",
+            "imports": ["system"],
+            "cfg_edges": [("entry", "crt_init"), ("crt_init", "sink")],
+            "entry_block": "entry",
+            "sink_block": "sink",
+            "disasm": disasm_hdr,
+        }
+    )
+    assert "crt_init" in crux_hdr.pruned_blocks
+    assert "mov r3, 19" not in crux_hdr.compressed_disasm
+    assert "call system" in crux_hdr.compressed_disasm

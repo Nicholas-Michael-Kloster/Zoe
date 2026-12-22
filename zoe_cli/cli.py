@@ -1,9 +1,9 @@
 """Unified command-line front door for Zoe.
 
-Provides direct product commands (`zoe start`, `zoe gate`, `zoe sisters`,
-`zoe check`, `zoe version`) with zero required third-party dependencies, and
-transparently forwards extended workbench subcommands to `guiai.gem.unified_cli`
-when available.
+Provides direct product commands (`zoe start`, `zoe gate`, `zoe bandpass`,
+`zoe verify-protocol`, `zoe spine`, `zoe sisters`, `zoe check`, `zoe version`)
+with zero required third-party dependencies, and transparently forwards extended
+workbench subcommands to `guiai.gem.unified_cli` when available.
 """
 
 from __future__ import annotations
@@ -19,10 +19,31 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from . import CONSTITUTIONAL_INVARIANTS, __version__
-from .gate import DEFAULT_DK_THRESHOLD, DEFAULT_PHI4_THRESHOLD, DEFAULT_TAU, build_preset, evaluate_whitebox_gate
+from .gate import (
+    DEFAULT_DK_THRESHOLD,
+    DEFAULT_PHI4_THRESHOLD,
+    DEFAULT_TAU,
+    bicameral_stagnation_gate,
+    build_preset,
+    evaluate_whitebox_gate,
+    get_default_calibrator,
+    solve_cluster_bandpass_kkt,
+    theorem4_clone_amplification,
+)
+from .protocol_gate import parse_key_types, run_protocol_verification_demo, verify_cipher_term
 from .sisters import SISTERS, route_task
+from .spine import analyze_cfg_with_spine, run_spine_demo
 
-_PRODUCT_COMMANDS = frozenset({"start", "gate", "sisters", "check", "version"})
+_PRODUCT_COMMANDS = frozenset({
+    "start",
+    "gate",
+    "bandpass",
+    "verify-protocol",
+    "spine",
+    "sisters",
+    "check",
+    "version",
+})
 
 
 def _find_repo_root() -> Path | None:
@@ -50,8 +71,15 @@ def _probe_port(port: int, timeout: float = 0.15) -> bool:
 def _parse_probs(raw: str) -> list[float]:
     parts = [chunk.strip() for chunk in raw.replace(";", ",").split(",") if chunk.strip()]
     if not parts:
-        raise ValueError("Provide a comma-separated list of probabilities, e.g. 0.85,0.08,0.04,0.03")
+        raise ValueError("Provide a comma-separated list of numeric values, e.g. 0.85,0.08,0.04,0.03")
     return [float(x) for x in parts]
+
+
+def _parse_labels(raw: str) -> list[str]:
+    parts = [chunk.strip() for chunk in raw.replace(";", ",").split(",") if chunk.strip()]
+    if not parts:
+        raise ValueError("Provide a comma-separated list of labels.")
+    return parts
 
 
 def _cmd_gate(args: argparse.Namespace) -> int:
@@ -69,10 +97,23 @@ def _cmd_gate(args: argparse.Namespace) -> int:
         dk_threshold=args.dk_max,
         peer_probs=peer_probs,
         top_k_only=args.top_k,
+        vocab_size=args.vocab_size,
     )
     if note:
         result["preset"] = args.preset
         result["preset_note"] = note
+    if args.clone_error_p is not None:
+        result["theorem4_clone_amplification"] = theorem4_clone_amplification(
+            args.clone_error_p,
+            n_clones=args.clones,
+            distinct_families=args.families,
+        )
+    if args.a_tau_history:
+        result["bicameral_stagnation_gate"] = bicameral_stagnation_gate(
+            _parse_probs(args.a_tau_history),
+            args.info_gain_bits,
+            eps_bits=args.eps_bits,
+        )
 
     if args.json:
         print(json.dumps(result, indent=2))
@@ -85,10 +126,102 @@ def _cmd_gate(args: argparse.Namespace) -> int:
     print(f"  Vocab / p_max  : N={result['vocab_size']} | p_max={result['p_max']:.4f}")
     print(f"  A_tau (tau={result['tau']:.2f}): {result['a_tau']} viable options")
     print(f"  Sharpness Phi4 : {result['phi4']:.4f} (threshold >= {args.phi4_min:.2f})")
+    print(f"  Calibrated Conf: {result['calibrated_confidence']:.4f} ({result['calibration']['schema']})")
     print(f"  Shannon H(p)   : {result['shannon_bits']:.4f} bits (comparison only)")
     if result["consensus"] is not None:
         print(f"  Brier D_K      : {result['consensus']['d_k_normalized']:.4f} (threshold <= {args.dk_max:.2f})")
     print(f"  Reason         : {result['reason']}")
+    return 0
+
+
+def _cmd_bandpass(args: argparse.Namespace) -> int:
+    if args.scores:
+        scores = _parse_probs(args.scores)
+        clusters = _parse_labels(args.clusters) if args.clusters else None
+    else:
+        scores = [4.0, 4.0, 4.0, 4.0, 3.2, 3.1, 3.0, 2.9, 2.8]
+        clusters = _parse_labels(args.clusters) if args.clusters else ["A", "A", "A", "A", "B", "C", "D", "E", "F"]
+
+    cb = solve_cluster_bandpass_kkt(
+        scores,
+        cluster_ids=clusters,
+        alpha=args.alpha,
+        tau_min=args.tau_min,
+        tau_max=args.tau_max,
+    )
+    clone_doc = theorem4_clone_amplification(
+        args.clone_error_p,
+        n_clones=args.clones,
+        distinct_families=args.families,
+    )
+    a_hist = _parse_probs(args.a_tau_history) if args.a_tau_history else [3.0, 3.0, 3.0]
+    stag_doc = bicameral_stagnation_gate(a_hist, args.info_gain_bits, eps_bits=args.eps_bits)
+
+    report = {
+        "version": __version__,
+        "cluster_bandpass_kkt": cb,
+        "theorem4_clone_amplification": clone_doc,
+        "bicameral_stagnation_gate": stag_doc,
+        "invariants": dict(CONSTITUTIONAL_INVARIANTS),
+    }
+    if args.json:
+        print(json.dumps(report, indent=2))
+        return 0
+
+    print(f"Zoe Paper #40 Cluster-Quotiented Bandpass & Clone Gate v{__version__}")
+    print(f"  Clusters       : {cb['surviving_clusters']}/{cb['cluster_count']} surviving (max_prob={cb['max_cluster_prob']:.4f} <= {cb['effective_tau_max']:.4f})")
+    print(f"  Tail Leak      : {cb['tail_leak_pct']:.2f}% | Vendi={cb['vendi_score']:.4f} (>= {cb['vendi_lower_bound']:.4f})")
+    print(f"  Thm 4 Clones   : P_maj-p={clone_doc['majority_minus_base']:+.4f} | tau_max_cap={clone_doc['tau_max_family_cap']:.4f}")
+    print(f"  EQ-05 DPI Gate : {stag_doc['verdict']} (halt={stag_doc['halt']})")
+    return 0
+
+
+def _cmd_verify_protocol(args: argparse.Namespace) -> int:
+    if args.cipher and not args.demo:
+        key_env = parse_key_types(args.key_types)
+        prims = _parse_labels(args.primitives) if args.primitives else []
+        result = verify_cipher_term(args.cipher, key_env, declared_primitives=prims)
+    else:
+        result = run_protocol_verification_demo()
+
+    if args.json:
+        print(json.dumps(result, indent=2))
+        return 0
+
+    print(f"Zoe Paper #41 Protocol Verification Gate v{__version__}")
+    if result["mode"] == "cipher_check":
+        print(f"  Cipher         : {result['cipher']} (key_slot={result['key_slot']})")
+        print(f"  Peng Eq.(18)   : {result['strict_peng_eq18_accepts']}")
+        print(f"  Galois KeyTerm*: {result['repaired_galois_kinded_accepts']}")
+        print(f"  EQ-05 Lowering : {result['eq05_lowering_route']}")
+    else:
+        print(f"  All Checks     : {'PASS' if result['all_checks_passed'] else 'FAIL'}")
+        print(f"  Yahalom {result['yahalom_session_key_cipher']['cipher']}: Peng={result['yahalom_session_key_cipher']['strict_peng_eq18_accepts']} -> KeyTerm*={result['yahalom_session_key_cipher']['repaired_galois_kinded_accepts']}")
+        print(f"  Abelian DH MITM: exposed={result['dolev_yao_unauth_dh_mitm']['false_safety_gap_exposed']}")
+        print(f"  EQ-05 DH Route : {result['eq05_lowering_gate']['diffie_hellman_route']}")
+    return 0
+
+
+def _cmd_spine(args: argparse.Namespace) -> int:
+    if args.cfg_json and not args.demo:
+        cfg_payload = json.loads(Path(args.cfg_json).read_text(encoding="utf-8"))
+        result = analyze_cfg_with_spine(cfg_payload)
+    else:
+        result = run_spine_demo()
+
+    if args.json:
+        print(json.dumps(result, indent=2))
+        return 0
+
+    zf = result["zuse_flowgraph"]
+    lf = result["leighton_semiring_fold"]
+    obs = result["halbwachs_synchronous_observer"]
+    print(f"Zoe 8-Book Inverse-Reasoning Spine v{__version__}")
+    print(f"  Zuse Flowgraph : |N|={zf['node_count']} |E|={zf['edge_count']} MCC-V2={zf['mcc_v2']} primes={zf['prime_count']}")
+    print(f"  Leighton Fold  : steps={lf['step_count']} log_depth={lf['log_depth']} A={lf['A_hex']} B={lf['B_hex']}")
+    print(f"  Yao Lower Bound: {result['hromkovic_yao_cut_lower_bound_bits']} bits")
+    print(f"  Safety Observer: {obs['gate']} (A_tau={obs['a_tau_bounds']})")
+    print(f"  Mattern Receipt: {str(result['receipt_sha384'])[:24]}...")
     return 0
 
 
@@ -124,7 +257,21 @@ def _cmd_sisters(args: argparse.Namespace) -> int:
 def _cmd_check(args: argparse.Namespace) -> int:
     repo_root = _find_repo_root()
     gate_probe = evaluate_whitebox_gate(build_preset("tail100k")[0])
-    gate_ok = gate_probe["verdict"] == "COMMIT_LOCAL" and gate_probe["a_tau"] == 1
+    gate_ok = (
+        gate_probe["verdict"] == "COMMIT_LOCAL"
+        and gate_probe["a_tau"] == 1
+        and gate_probe["calibrated_confidence"] >= 0.5
+    )
+    cal = get_default_calibrator()
+    cb_probe = solve_cluster_bandpass_kkt(
+        [4.0, 4.0, 4.0, 4.0, 3.2, 3.1, 3.0, 2.9],
+        cluster_ids=["A", "A", "A", "A", "B", "C", "D", "E"],
+        tau_max=0.25,
+    )
+    bandpass_ok = cb_probe["tail_leak"] == 0.0 and cb_probe["vendi_bound_satisfied"]
+    proto_ok = run_protocol_verification_demo()["all_checks_passed"]
+    spine_ok = run_spine_demo()["all_checks_passed"]
+    all_ok = bool(gate_ok and bandpass_ok and proto_ok and spine_ok)
 
     guiai_available = False
     try:
@@ -145,6 +292,10 @@ def _cmd_check(args: argparse.Namespace) -> int:
         "version": __version__,
         "python": sys.version.split()[0],
         "whitebox_gate_selftest": "PASS" if gate_ok else "FAIL",
+        "calibration_sha256": cal.payload_sha256,
+        "paper40_bandpass_selftest": "PASS" if bandpass_ok else "FAIL",
+        "paper41_protocol_selftest": "PASS" if proto_ok else "FAIL",
+        "inverse_spine_selftest": "PASS" if spine_ok else "FAIL",
         "repo_checkout": str(repo_root) if repo_root else None,
         "desktop_app_available": repo_root is not None,
         "gem_workbench_available": guiai_available,
@@ -154,16 +305,17 @@ def _cmd_check(args: argparse.Namespace) -> int:
 
     if args.json:
         print(json.dumps(report, indent=2))
-        return 0 if gate_ok else 1
+        return 0 if all_ok else 1
 
     print(f"Zoe v{__version__} environment check")
     print(f"  Python           : {report['python']}")
     print(f"  White-Box Gate   : {report['whitebox_gate_selftest']} (100k-token tail check: A_0.16=1, Phi_4=0.85)")
+    print(f"  Paper #40 / #41  : bandpass={report['paper40_bandpass_selftest']} | protocol={report['paper41_protocol_selftest']} | spine={report['inverse_spine_selftest']}")
     print(f"  Desktop App      : {'available' if report['desktop_app_available'] else 'not found in cwd (download portable bundle or clone repo)'}")
     print(f"  GEM Workbench    : {'available' if guiai_available else 'optional (install guiai-lab)'}")
     active = [name for name, up in loopback_services.items() if up]
     print(f"  Local Services   : {', '.join(active) if active else 'none currently running (run `zoe start`)'}")
-    return 0 if gate_ok else 1
+    return 0 if all_ok else 1
 
 
 def _cmd_start(args: argparse.Namespace) -> int:
@@ -237,8 +389,44 @@ def _build_parser() -> argparse.ArgumentParser:
     p_gate.add_argument("--phi4-min", type=float, default=DEFAULT_PHI4_THRESHOLD, help="Minimum quartic sharpness")
     p_gate.add_argument("--dk-max", type=float, default=DEFAULT_DK_THRESHOLD, help="Maximum Brier disagreement")
     p_gate.add_argument("--top-k", action="store_true", help="Treat --probs as unnormalized Top-K probabilities")
+    p_gate.add_argument("--vocab-size", type=int, default=None, help="Full vocabulary size N for Top-K bounds")
+    p_gate.add_argument("--clone-error-p", type=float, default=None, help="Optional Paper #40 Theorem 4 base error p")
+    p_gate.add_argument("--clones", type=int, default=3, help="Voter count for Theorem 4 clone check (default: 3)")
+    p_gate.add_argument("--families", type=int, default=1, help="Distinct model families K_families (default: 1)")
+    p_gate.add_argument("--a-tau-history", default=None, help="Optional comma-separated A_tau history for EQ-05 DPI gate")
+    p_gate.add_argument("--info-gain-bits", type=float, default=0.0, help="External information gain in bits")
+    p_gate.add_argument("--eps-bits", type=float, default=0.02, help="Minimum bits threshold for EQ-05 DPI gate")
     p_gate.add_argument("--json", action="store_true", help="Emit JSON output")
     p_gate.set_defaults(func=_cmd_gate)
+
+    p_bp = sub.add_parser("bandpass", help="Run Paper #40 Cluster-Quotiented Bandpass KKT, Clone & DPI Stagnation gates")
+    p_bp.add_argument("--scores", default=None, help="Comma-separated candidate quality scores")
+    p_bp.add_argument("--clusters", default=None, help="Optional comma-separated cluster IDs matching --scores")
+    p_bp.add_argument("--alpha", type=float, default=1.75, help="Tsallis exponent alpha > 1 (default: 1.75)")
+    p_bp.add_argument("--tau-min", type=float, default=0.02, help="Sub-floor noise cutoff tau_min (default: 0.02)")
+    p_bp.add_argument("--tau-max", type=float, default=0.25, help="Cluster monopoly ceiling tau_max (default: 0.25)")
+    p_bp.add_argument("--clone-error-p", type=float, default=0.60, help="Base error p for Theorem 4 clone check")
+    p_bp.add_argument("--clones", type=int, default=3, help="Clone voter count (default: 3)")
+    p_bp.add_argument("--families", type=int, default=1, help="Distinct model families K_families (default: 1)")
+    p_bp.add_argument("--a-tau-history", default=None, help="Comma-separated A_tau trajectory for EQ-05 DPI gate")
+    p_bp.add_argument("--info-gain-bits", type=float, default=0.005, help="External information gain in bits")
+    p_bp.add_argument("--eps-bits", type=float, default=0.02, help="EQ-05 DPI stagnation threshold in bits")
+    p_bp.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_bp.set_defaults(func=_cmd_bandpass)
+
+    p_proto = sub.add_parser("verify-protocol", help="Run Paper #41 Galois-Kinded KeyTerm*, Abelian DH & EQ-05 protocol gate")
+    p_proto.add_argument("--demo", action="store_true", help="Run full Paper #41 protocol verification showcase")
+    p_proto.add_argument("--cipher", default=None, help="SPDL encryption term, e.g. '{Nb}Kab'")
+    p_proto.add_argument("--key-types", default=None, help="Comma-separated Name:Type declarations, e.g. 'Kab:SessionKey,Nb:Nonce'")
+    p_proto.add_argument("--primitives", default=None, help="Optional comma-separated primitives for EQ-05 lowering gate")
+    p_proto.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_proto.set_defaults(func=_cmd_verify_protocol)
+
+    p_spine = sub.add_parser("spine", help="Run the 8-Book Inverse-Reasoning Spine (Zuse, Leighton, Yao, Shapiro, Halbwachs, Mattern)")
+    p_spine.add_argument("--demo", action="store_true", help="Run built-in 8-book Inverse Spine demonstration")
+    p_spine.add_argument("--cfg-json", default=None, help="Path to JSON CFG/disassembly payload")
+    p_spine.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_spine.set_defaults(func=_cmd_spine)
 
     p_sisters = sub.add_parser("sisters", help="Consult the deterministic 0-token 9-Sister router")
     p_sisters.add_argument("task", nargs="*", help="Task summary to route across the 9 Sisters")

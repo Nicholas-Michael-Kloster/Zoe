@@ -353,16 +353,46 @@ double zoe_kloster_knot_f64(const double *probs, size_t n, int32_t lens_id) {
 }
 
 double zoe_m4_sharpness_f64(const double *probs, size_t n) {
-    double terms[AUTOCON_MAX_SCORES];
-    if (!probs || n == 0 || n > AUTOCON_MAX_SCORES) {
+    double partials[64];
+    size_t n_partials = 0;
+
+    if (!probs || n == 0) {
         return NAN;
     }
-    for (size_t i = 0; i < n; ++i) {
-        if (!isfinite(probs[i]) || probs[i] < 0.0) return NAN;
-        double p2 = probs[i] * probs[i];
-        terms[i] = p2 * p2;
+    for (size_t idx = 0; idx < n; ++idx) {
+        double p = probs[idx];
+        if (!isfinite(p) || p < 0.0) {
+            return NAN;
+        }
+        double p2 = p * p;
+        double x = p2 * p2;
+        size_t i = 0;
+        for (size_t j = 0; j < n_partials; ++j) {
+            double y = partials[j];
+            if (fabs(x) < fabs(y)) {
+                double tmp = x;
+                x = y;
+                y = tmp;
+            }
+            double hi = x + y;
+            double lo = y - (hi - x);
+            if (lo != 0.0) {
+                partials[i++] = lo;
+            }
+            x = hi;
+        }
+        if (i < 64) {
+            partials[i++] = x;
+        } else {
+            partials[63] += x;
+        }
+        n_partials = i;
     }
-    double s = zoe_fsum_f64(terms, n);
+
+    double s = 0.0;
+    for (size_t k = 0; k < n_partials; ++k) {
+        s += partials[k];
+    }
     return (s <= 0.0) ? 0.0 : pow(s, 0.25);
 }
 

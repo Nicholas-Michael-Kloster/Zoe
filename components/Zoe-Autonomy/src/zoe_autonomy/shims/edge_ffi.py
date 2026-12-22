@@ -232,9 +232,12 @@ class EdgeFFIBridge:
 
     def m4_sharpness(self, probs: Sequence[float]) -> float:
         vals = [float(v) for v in probs]
-        if self._lib is not None and 0 < len(vals) <= 8192:
+        if self._lib is not None and len(vals) > 0:
             arr = (ctypes.c_double * len(vals))(*vals)
-            return float(self._lib.zoe_m4_sharpness_f64(arr, len(vals)))
+            res = float(self._lib.zoe_m4_sharpness_f64(arr, len(vals)))
+            if not math.isfinite(res):
+                raise ValueError("invalid probs passed to native m4_sharpness")
+            return res
         return _kc.m4_lipschitz_norm(vals)
 
     def solve_bandpass_kkt(

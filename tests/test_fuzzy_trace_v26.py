@@ -275,6 +275,26 @@ class TestZoeFuzzyTraceV30(unittest.TestCase):
         snippet = html[idx : idx + 6000]
         self.assertNotIn("\u2014", snippet)
 
+    def test_10_numeric_token_logprobs_and_strict_eq18_bounds(self) -> None:
+        # OpenAI-style list of dicts with numeric token string "1" must never parse "1" as prob 1.0
+        probs_dict_list, ok1 = zft.extract_top_probs_from_logprobs(
+            [{"token": "1", "logprob": -1.27}, {"token": "2", "logprob": -2.40}]
+        )
+        self.assertTrue(ok1)
+        self.assertAlmostEqual(probs_dict_list[0], float(__import__("math").exp(-1.27)), places=6)
+        self.assertAlmostEqual(probs_dict_list[1], float(__import__("math").exp(-2.40)), places=6)
+
+        # Negative float logprob list delegates cleanly to reconstruct_topk_simplex
+        probs_neg_list, ok2 = zft.extract_top_probs_from_logprobs([-0.47, -4.5])
+        self.assertTrue(ok2)
+        self.assertAlmostEqual(probs_neg_list[0], float(__import__("math").exp(-0.47)), places=6)
+
+        # Exact k == vocab_size has no phantom +1 token and enforces strict p > tau
+        eq18_full = zft.compute_eq18_topk_phi4_bounds([0.70, 0.20, 0.10], vocab_size=3, tau=0.10)
+        self.assertEqual(eq18_full["vocab_size_n"], 3)
+        self.assertEqual(eq18_full["a_tau_observed"], 2)
+        self.assertEqual(eq18_full["a_tau_bounds"], [2, 2])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

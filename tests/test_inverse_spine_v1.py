@@ -18,7 +18,11 @@ import unittest
 
 ZOE_ROOT = Path(__file__).resolve().parents[1]
 DESKTOP_DIR = ZOE_ROOT / "desktop"
-ABLATION_ROOT = Path("/home/cowboy/ablation")
+ABLATION_ROOT = (
+    ZOE_ROOT.parent / "ablation"
+    if (ZOE_ROOT.parent / "ablation" / "ablation").is_dir()
+    else Path.home() / "ablation"
+)
 
 for p in (str(DESKTOP_DIR), str(ABLATION_ROOT)):
     if p not in sys.path:
@@ -36,7 +40,8 @@ def test_builtin_8_book_mathematical_suite() -> None:
     assert result.testsRun == 8
 
 
-def test_phase1_zoe_partition_inverse_spine_precompression_and_benchmark() -> None:
+def test_phase1_zoe_partition_inverse_spine_precompression_and_benchmark(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("ZOE_STATE_DIR", str(tmp_path))
     from ablation.zoe_stem.partition_wrapper import (
         PartitionConfig,
         PartitionedAgentWrapper,
@@ -72,7 +77,8 @@ def test_phase1_zoe_partition_inverse_spine_precompression_and_benchmark() -> No
     assert len(summary["merkle_sha384_root"]) == 96
 
 
-def test_phase2_galois_region_effects_shapiro_observer_and_mattern_cut() -> None:
+def test_phase2_galois_region_effects_shapiro_observer_and_mattern_cut(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("ZOE_STATE_DIR", str(tmp_path))
     # 1. RegionEffectGate + EQ-15 parallel drawer safety + Galois soundness
     eff_doc = zft.verify_fuzzy_trace_region_effects(
         ["Unit 1: Verified offset 0x408120.", "Unit 2: Bounded copy check passed."],
@@ -166,3 +172,34 @@ def test_phase3_ablation_multi_isa_inverse_corpus_verifier() -> None:
     assert st_code == 200
     assert st_doc["capabilities"]["inverse_spine_v1_mattern_vector_clock"] is True
     assert st_doc["inverse_spine_v1"]["contract"] == "zoe-inverse-spine/v1"
+
+
+def test_strict_accessible_volume_bounds_and_disasm_affine_extractor() -> None:
+    # Strict p > tau: boundary token p == tau must NOT count as survivor
+    a_min, a_max, eps_k = spine.accessible_volume_bounds([0.70, 0.10, 0.10], tau=0.10)
+    assert a_min == 1
+    assert a_max == 1  # min(p_k=0.10, eps_k=0.10) <= 0.10 -> extra_max == 0
+    assert abs(eps_k - 0.10) < 1e-12
+
+    # When p_k > tau and eps_k == 2 * tau, strict > tau allows at most 1 hidden survivor
+    a_min2, a_max2, _ = spine.accessible_volume_bounds([0.60, 0.20], tau=0.10)
+    assert a_min2 == 2
+    assert a_max2 == 3
+
+    disasm = (
+        "0x401000: add rax, 0x10\n"
+        "0x401004: shl rax, 2\n"
+        "0x401008: sub rax, 4\n"
+        "0x40100c: imul rax, rax, 3\n"
+        "0x401010: lea rax, [rax*2 + 8]\n"
+        "0x401014: xor rax, 5\n"
+    )
+    steps = spine.extract_disasm_affine_steps(disasm)
+    assert len(steps) == 6
+    x0 = 11
+    x = x0
+    for a_t, b_t in steps:
+        x = (a_t * x + b_t) % (1 << 64)
+    a_fold, b_fold, depth = spine.semiring_fold_straight_line(steps)
+    assert (a_fold * x0 + b_fold) % (1 << 64) == x
+    assert depth == 3

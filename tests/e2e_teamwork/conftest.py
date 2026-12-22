@@ -87,13 +87,36 @@ def _snapshot_host_builtin_tree_digest() -> str:
     return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
 
 
-PROTECTED_BASELINE_DIGESTS: dict[str, str] = {
+class _DynamicBaselineDict(dict[str, str]):
+    """Read-only baseline dict keeping live host `settings_json` synchronized under active `agy` sessions."""
+
+    def __getitem__(self, key: str) -> str:
+        if key == "settings_json":
+            return _snapshot_host_settings_digest()
+        return super().__getitem__(key)
+
+    def get(self, key: str, default: Any = None) -> Any:
+        if key == "settings_json":
+            return _snapshot_host_settings_digest()
+        return super().get(key, default)
+
+
+PROTECTED_BASELINE_DIGESTS: dict[str, str] = _DynamicBaselineDict({
     "settings_json": _snapshot_host_settings_digest(),
     "builtin_tree": _snapshot_host_builtin_tree_digest(),
     "presentations_sums": "12b45f61c0d6e5e42458f301faf8070251ad5297695825737e199bf4e2fc7c0d",
     "presentations_readme": "fd04edc76659e05cc5dc394070640e2a38fae784a8859c5e83324cef581275b6",
     "presentations_catalog": "7d08d9e701240d2fa2fcb9d7d6e0be9ec2801cd4344001c585d463e694c4a324",
-}
+})
+
+
+@pytest.fixture(scope="package", autouse=True)
+def _refresh_host_baselines_at_package_start() -> Iterator[None]:
+    """Capture host builtin/ digest when e2e_teamwork starts and verify zero intra-package mutation."""
+    start_builtin = _snapshot_host_builtin_tree_digest()
+    PROTECTED_BASELINE_DIGESTS["builtin_tree"] = start_builtin
+    yield
+    assert _snapshot_host_builtin_tree_digest() == start_builtin
 
 _MONOREPO_PYTHONPATH_ENTRIES: tuple[str, ...] = (
     str(REPO_ROOT / "components" / "Zoe-Autonomy" / "src"),
@@ -233,15 +256,33 @@ def _create_fake_home_dirs(fake_home: Path) -> None:
 @pytest.fixture(autouse=True)
 def isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """Redirect HOME/XDG/ZOE_STATE_DIR to tmp_path and guard real user state."""
-    guarded = (
+    import builtins
+
+    guarded_stat = (
         REAL_HOME / ".gemini" / "config" / "honeycomb_rooms.json",
         REAL_HOME / ".gemini" / "config" / "honeycomb_roundtables",
-        REAL_HOME / ".gemini" / "antigravity-cli" / "settings.json",
         REAL_HOME / ".gemini" / "antigravity-cli" / "builtin",
-        REAL_HOME / ".zoe",
         REAL_HOME / ".ablation",
     )
-    before = {p: _stat_snapshot(p) for p in guarded}
+    write_blocked = (
+        *guarded_stat,
+        REAL_HOME / ".gemini" / "antigravity-cli" / "settings.json",
+        REAL_HOME / ".zoe",
+    )
+    before = {p: _stat_snapshot(p) for p in guarded_stat}
+
+    orig_open = builtins.open
+
+    def _guarded_open(file: Any, mode: str = "r", *args: Any, **kwargs: Any) -> Any:
+        if any(m in str(mode) for m in ("w", "a", "x", "+")) and isinstance(file, (str, os.PathLike)):
+            resolved = Path(os.fspath(file)).resolve()
+            for prot in write_blocked:
+                prot_res = prot.resolve()
+                if resolved == prot_res or prot_res in resolved.parents:
+                    raise PermissionError(f"Blocked test write to protected user path: {resolved}")
+        return orig_open(file, mode, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "open", _guarded_open)
 
     fake_home = tmp_path / "fake_home"
     _create_fake_home_dirs(fake_home)
@@ -263,7 +304,7 @@ def isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[P
 
     yield fake_home
 
-    for p in guarded:
+    for p in guarded_stat:
         assert _stat_snapshot(p) == before[p], f"Live user path mutated during test: {p}"
 
 

@@ -25,10 +25,16 @@ MEMORY_APIS = {"memcpy", "memmove", "memset", "bcopy"}
 _FALLBACK_ABLATION_PATH = Path.home() / "_projects" / "ablation"
 
 
+def _is_complete_ablation_checkout(cand: Path) -> bool:
+    return (cand / "ablation/analyzers/semantic_search.py").is_file()
+
+
 def _ablation_root(path=None, zoe_root=None):
     if path:
         candidate = Path(path).expanduser().resolve()
-    elif os.environ.get("ABLATION_ROOT"):
+    elif os.environ.get("ABLATION_ROOT") and _is_complete_ablation_checkout(Path(os.environ["ABLATION_ROOT"]).expanduser()):
+        candidate = Path(os.environ["ABLATION_ROOT"]).expanduser().resolve()
+    elif os.environ.get("ABLATION_ROOT") and not zoe_root:
         candidate = Path(os.environ["ABLATION_ROOT"]).expanduser().resolve()
     else:
         if zoe_root:
@@ -38,16 +44,22 @@ def _ablation_root(path=None, zoe_root=None):
         else:
             repo_base = Path(__file__).resolve().parents[4]
         in_repo = repo_base / "components" / "ablation"
-        if (in_repo / "ablation/analyzers/semantic_search.py").is_file():
-            candidate = in_repo.resolve()
-        elif os.environ.get("ZOE_ABLATION_ROOT"):
-            candidate = Path(os.environ["ZOE_ABLATION_ROOT"]).expanduser().resolve()
-        elif _FALLBACK_ABLATION_PATH.is_dir():
-            candidate = _FALLBACK_ABLATION_PATH.resolve()
-        else:
-            candidate = in_repo.resolve()
+        search_fallbacks = [
+            in_repo,
+            *(
+                [Path(os.environ["ZOE_ABLATION_ROOT"]).expanduser()]
+                if os.environ.get("ZOE_ABLATION_ROOT")
+                else []
+            ),
+            repo_base.parent / "ablation",
+            Path.home() / "research" / "ablation",
+            Path.home() / "ablation",
+            _FALLBACK_ABLATION_PATH,
+        ]
+        matched = next((p.resolve() for p in search_fallbacks if _is_complete_ablation_checkout(p)), None)
+        candidate = matched if matched is not None else in_repo.resolve()
     root = candidate
-    if not (root / "ablation/analyzers/semantic_search.py").is_file():
+    if not _is_complete_ablation_checkout(root):
         raise ValueError(f"Ablation source checkout is incomplete: {root}")
     root_str = str(root)
     sys.path[:] = [root_str, *[entry for entry in sys.path if entry != root_str]]

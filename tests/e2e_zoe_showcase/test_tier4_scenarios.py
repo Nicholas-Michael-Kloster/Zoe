@@ -171,7 +171,10 @@ def test_tier4_w3_ablation_gem_and_uma_airlock(isolated_zoe_env, monkeypatch: py
 
     monkeypatch.delenv("ABLATION_ROOT", raising=False)
     ab_root = semantic_artifacts._ablation_root()
-    assert ab_root == (REPO_ROOT / "components" / "ablation").resolve()
+    assert ab_root in {
+        (REPO_ROOT / "components" / "ablation").resolve(),
+        (REPO_ROOT.parent / "ablation").resolve(),
+    } or (ab_root / "ablation" / "analyzers" / "semantic_search.py").is_file()
 
     env = GemOperatingEnvironment(REPO_ROOT)
     opened = env.open("ablation")

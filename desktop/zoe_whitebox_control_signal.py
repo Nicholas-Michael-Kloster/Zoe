@@ -11,6 +11,7 @@ Zero-dependency stdlib implementation of:
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections import deque
 from dataclasses import asdict, dataclass
 import hashlib
@@ -124,7 +125,7 @@ def reconstruct_topk_simplex(
     inputs_are_probs: bool = False,
 ) -> SimplexSlice:
     """Reconstruct sorted top-K probabilities p_i = exp(ell_i) and residual mass p_tail."""
-    parsed: list[tuple[str, float]] = []
+    raw_items: list[tuple[str, float, bool]] = []
     for idx, item in enumerate(top_entries):
         tok = f"tok_{idx}"
         val = 0.0
@@ -144,8 +145,25 @@ def reconstruct_topk_simplex(
             val = float(item[1])
         else:
             val = float(item)  # type: ignore[arg-type]
+        raw_items.append((tok, val, is_prob))
 
-        prob = val if is_prob else (math.exp(val) if val > -745.0 else 0.0)
+    non_prob_vals = [val for _, val, is_p in raw_items if not is_p and math.isfinite(val)]
+    max_logprob = max(non_prob_vals) if non_prob_vals else 0.0
+    shift = max(0.0, max_logprob)
+
+    parsed: list[tuple[str, float]] = []
+    for tok, val, is_prob in raw_items:
+        if is_prob:
+            prob = val if (math.isfinite(val) and val > 0.0) else 0.0
+        elif math.isnan(val):
+            prob = 0.0
+        elif val == float("inf"):
+            prob = 1.0
+        elif val == float("-inf"):
+            prob = 0.0
+        else:
+            shifted = val - shift
+            prob = math.exp(shifted) if shifted > -745.0 else 0.0
         if prob < 0.0 or math.isnan(prob):
             prob = 0.0
         parsed.append((tok, prob))
@@ -459,13 +477,100 @@ def edmonds_karp_crux_slice(context: Mapping[str, Any] | None) -> CruxSliceResul
     if not retained:
         retained = [entry, sink] if entry != sink else [entry]
     pruned = [n for n in nodes_order if n not in retained]
+    pruned_set = set(pruned)
+
+    # Map known block names (case-insensitive) and sorted bb_<hex_va> address intervals
+    block_name_map: dict[str, str] = {}
+    va_leaders_raw: list[tuple[int, str]] = []
+    bb_va_re = re.compile(r"^(?:bb_)?(?:0x)?([0-9a-fA-F]+)$")
+    for n in nodes_order:
+        low_n = n.lower().strip()
+        block_name_map[low_n] = n
+        block_name_map[low_n.lstrip(".")] = n
+        if n.lower().startswith("bb_"):
+            m_bb = re.fullmatch(r"bb_(?:0x)?([0-9a-fA-F]+)", n, re.IGNORECASE)
+            if m_bb:
+                va_leaders_raw.append((int(m_bb.group(1), 16), n))
+        elif n.lower().startswith("0x"):
+            m_va = bb_va_re.fullmatch(n)
+            if m_va:
+                va_leaders_raw.append((int(m_va.group(1), 16), n))
+
+    va_leaders = sorted(va_leaders_raw, key=lambda pair: pair[0])
+    leader_vas = [va for va, _ in va_leaders]
+
+    func_base_va = 0
+    try:
+        func_base_va = int(func_addr, 0)
+    except ValueError:
+        func_base_va = 0
+
+    header_comment_re = re.compile(r"^(?:;|#|//)\s*(?:block\s+)?\[?([.A-Za-z0-9_$]+)\]?\s*:?\s*$", re.IGNORECASE)
+    header_label_re = re.compile(
+        r"^(?:(?:0x)?[0-9a-fA-F]{4,16}\s+<([^>]+)>:|<([^>]+)>:|\[([.A-Za-z0-9_$]+)\]:?|([.A-Za-z_][A-Za-z0-9_.$]*):)\s*$"
+    )
+    line_hex_va_re = re.compile(r"^(?:0x([0-9a-fA-F]+)\b|([0-9a-fA-F]{4,16})(?:\s+<[^>]+>)?\s*:)")
+    line_rel_va_re = re.compile(r"^\+(?:0x)?([0-9a-fA-F]+)\b")
+
+    def _match_explicit_header(s: str) -> tuple[bool, str | None]:
+        mc = header_comment_re.match(s)
+        if mc:
+            cand = mc.group(1).lower()
+            mapped = block_name_map.get(cand) or block_name_map.get(cand.lstrip("."))
+            if mapped is not None:
+                return (True, mapped)
+        ml = header_label_re.match(s)
+        if ml:
+            lbl = next((g for g in ml.groups() if g is not None), "")
+            low_lbl = lbl.lower()
+            mapped = block_name_map.get(low_lbl) or block_name_map.get(low_lbl.lstrip("."))
+            if mapped is not None:
+                return (True, mapped)
+            if low_lbl.lstrip(".") in _BOILERPLATE_BLOCKS:
+                return (True, "__pruned_boilerplate__")
+            return (True, None)
+        return (False, None)
+
+    def _extract_line_va(s: str) -> int | None:
+        mh = line_hex_va_re.match(s)
+        if mh:
+            hex_str = mh.group(1) or mh.group(2)
+            return int(hex_str, 16)
+        mr = line_rel_va_re.match(s)
+        if mr:
+            off = int(mr.group(1), 16)
+            if leader_vas and func_base_va > 0 and (func_base_va + off) >= leader_vas[0]:
+                return func_base_va + off
+            return off
+        return None
 
     kept_lines: list[str] = []
     nop_run = 0
+    current_explicit_block: str | None = None
+
     for line in raw_disasm.splitlines():
         stripped = line.strip()
         if not stripped:
             continue
+
+        is_hdr, hdr_block = _match_explicit_header(stripped)
+        if is_hdr:
+            if hdr_block is not None:
+                current_explicit_block = hdr_block
+            elif current_explicit_block is not None:
+                current_explicit_block = None
+
+        active_block = current_explicit_block
+        if active_block is None and va_leaders and pruned_set:
+            lva = _extract_line_va(stripped)
+            if lva is not None and lva >= leader_vas[0]:
+                idx_va = bisect_right(leader_vas, lva) - 1
+                if 0 <= idx_va < len(va_leaders):
+                    active_block = va_leaders[idx_va][1]
+
+        if active_block is not None and (active_block in pruned_set or active_block == "__pruned_boilerplate__"):
+            continue
+
         if _NOP_RE.match(stripped):
             nop_run += 1
             continue

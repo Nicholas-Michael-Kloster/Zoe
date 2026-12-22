@@ -10,7 +10,7 @@
 use std::f64::consts::PI;
 
 pub const S_STAR_DEFAULT: f64 = 6.8;
-pub const LAMBDA_METER_DEFAULT: f64 = 1.0;
+pub const LAMBDA_METER_DEFAULT: f64 = 0.22;
 pub const GAMMA_VOICE_DEFAULT: f64 = 0.45;
 
 #[inline]
@@ -477,14 +477,20 @@ pub fn m4_sharpness(probs: &[f64]) -> f64 {
     if probs.is_empty() {
         return 0.0;
     }
-    let terms: Vec<f64> = probs
-        .iter()
-        .map(|&v| {
-            let v2 = v * v;
-            v2 * v2
-        })
-        .collect();
-    let s = fsum(&terms);
+    let mut sum = 0.0_f64;
+    let mut c = 0.0_f64;
+    for &v in probs {
+        let v2 = v * v;
+        let x = v2 * v2;
+        let t = sum + x;
+        if sum.abs() >= x.abs() {
+            c += (sum - t) + x;
+        } else {
+            c += (x - t) + sum;
+        }
+        sum = t;
+    }
+    let s = sum + c;
     if s <= 0.0 {
         0.0
     } else {
@@ -616,10 +622,13 @@ pub unsafe extern "C" fn zoe_kloster_knot_f64(
 
 #[no_mangle]
 pub unsafe extern "C" fn zoe_m4_sharpness_f64(probs: *const f64, n: usize) -> f64 {
-    if probs.is_null() || n == 0 || n > 8192 {
-        return 0.0;
+    if probs.is_null() || n == 0 {
+        return f64::NAN;
     }
     let slice = std::slice::from_raw_parts(probs, n);
+    if slice.iter().any(|&p| !p.is_finite() || p < 0.0) {
+        return f64::NAN;
+    }
     m4_sharpness(slice)
 }
 
@@ -795,7 +804,8 @@ mod tests {
     #[test]
     fn test_08_token_resonance_parity_with_python() {
         let r = compute_token_resonance(6.8, 0.2, 1.2, 0.3);
-        assert!((r - 7.582756742707036).abs() < 1e-12);
+        let expected = (-0.22_f64 * 0.2).exp() * 6.8 * 1.2 * (1.0 + 0.45 * 0.3);
+        assert!((r - expected).abs() < 1e-12);
     }
 
     #[test]
@@ -878,6 +888,12 @@ mod tests {
             assert!((zoe_edge_lens_f64(0.5, 0) - 0.5).abs() < 1e-15);
             assert!((zoe_kloster_knot_f64(p.as_ptr(), p.len(), 0) - 1.0).abs() < 1e-14);
             assert!(zoe_m4_sharpness_f64(p.as_ptr(), p.len()) > 0.45);
+            assert!(zoe_m4_sharpness_f64(std::ptr::null(), 0).is_nan());
+            let bad_p = [0.5_f64, -0.1_f64];
+            assert!(zoe_m4_sharpness_f64(bad_p.as_ptr(), bad_p.len()).is_nan());
+            let mut large_p = vec![0.15_f64 / 16383.0; 16384];
+            large_p[0] = 0.85;
+            assert!((zoe_m4_sharpness_f64(large_p.as_ptr(), large_p.len()) - 0.85).abs() < 1e-9);
 
             let q = [2.5, 2.2, 1.4, 0.5, -1.0, -3.5];
             let mut out_p = [0.0_f64; 6];

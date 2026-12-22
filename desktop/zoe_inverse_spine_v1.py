@@ -5,9 +5,9 @@ Unified Phase-1 Bootstrap, Verification Suite, and Antigravity CLI (agy) Handoff
 for Zoe + ABL∀TION Inverse-Reasoning Spine.
 
 Single-command usage:
-    python3 ~/Downloads/bootstrap_zoe_inverse_spine_v1.py
+    python3 desktop/zoe_inverse_spine_v1.py
 
-Auto-detects @rooster paths (/home/cowboy/research/Zoe, /home/cowboy/ablation),
+Auto-detects local paths (~/research/Zoe, ~/ablation),
 live :8088 zoe-qwen4.service telemetry, and Antigravity CLI (`agy`), runs the
 built-in 8-book mathematical verification suite, stages the self-contained
 `zoe_inverse_spine_v1.py` kernel and `ZOE_INVERSE_SPINE_AGY_TASK_v1.md` mission
@@ -20,6 +20,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -301,6 +302,127 @@ def semiring_fold_straight_line(
     return (layer[0][0], layer[0][1], depth)
 
 
+_DISASM_PREFIX_RE = re.compile(
+    r"^\s*(?:\+0x[0-9a-fA-F]+|\+[0-9a-fA-F]+|0x[0-9a-fA-F]+|[0-9a-fA-F]{4,16}):?\s*"
+    r"(?:(?:[0-9a-fA-F]{2}\s+){1,12})?"
+)
+_IMM_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_.])[$#]?([+-]?(?:0x[0-9a-fA-F]+|\d+))\b")
+_LEA_SCALE_RE = re.compile(r"[*]\s*(1|2|4|8)\b")
+_LEA_DISP_RE = re.compile(r"([+-])\s*(0x[0-9a-fA-F]+|\d+)\b")
+_ATT_LEA_RE = re.compile(
+    r"^\s*([+-]?(?:0x[0-9a-fA-F]+|\d+))?\s*\(\s*([^,)]*)\s*(?:,\s*([^,)]*)\s*(?:,\s*(\d+)\s*)?)?\)"
+)
+_REG_TOKEN_RE = re.compile(r"%?\b(?:[er]?[abcd]x|[er]?(?:si|di|bp|sp)|r\d+[dwb]?|[wx]\d+|a\d+|t\d+|s\d+)\b", re.IGNORECASE)
+
+
+def _parse_int_lit(tok: str) -> int:
+    s = tok.strip().lstrip("$#")
+    return int(s, 0)
+
+
+def extract_disasm_affine_steps(
+    disasm_text: str,
+    modulus: Optional[int] = (1 << 64),
+) -> List[Tuple[int, int]]:
+    """
+    Extracts real straight-line affine steps (a_t, b_t) modeling x_t = (a_t * x_{t-1} + b_t) mod M
+    from disassembly lines containing add/sub/inc/dec/neg/not/shl/imul/lea/xor instructions.
+    """
+    steps: List[Tuple[int, int]] = []
+    mod = modulus
+
+    def _norm(a: int, b: int) -> Tuple[int, int]:
+        if mod is not None:
+            return (a % mod, b % mod)
+        return (a, b)
+
+    for raw_line in (disasm_text or "").splitlines():
+        line = raw_line.split(";", 1)[0].split("//", 1)[0].strip()
+        if not line or line.endswith(":"):
+            continue
+        body = _DISASM_PREFIX_RE.sub("", line).strip()
+        if not body or body.endswith(":"):
+            continue
+        parts = body.split(None, 1)
+        mnem = parts[0].lower()
+        ops = parts[1].strip() if len(parts) > 1 else ""
+
+        if mnem in {"inc", "incq", "incl", "incw", "incb"}:
+            steps.append(_norm(1, 1))
+            continue
+        if mnem in {"dec", "decq", "decl", "decw", "decb"}:
+            steps.append(_norm(1, -1))
+            continue
+        if mnem in {"neg", "negq", "negl"}:
+            steps.append(_norm(-1, 0))
+            continue
+        if mnem in {"not", "notq", "notl"}:
+            steps.append(_norm(-1, -1))
+            continue
+
+        if mnem in {"lea", "leaq", "leal"}:
+            if "[" in ops and "]" in ops:
+                inner = ops[ops.index("[") + 1 : ops.rindex("]")]
+                scale_m = _LEA_SCALE_RE.search(inner)
+                scale = int(scale_m.group(1)) if scale_m else 0
+                regs = _REG_TOKEN_RE.findall(inner)
+                if scale > 0:
+                    a_val = (1 + scale) if len(regs) >= 2 else scale
+                else:
+                    a_val = len(regs)
+                disp = 0
+                for sgn, lit in _LEA_DISP_RE.findall(inner):
+                    val = _parse_int_lit(lit)
+                    disp += -val if sgn == "-" else val
+                if a_val == 0 and disp == 0:
+                    imm_m = _IMM_TOKEN_RE.search(inner)
+                    if imm_m:
+                        disp = _parse_int_lit(imm_m.group(1))
+                steps.append(_norm(a_val, disp))
+                continue
+            att_m = _ATT_LEA_RE.search(ops)
+            if att_m:
+                disp = _parse_int_lit(att_m.group(1)) if att_m.group(1) else 0
+                base_reg = (att_m.group(2) or "").strip()
+                idx_reg = (att_m.group(3) or "").strip()
+                scale = int(att_m.group(4)) if att_m.group(4) else (1 if idx_reg else 0)
+                a_val = (1 if base_reg else 0) + (scale if idx_reg else 0)
+                steps.append(_norm(a_val, disp))
+                continue
+
+        op_tokens = [o.strip() for o in ops.split(",") if o.strip()]
+        imms = [_parse_int_lit(m.group(1)) for tok in op_tokens if not tok.startswith("[") for m in [_IMM_TOKEN_RE.fullmatch(tok)] if m]
+        if not imms:
+            # Also scan trailing immediate tokens like `#0x10` or `$16`
+            raw_imms = _IMM_TOKEN_RE.findall(re.sub(r"\[[^\]]*\]", " ", ops))
+            if raw_imms:
+                imms = [_parse_int_lit(raw_imms[-1])]
+
+        if mnem in {"add", "addi", "addiu", "addq", "addl", "addw", "addb"} and imms:
+            steps.append(_norm(1, imms[-1]))
+        elif mnem in {"sub", "subi", "subq", "subl", "subw", "subb"} and imms:
+            steps.append(_norm(1, -imms[-1]))
+        elif mnem in {"shl", "sal", "shlq", "shll", "sll", "slli", "lsl"}:
+            shift = imms[-1] if imms else 1
+            if 0 <= shift < 128:
+                steps.append(_norm(1 << shift, 0))
+        elif mnem in {"imul", "imull", "imulq", "mul"} and imms:
+            steps.append(_norm(imms[-1], 0))
+        elif mnem in {"xor", "xori", "xorq", "xorl", "eor"}:
+            if len(op_tokens) >= 2 and op_tokens[0].lower() == op_tokens[1].lower() and not imms:
+                steps.append(_norm(0, 0))
+            elif imms:
+                imm = imms[-1]
+                if imm == 0:
+                    steps.append(_norm(1, 0))
+                elif imm in (-1, 0xFFFFFFFF, 0xFFFFFFFFFFFFFFFF):
+                    steps.append(_norm(-1, -1))
+                else:
+                    steps.append(_norm(1, imm))
+
+    return steps
+
+
 # ============================================================================
 # 3. NIELSON-NIELSON-HANKIN (1999) + FX (Cosnard Ch. 4.2):
 #    Galois Connection Soundness & Polymorphic Region-Effect Gate
@@ -457,10 +579,18 @@ def accessible_volume_bounds(top_k_probs: Sequence[float], tau: float) -> Tuple[
     """
     if tau <= 0.0:
         raise ValueError("tau must be positive")
-    mass = sum(top_k_probs)
+    clean = [float(p) for p in top_k_probs if math.isfinite(float(p)) and float(p) > 0.0]
+    mass = math.fsum(clean)
+    if mass > 1.0 + 1e-12:
+        clean = [p / mass for p in clean]
+        mass = 1.0
     eps_k = max(0.0, 1.0 - mass)
-    a_min = sum(1 for p in top_k_probs if p >= tau)
-    extra_max = int(math.floor((eps_k + 1e-15) / tau))
+    a_min = sum(1 for p in clean if p > tau)
+    p_k = min(clean) if clean else 0.0
+    if min(p_k, eps_k) <= tau + 1e-12:
+        extra_max = 0
+    else:
+        extra_max = max(0, math.ceil(eps_k / tau - 1e-12) - 1)
     return (a_min, a_min + extra_max, eps_k)
 
 
@@ -733,10 +863,11 @@ class ZoeInverseSpineTests(unittest.TestCase):
 # ============================================================================
 
 def detect_environment() -> Dict[str, object]:
-    zoe_candidates = [Path("/home/cowboy/research/Zoe"), Path.cwd() / "Zoe"]
+    home = Path.home()
+    zoe_candidates = [home / "research" / "Zoe", Path.cwd() / "Zoe"]
     ablation_candidates = [
-        Path("/home/cowboy/ablation"),
-        Path("/home/cowboy/research/ablation"),
+        home / "ablation",
+        home / "research" / "ablation",
         Path.cwd() / "ablation",
     ]
     zoe_root = next((p for p in zoe_candidates if p.is_dir()), None)
@@ -767,8 +898,8 @@ def detect_environment() -> Dict[str, object]:
 
 
 def build_agy_mission_markdown(env: Dict[str, object], installed_spine_path: Path) -> str:
-    zoe_dir = env["zoe_root"] or "/home/cowboy/research/Zoe"
-    ablation_dir = env["ablation_root"] or "/home/cowboy/ablation"
+    zoe_dir = env["zoe_root"] or str(Path.home() / "research" / "Zoe")
+    ablation_dir = env["ablation_root"] or str(Path.home() / "ablation")
     return f"""# Antigravity CLI (`agy`) Execution Spec: Zoe + ABL∀TION Inverse-Reasoning Spine (`v1`)
 
 ## Detected Environment Grounding

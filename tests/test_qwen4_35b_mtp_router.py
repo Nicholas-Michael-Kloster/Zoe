@@ -68,10 +68,11 @@ def test_serve_command_ladder_avoids_hardcoded_ngl_99(tmp_path: Path) -> None:
     assert "Slice=background.slice" in unit_txt and "MemoryHigh=" not in unit_txt and "OOMScoreAdjust=" in unit_txt
 
 
-def test_zoe_desktop_partition_status_and_evaluate_api() -> None:
+def test_zoe_desktop_partition_status_and_evaluate_api(tmp_path: Path, monkeypatch) -> None:
     """Verify Zoe Desktop /api/zoe/partition/status, /evaluate, and #paneAblation UI elements."""
     import zoe_desktop as zd
 
+    monkeypatch.setenv("ZOE_STATE_DIR", str(tmp_path))
     code_st, st_doc = zd.handle_partition_status(repo_root=REPO_ROOT)
     assert code_st == 200
     assert st_doc["contract"] == "zoe-ablation-partition-ui/v1"
@@ -82,6 +83,7 @@ def test_zoe_desktop_partition_status_and_evaluate_api() -> None:
         {
             "mode": "zoe-partition",
             "escalate_to": "handoff",
+            "probe_local": False,
             "prompt": "Two possibilities on indirect vtable dispatch: unknown_sink",
             "context": {"func_addr": "0x401120", "imports": ["recv", "strcpy", "system"]},
         },

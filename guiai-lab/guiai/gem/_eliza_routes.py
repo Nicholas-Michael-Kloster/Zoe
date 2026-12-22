@@ -643,7 +643,7 @@ def _get_medgemma_ergo_status(handler: Any, _ctx: _ServerContext) -> None:
     raw_path = str(getattr(handler, "path", "") or "")
     qs = parse_qs(urlparse(raw_path).query)
     variant = (qs.get("variant") or ["E4B"])[0] or "E4B"
-    raw_backend = (qs.get("ergo_backend") or [None])[0]
+    raw_backend = (qs.get("ergo_backend") or [""])[0]
     ergo_backend = None if raw_backend in (None, "", "offline_default") else raw_backend
     allow_loopback = str((qs.get("allow_local_loopback") or ["false"])[0]).lower() in ("1", "true", "yes")
     allow_byo = str((qs.get("allow_byo_network") or ["false"])[0]).lower() in ("1", "true", "yes")

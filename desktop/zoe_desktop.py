@@ -3508,9 +3508,23 @@ def handle_partition_evaluate(
         eff_target = "handoff" if mode == "zoe-auto" else target
         # Keep UI preview at $0.00 unless user explicitly passes live_dispatch=True
         live_dispatch = bool(payload.get("live_dispatch", False))
+        probe_local = bool(payload.get("probe_local", True))
         run_target = eff_target if live_dispatch else "handoff"
+        state_dir = Path(os.environ.get("ZOE_STATE_DIR", Path.home() / ".zoe"))
+        cand_cfg_kwargs: dict[str, Any] = {
+            "escalate_to": run_target,
+            "offline_only": (mode == "zoe-auto"),
+            "probe_local": probe_local,
+            "cache_path": state_dir / "ablation_partition_cache.jsonl",
+            "ledger_path": str(state_dir / "ablation_partition_ledger.db"),
+            "prime_crux_cache_path": state_dir / "verified_prime_crux_cache.sqlite3",
+            "spine_log_path": state_dir / "ablation_inverse_spine_ledger.jsonl",
+        }
+        import inspect as _inspect
+
+        accepted_cfg_keys = set(_inspect.signature(PartitionConfig).parameters)
         wrapper = PartitionedAgentWrapper(
-            PartitionConfig(escalate_to=run_target, offline_only=(mode == "zoe-auto"), probe_local=True)
+            PartitionConfig(**{k: v for k, v in cand_cfg_kwargs.items() if k in accepted_cfg_keys})
         )
         res, dec = wrapper.run(prompt, context=ctx)
         return 200, {

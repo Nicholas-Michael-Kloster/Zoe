@@ -20,7 +20,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-VERSION = "v1.0.0"
+VERSION = "v1.1.0"
 
 
 def repo_root() -> Path:

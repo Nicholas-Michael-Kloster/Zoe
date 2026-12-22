@@ -171,7 +171,7 @@ def _zoe_snapshot(zoe_dir: Path) -> tuple[bool, tuple[tuple[str, bool, int | Non
         return (False, None)
     entries: list[tuple[str, bool, int | None, int | None]] = []
     for child in sorted(zoe_dir.iterdir(), key=lambda p: p.name):
-        if child.name == "chat":
+        if child.name == "chat" or child.name.startswith(("ablation_", "verified_prime_crux_cache")):
             continue
         is_dir = child.is_dir()
         st = child.stat()

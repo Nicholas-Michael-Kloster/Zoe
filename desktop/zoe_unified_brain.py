@@ -975,7 +975,7 @@ class EdgeKernelBridge:
         if self._rust_lib is not None:
             return float(self._rust_lib.zoe_rust_token_resonance(s_val, hm_val, dh_val, pv_val))
         goldilocks = s_val * math.exp(1.0 - s_val / 6.8) if s_val > 0.0 else 0.0
-        return math.exp(-1.0 * hm_val) * goldilocks * dh_val * (1.0 + 0.45 * pv_val)
+        return math.exp(-0.22 * hm_val) * goldilocks * dh_val * (1.0 + 0.45 * pv_val)
 
 
 # ---------------------------------------------------------------------------

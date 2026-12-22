@@ -1613,8 +1613,17 @@ class ZoeCognitiveLoopState:
             ]
             consensus = compute_theorem15_consensus(ensemble)
 
-            # 5. Eq 08: Capped-Tsallis KKT Bandpass Policy p*(x)
+            # 5. Eq 08: Capped-Tsallis KKT Bandpass Policy p*(x) + Paper #40 Cluster-Quotiented Bandpass KKT
             bandpass = solve_capped_tsallis(logits, alpha=1.75, lam=0.35, tau_max=0.35, tau_min=0.02)
+            cluster_bandpass = solve_cluster_bandpass_kkt(
+                logits,
+                units=list(PERSONA_KEYS),
+                tau_floor=0.02,
+                tau_max=0.35,
+                alpha=1.75,
+                lam=0.35,
+            )
+            bandpass["cluster_bandpass"] = cluster_bandpass
 
             # 6. Eq 09 & Eq 10: Poetic Resonance R(w) + Word Uniqueness U_K(W) on reply text
             language = compute_resonance_and_word_uniqueness(reply or prompt)
@@ -1707,6 +1716,7 @@ class ZoeCognitiveLoopState:
                 "stopping_theorem13": stopping,
                 "consensus_theorem15": consensus,
                 "bandpass_kkt": bandpass,
+                "cluster_bandpass": cluster_bandpass,
                 "language_resonance": language,
                 "autonomy": autonomy,
                 "super_equation": super_eq,
@@ -1828,7 +1838,10 @@ def evaluate_equation_sandbox(payload: Mapping[str, Any]) -> dict[str, Any]:
         normalize_simplex([p ** 0.85 for p in probs]),
     ]
     consensus = compute_theorem15_consensus(ensemble)
-    bandpass = solve_capped_tsallis([math.log(max(p, 1e-6)) + 6.0 for p in probs], tau_min=0.02, tau_max=0.35)
+    sandbox_q = [math.log(max(p, 1e-6)) + 6.0 for p in probs]
+    bandpass = solve_capped_tsallis(sandbox_q, tau_min=0.02, tau_max=0.35)
+    cluster_bandpass = solve_cluster_bandpass_kkt(sandbox_q, tau_floor=0.02, tau_max=0.35, alpha=1.75, lam=0.35)
+    bandpass["cluster_bandpass"] = cluster_bandpass
     language = compute_resonance_and_word_uniqueness(text)
     super_eq = compute_super_equation_step(
         spectral=spectral,
@@ -1861,6 +1874,7 @@ def evaluate_equation_sandbox(payload: Mapping[str, Any]) -> dict[str, Any]:
         "stopping_theorem13": stopping,
         "consensus_theorem15": consensus,
         "bandpass_kkt": bandpass,
+        "cluster_bandpass": cluster_bandpass,
         "language_resonance": language,
         "autonomy": autonomy,
         "super_equation": super_eq,

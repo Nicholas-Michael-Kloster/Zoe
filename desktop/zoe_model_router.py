@@ -2072,11 +2072,18 @@ def _run_eliza_gear1(prompt: str) -> str:
         pass
 
     try:
-        import zoe_equation_core as zeq
+        try:
+            import zoe_equation_core as zeq
+        except ImportError:
+            from desktop import zoe_equation_core as zeq  # type: ignore[no-redef]
 
-        ev = zeq.evaluate_zoe_turn(clean or "status", persona="zoe")
+        ev = zeq.evaluate_zoe_turn(
+            prompt=clean or "status",
+            reply="offline gear1 status",
+            selected_sister="zoe",
+        )
         a_tau = ev.get("metacognition", {}).get("a_tau", 1)
-        m4 = ev.get("metacognition", {}).get("m4_root", 0.5)
+        m4 = ev.get("metacognition", {}).get("m4_root_sharpness", 0.5)
         return (
             f"We verified your request offline ($0.00, A_tau={a_tau}, M4^(1/4)={m4}). "
             "No local neural daemon is active right now, so we are holding bounded Gear-1 advisory mode; "

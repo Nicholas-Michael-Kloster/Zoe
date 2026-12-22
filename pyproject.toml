@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zoe-ai"
-version = "1.0.0"
+version = "1.1.0"
 description = "Local AI assistant, unified desktop workbench, and Operational Metacognition white-box control engine"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -54,3 +54,45 @@ zoe-gate = "zoe_cli.cli:main_gate"
 
 [tool.setuptools.packages.find]
 include = ["zoe_cli*"]
+
+[tool.setuptools.package-data]
+zoe_cli = ["data/*.json"]
+
+[tool.pytest.ini_options]
+cache_dir = "/tmp/zoe_pytest_cache"
+pythonpath = [".", "guiai-lab", "components/zoe-metacognition/src"]
+markers = [
+  "tier0: Tier 0 suite self-checks",
+  "tier1: Tier 1 isolated feature happy-path E2E tests",
+  "tier2: Tier 2 boundary, corner, and negative-error E2E tests",
+  "tier3: Tier 3 pairwise cross-feature E2E tests",
+  "tier4: Tier 4 realistic multi-step workload E2E tests",
+  "tier5: Tier 5 adversarial white-box edge-case and regression tests",
+  "m1_fix: Targets M1 fix contract",
+  "m2_fix: Targets M2 fix contract",
+  "m3_target: Targets M3 3-Sister Council and Showcase Slice contract",
+  "m4_target: Targets M4 ablation and reverse-engineering suite contract",
+  "m1_hardening: Tests asserting M1 hardening fixes",
+  "m2_geos64: Tests asserting M2 GEOS64 deliverables and verifiers",
+  "wordchart: Area F1 WordChart tests",
+  "graph: Area F2 Graph chart engine tests",
+  "draw_plus: Area F3 Draw Plus and VDI codec tests",
+  "slideshow: Area F4 Offline Slide Show Player tests",
+  "anthology: Area F5 Anthology deliverables tests",
+  "ledger: Area F6 Clean-room presentations ledger tests",
+  "navigation: Area F7 Repository navigation docs tests",
+  "hygiene: Area F8 Constitutional attribution and hygiene tests",
+  "f1: Feature F1 Canonical 9-Sister Parity",
+  "f2: Feature F2 Hex-Mesh Roundtable and Theorem 15",
+  "f3: Feature F3 Multi-Peer CollaborationBridge",
+  "f4: Feature F4 Honeycomb Rooms Capsules and Lifecycle",
+  "f5: Feature F5 GEM Workbench 7th AES Pane",
+  "f6: Feature F6 Improvement Summary Doc and PPTX",
+  "f7: Feature F7 Constitutional Invariants and Elegance",
+  "baseline: Baseline C1-C33 observatory integrity checks",
+  "static: Static hygiene, em-dash, isolation, and provenance checks",
+  "r1: Requirement R1 novel experimental encryption method tests",
+  "r2: Requirement R2 unified all-family solver suite tests",
+  "r3: Requirement R3 visual diagrams and PowerPoint deck tests",
+  "r4: Requirement R4 safety, isolation, epistemic honesty, and formatting tests",
+]

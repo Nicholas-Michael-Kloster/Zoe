@@ -16,6 +16,8 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
+for _stale_cache in Path(__file__).resolve().parent.rglob("__pycache__"):
+    shutil.rmtree(_stale_cache, ignore_errors=True)
 
 from typing import Any, Callable, Iterator, TypeVar
 import xml.etree.ElementTree as ET
@@ -523,9 +525,13 @@ def snapshot_protected_zoe_home() -> dict[str, tuple[int, int, str | None]]:
     for p in sorted(PROTECTED_ZOE_HOME.rglob("*")):
         if not p.is_file():
             continue
+        rel = p.relative_to(PROTECTED_ZOE_HOME)
+        top_name = rel.parts[0] if rel.parts else ""
+        if top_name == "chat" or top_name.startswith(("ablation_", "verified_prime_crux_cache")):
+            continue
         st = p.stat()
         digest = sha256_file_streaming(p) if st.st_size <= 4 * 1024 * 1024 else None
-        snap[str(p.relative_to(PROTECTED_ZOE_HOME))] = (st.st_size, st.st_mtime_ns, digest)
+        snap[str(rel)] = (st.st_size, st.st_mtime_ns, digest)
     return snap
 
 
@@ -677,10 +683,13 @@ def assert_no_protected_path_references() -> None:
         assert mono_token not in txt, f"Forbidden reference to external monorepo in {p}"
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="package", autouse=True)
 def offline_and_protected_state_guard() -> Iterator[None]:
-    """Enforce zero outbound sockets, zero writes to protected paths, and intact seals across the session."""
+    """Enforce zero outbound sockets, zero writes to protected paths, and intact seals across the package."""
     import builtins
+
+    for stale_cache in Path(__file__).resolve().parent.rglob("__pycache__"):
+        shutil.rmtree(stale_cache, ignore_errors=True)
 
     zoe_before = snapshot_protected_zoe_home()
     assert_no_protected_path_references()

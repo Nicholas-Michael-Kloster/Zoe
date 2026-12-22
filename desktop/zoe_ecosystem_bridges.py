@@ -451,7 +451,7 @@ def _compute_edge_token_resonance(bridge: Any, s: float, h_m: float, dh: float, 
         fn.restype = ctypes.c_double
         return float(fn(s, h_m, dh, phi))
     goldilocks = s * math.exp(1.0 - s / 6.8) if s > 0.0 else 0.0
-    return math.exp(-1.0 * h_m) * goldilocks * dh * (1.0 + 0.45 * phi)
+    return math.exp(-0.22 * h_m) * goldilocks * dh * (1.0 + 0.45 * phi)
 
 
 def _run_ecosystem_doctor_domain(

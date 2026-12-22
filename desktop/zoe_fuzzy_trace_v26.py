@@ -165,46 +165,101 @@ def _normalize_simplex(weights: Sequence[float]) -> list[float]:
     return sorted([w / total for w in pos], reverse=True)
 
 
+def _load_reconstruct_topk_simplex() -> Any:
+    try:
+        from desktop.zoe_whitebox_control_signal import (
+            extract_answer_token_distributions as _ext_steps,
+            reconstruct_topk_simplex as _recon,
+        )
+    except ImportError:
+        from zoe_whitebox_control_signal import (  # type: ignore[no-redef]
+            extract_answer_token_distributions as _ext_steps,
+            reconstruct_topk_simplex as _recon,
+        )
+    return _recon, _ext_steps
+
+
 def extract_top_probs_from_logprobs(
     top_logprobs: Any,
     *,
     fallback_text: str = "",
 ) -> tuple[list[float], bool]:
     """Extract sorted Top-K probability masses from white-box top_logprobs (preserving residual tail mass)."""
+    recon, ext_steps = _load_reconstruct_topk_simplex()
+
     if isinstance(top_logprobs, Mapping) and top_logprobs:
-        vals: list[float] = []
-        any_pos_prob = any(isinstance(x, (int, float)) and 0.0 < float(x) <= 1.0 for x in top_logprobs.values())
-        for raw_v in top_logprobs.values():
-            try:
+        if "top_logprobs" in top_logprobs and isinstance(top_logprobs["top_logprobs"], (list, tuple, Mapping)):
+            return extract_top_probs_from_logprobs(top_logprobs["top_logprobs"], fallback_text=fallback_text)
+        if ("logprob" in top_logprobs and top_logprobs["logprob"] is not None) or (
+            "prob" in top_logprobs and top_logprobs["prob"] is not None
+        ):
+            # Single OpenAI-style {"token": "1", "logprob": -1.27} entry: never float() the "token" string!
+            simplex = recon([top_logprobs])
+            vals = [p for p in simplex.probs if p > 0.0]
+            if vals:
+                return vals, True
+        else:
+            # Token -> numeric probability or logprob mapping (ignore non-numeric / bool values)
+            pairs: list[tuple[str, float]] = []
+            for k_tok, raw_v in top_logprobs.items():
+                if isinstance(raw_v, bool) or not isinstance(raw_v, (int, float)):
+                    continue
                 fv = float(raw_v)
-            except (TypeError, ValueError):
-                continue
-            if not math.isfinite(fv):
-                continue
-            prob = fv if (any_pos_prob and 0.0 < fv <= 1.0) else math.exp(max(-60.0, min(0.0, fv)))
-            if prob > 0.0:
-                vals.append(prob)
-        if vals:
-            vals.sort(reverse=True)
-            s = sum(vals)
-            if s > 1.0 + 1e-6:
-                vals = [v / s for v in vals]
-            return vals, True
+                if math.isfinite(fv):
+                    pairs.append((str(k_tok), fv))
+            if pairs:
+                are_probs = all(v >= 0.0 for _, v in pairs) and any(0.0 < v <= 1.0 for _, v in pairs)
+                simplex = recon(pairs, inputs_are_probs=are_probs)
+                vals = [p for p in simplex.probs if p > 0.0]
+                if vals:
+                    return vals, True
 
     if isinstance(top_logprobs, (list, tuple)) and top_logprobs:
         step0 = top_logprobs[0]
         if isinstance(step0, Mapping):
-            return extract_top_probs_from_logprobs(step0, fallback_text=fallback_text)
-        vals = []
-        for item in top_logprobs:
-            if isinstance(item, (int, float)) and math.isfinite(float(item)) and float(item) > 0.0:
-                vals.append(float(item))
-        if vals:
-            vals.sort(reverse=True)
-            s = sum(vals)
-            if s > 1.0 + 1e-6:
-                vals = [v / s for v in vals]
-            return vals, True
+            if "top_logprobs" in step0:
+                clean_steps = ext_steps(top_logprobs)  # type: ignore[arg-type]
+                if clean_steps:
+                    active_top = next((tl for tok, tl in clean_steps if tok.strip()), clean_steps[0][1])
+                    simplex = recon(active_top)
+                    vals = [p for p in simplex.probs if p > 0.0]
+                    if vals:
+                        return vals, True
+            elif any(("logprob" in it or "prob" in it) for it in top_logprobs if isinstance(it, Mapping)):
+                dict_entries = [it for it in top_logprobs if isinstance(it, Mapping)]
+                simplex = recon(dict_entries)
+                vals = [p for p in simplex.probs if p > 0.0]
+                if vals:
+                    return vals, True
+            else:
+                return extract_top_probs_from_logprobs(step0, fallback_text=fallback_text)
+        elif isinstance(step0, tuple) and len(step0) >= 2:
+            tup_entries: list[tuple[str, float]] = []
+            for it in top_logprobs:
+                if isinstance(it, tuple) and len(it) >= 2 and not isinstance(it[1], bool) and isinstance(it[1], (int, float)):
+                    fv = float(it[1])
+                    if math.isfinite(fv):
+                        tup_entries.append((str(it[0]), fv))
+            if tup_entries:
+                are_probs = all(v >= 0.0 for _, v in tup_entries) and any(v > 0.0 for _, v in tup_entries)
+                simplex = recon(tup_entries, inputs_are_probs=are_probs)
+                vals = [p for p in simplex.probs if p > 0.0]
+                if vals:
+                    return vals, True
+        else:
+            num_entries = [
+                float(item)
+                for item in top_logprobs
+                if not isinstance(item, bool) and isinstance(item, (int, float)) and math.isfinite(float(item))
+            ]
+            if num_entries:
+                has_negative = any(v < 0.0 for v in num_entries)
+                are_probs = (not has_negative) and any(v > 0.0 for v in num_entries)
+                if has_negative or are_probs:
+                    simplex = recon(num_entries, inputs_are_probs=are_probs)
+                    vals = [p for p in simplex.probs if p > 0.0]
+                    if vals:
+                        return vals, True
 
     toks = _tokenize_content(fallback_text)
     if not toks:
@@ -233,35 +288,45 @@ def compute_eq18_topk_phi4_bounds(
     if not cleaned:
         cleaned = [1.0]
     k = len(cleaned)
-    n_total = max(k + 1, int(vocab_size))
+    n_total = max(k, int(vocab_size))
     top_sum = sum(cleaned)
     if top_sum > 1.0:
         cleaned = [p / top_sum for p in cleaned]
         top_sum = 1.0
     eps_k = max(0.0, 1.0 - top_sum)
+    rem_tokens = max(0, n_total - k)
+    if rem_tokens == 0:
+        eps_k = 0.0
     p_k = cleaned[-1]
     s4_top = sum(p * p * p * p for p in cleaned)
 
-    rem_tokens = max(1, n_total - k)
-    lower_m4 = s4_top + (eps_k ** 4) / (float(rem_tokens) ** 3)
-
-    p_max = min(p_k, eps_k)
-    if p_max <= 1e-15 or eps_k <= 1e-15:
+    if rem_tokens == 0 or eps_k <= 1e-15:
+        lower_m4 = s4_top
         upper_m4 = s4_top
     else:
-        q_packed = min(rem_tokens, int(eps_k // p_max))
-        r_packed = max(0.0, eps_k - q_packed * p_max)
-        if q_packed >= rem_tokens:
-            r_packed = 0.0
-        upper_m4 = s4_top + q_packed * (p_max ** 4) + (r_packed ** 4)
+        lower_m4 = s4_top + (eps_k ** 4) / (float(rem_tokens) ** 3)
+        p_max = min(p_k, eps_k)
+        if p_max <= 1e-15:
+            upper_m4 = lower_m4
+        else:
+            q_packed = min(rem_tokens, int(eps_k // p_max))
+            r_packed = max(0.0, eps_k - q_packed * p_max)
+            if q_packed >= rem_tokens:
+                upper_m4 = lower_m4
+            else:
+                upper_m4 = s4_top + q_packed * (p_max ** 4) + (r_packed ** 4)
 
     phi4_min = lower_m4 ** 0.25
     phi4_max = max(phi4_min, upper_m4 ** 0.25)
     phi4_mid = 0.5 * (phi4_min + phi4_max)
 
-    a_tau_observed = sum(1 for p in cleaned if p >= tau)
-    max_extra_survivors = int(eps_k // tau) if (tau > 0.0 and p_k >= tau) else 0
-    a_tau_min = max(1, a_tau_observed) if cleaned[0] >= tau else a_tau_observed
+    a_tau_observed = sum(1 for p in cleaned if p > tau)
+    max_extra_survivors = (
+        min(rem_tokens, max(0, math.ceil(eps_k / tau - 1e-12) - 1))
+        if (tau > 0.0 and rem_tokens > 0 and min(p_k, eps_k) > tau + 1e-12)
+        else 0
+    )
+    a_tau_min = a_tau_observed
     a_tau_max = min(n_total, a_tau_observed + max_extra_survivors)
 
     return {
@@ -506,7 +571,7 @@ def _analyze_active_situation_graph(
         pad = 1.0 / float(len(units))
         probs = _normalize_simplex([pad for _ in units])
 
-    active_idx = [i for i, p in enumerate(probs[: len(units)]) if p >= tau_star]
+    active_idx = [i for i, p in enumerate(probs[: len(units)]) if p > tau_star]
     if not active_idx:
         active_idx = [0]
     active_idx = active_idx[:12]
@@ -654,7 +719,7 @@ def audit_counterfactual_citations_eq16(
             lead_mass = min(0.96, 0.60 + 0.36 * grounding_strength)
             rival_mass = (1.0 - lead_mass) / float(max(1, m_hyp - 1))
             post_probs = [lead_mass] + [rival_mass for _ in range(m_hyp - 1)]
-            surviving = max(1, sum(1 for p in post_probs if p >= eff_tau))
+            surviving = max(1, sum(1 for p in post_probs if p > eff_tau))
             if surviving == 1:
                 v_with_src = 1.0
             else:

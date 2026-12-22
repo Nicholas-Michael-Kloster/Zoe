@@ -1261,7 +1261,7 @@ def hospital_lifelines_cascade(
 # ---------------------------------------------------------------------------
 
 S_STAR_DEFAULT: float = 6.8
-LAMBDA_METER_DEFAULT: float = 1.0
+LAMBDA_METER_DEFAULT: float = 0.22
 GAMMA_VOICE_DEFAULT: float = 0.45
 
 tight_strict_upper_bound = markov_upper_bound
@@ -2231,7 +2231,7 @@ def run_self_test() -> dict[str, Any]:
     assert mh["counts_by_h"] == [1, 3, 3] and mh["delayed_fork_detected"] is True
 
     r_val = token_resonance(6.8, 0.2, 1.2, 0.3)
-    assert abs(r_val - 7.582756742707036) <= 1e-12
+    assert abs(r_val - (math.exp(-0.22 * 0.2) * 6.8 * 1.2 * (1.0 + 0.45 * 0.3))) <= 1e-12
     assert detect_fast_map_crossover([0.05] * 20, [0.60, 0.22] + [0.18 / 18.0] * 18)["crossover"] is True
 
     # Verify newly reconciled superset operators
