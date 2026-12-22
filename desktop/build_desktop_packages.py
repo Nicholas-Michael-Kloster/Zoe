@@ -72,9 +72,22 @@ def _copy_shared_desktop_modules(root: Path, dest_dir: Path, *, include_linux_li
         "zoe_unified_brain.py",
         "zoe_gap_bridges.py",
         "zoe_ecosystem_bridges.py",
+        "zoe_fuzzy_trace_v26.py",
+        "zoe_whitebox_control_signal.py",
+        "zoe_nuclide_bridge.py",
+        "zoe_inverse_spine_v1.py",
+        "zoe_nielson_analysis_v1.py",
+        "zoe_zuse_complexity_v1.py",
+        "zoe_hromkovic_cc_v1.py",
+        "zoe_cosnard_dist_v1.py",
+        "zoe_leighton_par_v1.py",
+        "zoe_crc_prob_method_v1.py",
+        "zoe_crc_membrane_otis_v1.py",
         "desktop_home.html",
     ):
-        shutil.copy2(root / "desktop" / mod, dest_dir / mod)
+        src_mod = root / "desktop" / mod
+        if src_mod.is_file():
+            shutil.copy2(src_mod, dest_dir / mod)
 
     nuclide_src = root / "assets" / "branding" / "nuclide"
     if nuclide_src.is_dir():

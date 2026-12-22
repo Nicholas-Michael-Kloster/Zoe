@@ -48,13 +48,13 @@ Whenever new work is completed (including remaining Books #6-#8: Nielson-Nielson
 2. Run deterministic + live verification suites:
    ```bash
    # Ablation unit tests & deterministic 30-task Merkle benchmarks (91.26% + 96.28%)
-   cd /home/cowboy/research/ablation
+   cd "$ABLATION_ROOT"
    python3 -m pytest tests/test_zoe_default_and_partition_wrapper.py tests/test_zoe_stem_and_byo_agent.py -q
    python3 tools/run_partition_benchmark.py --verify
-   python3 tools/run_partition_benchmark.py --verify --inverse-spine --out-dir /home/cowboy/research/Zoe/evidence/qwen4-partition-benchmark
+   python3 tools/run_partition_benchmark.py --verify --inverse-spine --out-dir "$ZOE_ROOT/evidence/qwen4-partition-benchmark"
 
    # Zoe live 7-proof 6-engine suite against :8088, :11434, & :8770 (writes + SHA-384 seals evidence)
-   cd /home/cowboy/research/Zoe
+   cd "$ZOE_ROOT"
    python3 tools/run_inverse_spine_live_proof.py --live
    python3 tools/run_inverse_spine_live_proof.py --verify
    python3 tools/generate_ablation_inverse_traces_v1.py --verify
@@ -69,9 +69,9 @@ Whenever new work is completed (including remaining Books #6-#8: Nielson-Nielson
    - Render slides via `soffice --headless --convert-to pdf` + `pdftoppm -png` into scratch space and visually confirm zero clipping or overlapping text.
 
 ### Stage 4: Documentation Audit & Multi-Repo GitHub Sync
-1. Keep local `README.md`, `docs/INDEX.md`, `ablation/docs/reference-modules/zoe-equation-partitioning.md`, and `/home/cowboy/docs/` synchronized; pass:
+1. Keep local `README.md`, `docs/INDEX.md`, `ablation/docs/reference-modules/zoe-equation-partitioning.md`, and local workstation manuals synchronized; pass:
    ```bash
-   /home/cowboy/bin/zoe-doc-audit --fail-under 95
+   zoe-doc-audit --fail-under 95
    ```
 2. Audit ToS/secret hygiene (`github_tos_audit.py`), preserve `ABL∀TION`'s `## Capabilities` drawers 100% intact, fetch/reconcile `origin/main` cleanly, and push via active `Ablation-Tool` keyring profile to:
    - `https://github.com/Nicholas-Michael-Kloster/Zoe`
@@ -82,14 +82,14 @@ Whenever new work is completed (including remaining Books #6-#8: Nielson-Nielson
 - **IP-Lock Boundary (`tests/secret-sauce-ip-lock.test.mjs`):** Never store `.pptx`, `.csv`, `.scad`, `.stl`, or `.iso` binaries inside `nuclide-research.com`. Host all `.pptx` presentations inside `Nicholas-Michael-Kloster/Zoe/docs/` and link cleanly via `https://github.com/Nicholas-Michael-Kloster/Zoe/blob/main/docs/<deck>.pptx` (and raw download URLs) on `/evidence/` and `/research/`.
 - **Exact Build, Audit & Publish Sequence:**
   ```bash
-  cd /home/cowboy/research/nuclide-research.com
+  cd "$SITE_ROOT"
   python3 tools/build_research_site.py
   python3 reseal.py
   sha256sum -c SHA256SUMS.site
   node --test tests/*.test.mjs
-  /home/cowboy/security-tools/bin/python3 tests/playwright_audit.py
+  python3 tests/playwright_audit.py
   ```
-  Mirror to `/media/cowboy/research/nuclide-research.com`, push `main`, rebuild `< 485 KB` single-file embeds via `build_v51_google_sites_embeds.py`, verify `sha256sum -c SHA256SUMS.portals`, and publish via `publish_nuclide_google_sites.py` when Brave CDP `:9222` is online.
+  Mirror to the backup repository checkout, push `main`, rebuild `< 485 KB` single-file embeds via `build_v51_google_sites_embeds.py`, verify `sha256sum -c SHA256SUMS.portals`, and publish via `publish_nuclide_google_sites.py` when Brave CDP `:9222` is online.
 
 ---
 
