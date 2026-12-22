@@ -1020,6 +1020,7 @@ __all__ = [
     "compute_adaptive_tau_star",
     "compute_eq18_topk_phi4_bounds",
     "compute_thm12_value_quadrature",
+    "evaluate_cluster_bandpass_and_stagnation",
     "evaluate_inverse_spine_v1_audit",
     "evaluate_qwen4_gemma4_thm15",
     "extract_top_probs_from_logprobs",
@@ -1385,3 +1386,65 @@ def evaluate_whitebox_partition_gate(
         reference_probs=reference_probs,
         context=context,
     ).to_dict()
+
+
+def evaluate_cluster_bandpass_and_stagnation(
+    qualities: Sequence[float],
+    units: Sequence[str] | None = None,
+    *,
+    v_tau_t_history: Sequence[float] | None = None,
+    d_k_history: Sequence[float] | None = None,
+    tau_floor: float = 0.02,
+    tau_max: float = 0.20,
+    alpha: float = 2.0,
+    lam: float = 0.35,
+    diffusion_t: float = 0.85,
+    sim_edge_threshold: float = 0.20,
+    similarity_matrix: Sequence[Sequence[float]] | None = None,
+    cluster_labels: Sequence[Any] | None = None,
+    v_floor: float = 1.30,
+    d_k_eps: float = 0.02,
+    min_stop_rounds: int = 4,
+    citation_delta_v: float | None = None,
+) -> dict[str, Any]:
+    """Compose EQ-09 Cluster-Quotiented Bandpass KKT with EQ-15 Heat-Trace Volume and Bicameral Stagnation Gate."""
+    try:
+        from desktop.zoe_equation_core import (
+            evaluate_bicameral_stagnation_gate as _eval_stag,
+            solve_cluster_bandpass_kkt as _solve_cb,
+        )
+    except ImportError:
+        from zoe_equation_core import (  # type: ignore[no-redef]
+            evaluate_bicameral_stagnation_gate as _eval_stag,
+            solve_cluster_bandpass_kkt as _solve_cb,
+        )
+
+    cb = _solve_cb(
+        qualities,
+        units=units,
+        tau_floor=tau_floor,
+        tau_max=tau_max,
+        alpha=alpha,
+        lam=lam,
+        diffusion_t=diffusion_t,
+        sim_edge_threshold=sim_edge_threshold,
+        similarity_matrix=similarity_matrix,
+        cluster_labels=cluster_labels,
+    )
+    vh = list(v_tau_t_history) if v_tau_t_history is not None else [float(cb["v_tau_t"])]
+    dh = list(d_k_history) if d_k_history is not None else [0.05] * len(vh)
+    gate = _eval_stag(
+        vh,
+        dh,
+        v_floor=v_floor,
+        d_k_eps=d_k_eps,
+        min_stop_rounds=min_stop_rounds,
+        citation_delta_v=citation_delta_v,
+        active_survivors=int(cb["active_survivors_a_tau"]),
+    )
+    return {
+        "contract": "zoe-fuzzy-trace-cluster-bandpass/v1",
+        "cluster_bandpass_kkt": cb,
+        "bicameral_stagnation_gate": gate,
+        "safety_invariants": dict(SAFETY_INVARIANTS_V26),
+    }

@@ -631,6 +631,319 @@ def solve_capped_tsallis(
     }
 
 
+def _log_sum_exp(vals: Sequence[float]) -> float:
+    if not vals:
+        return -1e9
+    m = max(vals)
+    return m + math.log(math.fsum(math.exp(v - m) for v in vals))
+
+
+def _mat_mul_sq(a: Sequence[Sequence[float]], b: Sequence[Sequence[float]]) -> list[list[float]]:
+    n = len(a)
+    out = [[0.0] * n for _ in range(n)]
+    for i in range(n):
+        ai = a[i]
+        oi = out[i]
+        for k in range(n):
+            aik = ai[k]
+            if aik == 0.0:
+                continue
+            bk = b[k]
+            for j in range(n):
+                oi[j] += aik * bk[j]
+    return out
+
+
+def _trace_exp_neg_t_laplacian(lap: Sequence[Sequence[float]], t: float = 0.85) -> float:
+    """Exact scaling-and-squaring matrix exponential trace Tr(exp(-t * L))."""
+    n = len(lap)
+    if n == 0:
+        return 0.0
+    if n == 1:
+        return math.exp(-t * lap[0][0])
+    # Matrix infinity norm of A = -t * L
+    a = [[-t * lap[i][j] for j in range(n)] for i in range(n)]
+    norm_inf = max(math.fsum(abs(x) for x in row) for row in a)
+    s = max(0, int(math.ceil(math.log2(max(1.0, norm_inf / 0.5)))))
+    scale = 2.0 ** (-s)
+    a_s = [[x * scale for x in row] for row in a]
+    # Order-10 Taylor series on scaled matrix (||A_s||_inf <= 0.5 -> truncation < 1e-13)
+    res = [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]
+    term = [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]
+    for k in range(1, 13):
+        term = _mat_mul_sq(term, a_s)
+        inv_k = 1.0 / float(k)
+        for i in range(n):
+            for j in range(n):
+                term[i][j] *= inv_k
+                res[i][j] += term[i][j]
+    for _ in range(s):
+        res = _mat_mul_sq(res, res)
+    return float(math.fsum(res[i][i] for i in range(n)))
+
+
+def _jaccard_units(a_text: str, b_text: str) -> float:
+    sa = {tok.lower() for tok in _TOKEN_RE.findall(a_text or "") if len(tok) >= 3}
+    sb = {tok.lower() for tok in _TOKEN_RE.findall(b_text or "") if len(tok) >= 3}
+    if not sa or not sb:
+        return 0.0
+    inter = len(sa & sb)
+    union = len(sa | sb)
+    return float(inter) / float(union) if union else 0.0
+
+
+def solve_cluster_bandpass_kkt(
+    qualities: Sequence[float],
+    units: Sequence[str] | None = None,
+    *,
+    tau_floor: float = 0.02,
+    tau_max: float = 0.20,
+    alpha: float = 2.0,
+    lam: float = 0.35,
+    diffusion_t: float = 0.85,
+    sim_edge_threshold: float = 0.20,
+    similarity_matrix: Sequence[Sequence[float]] | None = None,
+    cluster_labels: Sequence[Any] | None = None,
+) -> dict[str, Any]:
+    """EQ-09 compose EQ-15: Cluster-Quotiented Bandpass KKT over Active-Subgraph Laplacian clusters.
+
+    Prevents synonym-splitting bypass of token-level tau_max by quotienting active survivors
+    A_{tau_floor}(p) via L_tau = D_tau - S_tau into semantic equivalence classes {C_1, ..., C_m},
+    computing cluster evidence Q_clust(C_c) = ln sum_{x in C_c} exp(Q(x)), and solving Capped-Tsallis
+    KKT over the cluster simplex with exact 0.00% sub-floor tail leak.
+    """
+    q_vals = [_as_finite_float(q, "quality") for q in qualities]
+    n = len(q_vals)
+    if n == 0:
+        raise ValueError("qualities must be non-empty")
+    if units is not None and len(units) != n:
+        raise ValueError("units length must match qualities length")
+    if cluster_labels is not None and len(cluster_labels) != n:
+        raise ValueError("cluster_labels length must match qualities length")
+    if similarity_matrix is not None and (len(similarity_matrix) != n or any(len(r) != n for r in similarity_matrix)):
+        raise ValueError("similarity_matrix must be square n x n")
+
+    # 1. Baseline softmax over raw candidates for superlevel filtering (EQ-01)
+    q_max = max(q_vals)
+    exp_q = [math.exp(q - q_max) for q in q_vals]
+    sum_exp = math.fsum(exp_q)
+    raw_probs = [e / sum_exp for e in exp_q]
+
+    active_idx = [i for i, p in enumerate(raw_probs) if p > tau_floor]
+    abstain_floor = False
+    if not active_idx:
+        best_i = max(range(n), key=lambda i: q_vals[i])
+        active_idx = [best_i]
+        abstain_floor = True
+
+    m_act = len(active_idx)
+    # 2. Active-subgraph similarity matrix & graph Laplacian L_tau = D_tau - W (EQ-15)
+    w = [[0.0] * m_act for _ in range(m_act)]
+    adj: list[list[int]] = [[] for _ in range(m_act)]
+    for i in range(m_act):
+        gi = active_idx[i]
+        for j in range(i + 1, m_act):
+            gj = active_idx[j]
+            sim = 0.0
+            if cluster_labels is not None:
+                sim = 1.0 if cluster_labels[gi] == cluster_labels[gj] else 0.0
+            elif similarity_matrix is not None:
+                sim = max(0.0, float(similarity_matrix[gi][gj]))
+            elif units is not None:
+                sim = _jaccard_units(units[gi], units[gj])
+            if sim >= sim_edge_threshold and sim > 0.0:
+                w[i][j] = sim
+                w[j][i] = sim
+                adj[i].append(j)
+                adj[j].append(i)
+
+    lap = [[0.0] * m_act for _ in range(m_act)]
+    for i in range(m_act):
+        lap[i][i] = math.fsum(w[i])
+        for j in range(m_act):
+            if i != j:
+                lap[i][j] = -w[i][j]
+
+    v_tau_t = _trace_exp_neg_t_laplacian(lap, t=diffusion_t)
+
+    # 3. Connected equivalence classes {C_1, ..., C_m} (dim ker(L_tau))
+    visited = [False] * m_act
+    raw_comps: list[list[int]] = []
+    for start in range(m_act):
+        if visited[start]:
+            continue
+        comp: list[int] = []
+        stack = [start]
+        visited[start] = True
+        while stack:
+            cur = stack.pop()
+            comp.append(active_idx[cur])
+            for nxt in adj[cur]:
+                if not visited[nxt]:
+                    visited[nxt] = True
+                    stack.append(nxt)
+        comp.sort()
+        raw_comps.append(comp)
+
+    # 4. Aggregate cluster evidence Q_clust(C_c) = ln sum_{x in C_c} exp(Q(x))
+    q_clust = [_log_sum_exp([q_vals[idx] for idx in comp]) for comp in raw_comps]
+    kkt = solve_capped_tsallis(
+        q_clust,
+        alpha=alpha,
+        lam=lam,
+        tau_max=tau_max,
+        tau_min=tau_floor,
+    )
+    p_clust = [float(x) for x in kkt["probs"]]
+    eff_cap = float(kkt["tau_max"])
+    min_required_clusters = math.ceil((1.0 / max(1e-6, tau_max)) - 1e-12)
+
+    # 5. Project cluster probabilities back to tokens (both gist-concentrated & within-cluster softmax)
+    token_probs_gist = [0.0] * n
+    token_probs_within_softmax = [0.0] * n
+    clusters_out: list[dict[str, Any]] = []
+    for c_idx, comp in enumerate(raw_comps):
+        pc = p_clust[c_idx]
+        if units is not None:
+            viable = [i for i in comp if len((units[i] or "").strip()) >= 12] or comp
+            gist_idx = min(viable, key=lambda i: (len(units[i] or ""), -q_vals[i]))
+            gist_text = units[gist_idx]
+        else:
+            gist_idx = max(comp, key=lambda i: q_vals[i])
+            gist_text = f"candidate_{gist_idx}"
+        token_probs_gist[gist_idx] = pc
+
+        cq = [q_vals[i] for i in comp]
+        cq_max = max(cq)
+        cexp = [math.exp(v - cq_max) for v in cq]
+        csum = math.fsum(cexp)
+        for loc_i, orig_i in enumerate(comp):
+            token_probs_within_softmax[orig_i] = pc * (cexp[loc_i] / csum)
+
+        clusters_out.append({
+            "cluster_id": f"C{c_idx + 1}",
+            "member_indices": comp,
+            "member_count": len(comp),
+            "q_clust": round(q_clust[c_idx], 6),
+            "cluster_prob": round(pc, 6),
+            "gist_index": gist_idx,
+            "gist_representative": gist_text,
+        })
+
+    clusters_out.sort(key=lambda c: (-float(c["cluster_prob"]), -float(c["q_clust"])))
+    surviving_clusters = sum(1 for pc in p_clust if pc > 0.0)
+    max_cluster_prob = max(p_clust) if p_clust else 0.0
+    sub_floor_tail_leak = math.fsum(pc for pc in p_clust if 0.0 < pc < tau_floor)
+
+    return {
+        "contract": "zoe-cluster-bandpass-kkt/v1",
+        "active_survivors_a_tau": m_act,
+        "v_tau_t": round(v_tau_t, 6),
+        "cluster_count_c_tau": len(raw_comps),
+        "surviving_clusters": surviving_clusters,
+        "min_required_clusters": min_required_clusters,
+        "tau_floor": tau_floor,
+        "requested_tau_max": tau_max,
+        "effective_tau_max": eff_cap,
+        "alpha": float(kkt["alpha"]),
+        "lam": float(kkt["lam"]),
+        "mu_star": kkt["mu_star"],
+        "kkt_residual": kkt["kkt_residual"],
+        "max_cluster_prob": round(max_cluster_prob, 6),
+        "cluster_tail_leak": round(sub_floor_tail_leak, 6),
+        "monopoly_cap_satisfied": max_cluster_prob <= tau_max + 1e-6,
+        "abstain_and_widen": bool(abstain_floor or len(raw_comps) < min_required_clusters),
+        "cluster_probs": [round(x, 6) for x in p_clust],
+        "token_probs_gist": [round(x, 6) for x in token_probs_gist],
+        "token_probs_within_softmax": [round(x, 6) for x in token_probs_within_softmax],
+        "clusters": clusters_out,
+    }
+
+
+def evaluate_bicameral_stagnation_gate(
+    v_tau_t_history: Sequence[float],
+    d_k_history: Sequence[float],
+    *,
+    v_floor: float = 1.30,
+    d_k_eps: float = 0.02,
+    min_stop_rounds: int = 4,
+    citation_delta_v: float | None = None,
+    active_survivors: int | None = None,
+) -> dict[str, Any]:
+    """Bicameral Policy Gate (EQ-05 + EQ-16 + EQ-17 + THM-13 + THM-15) for closed-loop multi-LLM collapse.
+
+    Detects semantic stagnation deterministically when V_{tau*,t} <= v_floor and cross-family D_K <= d_k_eps
+    for at least min_stop_rounds (S_min = 4, THM-13 collision stopping), halting wasted self-talk and requiring
+    external open-loop injection proven to expand meaning (EQ-16 Delta V^{cite}(d) > 0).
+    """
+    v_hist = [_as_finite_float(v, "v_tau_t") for v in v_tau_t_history]
+    d_hist = [_as_finite_float(d, "d_k") for d in d_k_history]
+    n_rounds = min(len(v_hist), len(d_hist))
+    if n_rounds == 0:
+        return {
+            "contract": "zoe-bicameral-stagnation-gate/v1",
+            "gate_state": "ABSTAIN_AND_WIDEN",
+            "halt_closed_loop": True,
+            "stagnation_streak": 0,
+            "rounds_observed": 0,
+            "open_loop_injection_verified": False,
+            "reason": "empty_trajectory_history",
+        }
+
+    # Count trailing consecutive collapsed rounds
+    streak = 0
+    for idx in range(n_rounds - 1, -1, -1):
+        if v_hist[idx] <= v_floor and d_hist[idx] <= d_k_eps:
+            streak += 1
+        else:
+            break
+
+    latest_v = v_hist[n_rounds - 1]
+    latest_d = d_hist[n_rounds - 1]
+    stagnated = streak >= max(1, int(min_stop_rounds))
+    open_loop_verified = citation_delta_v is not None and float(citation_delta_v) > 0.0
+
+    if active_survivors is not None and int(active_survivors) == 0:
+        gate_state = "ABSTAIN_AND_WIDEN"
+        halt = True
+        reason = "zero_craft_floor_survivors"
+    elif stagnated and open_loop_verified:
+        gate_state = "OPEN_LOOP_VERIFIED"
+        halt = False
+        reason = "external_citation_expanded_situation_volume"
+    elif stagnated:
+        gate_state = "HALT_RE_SEARCH" if citation_delta_v is None else "HALT_CLARIFY_Z"
+        halt = True
+        reason = (
+            "closed_loop_semantic_collapse_detected"
+            if citation_delta_v is None
+            else "citation_failed_counterfactual_delta_v_check"
+        )
+    else:
+        gate_state = "CONTINUE_EXPLORE"
+        halt = False
+        reason = "semantic_exploration_active"
+
+    out: dict[str, Any] = {
+        "contract": "zoe-bicameral-stagnation-gate/v1",
+        "gate_state": gate_state,
+        "halt_closed_loop": halt,
+        "rounds_observed": n_rounds,
+        "latest_v_tau_t": round(latest_v, 6),
+        "latest_d_k": round(latest_d, 6),
+        "v_floor": v_floor,
+        "d_k_eps": d_k_eps,
+        "min_stop_rounds": int(min_stop_rounds),
+        "stagnation_streak": streak,
+        "citation_delta_v": round(float(citation_delta_v), 6) if citation_delta_v is not None else None,
+        "open_loop_injection_verified": open_loop_verified,
+        "reason": reason,
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+    out["receipt_sha384"] = _sha384_hex(out)
+    return out
+
+
 def _estimate_syllables(word: str) -> int:
     w = re.sub(r"[^a-z]", "", word.lower())
     if not w:
