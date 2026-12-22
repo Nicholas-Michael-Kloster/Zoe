@@ -109,7 +109,7 @@ In verified benchmarks across 100 prompts on a 151,936-token vocabulary, Zoe's l
 
 ## Using Zoe with ABL∀TION
 
-Paired with **[ABL∀TION](https://github.com/Nicholas-Michael-Kloster/ablation)** (Nuclide Research's reverse-engineering tool across 39+ processor architectures), Zoe brings AI confidence checking directly into reverse engineering:
+Paired with **[ABL∀TION](https://github.com/Nicholas-Michael-Kloster/ablation)** (Nuclide Research's AI-assisted reverse engineering (AIARE) framework across 39+ processor architectures), Zoe brings AI confidence checking directly into reverse engineering:
 
 ```bash
 # Run offline Gear-1 + Edmonds-Karp CFG crux slicing + Zoe white-box gate on any binary
