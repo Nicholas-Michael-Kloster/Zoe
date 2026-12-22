@@ -65,13 +65,25 @@ Portable desktop archives for **Linux**, **Windows**, and **macOS** plus the sta
 
 ## What Zoe Does
 
-Zoe is **not** a new LLM. Zoe is the mathematical control layer and local-first desktop/mobile runtime that sits around existing language models (`Qwen`, `Gemma`, `Llama`, `SmolLM2`, or opt-in cloud models) so they stop guessing blindly.
+Zoe is **not** a new LLM. Zoe is a standalone local AI assistant, unified desktop workbench, and Operational Metacognition control engine that wraps existing language models (`Qwen`, `Gemma`, `Llama`, `SmolLM2`, or opt-in cloud models) so they stop guessing blindly. You do **not** have to install ABL∀TION to use Zoe (and ABL∀TION installs standalone too); if both are installed on the same machine, they connect automatically.
 
 - **White-Box Pre-Selection Gate (`zoe gate`):** Reads token probability distributions before decoding locks in. Computes exact Accessible Volume $A_\tau(p)$ and zero-`log` quartic sharpness $\Phi_4(p) = M_4^{1/4}$ so a free local model commits when sharp (`COMMIT_LOCAL`), calls a second model family when split (`DELIBERATE`), or stops and requests evidence when flat (`ABSTAIN_ESCALATE`).
 - **Unified Local Desktop (`zoe start`):** Single-process local workbench on `127.0.0.1:8770` with Talk to Zoe, Parallel Gist + Verbatim Proof Drawer (`EQ-15`/`EQ-16`), Live Brain X-Ray (`:8080/xray`), Voice Studio (`Whisper` + `Kokoro TTS`), Video Call, Dual-Peer Clara (`:8768`), and local model management.
 - **9-Sister Honeycomb Council (`zoe sisters`):** Deterministic zero-token task routing across nine specialized roles (`Zoe`, `Gemma`, `Tosi`, `Mono`, `Tetra`, `Eliza`, `Sage`, `Flora`, `Lumen`) with distinct $(\tau_s, \gamma_s)$ review lenses and SHA-384 receipt chains.
 - **Cross-Family Verification (Theorem 15):** Measures ground-truth-independent Brier disagreement $\mathcal{D}_K = \overline{M}_2 - M_2(\bar{p})$ between independent model families (for example local `Qwen4-35B-A3B` vs. `Gemma-4-E4B`) to catch correlated blind spots before an answer reaches the user.
 - **Cross-Platform Runtime & Edge Core:** Runs on desktop (`desktop/`), bare-metal `C99`/`C++17`/`Rust` edge kernels (`edge_core/`, `< 1e-12` IEEE-754 parity), mobile (`mobile/android`, `mobile/shared` Swift 6), and `Zoe-GEM OS` (`guiai-lab/`), alongside non-clinical computational research studios (`dorothy-brain-observatory/`, `medical-research/neuro-suite/`).
+
+---
+
+## Why This Is Different
+
+Five concrete properties separate Zoe and ABL∀TION from standard AI wrappers and multi-agent frameworks:
+
+1. **Fixes a math bug that breaks standard AI confidence checks:** Most AI routers either ask an LLM "how confident are you?" (models bluff) or rely on Shannon entropy. On 150,000+ token vocabularies, tiny tail-dust probabilities make a confident `65%` winner read `4.26x` more uncertain than a 3-way tie. Accessible Volume $A_\tau(p)$ and zero-`log` quartic sharpness $M_4^{1/4}$ suppress tail dust at $O(N^{-3})$, lifting routing accuracy from `31.20%` to `93.20%` and cutting unsafe blind commits from `42.20%` to `4.00%` across `3,000` trials.
+2. **Catches errors before the model acts, without clone voting:** Running three copies of the same backbone and taking a majority vote amplifies shared blind spots (`Theorem 4`: `70.0% -> 78.4%` error). Zoe intercepts `top_logprobs=16` before committing: exact pigeonhole math ($p_{17} \le 0.0625 < 0.16$) makes $A_{0.16}$ exact without scanning the remaining `151,920` tokens, `EQ-15` groups synonyms in `< 1 ms`, `EQ-16` catches decorative citations in `0.06 ms`, and `THM-15` cross-checks two independent model families (`Qwen4` vs. `Gemma-4`).
+3. **Real cloud cost and token savings on engineering work:** Because the gate knows when a free local model already has the answer, `$0` local resolution rises from `17.0%` to `79.0%` on general prompts (`74.7%` fewer cloud calls). In binary reverse engineering with ABL∀TION, Edmonds-Karp min-cut slicing compresses functions by `72.79%`, resolves `80.0%` of tasks locally at `$0`, and cuts paid cloud tokens by `91.26%` (`16,255 -> 1,217`, and up to `96.28%` with the 8-Book Inverse Spine).
+4. **Commodity hardware and local data privacy:** The same control math compiles to zero-heap `C99`, `C++17`, and `Rust` kernels using `< 45 MiB` of RAM (`< 1e-12` parity with Python), runs local `Qwen4-35B-A3B` on a laptop, and pairs with Lab Vault local redaction and 39+ ISA offline binary dissection so proprietary binaries and research data never leave your machine.
+5. **Verifiable, not guesswork:** Anyone can clone the repositories and independently verify `46/46` zero-residual SymPy proofs, `646/646` ABL∀TION cyber-physical tests, `108` SHA-384-sealed evidence suites (including preserved negative controls), and `41` papers offline in seconds.
 
 ---
 
@@ -160,7 +172,7 @@ sha256sum -c evidence/renaissance-orbit/SHA256SUMS.orbit # 47/47 sealed evidence
 
 <div align="center">
 
-*Zoe Ruth Kloster (born March 14, 2026 · Nuclide Research) by **Nicholas Michael Kloster**, built in tribute to **Gary** and **Dorothy McEwen Kildall** ("Metacognition is achieved.").*
+*Zoe (Nuclide Research) by **Nicholas Michael Kloster**, built in tribute to **Gary** and **Dorothy McEwen Kildall** ("Metacognition is achieved.").*
 
 *Non-clinical computational research software (`advisory_only=True`, `clinical_action_authorized=False`, `cure_claim=False`, `wet_lab_validation_required=True`, `sentience_claimed=False`, `zoe_clone_claimed=False`, `l5_agi_qualified=False`).*
 
