@@ -2,51 +2,58 @@
 
 <a href="desktop/README.md"><img src="assets/branding/zoe-github-social-preview-1280x640.png" alt="Zoe by Nuclide Research" width="100%" /></a>
 
-<p align="center">
-  <img src="https://komarev.com/ghpvc/?username=Ablation-Tool&color=grey" alt="Profile views">
-</p>
-
 # Zoe
 
-**A local AI desktop app and confidence checker that measures whether an LLM actually knows the answer before it replies.**
+**A local AI desktop app that checks whether a language model actually knows the answer before it replies.**
 
-[Install](#quickstart) · [Desktop App](desktop/README.md) · [How the Math Works](#how-zoe-uses-operational-metacognition) · [Use with ABL∀TION](#using-zoe-with-ablation) · [Releases (`v1.1.0`)](https://github.com/Nicholas-Michael-Kloster/Zoe/releases) · [Full Technical Archive (`Zoe-Master`)](https://github.com/Nicholas-Michael-Kloster/Zoe-Master) · [Website](https://www.nuclide-research.com/zoe)
+[Quick start](#quick-start) · [How it works](#how-the-confidence-check-works) · [Desktop app](desktop/README.md) · [Commands](#commands) · [Use with ABL∀TION](#use-with-ablation) · [Releases](https://github.com/Nicholas-Michael-Kloster/Zoe/releases) · [Website](https://www.nuclide-research.com/zoe)
 
 </div>
-
----
 
 <table>
 <tr>
 <td align="center" width="50%">
-<a href="desktop/README.md"><img src="assets/showcase/zoe-unified-desktop-tour.gif" alt="Zoe Unified Desktop tour across Talk to Zoe, Proof Drawer, 9-Sister Inspector, Archival Bone theme, Live Brain X-Ray, and local service stack" width="100%" /></a><br/>
-<sub><strong>Zoe Unified Desktop</strong> · Local chat, proof drawer, live brain X-ray, and stack controls</sub>
+<a href="desktop/README.md"><img src="assets/showcase/zoe-unified-desktop-tour.gif" alt="Zoe desktop app: chat, proof drawer, live brain X-ray, and service controls" width="100%" /></a><br/>
+<sub><strong>Zoe desktop</strong> · Local chat, proof drawer, and live model X-ray</sub>
 </td>
 <td align="center" width="50%">
-<a href="https://nicholas-michael-kloster.github.io/Zoe/"><img src="assets/showcase/zoe-3d-brain-observatory-tour.gif" alt="Dorothy 3D Human Brain Observatory WebGL2 viewer with synced MNI152 MRI clipping and biomechanics" width="100%" /></a><br/>
-<sub><strong>Dorothy 3D Brain Observatory</strong> · Interactive WebGL2 anatomy and MNI152 MRI slicing</sub>
+<a href="https://nicholas-michael-kloster.github.io/Zoe/"><img src="assets/showcase/zoe-3d-brain-observatory-tour.gif" alt="Dorothy 3D brain observatory with MRI slicing" width="100%" /></a><br/>
+<sub><strong>Dorothy 3D Brain Observatory</strong> · Interactive anatomy and MRI slicing in the browser</sub>
 </td>
 </tr>
 </table>
 
-## Quickstart
+## What Zoe does
 
-Requires **Python 3.10+** (zero required third-party dependencies for the CLI and white-box gate).
+Zoe is not a new language model. It sits in front of the models you already run (Qwen, Gemma, Llama, and others, locally or in the cloud) and reads their token probabilities before an answer goes out. Then it makes one of three calls:
+
+| Verdict | Meaning | What Zoe does |
+| :--- | :--- | :--- |
+| `COMMIT_LOCAL` | One clear answer | Lets the free local model reply |
+| `DELIBERATE` | Two or more answers compete | Asks a model from a different family to cross-check |
+| `ABSTAIN_ESCALATE` | The model is guessing | Stops and asks for more evidence or a stronger model |
+
+Around that check, Zoe is a full local workbench:
+
+- **Desktop app** (`zoe start`): chat, a proof drawer that shows the evidence behind each answer, a live view of the model's probabilities, voice (Whisper speech-to-text and Kokoro text-to-speech), video calls, and local model management. It runs on your machine at `127.0.0.1:8770`.
+- **Task router** (`zoe sisters`): sends each task to one of nine specialist reviewer roles, with no cloud calls.
+- **Edge kernels:** the same math in C99, C++17, and Rust for small devices (`edge_core/`).
+- **Research studios:** a 3D brain observatory and other computational research tools, kept separate from the core app.
+
+## Quick start
+
+Requires Python 3.10 or newer. The CLI and confidence check have no third-party dependencies.
 
 ```bash
-# 1. Install Zoe from source (or download the wheel / desktop archive from Releases)
 git clone https://github.com/Nicholas-Michael-Kloster/Zoe.git && cd Zoe
 ./install.sh
 
-# 2. Run the white-box confidence gate offline (< 1 ms, $0)
-zoe gate --preset tail100k
-
-# 3. Verify your environment and launch the Unified Desktop app
-zoe check
-zoe start
+zoe gate --preset tail100k   # run the confidence check on a built-in example
+zoe check                    # verify your install and local services
+zoe start                    # open the desktop app
 ```
 
-Real output from `zoe gate --preset tail100k`:
+Output of `zoe gate --preset tail100k`:
 
 ```text
 Zoe White-Box Gate v1.1.0
@@ -55,122 +62,99 @@ Zoe White-Box Gate v1.1.0
   Vocab / p_max  : N=100001 | p_max=0.8500
   A_tau (tau=0.16): 1 viable options
   Sharpness Phi4 : 0.8500 (threshold >= 0.60)
-  Calibrated P   : 1.0000 (RBF-SVM + Platt + PAVA isotonic)
+  Calibrated Conf: 1.0000 (zoe-metacog-calibration/v1)
   Shannon H(p)   : 3.1013 bits (comparison only)
   Reason         : One sharp option above tau=0.16 (A_tau=1, Phi_4=0.8500 >= 0.60, D_K=0.0000 <= 0.24, P_cal=1.0000). Safe for zero-cost local commit.
 ```
 
-Portable desktop archives for **Linux**, **Windows**, and **macOS** plus the standalone Python wheel (`zoe_ai-1.1.0-py3-none-any.whl`) are published on the [GitHub Releases](https://github.com/Nicholas-Michael-Kloster/Zoe/releases) page.
+Desktop archives for Linux, Windows, and macOS, and a Python wheel (`zoe_ai-1.1.0-py3-none-any.whl`), are on the [Releases](https://github.com/Nicholas-Michael-Kloster/Zoe/releases) page.
 
----
+## How the confidence check works
 
-## What Zoe Does
+The usual way to measure model uncertainty, Shannon entropy, breaks on modern vocabularies of 100,000+ tokens. In the example above the model is 85% sure of one answer, but the remaining 15% is spread as "dust" across 100,000 other tokens, and entropy reports 3.1 bits, which looks like heavy uncertainty.
 
-Zoe is **not** a new LLM. Zoe is a standalone local AI desktop app and confidence checker that wraps existing language models (`Qwen`, `Gemma`, `Llama`, `SmolLM2`, or opt-in cloud models) so they stop guessing blindly. You do **not** have to install ABL∀TION to use Zoe (and ABL∀TION installs standalone too); if both are installed on the same machine, they connect automatically.
+Zoe instead counts how many answers are actually in contention. This count is the **accessible volume**:
 
-- **Pre-Reply Confidence Checker (`zoe gate`):** Reads the model's internal token probabilities before it replies. Computes exact Accessible Volume $A_\tau(p)$ and zero-`log` quartic sharpness $\Phi_4(p) = M_4^{1/4}$ so a free local model answers when confident (`COMMIT_LOCAL`), checks a second model family when split (`DELIBERATE`), or stops and asks for more evidence when guessing (`ABSTAIN_ESCALATE`).
-- **Unified Local Desktop (`zoe start`):** Single-process local workbench on `127.0.0.1:8770` with Talk to Zoe, Parallel Gist + Verbatim Proof Drawer (`EQ-15`/`EQ-16`), Live Brain X-Ray (`:8080/xray`), Voice Studio (`Whisper` + `Kokoro TTS`), Video Call, Dual-Peer Clara (`:8768`), and local model management.
-- **9-Sister Honeycomb Council (`zoe sisters`):** Deterministic zero-token task routing across nine specialized roles (`Zoe`, `Gemma`, `Tosi`, `Mono`, `Tetra`, `Eliza`, `Sage`, `Flora`, `Lumen`) with distinct $(\tau_s, \gamma_s)$ review lenses and SHA-384 receipt chains.
-- **Cross-Family Verification (Theorem 15):** Measures ground-truth-independent Brier disagreement $\mathcal{D}_K = \overline{M}_2 - M_2(\bar{p})$ between independent model families (for example local `Qwen4-35B-A3B` vs. `Gemma-4-E4B`) to catch correlated blind spots before an answer reaches the user.
-- **Cross-Platform Runtime & Edge Core:** Runs on desktop (`desktop/`), bare-metal `C99`/`C++17`/`Rust` edge kernels (`edge_core/`, `< 1e-12` IEEE-754 parity), mobile (`mobile/android`, `mobile/shared` Swift 6), and `Zoe-GEM OS` (`guiai-lab/`), alongside non-clinical computational research studios (`dorothy-brain-observatory/`, `medical-research/neuro-suite/`).
+$$A_\tau(p) = \left|\{x : p(x) > \tau\}\right|$$
 
----
+| Signal | What it measures | How Zoe uses it |
+| :--- | :--- | :--- |
+| $A_\tau(p)$, accessible volume | How many tokens clear the threshold $\tau$ | `1` = commit, `2+` = deliberate, `0` = abstain |
+| $\Phi_4(p) = (\sum p_i^4)^{1/4}$, sharpness | How peaked the distribution is, ignoring tail dust | Commit only when $\Phi_4 \ge 0.60$ |
+| $D_K$, cross-family disagreement | How far two independent model families disagree, without needing the right answer | Raise `CONFLICT_ALERT` when $D_K > 0.24$ |
+| Citation check | Whether removing a cited source changes the answer | Strip citations that do not support the answer |
 
-## Why This Is Different
+At $\tau = 0.16$, the top 16 logprobs are enough to get $A_\tau$ exactly, because no token outside the top 16 can exceed 1/16. No full-vocabulary scan is needed.
 
-Five concrete properties separate Zoe and ABL∀TION from standard AI wrappers and multi-agent frameworks:
+On 100 test prompts with a 151,936-token vocabulary, the check raised the share of prompts answered by the free local model from 17% to 79%, which cut cloud calls by 74.7%. The full math, theorems, and benchmarks are in [docs/METACOGNITION.md](docs/METACOGNITION.md).
 
-1. **Fixes a math bug that breaks standard AI confidence checks:** Most AI routers either ask an LLM "how confident are you?" (models bluff) or rely on Shannon entropy. On 150,000+ token vocabularies, tiny tail-dust probabilities make a confident `65%` winner read `4.26x` more uncertain than a 3-way tie. Accessible Volume $A_\tau(p)$ and zero-`log` quartic sharpness $M_4^{1/4}$ suppress tail dust at $O(N^{-3})$, lifting routing accuracy from `31.20%` to `93.20%` and cutting unsafe blind commits from `42.20%` to `4.00%` across `3,000` trials.
-2. **Catches errors before the model acts, without clone voting:** Running three copies of the same backbone and taking a majority vote amplifies shared blind spots (`Theorem 4`: `70.0% -> 78.4%` error). Zoe intercepts `top_logprobs=16` before committing: exact pigeonhole math ($p_{17} \le 0.0625 < 0.16$) makes $A_{0.16}$ exact without scanning the remaining `151,920` tokens, `EQ-15` groups synonyms in `< 1 ms`, `EQ-16` catches decorative citations in `0.06 ms`, and `THM-15` cross-checks two independent model families (`Qwen4` vs. `Gemma-4`).
-3. **Real cloud cost and token savings on engineering work:** Because the checker knows when a free local model already has the answer, `$0` local resolution rises from `17.0%` to `79.0%` on general prompts (`74.7%` fewer cloud calls). Inside ABL∀TION reverse engineering, automatic code slicing shrinks functions by `72.79%`, resolves `80.0%` of tasks locally at `$0`, and cuts paid cloud tokens by `91.26%` (`16,255 -> 1,217`, and up to `96.28%` with built-in static program slicing).
-4. **Commodity hardware and local data privacy:** The same control math compiles to zero-heap `C99`, `C++17`, and `Rust` kernels using `< 45 MiB` of RAM (`< 1e-12` parity with Python), runs local `Qwen4-35B-A3B` on a laptop, and pairs with Lab Vault local redaction and ABL∀TION local reverse engineering across 39+ processor architectures so proprietary binaries and research data never leave your machine.
-5. **Verifiable, not guesswork:** Anyone can clone the repositories and independently verify `46/46` zero-residual SymPy proofs, `646/646` ABL∀TION cyber-physical tests, `108` SHA-384-sealed evidence suites (including preserved negative controls), and `41` papers offline in seconds.
+## Commands
 
----
+| Command | Purpose |
+| :--- | :--- |
+| `zoe start [--port 8770]` | Open the desktop app |
+| `zoe gate --preset tail100k` or `--probs 0.85,0.10,0.05` | Run the confidence check |
+| `zoe bandpass [--json]` | Filter near-duplicate answers and guard against same-model voting |
+| `zoe verify-protocol --demo` | Check an authentication or encryption protocol for logic flaws |
+| `zoe spine --demo` | Run static program slicing, complexity, and bug-localization analysis |
+| `zoe sisters "<task>"` | Route a task to one of the nine reviewer roles |
+| `zoe check` | Verify Python, the confidence check, self-tests, the desktop runtime, and local services |
+| `zoe version` | Print the version |
 
-## How Zoe Uses Operational Metacognition
+## Use with ABL∀TION
 
-Standard Shannon entropy fails on modern 50,000 to 250,000 token vocabularies because tiny tail probabilities inflate entropy even when the model is 85% sure of one answer. Zoe replaces Shannon entropy with the **Accessible Volume** and **Layer-Cake Generating Functional**:
-
-$$
-A_\tau(p) = \left|\{x \in X : p(x) > \tau\}\right| = \sum_{x \in X} \mathbf{1}[p(x) > \tau], \qquad \mathcal{K}_\phi(p) = \int_0^1 \phi'(\tau)\,A_\tau(p)\,d\tau
-$$
-
-| Measure | What It Detects | Operational Action |
-|:---|:---|:---|
-| **$A_\tau(p)$ (Accessible Volume)** | Counts how many genuinely viable candidate tokens clear threshold $\tau$ (exact from Top-$16$ logprobs at $\tau = 0.16$ by the Pigeonhole Principle) | `1` = single candidate; `>= 2` = competing paths; `0` = abstain |
-| **$\Phi_4(p) = (\sum p_i^4)^{1/4}$** | Zero-`log` $1$-Lipschitz sharpness immune to 100k-token tail dust | Commits locally when $A_{0.16}=1$ and $\Phi_4 \ge 0.60$ |
-| **$\mathcal{D}_K$ (Theorem 15 Brier Disagreement)** | Measures divergence across two independent model families without needing ground truth | Flags conflicts (`CONFLICT_ALERT`) when $D_K > 0.24$ |
-| **$\Delta V_{\text{cite}}$ (`EQ-16` Counterfactual Audit)** | Checks whether removing a cited source actually changes the model's answer | Strips decorative or unsupported citations before display |
-
-In verified benchmarks across 100 prompts on a 151,936-token vocabulary, Zoe's local gate increased zero-cost local resolution from `17.0%` to `79.0%` (`74.7%` fewer cloud calls); in Two-Gear white-box evaluation it delivered an `18.96x` latency speedup (`421.31s -> 22.22s`) with `0` wrong commits.
-
----
-
-## Using Zoe with ABL∀TION
-
-Paired with **[ABL∀TION](https://github.com/Nicholas-Michael-Kloster/ablation)** (Nuclide Research's AI-assisted reverse engineering (AIARE) framework across 39+ processor architectures), Zoe brings AI confidence checking directly into reverse engineering:
+[ABL∀TION](https://github.com/Nicholas-Michael-Kloster/ablation) is Nuclide Research's AI-assisted reverse engineering framework. Each tool installs and runs on its own; when both are installed, they connect automatically.
 
 ```bash
-# Run offline Gear-1 + Edmonds-Karp CFG crux slicing + Zoe white-box gate on any binary
 ablation zoe-re /usr/bin/true --offline --max-functions 1 --no-color
 ```
 
-```text
-Zoe+Ablation RE: true (x86_64) analyzed=1 local_commits=0 escalations=0 merkle=5138cdb1f6f81c4a...
-  0x2850 0x2850: action=OFFLINE_GEAR1_COMMIT label=OFFLINE slice_cut=54.41% suppressed_traces=0
-```
+ABL∀TION slices each function in a binary down to the blocks that matter, and Zoe's check decides whether a local model can explain that slice or whether it needs a paid cloud model. On 30 stripped-binary tasks, 80% resolved locally and paid cloud tokens dropped 91.26% (16,255 to 1,217).
 
-1. **ABL∀TION** lifts and slices the binary using Edmonds-Karp max-flow/min-cut, stripping boilerplate blocks (`72.79%` mean crux compression).
-2. **Zoe's White-Box Gate** scores the local model's confidence on each slice. Routine functions resolve locally at `$0` (`80.0%` zero-paid-call rate across 30 stripped-binary tasks); only genuinely ambiguous functions escalate upstream, cutting paid tokens by **`91.26%`** (`16,255 -> 1,217`).
+## Repository map
 
----
+This is a monorepo. The core app lives in a few folders; the rest are research projects built on it.
 
-## CLI Commands
+| Folder | Contents |
+| :--- | :--- |
+| `zoe_cli/` | The `zoe` command and the confidence check |
+| `desktop/` | The desktop app ([README](desktop/README.md)) |
+| `edge_core/` | C99, C++17, and Rust kernels ([README](edge_core/README.md)) |
+| `guiai-lab/` | Zoe-GEM OS workbench |
+| `mobile/` | Android and Swift builds |
+| `components/`, `companions/` | Supporting services and companion apps |
+| `dorothy-brain-observatory/`, `medical-research/` | Non-clinical computational research studios |
+| `research/` | Papers and presentations ([index](research/presentations/README.md)) |
+| `evidence/` | Sealed test results and checksums |
+| `assets/` | Branding, screenshots, and figures |
+| `docs/` | Documentation library ([index](docs/INDEX.md)) |
 
-| Command | Purpose |
-|:---|:---|
-| `zoe start [--port 8770]` | Launch the Zoe local desktop app |
-| `zoe gate [--preset tail100k \| --probs 0.85,0.10,0.05]` | Run the calibrated confidence checker (`COMMIT_LOCAL` / `DELIBERATE` / `ABSTAIN_ESCALATE`) |
-| `zoe bandpass [--json]` | Run cluster-aware response filtering and multi-clone blind-spot guard (Paper `#40`) |
-| `zoe verify-protocol [--demo \| --cipher "{Nb}Kab"]` | Check authentication and encryption protocols for logic flaws (Paper `#41`) |
-| `zoe spine [--demo \| --cfg-json <path>]` | Run built-in static program-slicing, complexity, and bug-localization algorithms |
-| `zoe sisters "<task>"` | Route a task across the 9-Sister council (`0` cloud tokens) |
-| `zoe check` | Verify Python, confidence gate, protocol/slicing self-tests, desktop runtime, and local services |
-| `zoe list` / `zoe gem list` / `zoe clara --serve` | Access extended GEM workbench and Dual-Peer Clara subcommands (when `guiai-lab` is installed) |
-
----
-
-## Documentation, Verification & Research Archive
-
-This repository holds the full executable software tree, proofs, and evidence suites. For a structured book-length technical breakdown across all 26 repositories, 108 evidence suites, and 41 papers, see **[Nicholas-Michael-Kloster/Zoe-Master](https://github.com/Nicholas-Michael-Kloster/Zoe-Master)**.
+## Documentation
 
 | Document | Contents |
-|:---|:---|
-| [`desktop/README.md`](desktop/README.md) | Unified Desktop app features, keyboard shortcuts, and API endpoints |
-| [`edge_core/README.md`](edge_core/README.md) | Bare-metal `C99` / `C++17` / `Rust` `< 1e-12` parity kernels |
-| [`docs/INDEX.md`](docs/INDEX.md) | Complete 9-shelf documentation library |
-| [`docs/METACOGNITION.md`](docs/METACOGNITION.md) | Operational Metacognition math, theorems, and runtime gates |
-| [`docs/NINE-SISTERS.md`](docs/NINE-SISTERS.md) | All 9 canonical sisters, hex seats, and $(\tau_s, \gamma_s)$ profiles |
-| [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md) | Epistemic invariants (`measurement != evidence != belief update != action`) |
-| [`docs/MONOREPO.md`](docs/MONOREPO.md) | Monorepo layout, provenance, and `evidence/` / `assets/` structure |
-| [`docs/RESEARCH-CHRONICLE.md`](docs/RESEARCH-CHRONICLE.md) | Chronological build history across Eras 1-5 and `research-drafts` |
-| [`docs/CREATIVE-GALLERY.md`](docs/CREATIVE-GALLERY.md) | Creative gallery kept separate from scientific figures |
-| [`research/presentations/README.md`](research/presentations/README.md) | Sealed technical slide decks and visual anthology |
-| [`docs/SHOWCASE-ARCHIVE.md`](docs/SHOWCASE-ARCHIVE.md) | Previous full-length repository profile and extended study tables |
+| :--- | :--- |
+| [docs/METACOGNITION.md](docs/METACOGNITION.md) | The confidence math, theorems, and runtime gates |
+| [docs/NINE-SISTERS.md](docs/NINE-SISTERS.md) | The nine reviewer roles |
+| [docs/CONSTITUTION.md](docs/CONSTITUTION.md) | Design rules (`measurement != evidence != belief update != action`) |
+| [docs/MONOREPO.md](docs/MONOREPO.md) | Full monorepo layout and provenance |
+| [docs/RESEARCH-CHRONICLE.md](docs/RESEARCH-CHRONICLE.md) | Build history |
+| [docs/CREATIVE-GALLERY.md](docs/CREATIVE-GALLERY.md) | Creative work, kept separate from scientific figures |
+| [research/presentations/README.md](research/presentations/README.md) | Slide decks and visual anthology |
+| [docs/SHOWCASE-ARCHIVE.md](docs/SHOWCASE-ARCHIVE.md) | The previous long-form README and extended tables |
 
-<details>
-<summary><strong>Offline Verification Suite (Zero Cloud Tokens)</strong></summary>
+A book-length technical archive covering the related repositories is at [Zoe-Master](https://github.com/Nicholas-Michael-Kloster/Zoe-Master).
+
+## Verify it yourself
+
+Everything below runs offline.
 
 ```bash
-pytest tests/test_zoe_cli_package.py                     # CLI & white-box gate unit suite
-python3 scripts/verify_metacognition_proof_packet.py     # 6/6 referee packet offline (< 6s)
+pytest tests/test_zoe_cli_package.py                      # CLI and confidence check
+python3 scripts/verify_metacognition_proof_packet.py      # offline proof packet
 python3 scripts/metacog_gate/zoe_two_gear_gate.py --self-test
-bash edge_core/verify_all_edge.sh                        # C99 / C++17 / Rust < 1e-12 parity
-sha256sum -c evidence/renaissance-orbit/SHA256SUMS.orbit # 47/47 sealed evidence OK
+bash edge_core/verify_all_edge.sh                         # C99 / C++17 / Rust match Python
+sha256sum -c evidence/renaissance-orbit/SHA256SUMS.orbit  # sealed evidence
 ```
-
-</details>
 
 ---
 
