@@ -2216,6 +2216,26 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
             ).to_dict()
         except Exception:
             pass
+    _zpp_v20 = _load_protective_proxy_bridge_v20()
+    if _zpp_v20 is not None:
+        try:
+            _peer_txts: list[str] = []
+            _sec_sum = str((response.get("consensus_verification") or {}).get("secondary_summary") or "").strip()
+            if _sec_sum:
+                _peer_txts.append(_sec_sum)
+            response["operational_metacognition_v2"] = _zpp_v20.evaluate_sister_chat_turn_v2(
+                prompt=prompt,
+                reply=clean_reply,
+                conversation_id=conversation_id,
+                reset_history=reset_history,
+                abstained=blocked,
+                tau=tau_val,
+                top_probs_map=top_probs_map,
+                peer_replies=_peer_txts,
+                repo_root=repo_root,
+            )
+        except Exception:
+            pass
     return response
 
 
@@ -3732,6 +3752,43 @@ def _is_loopback_origin_value(origin_val: str) -> bool:
 
 
 
+# === ZOE_PROTECTIVE_PROXY_V20_DESKTOP_HANDLERS ===
+def _load_protective_proxy_bridge_v20():
+    try:
+        from desktop import zoe_protective_proxy_bridge as _zpp  # type: ignore
+        return _zpp
+    except Exception:
+        import importlib.util as _ilu
+        _p = Path(__file__).resolve().parent / "zoe_protective_proxy_bridge.py"
+        if not _p.is_file():
+            return None
+        _spec = _ilu.spec_from_file_location("zoe_protective_proxy_bridge", _p)
+        if _spec is None or _spec.loader is None:
+            return None
+        _mod = _ilu.module_from_spec(_spec)
+        _spec.loader.exec_module(_mod)
+        return _mod
+
+
+def handle_protective_proxy_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """GET /api/zoe/protective-proxy/status: report v2.0 Protective Proxy, Taint/ACI, & Constellation bridge status."""
+    zpp = _load_protective_proxy_bridge_v20()
+    if zpp is None:
+        return 503, {"ok": False, "error": "zoe_protective_proxy_bridge unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    return 200, zpp.get_protective_proxy_status(repo_root=repo_root)
+
+
+def handle_protective_proxy_evaluate(
+    payload: dict[str, Any],
+    repo_root: Path | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """POST /api/zoe/protective-proxy/evaluate: run claim firewall, Constellation choice-set steering, or Mattern cut verification."""
+    zpp = _load_protective_proxy_bridge_v20()
+    if zpp is None:
+        return 503, {"ok": False, "error": "zoe_protective_proxy_bridge unavailable", "safety_invariants": dict(SAFETY_INVARIANTS)}
+    return 200, zpp.evaluate_protective_proxy_request(payload, repo_root=repo_root)
+
+
 # === ZOE_FUZZY_TRACE_V26_DESKTOP_HANDLERS ===
 def _load_fuzzy_trace_engine_v26():
     try:
@@ -3891,6 +3948,7 @@ _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/zoe/siblings/status": (True, lambda h, q: handle_siblings_status(q, repo_root=h.repo_root)),
     "/api/zoe/ablation/status": (True, lambda h, _q: handle_ablation_status(repo_root=h.repo_root)),
     "/api/zoe/partition/status": (True, lambda h, _q: handle_partition_status(repo_root=h.repo_root)),
+    "/api/zoe/protective-proxy/status": (True, lambda h, _q: handle_protective_proxy_status(repo_root=h.repo_root)),
     "/api/medgemma-ergo/status": (False, lambda _h, q: handle_medgemma_ergo_status(q)),
     "/api/constellation/status": (False, lambda _h, q: handle_constellation_status(q)),
     "/api/sima-facetime/status": (False, lambda h, _q: handle_sima_facetime_status(repo_root=h.repo_root)),
@@ -3916,6 +3974,7 @@ _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
     "/api/zoe/frontier/action": (65_536, False, lambda _h, b: handle_frontier_action(b)),
     "/api/zoe/ablation/action": (65_536, False, lambda h, b: handle_ablation_action(b, repo_root=h.repo_root)),
     "/api/zoe/partition/evaluate": (262_144, False, lambda h, b: handle_partition_evaluate(b, repo_root=h.repo_root)),
+    "/api/zoe/protective-proxy/evaluate": (262_144, False, lambda h, b: handle_protective_proxy_evaluate(b, repo_root=h.repo_root)),
     "/api/medgemma-ergo/run": (4_194_304, False, lambda h, b: handle_medgemma_ergo_run(b, repo_root=h.repo_root)),
     "/api/constellation/run": (4_194_304, False, lambda h, b: handle_constellation_run(b, repo_root=h.repo_root)),
     "/api/sima-facetime/check": (262_144, True, lambda h, b: handle_sima_facetime_check(b, repo_root=h.repo_root)),

@@ -75,6 +75,7 @@ def _copy_shared_desktop_modules(root: Path, dest_dir: Path, *, include_linux_li
         "zoe_fuzzy_trace_v26.py",
         "zoe_whitebox_control_signal.py",
         "zoe_nuclide_bridge.py",
+        "zoe_protective_proxy_bridge.py",
         "zoe_inverse_spine_v1.py",
         "zoe_nielson_analysis_v1.py",
         "zoe_zuse_complexity_v1.py",
