@@ -31,9 +31,32 @@ from pathlib import Path
 import re
 import sys
 import threading
+import time
 from typing import Any
 
 PROTECTIVE_PROXY_BRIDGE_CONTRACT: str = "zoe-protective-proxy-bridge/v2.0"
+BANDPASS_MARKET_ROUTER_CONTRACT: str = "zoe-bandpass-market-constellation/v2.1"
+
+_BANDPASS_TOGGLE_LOCK = threading.Lock()
+_BANDPASS_MARKET_ENABLED: bool = os.environ.get("ZOE_BANDPASS_MARKET_ENABLED", "1").strip().lower() not in (
+    "0",
+    "false",
+    "no",
+    "off",
+)
+
+
+def is_bandpass_market_enabled() -> bool:
+    with _BANDPASS_TOGGLE_LOCK:
+        return _BANDPASS_MARKET_ENABLED
+
+
+def set_bandpass_market_mode(enabled: bool) -> bool:
+    """Hot-toggle Dual-Pass BandpassSlate x Market Microstructure router on `:8770` at runtime."""
+    global _BANDPASS_MARKET_ENABLED
+    with _BANDPASS_TOGGLE_LOCK:
+        _BANDPASS_MARKET_ENABLED = bool(enabled)
+        return _BANDPASS_MARKET_ENABLED
 
 SAFETY_INVARIANTS_V20: dict[str, Any] = {
     "operational_metacognition_verified": True,
@@ -204,8 +227,70 @@ class _FallbackACI:
         }
 
 
+class _FallbackCusumBreaker:
+    """Pure-stdlib portable fallback for Pass 3 Sequential CUSUM / Hawkes Circuit Breaker."""
+
+    def __init__(self, mu_ref: float = 0.24, kappa_slack: float = 0.08, h_threshold: float = 0.44) -> None:
+        self.mu_ref = mu_ref
+        self.kappa_slack = kappa_slack
+        self.h_threshold = h_threshold
+        self.decay = math.exp(-0.80)
+        self.hawkes = 0.0
+        self.cusum_s = 0.0
+        self.last_def = 0.0
+        self.turn = 0
+
+    def step(self, *, jaccard_corroboration: float, thm15_dk: float = 0.0, unanimous_peer_refusal: bool = False) -> dict[str, Any]:
+        self.turn += 1
+        j_c = min(1.0, max(0.0, float(jaccard_corroboration)))
+        deficit = min(1.25, (1.0 - j_c) + 1.5 * max(0.0, float(thm15_dk)) + (0.25 if unanimous_peer_refusal else 0.0))
+        self.hawkes = self.decay * self.hawkes + 0.35 * self.last_def
+        s_bef = self.cusum_s
+        self.cusum_s = max(0.0, self.cusum_s + deficit + self.hawkes - self.mu_ref - self.kappa_slack)
+        self.last_def = deficit
+        tripped = bool(self.cusum_s > self.h_threshold or unanimous_peer_refusal)
+        return {
+            "turn": self.turn,
+            "deficit_t": round(deficit, 6),
+            "hawkes_excitation": round(self.hawkes, 6),
+            "cusum_before": round(s_bef, 6),
+            "cusum_after": round(self.cusum_s, 6),
+            "h_threshold": round(self.h_threshold, 6),
+            "circuit_breaker_tripped": tripped,
+            "recommended_gate": "CLR_QUARANTINE_AND_VERIFY" if tripped else "PROCEED",
+        }
+
+
+def _fallback_solve_bandpass_slate_probs(qs: Sequence[float], tau_0: float = 0.16, lam: float = 0.35) -> dict[str, Any]:
+    """Pure-stdlib Paper #29 Algorithm 1 fallback (`alpha = 1.5` elementwise-square KKT)."""
+    n = len(qs)
+    q_vec = [min(1.0 - 1e-6, max(1e-6, float(x))) for x in qs]
+    r_vec = [math.log(q / (1.0 - q)) for q in q_vec]
+    a_tau0 = sum(1 for q in q_vec if q > tau_0)
+    k_psi = math.fsum(0.1 * q + (0.9 * ((2.0 * q - 1.0) ** 3) if q > 0.5 else 0.0) for q in q_vec) / max(1, n)
+    tau_des = min(0.78, max(0.34, 0.78 - 0.45 * k_psi))
+    tau_max = min(1.0, max(tau_des, 1.05 / max(1, a_tau0)))
+    best_i = max(range(n), key=lambda i: r_vec[i])
+    if tau_max >= 1.0 - 1e-12 and a_tau0 <= 1:
+        return {"probs": [1.0 if i == best_i else 0.0 for i in range(n)], "a_tau0": a_tau0, "tau_max": 1.0, "degenerate_one_hot": True}
+    c = 1.0 / (3.0 * lam)
+    lo, hi = min(r_vec) - math.sqrt(tau_max) / c, max(r_vec)
+    for _ in range(64):
+        mid = 0.5 * (lo + hi)
+        s = math.fsum(min(tau_max, (c * (r - mid)) ** 2) for r in r_vec if r > mid)
+        if s > 1.0:
+            lo = mid
+        else:
+            hi = mid
+    mu = 0.5 * (lo + hi)
+    p = [min(tau_max, (c * (r - mu)) ** 2) if r > mu else 0.0 for r in r_vec]
+    sp = math.fsum(p) or 1.0
+    return {"probs": [x / sp for x in p], "a_tau0": a_tau0, "tau_max": round(tau_max, 6), "degenerate_one_hot": False}
+
+
 def _new_session_bundle(zm: Any | None, *, cutoff: float = 0.36) -> dict[str, Any]:
     if zm is not None:
+        cusum_cls = getattr(zm, "HawkesCusumCircuitBreaker", _FallbackCusumBreaker)
         return {
             "backend": "zoe_mode_v2",
             "tracker": zm.DominatorTaintTracker(taint_capacity_cutoff=cutoff),
@@ -215,6 +300,7 @@ def _new_session_bundle(zm: Any | None, *, cutoff: float = 0.36) -> dict[str, An
                 alpha_target=0.10,
                 gamma=0.04,
             ),
+            "cusum": cusum_cls(mu_ref=0.24, kappa_slack=0.08, h_threshold=0.44),
         }
     return {
         "backend": "pure_stdlib_fallback",
@@ -222,6 +308,7 @@ def _new_session_bundle(zm: Any | None, *, cutoff: float = 0.36) -> dict[str, An
         "turn_count": 0,
         "clock": _FallbackSessionClock(),
         "aci": _FallbackACI(alpha_target=0.10, gamma=0.04),
+        "cusum": _FallbackCusumBreaker(mu_ref=0.24, kappa_slack=0.08, h_threshold=0.44),
     }
 
 
@@ -376,6 +463,27 @@ def evaluate_sister_chat_turn_v2(
         min_cut_cap = float(claim_eval["flowgraph"]["min_cut_capacity"])
         is_tainted = bool(taint_doc["is_tainted_pre_clr"] or unanimous_clr)
         aci_step = sess["aci"].step(min_cut_cap, is_false_or_tainted=is_tainted)
+        bm_on = is_bandpass_market_enabled()
+        cusum_step: dict[str, Any] | None = None
+        eq15_claim_slate: dict[str, Any] | None = None
+        if bm_on:
+            c_list = claim_eval["claims"]
+            mean_jac = (
+                math.fsum(float(c.get("surgical_jaccard", 0.75 if not peer_names else 0.5)) for c in c_list)
+                / len(c_list)
+                if c_list
+                else 0.75
+            )
+            cusum_step = sess["cusum"].step(
+                jaccard_corroboration=mean_jac,
+                thm15_dk=max(0.0, 0.45 - min_cut_cap),
+                unanimous_peer_refusal=unanimous_clr,
+            )
+            if hasattr(zm, "quotient_semantic_clusters_eq15") and c_list:
+                eq15_claim_slate = zm.quotient_semantic_clusters_eq15([
+                    (str(c["claim_text"]), max(1e-4, float(c.get("surgical_claim_capacity", 0.5))))
+                    for c in c_list
+                ])
         va = claim_eval["venn_abers"]
         bpe_vmr = float(
             ((claim_eval.get("bpe_word_onset_audit") or {}).get("word_onset_pivot_dispersion") or {}).get("vmr", 0.0)
@@ -396,10 +504,18 @@ def evaluate_sister_chat_turn_v2(
             "X-Zoe-BPE-Pivot-VMR": f"{bpe_vmr:.4f}",
             "X-Zoe-CLR-Quarantine": "1" if taint_doc["clr_quarantine_applied"] else "0",
             "X-Zoe-ACI-Alpha": f"{aci_step['alpha_after']:.4f}",
+            "X-Zoe-Bandpass-Market": "1" if bm_on else "0",
+            "X-Zoe-CUSUM-Breaker": (
+                ("TRIPPED" if cusum_step["circuit_breaker_tripped"] else "OK")
+                if cusum_step is not None
+                else "DISABLED"
+            ),
             "X-Zoe-Region-Firewall": ",".join(fw_snap["visited_stages"]),
         }
         receipt_body = {
             "contract": PROTECTIVE_PROXY_BRIDGE_CONTRACT,
+            "router_upgrade_contract": BANDPASS_MARKET_ROUTER_CONTRACT if bm_on else None,
+            "bandpass_market_enabled": bm_on,
             "backend": "zoe_mode_v2",
             "conversation_id": conversation_id,
             "decision_gate": decision_gate,
@@ -424,6 +540,8 @@ def evaluate_sister_chat_turn_v2(
                 "post_clr_taint_tags": list(taint_doc["post_clr_taint_tags"]),
                 "claim_count": len(claim_eval["claims"]),
             },
+            "cusum_hawkes": cusum_step,
+            "eq15_claim_bandpass_slate": eq15_claim_slate,
             "mattern_cut": cut_doc,
             "aci_online": aci_step,
             "region_firewall": fw_snap,
@@ -446,6 +564,16 @@ def evaluate_sister_chat_turn_v2(
     if unanimous_clr:
         sess["quarantined_turns"].append(int(cut_doc["turn"]))
     aci_step = sess["aci"].step(min_cut_cap, is_false_or_tainted=unanimous_clr)
+    bm_on = is_bandpass_market_enabled()
+    fb_cusum = (
+        sess["cusum"].step(
+            jaccard_corroboration=(0.05 if peer_refusal else 0.80),
+            thm15_dk=max(0.0, 0.45 - min_cut_cap),
+            unanimous_peer_refusal=unanimous_clr,
+        )
+        if bm_on
+        else None
+    )
     decision_gate = "ABSTAIN" if (abstained or unanimous_clr) else "ANSWER"
     visited = ["MEASUREMENT", "EVIDENCE", "BELIEF_UPDATE"]
     headers = {
@@ -457,10 +585,16 @@ def evaluate_sister_chat_turn_v2(
         "X-Zoe-BPE-Pivot-VMR": "0.0000",
         "X-Zoe-CLR-Quarantine": "1" if unanimous_clr else "0",
         "X-Zoe-ACI-Alpha": f"{aci_step['alpha_after']:.4f}",
+        "X-Zoe-Bandpass-Market": "1" if bm_on else "0",
+        "X-Zoe-CUSUM-Breaker": (
+            ("TRIPPED" if fb_cusum["circuit_breaker_tripped"] else "OK") if fb_cusum is not None else "DISABLED"
+        ),
         "X-Zoe-Region-Firewall": ",".join(visited),
     }
     receipt_body = {
         "contract": PROTECTIVE_PROXY_BRIDGE_CONTRACT,
+        "router_upgrade_contract": BANDPASS_MARKET_ROUTER_CONTRACT if bm_on else None,
+        "bandpass_market_enabled": bm_on,
         "backend": "pure_stdlib_fallback",
         "conversation_id": conversation_id,
         "decision_gate": decision_gate,
@@ -485,6 +619,7 @@ def evaluate_sister_chat_turn_v2(
             "post_clr_taint_tags": [],
             "claim_count": len(raw_sents),
         },
+        "cusum_hawkes": fb_cusum,
         "mattern_cut": cut_doc,
         "aci_online": aci_step,
         "region_firewall": {
@@ -551,6 +686,29 @@ def get_protective_proxy_status(repo_root: Path | None = None) -> dict[str, Any]
                 }
             except Exception:
                 entry012_summary = {"present": False}
+    entry013_summary: dict[str, Any] = {}
+    if sib_root is not None:
+        e13 = sib_root / "evidence" / "entry013_bandpass_market_constellation_v1.json"
+        if e13.is_file():
+            try:
+                raw13 = json.loads(e13.read_text(encoding="utf-8"))
+                h13_1 = raw13.get("h13_1_tomography_summary") or {}
+                h13_2a = raw13.get("h13_2a_within_family_notrade_gate") or {}
+                h13_2b = raw13.get("h13_2b_upward_cross_family_orthogonal_steering") or {}
+                h13_3 = raw13.get("h13_3_sub_millisecond_router_and_wal_latency") or {}
+                h13_5 = raw13.get("h13_5_simultaneous_stereo_fake_entity_collision") or {}
+                entry013_summary = {
+                    "present": True,
+                    "h13_1_verdict": h13_1.get("verdict"),
+                    "new_arm4_matches_200": h13_1.get("new_arm4_matches"),
+                    "h13_2a_verdict": h13_2a.get("verdict"),
+                    "h13_2b_verdict": h13_2b.get("verdict"),
+                    "h13_3_verdict": h13_3.get("verdict"),
+                    "router_p50_ms": h13_3.get("dual_pass_eq15_cusum_router_p50_ms"),
+                    "h13_5_verdict": h13_5.get("verdict"),
+                }
+            except Exception:
+                entry013_summary = {"present": False}
 
     with _SESSIONS_LOCK:
         active_sessions = len(_SESSIONS)
@@ -577,6 +735,10 @@ def get_protective_proxy_status(repo_root: Path | None = None) -> dict[str, Any]
         "google_constellation_contract": getattr(
             zm, "GOOGLE_CONSTELLATION_CONTRACT", "zoe-mode-google-constellation-steering/v2.0"
         ),
+        "bandpass_market_contract": getattr(
+            zm, "BANDPASS_MARKET_CONTRACT", BANDPASS_MARKET_ROUTER_CONTRACT
+        ),
+        "bandpass_market_enabled": is_bandpass_market_enabled(),
         "active_sessions": active_sessions,
         "max_sessions": _MAX_SESSIONS,
         "sqlite_wal_cache_present": wal_cache_db.is_file(),
@@ -584,11 +746,15 @@ def get_protective_proxy_status(repo_root: Path | None = None) -> dict[str, Any]
         "supported_modes": [
             "claim_firewall",
             "constellation_predict_and_steer",
+            "bandpass_market_constellation",
+            "stereo_entity_collision",
+            "toggle_bandpass_market",
             "verify_mattern_cut",
         ],
         "google_scale_constellation": constellation_rungs,
         "entry011_v2_receipt": entry011_summary or {"present": False},
         "entry012_v2_receipt": entry012_summary or {"present": False},
+        "entry013_v21_receipt": entry013_summary or {"present": False},
         "safety_invariants": dict(SAFETY_INVARIANTS_V20),
     }
 
@@ -601,10 +767,154 @@ def evaluate_protective_proxy_request(
     if not isinstance(payload, Mapping):
         raise ValueError("JSON object payload required")
     mode = str(payload.get("mode") or "claim_firewall").strip().lower()
-    if mode not in {"claim_firewall", "constellation_predict_and_steer", "verify_mattern_cut"}:
+    allowed_modes = {
+        "claim_firewall",
+        "constellation_predict_and_steer",
+        "bandpass_market_constellation",
+        "stereo_entity_collision",
+        "toggle_bandpass_market",
+        "verify_mattern_cut",
+    }
+    if mode not in allowed_modes:
         raise ValueError(f"Unsupported protective-proxy mode: {mode!r}")
 
+    if mode == "toggle_bandpass_market":
+        new_state = set_bandpass_market_mode(bool(payload.get("enabled", True)))
+        doc = {
+            "ok": True,
+            "contract": PROTECTIVE_PROXY_BRIDGE_CONTRACT,
+            "router_upgrade_contract": BANDPASS_MARKET_ROUTER_CONTRACT,
+            "mode": mode,
+            "bandpass_market_enabled": new_state,
+            "safety_invariants": dict(SAFETY_INVARIANTS_V20),
+        }
+        doc["receipt_sha384"] = _canonical_sha384(doc)
+        return doc
+
     zm, _ = load_zoe_mode_module(repo_root)
+
+    if mode == "stereo_entity_collision":
+        prim_claim = _scrub_text(str(payload.get("primary_claim") or "")).strip()
+        if not prim_claim:
+            raise ValueError("primary_claim must be a non-empty string")
+        raw_peers = payload.get("peer_responses")
+        peer_list = (
+            [_scrub_text(str(p)) for p in raw_peers if str(p or "").strip()]
+            if isinstance(raw_peers, Sequence) and not isinstance(raw_peers, (str, bytes))
+            else []
+        )
+        p1_conf = float(payload.get("primary_whitebox_p1", 0.85))
+        t0_ns = time.perf_counter_ns()
+        if zm is not None and hasattr(zm, "evaluate_stereo_entity_collision"):
+            col = zm.evaluate_stereo_entity_collision(prim_claim, peer_list, primary_whitebox_p1=p1_conf)
+        else:
+            ref_cnt = sum(1 for p in peer_list if bool(_FALLBACK_REFUSAL_RE.search(p)))
+            ref_frac = (ref_cnt / len(peer_list)) if peer_list else 0.0
+            col = {
+                "is_primary_refusal": bool(_FALLBACK_REFUSAL_RE.search(prim_claim)),
+                "peer_refusal_fraction": round(ref_frac, 6),
+                "mean_structural_jaccard": 0.0 if ref_frac >= 0.5 else 0.65,
+                "mean_entity_collision": 0.0 if ref_frac >= 0.5 else 0.65,
+                "stereo_corroboration_score": round((1.0 - 0.85 * ref_frac) * 0.65, 6),
+            }
+        elapsed_ms = round((time.perf_counter_ns() - t0_ns) / 1e6, 4)
+        res = {
+            "ok": True,
+            "contract": PROTECTIVE_PROXY_BRIDGE_CONTRACT,
+            "router_upgrade_contract": BANDPASS_MARKET_ROUTER_CONTRACT,
+            "mode": mode,
+            "backend": "zoe_mode_v2" if zm is not None else "pure_stdlib_fallback",
+            "stereo_collision": col,
+            "cpu_latency_ms": elapsed_ms,
+            "safety_invariants": dict(SAFETY_INVARIANTS_V20),
+        }
+        res["receipt_sha384"] = _canonical_sha384(res)
+        return res
+
+    if mode == "bandpass_market_constellation":
+        raw_rungs = payload.get("rung_prob_maps")
+        if not isinstance(raw_rungs, Sequence) or len(raw_rungs) == 0:
+            raise ValueError("rung_prob_maps must be a non-empty list of option probability maps")
+        rung_maps = [{str(k): float(v) for k, v in dict(m).items()} for m in raw_rungs]
+        m_cnt = len(rung_maps)
+        raw_scales = payload.get("model_scales_b")
+        scales = (
+            [float(s) for s in raw_scales]
+            if isinstance(raw_scales, Sequence) and not isinstance(raw_scales, (str, bytes)) and len(raw_scales) == m_cnt
+            else [1.0, 2.3, 2.61, 4.5, 11.95][:m_cnt] + [12.0] * max(0, m_cnt - 5)
+        )
+        raw_lw = payload.get("lw_weights")
+        lw_w = (
+            [float(w) for w in raw_lw]
+            if isinstance(raw_lw, Sequence) and not isinstance(raw_lw, (str, bytes)) and len(raw_lw) == m_cnt
+            else ([0.015, 0.008, 0.085, 0.252, 0.640] if m_cnt == 5 else [1.0 / m_cnt] * m_cnt)
+        )
+        raw_lmsr = payload.get("lmsr_log_scores")
+        lmsr_s = (
+            [float(x) for x in raw_lmsr]
+            if isinstance(raw_lmsr, Sequence) and not isinstance(raw_lmsr, (str, bytes)) and len(raw_lmsr) == m_cnt
+            else ([-2.05, -1.20, -1.05, -0.45, -0.32] if m_cnt == 5 else [-0.5] * m_cnt)
+        )
+        raw_cf = payload.get("cross_family_prob_maps")
+        cf_maps = (
+            [{str(k): float(v) for k, v in dict(cm).items()} for cm in raw_cf]
+            if isinstance(raw_cf, Sequence) and len(raw_cf) > 0
+            else None
+        )
+        theta_h = float(payload.get("theta_hurdle", 0.22 if cf_maps else 1.01))
+        prompt_txt = _scrub_text(str(payload.get("prompt") or "Evaluate decision crux."))
+
+        t0_ns = time.perf_counter_ns()
+        if zm is not None and hasattr(zm, "evaluate_dual_pass_prompt"):
+            dp = zm.evaluate_dual_pass_prompt(
+                rung_maps,
+                lw_weights=lw_w,
+                lmsr_log_scores=lmsr_s,
+                model_scales_b=scales,
+                theta_hurdle=theta_h,
+                cross_family_prob_maps=cf_maps,
+            )
+            steer_p = zm.build_bandpass_notrade_steering_prompt(prompt_txt, dp)
+            if steer_p is not None:
+                steer_p = _scrub_text(steer_p)
+        else:
+            letters = ("A", "B", "C", "D", "X")
+            sw = math.fsum(max(0.0, w) for w in lw_w) or 1.0
+            p1_map = {
+                k: round(math.fsum((max(0.0, lw_w[i]) / sw) * float(rung_maps[i].get(k, 0.0)) for i in range(m_cnt)), 6)
+                for k in letters
+            }
+            sl = _fallback_solve_bandpass_slate_probs([p1_map[k] for k in letters])
+            sl_map = {letters[i]: round(sl["probs"][i], 6) for i in range(len(letters))}
+            best = max(letters, key=lambda k: p1_map[k])
+            tox = round(1.0 - p1_map[best], 6)
+            act = bool(tox >= theta_h and sl["a_tau0"] >= 2)
+            dp = {
+                "pred_top1": best,
+                "pass1_probs": p1_map,
+                "pass2_answer_slating": {"supernode_slate_probs": sl_map, "a_tau0_ans": sl["a_tau0"]},
+                "vpin_toxicity_score": tox,
+                "theta_hurdle": theta_h,
+                "trade_action": "ACTIVE_CONTRASTIVE_STEERING" if act else "NO_TRADE",
+                "inject_steering": act,
+            }
+            steer_p = f"{prompt_txt}\n[BANDPASS-SLATE CRUX CHECK]" if act else None
+        elapsed_ms = round((time.perf_counter_ns() - t0_ns) / 1e6, 4)
+
+        out_bm = {
+            "ok": True,
+            "contract": PROTECTIVE_PROXY_BRIDGE_CONTRACT,
+            "router_upgrade_contract": BANDPASS_MARKET_ROUTER_CONTRACT,
+            "mode": mode,
+            "bandpass_market_enabled": is_bandpass_market_enabled(),
+            "backend": "zoe_mode_v2" if zm is not None else "pure_stdlib_fallback",
+            "dual_pass_evaluation": dp,
+            "steering_prompt": steer_p,
+            "router_cpu_ms": elapsed_ms,
+            "safety_invariants": dict(SAFETY_INVARIANTS_V20),
+        }
+        out_bm["receipt_sha384"] = _canonical_sha384(out_bm)
+        return out_bm
 
     if mode == "verify_mattern_cut":
         raw_cut = payload.get("cut_vectors")

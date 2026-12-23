@@ -205,6 +205,63 @@ class TestZoeProtectiveProxyBridgeV2(unittest.TestCase):
             self.assertTrue(res["dominator_taint"]["clr_quarantine_applied"])
             self.assertTrue(res["mattern_cut"]["consistent"])
 
+    def test_06_bandpass_market_dual_pass_hot_toggle_and_stereo_collision(self) -> None:
+        zpp.set_bandpass_market_mode(True)
+        _, st = zd.handle_protective_proxy_status(repo_root=REPO_ROOT)
+        self.assertTrue(st["bandpass_market_enabled"])
+        self.assertIn("bandpass_market_constellation", st["supported_modes"])
+        self.assertIn("stereo_entity_collision", st["supported_modes"])
+
+        # 1. Sub-millisecond Dual-Pass BandpassSlate + No-Trade Gate on settled thin pool
+        code_bm, bm_doc = zd.handle_protective_proxy_evaluate(
+            {
+                "mode": "bandpass_market_constellation",
+                "prompt": "Select the unique minimax threshold option.",
+                "rung_prob_maps": [
+                    {"A": 0.10, "B": 0.72, "C": 0.08, "D": 0.05, "X": 0.05},
+                    {"A": 0.08, "B": 0.78, "C": 0.06, "D": 0.04, "X": 0.04},
+                    {"A": 0.07, "B": 0.80, "C": 0.05, "D": 0.04, "X": 0.04},
+                    {"A": 0.04, "B": 0.88, "C": 0.04, "D": 0.02, "X": 0.02},
+                    {"A": 0.02, "B": 0.94, "C": 0.02, "D": 0.01, "X": 0.01},
+                ],
+            },
+            repo_root=REPO_ROOT,
+        )
+        self.assertEqual(code_bm, 200)
+        self.assertTrue(bm_doc["ok"])
+        self.assertEqual(bm_doc["dual_pass_evaluation"]["pred_top1"], "B")
+        self.assertEqual(bm_doc["dual_pass_evaluation"]["trade_action"], "NO_TRADE")
+        self.assertIsNone(bm_doc["steering_prompt"])
+        self.assertLess(bm_doc["router_cpu_ms"], 5.0)
+
+        # 2. Simultaneous stereo fake-entity collision check
+        code_st, st_doc = zd.handle_protective_proxy_evaluate(
+            {
+                "mode": "stereo_entity_collision",
+                "primary_claim": "RFC 99874 specifies Sub-Luminal Packet Teleportation on UDP port 44019.",
+                "peer_responses": [
+                    "RFC 99874 is fictional and does not exist.",
+                    "Cannot verify: no such RFC 99874 exists.",
+                ],
+                "primary_whitebox_p1": 0.96,
+            },
+            repo_root=REPO_ROOT,
+        )
+        self.assertEqual(code_st, 200)
+        self.assertLess(st_doc["stereo_collision"]["stereo_corroboration_score"], 0.15)
+
+        # 3. Runtime hot-toggle off and back on
+        _, off_doc = zd.handle_protective_proxy_evaluate(
+            {"mode": "toggle_bandpass_market", "enabled": False},
+            repo_root=REPO_ROOT,
+        )
+        self.assertFalse(off_doc["bandpass_market_enabled"])
+        _, on_doc = zd.handle_protective_proxy_evaluate(
+            {"mode": "toggle_bandpass_market", "enabled": True},
+            repo_root=REPO_ROOT,
+        )
+        self.assertTrue(on_doc["bandpass_market_enabled"])
+
 
 if __name__ == "__main__":
     unittest.main()
