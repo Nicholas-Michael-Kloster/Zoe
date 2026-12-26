@@ -85,6 +85,9 @@ def _add_runtime_subcommands(sub: Any) -> None:
     hd = sub.add_parser("harden", help="GUARD.ACC + CANARY.ACC localhost posture, canary, and drift audit")
     hd.add_argument("--json", action="store_true", help="emit JSON")
 
+    gz = sub.add_parser("gemz", help="unified GEMZ OS control plane across Rome (:8774), Frontier (:8780/:8781), Bare-Metal (zoe-os), and Desktop (:8770)")
+    gz.add_argument("--json", action="store_true", help="emit JSON")
+
 
 def _build_parser() -> argparse.ArgumentParser:
     """Build the `zoe gemos` subcommand parser."""
@@ -472,6 +475,26 @@ def _cmd_harden(args: argparse.Namespace) -> int:
     return 0 if report["ok"] else 1
 
 
+def _cmd_gemz(args: argparse.Namespace) -> int:
+    from .gemz_os_unifier import build_gemz_os_status
+
+    report = build_gemz_os_status(repo_root=REPO_ROOT)
+    if args.json:
+        _emit(report, True)
+        return 0
+    s = report["summary"]
+    print(
+        f"GEMZ OS Unified Control Plane: {s['os_builds_ready']}/{s['os_builds_total']} OS builds ready | "
+        f"live_daemons={s['live_daemons_online']}/{s['live_daemons_total']} | "
+        f"gem_sessions={s['gem_sessions_count']} | auto_flash_allowed=False"
+    )
+    for item in report["os_builds"]:
+        tag = "ONLINE" if item.get("online") else "OFFLINE"
+        loc = item.get("url") or item.get("launcher") or ""
+        print(f"  [{tag:<7}] {item['name']:<40} {loc}")
+    return 0
+
+
 _HANDLERS = {
     "status": _cmd_status,
     "verify": _cmd_verify,
@@ -491,6 +514,7 @@ _HANDLERS = {
     "run": _cmd_run,
     "self-check": _cmd_self_check,
     "harden": _cmd_harden,
+    "gemz": _cmd_gemz,
 }
 
 
