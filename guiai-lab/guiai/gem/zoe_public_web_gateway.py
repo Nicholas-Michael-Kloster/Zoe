@@ -54,6 +54,7 @@ CONSTITUTIONAL: dict[str, Any] = {
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8789
 DEFAULT_OLLAMA_URL = os.environ.get("ZOE_PUBLIC_OLLAMA_URL", "http://127.0.0.1:11434")
+DEFAULT_ZOE_CORE_URL = os.environ.get("ZOE_CORE_URL", "http://127.0.0.1:8770")
 DEFAULT_PRIMARY_MODEL = os.environ.get("ZOE_PUBLIC_MODEL", "gemma4:e4b")
 DEFAULT_FALLBACK_MODEL = os.environ.get("ZOE_PUBLIC_FALLBACK_MODEL", "gemma4:e2b")
 DEFAULT_VOICE_URL = os.environ.get("ZOE_PUBLIC_VOICE_URL", "http://127.0.0.1:8766")
@@ -262,6 +263,62 @@ class NuclideKnowledgeIndex:
                         )
                 self.monographs = parsed_monos
 
+            # v52+ Rule-of-3 nuclide-data.js fallback (OMR_ENTRIES, COUNTEREXAMPLES, MODELS)
+            if not self.updates:
+                ent_block = re.search(r"var\s+OMR_ENTRIES\s*=\s*\[([\s\S]*?)\n\s*\];", raw_data)
+                if ent_block:
+                    for chunk in re.split(r"\n\s*\},\s*\n\s*\{", ent_block.group(1)):
+                        eid = re.search(r'id:\s*"([^"]+)"', chunk)
+                        title = re.search(r'title:\s*"([^"]+)"', chunk)
+                        date = re.search(r'date:\s*"([^"]+)"', chunk)
+                        metric = re.search(r'metric:\s*"([^"]+)"', chunk)
+                        summ = re.search(r'summary:\s*"([^"]+)"', chunk)
+                        if eid and title:
+                            self.updates.append(
+                                {
+                                    "id": eid.group(1),
+                                    "date": date.group(1) if date else "",
+                                    "title": title.group(1),
+                                    "metric": metric.group(1) if metric else "",
+                                    "summary": summ.group(1) if summ else "",
+                                }
+                            )
+            if not self.equations:
+                ce_block = re.search(r"var\s+(?:OMR_)?COUNTEREXAMPLES\s*=\s*\[([\s\S]*?)\n\s*\];", raw_data)
+                if ce_block:
+                    for chunk in re.split(r"\}\s*,\s*\{", ce_block.group(1)):
+                        cid = re.search(r'id:\s*"([^"]+)"', chunk)
+                        title = re.search(r'title:\s*"([^"]+)"', chunk)
+                        fail = re.search(r'failure:\s*"([^"]+)"', chunk)
+                        res_m = re.search(r'resolution:\s*"([^"]+)"', chunk)
+                        if cid and title:
+                            self.equations.append(
+                                {
+                                    "code": cid.group(1).upper(),
+                                    "title": title.group(1),
+                                    "formula": fail.group(1) if fail else "",
+                                    "summary": res_m.group(1) if res_m else "",
+                                }
+                            )
+            if not self.programs:
+                mod_block = re.search(r"var\s+(?:OMR_)?MODELS\s*=\s*\[([\s\S]*?)\n\s*\];", raw_data)
+                if mod_block:
+                    for chunk in re.split(r"\}\s*,\s*\{", mod_block.group(1)):
+                        mid = re.search(r'id:\s*"([^"]+)"', chunk)
+                        name = re.search(r'name:\s*"([^"]+)"', chunk)
+                        cat = re.search(r'categoryLabel:\s*"([^"]+)"', chunk)
+                        find_m = re.search(r'findings:\s*"([^"]+)"', chunk)
+                        role = re.search(r'role:\s*"([^"]+)"', chunk)
+                        if mid and name:
+                            self.programs.append(
+                                {
+                                    "slug": mid.group(1),
+                                    "name": name.group(1),
+                                    "category": cat.group(1) if cat else "Model",
+                                    "summary": find_m.group(1) if find_m else (role.group(1) if role else ""),
+                                }
+                            )
+
     def route_sister(self, query: str) -> dict[str, Any]:
         ql = query.lower()
         best = SISTERS_TABLE[0]
@@ -450,6 +507,7 @@ class ZoePublicGateway:
         *,
         site_root: Path = DEFAULT_SITE_ROOT,
         ollama_url: str = DEFAULT_OLLAMA_URL,
+        zoe_core_url: str = DEFAULT_ZOE_CORE_URL,
         primary_model: str = DEFAULT_PRIMARY_MODEL,
         fallback_model: str = DEFAULT_FALLBACK_MODEL,
         voice_url: str = DEFAULT_VOICE_URL,
@@ -457,6 +515,11 @@ class ZoePublicGateway:
     ) -> None:
         self.index = NuclideKnowledgeIndex(site_root)
         self.ollama_url = ollama_url.rstrip("/")
+        parsed_zc = urlparse.urlsplit(str(zoe_core_url or "").strip())
+        if parsed_zc.scheme in ("http", "https") and (parsed_zc.hostname or "").lower() in ("127.0.0.1", "localhost", "::1"):
+            self.zoe_core_url: str | None = f"{parsed_zc.scheme}://{parsed_zc.netloc}"
+        else:
+            self.zoe_core_url = None
         self.primary_model = primary_model
         self.fallback_model = fallback_model
         self.voice_url = voice_url.rstrip("/")
@@ -472,6 +535,8 @@ class ZoePublicGateway:
 
     def health(self) -> dict[str, Any]:
         ollama_ok = False
+        zoe_core_ok = False
+        zoe_core_ffi = None
         voice_ok = False
         stt_ok = False
         try:
@@ -479,6 +544,15 @@ class ZoePublicGateway:
                 ollama_ok = r.status == 200
         except Exception:
             ollama_ok = False
+        if self.zoe_core_url:
+            try:
+                with urlrequest.urlopen(f"{self.zoe_core_url}/api/zoe1/health", timeout=1.5) as r:
+                    if r.status == 200:
+                        hc = json.loads(r.read(65_536).decode("utf-8", errors="replace"))
+                        zoe_core_ok = bool(hc.get("ok"))
+                        zoe_core_ffi = hc.get("ffi_mode")
+            except Exception:
+                zoe_core_ok = False
         try:
             with urlrequest.urlopen(f"{self.voice_url}/api/status", timeout=1.5) as r:
                 voice_ok = r.status == 200
@@ -491,12 +565,14 @@ class ZoePublicGateway:
             stt_ok = False
 
         return {
-            "ok": ollama_ok,
+            "ok": ollama_ok or zoe_core_ok,
             "service": "zoe-public-web-gateway",
-            "version": "1.0.0",
+            "version": "3.0.0",
             "model": self.primary_model,
             "fallback_model": self.fallback_model,
             "ollama_ready": ollama_ok,
+            "zoe_core_ready": zoe_core_ok,
+            "zoe_core_ffi": zoe_core_ffi,
             "voice_ready": voice_ok,
             "stt_ready": stt_ok,
             "programs_indexed": len(self.index.programs),
@@ -506,6 +582,53 @@ class ZoePublicGateway:
             "started_utc": self.started_utc,
             "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
+
+    def _call_zoe_core(
+        self,
+        prompt: str,
+        *,
+        sister_id: str,
+        system_context: str,
+        history: list[dict[str, str]],
+    ) -> tuple[str, int, str, dict[str, Any]] | None:
+        if not self.zoe_core_url:
+            return None
+        payload = {
+            "prompt": prompt,
+            "sister": sister_id,
+            "system_context": system_context,
+            "history": history,
+            "max_tokens": 220,
+            "temperature": 0.45,
+            "allow_peer_deliberation": True,
+        }
+        req = urlrequest.Request(
+            f"{self.zoe_core_url}/api/public/chat",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        t0 = time.monotonic()
+        with urlrequest.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read(262_144).decode("utf-8", errors="replace"))
+        dt_ms = round((time.monotonic() - t0) * 1000)
+        reply = str(data.get("reply") or "").strip()
+        if not reply:
+            return None
+        gate = data.get("gate") if isinstance(data.get("gate"), dict) else {}
+        metacog = {
+            "a_tau": gate.get("a_tau"),
+            "phi_4": gate.get("phi_4"),
+            "p_cal": gate.get("p_cal"),
+            "halbwachs_state": gate.get("halbwachs_state"),
+            "verdict": gate.get("verdict"),
+            "ffi_mode": gate.get("ffi_mode"),
+            "event_sha384": gate.get("event_sha384"),
+            "peer_dk": gate.get("d_k"),
+            "peer_vpin": gate.get("vpin"),
+        }
+        backend = str(data.get("backend") or self.primary_model)
+        return reply, dt_ms, f"zoe-1/{backend}", metacog
 
     def _call_ollama(self, messages: list[dict[str, str]], model: str) -> tuple[str, int]:
         payload = {
@@ -580,13 +703,18 @@ class ZoePublicGateway:
             safe_ctx = re.sub(r"[^a-zA-Z0-9 /_.-]", "", str(page_context))[:80]
             sys_parts.append(f"VISITOR CURRENT PAGE: {safe_ctx}")
         sys_parts.append(f"ACTIVE 9-SISTER COUNCIL CHAIR: {sister['name']} ({sister['role']})")
+        sys_parts.append(
+            "CORE EPISTEMIC FIREWALL AXIOM: measurement != evidence != belief update != action. "
+            "Zoe-1 enforces Accessible Volume A_tau(p) = |{x : p(x) > tau}|, Quartic Sharpness Phi_4(p), "
+            "and Cross-Family VPIN strictly in non-clinical advisory mode."
+        )
         if retrieved["facts"]:
             sys_parts.append("PROVIDED VERIFIED NUCLIDE RESEARCH FACTS:\n- " + "\n- ".join(retrieved["facts"]))
         else:
             sys_parts.append(
-                "SITE SUMMARY: Nuclide Research (https://www.nuclide-research.com/) features 144 free downloadable "
-                "Programs & Software (BARE, aimap, ABLATION v2.98.0, Zoe, KEVLAR, CEROTTO, SafeConvert), dated Ablation Updates, "
-                "17 verified equations, 39 monographs, 515 AI/LLM infra findings, 6 CVEs, 3 live GEM OS monitor themes (Teal/SM124/CRT), and interactive 1999 Y2K retro web ads."
+                "SITE SUMMARY: Nuclide Research (https://www.nuclide-research.com/) publishes Open Weights & Open Security "
+                "research across three routes (/, /research/, /gem/), covering Operational Metacognition Research, "
+                "GEM optical workbench, Zoe-1 unified neuro-symbolic runtime, and SHA-384 sealed empirical audits."
             )
 
         messages: list[dict[str, str]] = [{"role": "system", "content": "\n\n".join(sys_parts)}]
@@ -606,19 +734,36 @@ class ZoePublicGateway:
         reply_text = ""
         used_model = self.primary_model
         latency_ms = 0
+        metacog_info: dict[str, Any] | None = None
 
         acquired = self._llm_sem.acquire(timeout=20.0)
         if not acquired:
             return {"error": "Zoe is busy helping other visitors right now - try again in a few seconds.", "status": 503}
         try:
-            for candidate in (self.primary_model, self.fallback_model):
+            # 1. Prefer privilege-separated Zoe-1 C99-gated public endpoint (:8770/api/public/chat)
+            if self.zoe_core_url:
                 try:
-                    reply_text, latency_ms = self._call_ollama(messages, candidate)
-                    used_model = candidate
-                    if reply_text:
-                        break
+                    zc_res = self._call_zoe_core(
+                        msg,
+                        sister_id=str(sister.get("id") or "zoe"),
+                        system_context="\n\n".join(sys_parts),
+                        history=messages[1:-1],
+                    )
+                    if zc_res is not None:
+                        reply_text, latency_ms, used_model, metacog_info = zc_res
                 except Exception:
-                    continue
+                    reply_text = ""
+
+            # 2. Automatic graceful fallback to direct local Ollama if :8770 is restarting
+            if not reply_text:
+                for candidate in (self.primary_model, self.fallback_model):
+                    try:
+                        reply_text, latency_ms = self._call_ollama(messages, candidate)
+                        used_model = candidate
+                        if reply_text:
+                            break
+                    except Exception:
+                        continue
         finally:
             self._llm_sem.release()
 
@@ -626,7 +771,7 @@ class ZoePublicGateway:
             return {"error": "Live LLM backend temporarily unavailable", "status": 503}
 
         reply_text = sanitize_reply_text(reply_text)
-        return {
+        out: dict[str, Any] = {
             "reply": reply_text,
             "sister": sister["name"],
             "sister_role": sister["role"],
@@ -635,6 +780,9 @@ class ZoePublicGateway:
             "actions": actions,
             "constitutional": CONSTITUTIONAL,
         }
+        if metacog_info is not None:
+            out["metacognition"] = metacog_info
+        return out
 
     def speak_wav(self, text: str) -> tuple[bytes | None, str]:
         """Synthesize Zoe's Kokoro neural voice silently to WAV bytes (never plays on host speakers)."""
@@ -657,23 +805,42 @@ class ZoePublicGateway:
         if not self._tts_sem.acquire(timeout=15.0):
             return None, "Voice studio busy"
         try:
-            req = urlrequest.Request(
-                f"{self.voice_url}/api/perform",
-                data=json.dumps({"voice": "zoe", "text": clean, "respond": False}).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with urlrequest.urlopen(req, timeout=22) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            audio_b64 = data.get("audio_b64") or ""
             wav_bytes = b""
-            if audio_b64:
-                wav_bytes = base64.b64decode(audio_b64)
-            elif data.get("audio_url"):
-                audio_path = str(data["audio_url"])
-                if audio_path.startswith("/"):
-                    with urlrequest.urlopen(f"{self.voice_url}{audio_path}", timeout=10) as ar:
-                        wav_bytes = ar.read()
+            # 1. Prefer Zoe-1 unified local voice endpoint (:8770/api/zoe1/speak -> zoe1-neural)
+            if self.zoe_core_url:
+                try:
+                    zreq = urlrequest.Request(
+                        f"{self.zoe_core_url}/api/zoe1/speak",
+                        data=json.dumps({"text": clean}).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with urlrequest.urlopen(zreq, timeout=22) as zresp:
+                        zdata = json.loads(zresp.read(4_194_304).decode("utf-8", errors="replace"))
+                    zb64 = str(zdata.get("audio_b64") or "")
+                    if zb64:
+                        wav_bytes = base64.b64decode(zb64)
+                except Exception:
+                    wav_bytes = b""
+
+            # 2. Automatic fallback to standalone :8766/api/perform if :8770 voice is unavailable
+            if not wav_bytes:
+                req = urlrequest.Request(
+                    f"{self.voice_url}/api/perform",
+                    data=json.dumps({"voice": "zoe", "text": clean, "respond": False}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urlrequest.urlopen(req, timeout=22) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                audio_b64 = data.get("audio_b64") or ""
+                if audio_b64:
+                    wav_bytes = base64.b64decode(audio_b64)
+                elif data.get("audio_url"):
+                    audio_path = str(data["audio_url"])
+                    if audio_path.startswith("/"):
+                        with urlrequest.urlopen(f"{self.voice_url}{audio_path}", timeout=10) as ar:
+                            wav_bytes = ar.read()
             if not wav_bytes:
                 return None, "Voice backend returned empty audio"
         except Exception as exc:

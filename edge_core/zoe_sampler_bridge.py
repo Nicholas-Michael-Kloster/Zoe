@@ -44,12 +44,12 @@ GENESIS_SHA384: str = "0" * 96
 
 # Zero-lineage peer pairing policy (Theorem 15 D_K / Cross-Family VPIN requires distinct families)
 ZERO_LINEAGE_PEER_MAP: dict[str, dict[str, str]] = {
-    "gemma": {"peer_family": "qwen", "peer_model": "Qwen/Qwen2.5-0.5B-Instruct", "fallback_ollama": "qwen3.5:4b"},
-    "qwen": {"peer_family": "gemma", "peer_model": "gemma3:270m", "fallback_ollama": "gemma4:e2b"},
-    "llama": {"peer_family": "gemma", "peer_model": "gemma3:270m", "fallback_ollama": "gemma4:e2b"},
-    "nemotron": {"peer_family": "gemma", "peer_model": "gemma3:270m", "fallback_ollama": "gemma4:e2b"},
-    "mistral": {"peer_family": "gemma", "peer_model": "gemma3:270m", "fallback_ollama": "gemma4:e2b"},
-    "phi": {"peer_family": "gemma", "peer_model": "gemma3:270m", "fallback_ollama": "gemma4:e2b"},
+    "gemma": {"peer_family": "qwen", "peer_model": "Qwen/Qwen2.5-0.5B-Instruct", "fallback_ollama": "qwen2.5:0.5b"},
+    "qwen": {"peer_family": "gemma", "peer_model": "gemma3:270m", "fallback_ollama": "gemma3:270m"},
+    "llama": {"peer_family": "gemma", "peer_model": "gemma3:270m", "fallback_ollama": "gemma3:270m"},
+    "nemotron": {"peer_family": "gemma", "peer_model": "gemma3:270m", "fallback_ollama": "gemma3:270m"},
+    "mistral": {"peer_family": "gemma", "peer_model": "gemma3:270m", "fallback_ollama": "gemma3:270m"},
+    "phi": {"peer_family": "gemma", "peer_model": "gemma3:270m", "fallback_ollama": "gemma3:270m"},
 }
 
 

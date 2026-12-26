@@ -235,10 +235,12 @@ def read_zoe_gguf_metadata(path: str | Path) -> dict[str, Any]:
     constitution_raw = kv.get("zoe.constitution")
     calibration_raw = kv.get("zoe.calibration_v1")
     adapter_raw = kv.get("zoe.adapter_bank")
+    voice_raw = kv.get("zoe.voice_genome")
 
     constitution = json.loads(constitution_raw) if isinstance(constitution_raw, str) else None
     calibration = json.loads(calibration_raw) if isinstance(calibration_raw, str) else None
     adapter_bank = json.loads(adapter_raw) if isinstance(adapter_raw, str) else None
+    voice_genome = json.loads(voice_raw) if isinstance(voice_raw, str) else None
 
     cal_sha_ok: bool | None = None
     if isinstance(calibration, dict):
@@ -261,6 +263,8 @@ def read_zoe_gguf_metadata(path: str | Path) -> dict[str, Any]:
         "calibration_sha256_ok": cal_sha_ok,
         "calibration_payload": calibration,
         "adapter_bank": adapter_bank,
+        "voice_genome_present": isinstance(voice_genome, dict),
+        "voice_genome": voice_genome,
     }
 
 
@@ -270,6 +274,7 @@ def embed_zoe_metadata_gguf(
     *,
     calibration_path: str | Path | None = None,
     adapter_bank: Mapping[str, Any] | None = None,
+    voice_genome: Mapping[str, Any] | None = None,
     extra_kv: Mapping[str, str] | None = None,
     chunk_bytes: int = 8 * 1024 * 1024,
 ) -> dict[str, Any]:
@@ -300,6 +305,8 @@ def embed_zoe_metadata_gguf(
     }
     if adapter_bank is not None:
         zoe_updates["zoe.adapter_bank"] = json.dumps(dict(adapter_bank), sort_keys=True, separators=(",", ":"))
+    if voice_genome is not None:
+        zoe_updates["zoe.voice_genome"] = json.dumps(dict(voice_genome), sort_keys=True, separators=(",", ":"))
     if extra_kv:
         for k, v in extra_kv.items():
             zoe_updates[str(k)] = str(v)
@@ -448,6 +455,90 @@ def write_f16_lora_gguf(
     }
     receipt["receipt_sha384"] = canonical_sha384(receipt)
     return receipt
+
+
+HF_PROJ_TO_GGUF_SUB: dict[str, str] = {
+    "self_attn.q_proj": "attn_q.weight",
+    "self_attn.k_proj": "attn_k.weight",
+    "self_attn.v_proj": "attn_v.weight",
+    "self_attn.o_proj": "attn_output.weight",
+    "mlp.gate_proj": "ffn_gate.weight",
+    "mlp.up_proj": "ffn_up.weight",
+    "mlp.down_proj": "ffn_down.weight",
+}
+
+
+def map_hf_lora_to_gguf_name(layer_idx: int, proj_key: str, suffix: str, *, architecture: str = "qwen2") -> str:
+    """Map a HuggingFace Transformer linear projection into canonical llama.cpp GGUF LoRA tensor naming."""
+    if suffix not in ("lora_a", "lora_b"):
+        raise ValueError(f"Unsupported LoRA suffix {suffix!r}; expected 'lora_a' or 'lora_b'")
+    gsub = HF_PROJ_TO_GGUF_SUB.get(proj_key)
+    if gsub is None:
+        raise ValueError(f"Unsupported projection key {proj_key!r} for architecture {architecture!r}")
+    return f"blk.{int(layer_idx)}.{gsub}.{suffix}"
+
+
+def verify_f16_lora_gguf(path: str | Path) -> dict[str, Any]:
+    """Verify that a GGUF file is a valid, unquantized F16 llama.cpp LoRA adapter with zero template tampering."""
+    info = inspect_gguf(path, capture_kv_raw=False)
+    kv = info["kv"]
+    tensors = info["tensors"]
+    errors: list[str] = []
+
+    if kv.get("general.type") != "adapter":
+        errors.append(f"general.type={kv.get('general.type')!r} (expected 'adapter')")
+    if kv.get("adapter.type") != "lora":
+        errors.append(f"adapter.type={kv.get('adapter.type')!r} (expected 'lora')")
+    alpha = kv.get("adapter.lora.alpha")
+    if not isinstance(alpha, (int, float)) or not math.isfinite(float(alpha)) or float(alpha) <= 0.0:
+        errors.append(f"invalid adapter.lora.alpha={alpha!r}")
+    if "tokenizer.chat_template" in kv:
+        errors.append("unexpected tokenizer.chat_template embedded in LoRA adapter")
+
+    a_map: dict[str, tuple[int, ...]] = {}
+    b_map: dict[str, tuple[int, ...]] = {}
+    non_f16: list[str] = []
+    for t in tensors:
+        tname = str(t["name"])
+        if int(t["ggml_type"]) != 1:
+            non_f16.append(f"{tname}(type={t['ggml_type']})")
+        dims = tuple(int(d) for d in t["dims"])
+        if tname.endswith(".lora_a"):
+            a_map[tname[: -len(".lora_a")]] = dims
+        elif tname.endswith(".lora_b"):
+            b_map[tname[: -len(".lora_b")]] = dims
+        else:
+            errors.append(f"unexpected tensor name {tname!r}")
+
+    if non_f16:
+        errors.append(f"non-F16 tensors detected (F14 risk): {non_f16[:5]}")
+    if set(a_map.keys()) != set(b_map.keys()):
+        errors.append("mismatched lora_a / lora_b tensor pairs")
+    ranks_seen: set[int] = set()
+    for base in sorted(set(a_map.keys()) & set(b_map.keys())):
+        da, db = a_map[base], b_map[base]
+        if len(da) != 2 or len(db) != 2:
+            errors.append(f"{base}: expected 2D lora_a/lora_b, got {da}/{db}")
+            continue
+        # GGML order: lora_a=[in, r], lora_b=[r, out]
+        if da[1] != db[0]:
+            errors.append(f"{base}: rank mismatch lora_a.ne1={da[1]} != lora_b.ne0={db[0]}")
+        ranks_seen.add(da[1])
+
+    return {
+        "ok": len(errors) == 0 and len(a_map) > 0,
+        "path": str(path),
+        "architecture": info["architecture"],
+        "alpha": float(alpha) if isinstance(alpha, (int, float)) else None,
+        "pair_count": len(a_map),
+        "tensor_count": len(tensors),
+        "ranks": sorted(ranks_seen),
+        "all_f16": len(non_f16) == 0,
+        "zero_chat_template": "tokenizer.chat_template" not in kv,
+        "file_size_bytes": info["file_size_bytes"],
+        "file_sha384": file_sha384(path),
+        "errors": errors,
+    }
 
 
 def _quantize_q4_0(w: Any) -> Any:

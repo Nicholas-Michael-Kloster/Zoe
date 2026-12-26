@@ -128,7 +128,7 @@ gem demo --output /tmp/gem-demo   # render and verify a sample GEM scene
 | :--- | :--- | :--- |
 | `zoe_cli/` | The `zoe` command and the confidence gate | Works anywhere, stdlib only |
 | `edge_core/`, `poetic-resonance-engine/` | C99, C++, and Rust ports of the gate math plus the Zoe-1 in-loop C99 sampler (`edge_core/zoe_sampler_bridge.py`) | Parity-tested |
-| `desktop/` | The workbench server, UI, model router, single-process Zoe-1 unified runtime (`desktop/zoe_unified_runtime.py`), and packaging | Works locally; some services need separate checkouts |
+| `desktop/` | The workbench server, UI, model router, single-process Zoe-1 unified runtime (`desktop/zoe_unified_runtime.py`, `zoe1-unified-runtime/v3.0` with C99 `libzoe_edge.so`, OpenAI `/v1/chat/completions` `logprobs`, bounded GBNF 15-tool grammar, local `zoe1-neural` voice studio), and packaging | Works locally; some services need separate checkouts |
 | `guiai-lab/` | GEM, the extended `zoe` CLI, and many views and studios | Core works; much is prototype |
 | `components/` | 60 parts: the autonomy and metacognition engine, GEM hosts, AI-security tools, research archives, and stubs for separately licensed tools | Mixed; see [docs/MONOREPO.md](docs/MONOREPO.md) |
 | [`dorothy-brain-observatory/`](dorothy-brain-observatory/README.md) | Offline WebGL2 brain atlas built from population templates (MNI152, AAL, CIT168) | Published to GitHub Pages |
@@ -149,8 +149,8 @@ gem demo --output /tmp/gem-demo   # render and verify a sample GEM scene
 ```bash
 pip install -e ".[dev]"
 pytest tests/test_zoe_cli_package.py                      # CLI and gate
-pytest tests/test_zoe_sampler_bridge.py tests/test_zoe_unified_runtime.py  # Zoe-1 C99 sampler, GGUF embedder, F16 LoRAs, unified runtime
-bash edge_core/verify_all_edge.sh                         # C99 / C++ / Rust match Python
+pytest tests/test_zoe_sampler_bridge.py tests/test_zoe_unified_runtime.py tests/test_zoe1_v2_pipeline.py tests/test_zoe1_blind_audit.py  # Zoe-1 C99 sampler, GGUF embedder, F16 LoRAs, bounded GBNF, unified v3.0 runtime
+bash edge_core/verify_all_edge.sh                         # C99 (41/41 + 41/41) / ARM64 / Rust (15/15 + 4/4) match Python
 python3 scripts/verify_metacognition_proof_packet.py      # offline proof packet (needs numpy, matplotlib)
 sha256sum -c evidence/renaissance-orbit/SHA256SUMS.orbit  # sealed source and evidence hashes
 ```

@@ -3934,10 +3934,20 @@ def handle_fuzzy_trace_evaluate(payload: dict[str, Any], repo_root: Path | None 
         "safety_invariants": dict(zft.SAFETY_INVARIANTS_V26),
     }
 
+def handle_gemz_os_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/gemz-os/status unifying Rome (:8774), Frontier (:8780/:8781), Bare-Metal, and Desktop (:8770)."""
+    try:
+        from guiai.gem.gemz_os_unifier import build_gemz_os_status
+        return 200, build_gemz_os_status(repo_root=repo_root)
+    except Exception as exc:
+        return 503, {"ok": False, "error": f"gemz_os_unifier unavailable: {exc}", "safety_invariants": dict(SAFETY_INVARIANTS)}
+
+
 _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/sisters": (False, lambda _h, _q: (200, get_sisters_payload())),
     "/api/live-endpoints": (False, lambda _h, _q: (200, probe_live_endpoints())),
     "/api/stack/status": (True, lambda h, _q: handle_stack_status(repo_root=h.repo_root)),
+    "/api/zoe/gemz-os/status": (True, lambda h, _q: handle_gemz_os_status(repo_root=h.repo_root)),
     "/api/equations": (True, lambda _h, _q: handle_equations_catalog()),
     "/api/models/catalog": (True, lambda _h, q: handle_models_catalog(q)),
     "/api/models/wizard": (True, lambda _h, q: handle_models_wizard(q)),
@@ -4719,6 +4729,289 @@ def _v31_wire_http_handlers() -> None:
 
 
 _v31_wire_http_handlers()
+
+
+# --- ZOE1_UNIFIED_CORE_MOUNT_V2 ---
+_ZOE1_RUNTIME_LOCK = threading.Lock()
+_ZOE1_RUNTIME_SINGLETON: Any = None
+
+
+def _get_zoe1_runtime() -> Any:
+    global _ZOE1_RUNTIME_SINGLETON
+    with _ZOE1_RUNTIME_LOCK:
+        if _ZOE1_RUNTIME_SINGLETON is None:
+            try:
+                from desktop.zoe_unified_runtime import ZoeUnifiedRuntime as _Zoe1RT
+            except ImportError:
+                from zoe_unified_runtime import ZoeUnifiedRuntime as _Zoe1RT  # type: ignore[no-redef]
+            _ZOE1_RUNTIME_SINGLETON = _Zoe1RT(
+                backbone_model=os.environ.get("ZOE1_BACKBONE", "gemma4:e4b"),
+                ollama_base=os.environ.get("ZOE1_OLLAMA_BASE", "http://127.0.0.1:11434"),
+                llama_server_url=os.environ.get("ZOE1_LLAMA_SERVER_URL") or None,
+                offline_only=os.environ.get("ZOE1_OFFLINE_ONLY", "").strip().lower() in ("1", "true", "yes"),
+                enforce_no_heavy_ml=False,
+            )
+        return _ZOE1_RUNTIME_SINGLETON
+
+
+def _zoe1_wire_http_handlers() -> None:
+    try:
+        from desktop.zoe_unified_runtime import (
+            NINE_SISTERS_LORA_PRESETS as _Z1_SISTERS,
+            _render_control_html as _z1_render_html,
+            build_openai_chat_completion as _z1_oai_completion,
+            compile_zoe1_tool_gbnf as _z1_gbnf,
+            parse_openai_messages as _z1_parse_oai_msgs,
+        )
+    except ImportError:
+        from zoe_unified_runtime import (  # type: ignore[no-redef]
+            NINE_SISTERS_LORA_PRESETS as _Z1_SISTERS,
+            _render_control_html as _z1_render_html,
+            build_openai_chat_completion as _z1_oai_completion,
+            compile_zoe1_tool_gbnf as _z1_gbnf,
+            parse_openai_messages as _z1_parse_oai_msgs,
+        )
+
+    def _send_z1_bytes(handler: Any, code: int, payload: bytes, ctype: str) -> None:
+        handler.send_response(code)
+        handler.send_header("Content-Type", ctype)
+        handler.send_header("Content-Length", str(len(payload)))
+        handler.send_header("X-Content-Type-Options", "nosniff")
+        handler.send_header("Cache-Control", "no-store")
+        handler.end_headers()
+        handler.wfile.write(payload)
+
+    def _send_z1_json(handler: Any, code: int, obj: Any) -> None:
+        raw = _v31_zd_json.dumps(obj, sort_keys=True, ensure_ascii=True, default=str).encode("utf-8")
+        _send_z1_bytes(handler, code, raw, "application/json; charset=utf-8")
+
+    for _obj in list(globals().values()):
+        if (
+            isinstance(_obj, type)
+            and issubclass(_obj, _v31_http_server.BaseHTTPRequestHandler)
+            and _obj is not _v31_http_server.BaseHTTPRequestHandler
+            and not getattr(_obj, "_zoe1_core_routes_wired", False)
+        ):
+            _orig_get = getattr(_obj, "do_GET", None)
+            _orig_post = getattr(_obj, "do_POST", None)
+
+            if callable(_orig_get):
+                def _make_z1_get(_prev: Any) -> Any:
+                    def _do_get(self: Any) -> Any:
+                        path_only = str(getattr(self, "path", "")).split("?", 1)[0]
+                        if path_only in ("/zoe1", "/zoe1/"):
+                            rt = _get_zoe1_runtime()
+                            _send_z1_bytes(self, 200, _z1_render_html(rt).encode("utf-8"), "text/html; charset=utf-8")
+                            return None
+                        if path_only == "/api/zoe1/health":
+                            _send_z1_json(self, 200, _get_zoe1_runtime().health())
+                            return None
+                        if path_only == "/api/zoe1/manifest":
+                            _send_z1_json(self, 200, _get_zoe1_runtime().build_manifest())
+                            return None
+                        if path_only == "/api/zoe1/sisters":
+                            _send_z1_json(self, 200, {"sisters": _Z1_SISTERS, "tokens_used": 0})
+                            return None
+                        if path_only == "/api/zoe1/grammar":
+                            _send_z1_bytes(self, 200, _z1_gbnf().encode("utf-8"), "text/plain; charset=utf-8")
+                            return None
+                        if path_only == "/api/zoe1/lora/status":
+                            _send_z1_json(self, 200, _get_zoe1_runtime().lora_status())
+                            return None
+                        if path_only == "/api/zoe1/voice":
+                            _send_z1_json(self, 200, _get_zoe1_runtime().voice.status())
+                            return None
+                        if path_only == "/api/zoe1/voice/audition":
+                            _send_z1_json(self, 200, {"ok": True, "clips": _get_zoe1_runtime().voice.list_audition_clips()})
+                            return None
+                        if path_only.startswith("/api/zoe1/voice/audition/"):
+                            fname = path_only.split("/api/zoe1/voice/audition/", 1)[1]
+                            wav = _get_zoe1_runtime().voice.read_audition_wav(fname)
+                            if wav is None:
+                                _send_z1_json(self, 404, {"ok": False, "error": "Audition clip not found"})
+                                return None
+                            _send_z1_bytes(self, 200, wav, "audio/wav")
+                            return None
+                        if path_only == "/v1/models":
+                            rt = _get_zoe1_runtime()
+                            _send_z1_json(
+                                self,
+                                200,
+                                {
+                                    "object": "list",
+                                    "data": [{"id": f"zoe-1/{rt.backbone_model}", "object": "model", "owned_by": "nuclide-research-local"}],
+                                },
+                            )
+                            return None
+                        return _prev(self)
+                    return _do_get
+                _obj.do_GET = _make_z1_get(_orig_get)  # type: ignore[assignment]
+
+            if callable(_orig_post):
+                def _make_z1_post(_prev: Any) -> Any:
+                    def _do_post(self: Any) -> Any:
+                        path_only = str(getattr(self, "path", "")).split("?", 1)[0]
+                        z1_posts = (
+                            "/api/zoe1/gate",
+                            "/api/zoe1/tool",
+                            "/api/zoe1/tool-call",
+                            "/api/zoe1/lora/apply",
+                            "/api/zoe1/multimodal",
+                            "/api/zoe1/speak",
+                            "/api/zoe1/mood",
+                            "/api/zoe1/voice/select",
+                            "/api/public/chat",
+                            "/v1/chat/completions",
+                        )
+                        if path_only not in z1_posts:
+                            return _prev(self)
+                        try:
+                            length = int(self.headers.get("Content-Length", "0") or "0")
+                            if length > 2_097_152:
+                                _send_z1_json(self, 413, {"ok": False, "error": "Body exceeds 2 MiB"})
+                                return None
+                            raw = self.rfile.read(length) if length > 0 else b"{}"
+                            body = _v31_zd_json.loads(raw.decode("utf-8", errors="replace"))
+                            if not isinstance(body, dict):
+                                _send_z1_json(self, 400, {"ok": False, "error": "JSON body must be an object"})
+                                return None
+                        except Exception as exc:
+                            _send_z1_json(self, 400, {"ok": False, "error": str(exc)})
+                            return None
+
+                        rt = _get_zoe1_runtime()
+                        if path_only == "/api/zoe1/gate":
+                            probs = body.get("probs") or body.get("top_logprobs")
+                            if not probs:
+                                _send_z1_json(self, 400, {"ok": False, "error": "Missing probs"})
+                                return None
+                            try:
+                                with rt._lock:
+                                    res = rt.sampler.evaluate_step(
+                                        probs,
+                                        peer_probs=body.get("peer_probs"),
+                                        peer_model=body.get("peer_model"),
+                                        compute_bandpass=bool(body.get("compute_bandpass", True)),
+                                        taint_critical=bool(body.get("taint_critical", False)),
+                                    )
+                                _send_z1_json(self, 200, res)
+                            except ValueError as exc:
+                                _send_z1_json(self, 400, {"ok": False, "error": str(exc)})
+                            return None
+                        if path_only == "/api/zoe1/tool":
+                            res = rt.execute_safe_tool(str(body.get("tool") or ""), body.get("args"))
+                            _send_z1_json(self, 200 if res.get("ok") else 403, res)
+                            return None
+                        if path_only == "/api/zoe1/tool-call":
+                            prompt = str(body.get("prompt") or "").strip()
+                            if not prompt:
+                                _send_z1_json(self, 400, {"ok": False, "error": "Missing prompt"})
+                                return None
+                            _send_z1_json(self, 200, rt.run_gbnf_tool_call(prompt, execute=bool(body.get("execute", True))))
+                            return None
+                        if path_only == "/api/zoe1/lora/apply":
+                            scales = body.get("scales")
+                            if not isinstance(scales, dict):
+                                _send_z1_json(self, 400, {"ok": False, "error": "Missing scales mapping"})
+                                return None
+                            res = rt.apply_lora_scales_live(scales)
+                            _send_z1_json(self, 200 if res.get("ok") else 502, res)
+                            return None
+                        if path_only == "/api/zoe1/speak":
+                            text = str(body.get("text") or "").strip()
+                            if not text:
+                                _send_z1_json(self, 400, {"ok": False, "error": "Missing text"})
+                                return None
+                            res = rt.voice.synthesize_wav(
+                                text,
+                                voice=body.get("voice"),
+                                gate=body.get("gate") if isinstance(body.get("gate"), dict) else None,
+                                offline_only=rt.offline_only,
+                            )
+                            if res.get("ok") and str(body.get("format") or "").lower() == "wav":
+                                import base64 as _z1_b64
+
+                                wav = _z1_b64.b64decode(str(res["audio_b64"]))
+                                _send_z1_bytes(self, 200, wav, "audio/wav")
+                                return None
+                            _send_z1_json(self, 200 if res.get("ok") else 503, res)
+                            return None
+                        if path_only == "/api/zoe1/mood":
+                            gate_obj = body.get("gate") if isinstance(body.get("gate"), dict) else None
+                            _send_z1_json(self, 200, rt.voice.set_mood(body, gate=gate_obj))
+                            return None
+                        if path_only == "/api/zoe1/voice/select":
+                            vname = str(body.get("voice") or "").strip()
+                            res = rt.voice.select_voice(vname, approved_by_user=bool(body.get("approved_by_user", True)))
+                            _send_z1_json(self, 200 if res.get("ok") else 400, res)
+                            return None
+                        if path_only == "/api/zoe1/multimodal":
+                            prompt = str(body.get("prompt") or "").strip()
+                            imgs = body.get("images_b64") or []
+                            if not prompt or not isinstance(imgs, list) or not imgs:
+                                _send_z1_json(self, 400, {"ok": False, "error": "Missing prompt or images_b64"})
+                                return None
+                            _send_z1_json(
+                                self,
+                                200,
+                                rt.run_multimodal_turn(
+                                    prompt,
+                                    images_b64=imgs,
+                                    sister=body.get("sister"),
+                                    max_tokens=int(body.get("max_tokens") or 256),
+                                ),
+                            )
+                            return None
+                        if path_only == "/api/public/chat":
+                            prompt = str(body.get("prompt") or body.get("message") or "").strip()
+                            if not prompt:
+                                _send_z1_json(self, 400, {"ok": False, "error": "Missing prompt"})
+                                return None
+                            _send_z1_json(
+                                self,
+                                200,
+                                rt.run_chat_turn(
+                                    prompt,
+                                    sister=body.get("sister"),
+                                    public_readonly=True,
+                                    max_tokens=int(body.get("max_tokens") or 220),
+                                    temperature=float(body.get("temperature") or 0.0),
+                                    allow_peer_deliberation=bool(body.get("allow_peer_deliberation", True)),
+                                    system_context=body.get("system_context"),
+                                    history=body.get("history") if isinstance(body.get("history"), list) else None,
+                                ),
+                            )
+                            return None
+                        if path_only == "/v1/chat/completions":
+                            msgs = body.get("messages") or []
+                            user_msg, sys_ctx, hist = _z1_parse_oai_msgs(msgs if isinstance(msgs, list) else [])
+                            res = rt.run_chat_turn(
+                                user_msg,
+                                sister=body.get("sister"),
+                                max_tokens=int(body.get("max_tokens") or 256),
+                                temperature=float(body.get("temperature") or 0.0),
+                                allow_peer_deliberation=bool(body.get("allow_peer_deliberation", True)),
+                                system_context=sys_ctx,
+                                history=hist or None,
+                            )
+                            _send_z1_json(
+                                self,
+                                200,
+                                _z1_oai_completion(
+                                    res,
+                                    model_id=f"zoe-1/{rt.backbone_model}",
+                                    prompt_text=user_msg,
+                                ),
+                            )
+                            return None
+                        return _prev(self)
+                    return _do_post
+                _obj.do_POST = _make_z1_post(_orig_post)  # type: ignore[assignment]
+
+            _obj._zoe1_core_routes_wired = True  # type: ignore[attr-defined]
+
+
+_zoe1_wire_http_handlers()
 
 
 if __name__ == "__main__":
