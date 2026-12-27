@@ -489,3 +489,754 @@ int32_t dri_step_tick(dri_kernel_t *k) {
     }
     return pid;
 }
+
+/* =========================================================================
+ * Pillar 1: 64B-Aligned Wupper Ring, Torn-Write Guard, March BIST, Freeze
+ * ========================================================================= */
+
+void dri_wupper_ring_init(dri_wupper_ring_t *r) {
+    if (r == NULL) {
+        return;
+    }
+    memset(r, 0, sizeof(*r));
+    r->even_write = 1u;
+    r->even_read = 1u;
+}
+
+int32_t dri_wupper_ring_is_empty(const dri_wupper_ring_t *r) {
+    if (r == NULL) {
+        return 1;
+    }
+    return (r->write_idx == r->read_idx && r->even_write == r->even_read) ? 1 : 0;
+}
+
+int32_t dri_wupper_ring_is_full(const dri_wupper_ring_t *r) {
+    if (r == NULL) {
+        return 0;
+    }
+    return (r->write_idx == r->read_idx && r->even_write != r->even_read) ? 1 : 0;
+}
+
+uint32_t dri_wupper_ring_count(const dri_wupper_ring_t *r) {
+    if (r == NULL) {
+        return 0u;
+    }
+    if (dri_wupper_ring_is_full(r)) {
+        return DRI_WUPPER_RING_SLOTS;
+    }
+    if (r->write_idx >= r->read_idx) {
+        return r->write_idx - r->read_idx;
+    }
+    return DRI_WUPPER_RING_SLOTS - (r->read_idx - r->write_idx);
+}
+
+int32_t dri_wupper_ring_push(dri_wupper_ring_t *r, const void *data, uint16_t len) {
+    if (r == NULL || data == NULL || len > DRI_WUPPER_SLOT_BYTES) {
+        return DRI_ERR_INVALID;
+    }
+    if (dri_wupper_ring_is_full(r)) {
+        r->drops++;
+        return DRI_ERR_FULL;
+    }
+    memset(r->slots[r->write_idx], 0, DRI_WUPPER_SLOT_BYTES);
+    if (len > 0u) {
+        memcpy(r->slots[r->write_idx], data, len);
+    }
+    r->slot_lens[r->write_idx] = len;
+    r->write_idx++;
+    if (r->write_idx == DRI_WUPPER_RING_SLOTS) {
+        r->write_idx = 0u;
+        r->even_write ^= 1u;
+    }
+    return DRI_OK;
+}
+
+int32_t dri_wupper_ring_pop(dri_wupper_ring_t *r, void *out_buf, uint16_t max_len) {
+    if (r == NULL || out_buf == NULL) {
+        return DRI_ERR_INVALID;
+    }
+    if (dri_wupper_ring_is_empty(r)) {
+        return 0;
+    }
+    uint16_t len = r->slot_lens[r->read_idx];
+    if (len > max_len) {
+        return DRI_ERR_INVALID;
+    }
+    if (len > 0u) {
+        memcpy(out_buf, r->slots[r->read_idx], len);
+    }
+    r->slot_lens[r->read_idx] = 0u;
+    r->read_idx++;
+    if (r->read_idx == DRI_WUPPER_RING_SLOTS) {
+        r->read_idx = 0u;
+        r->even_read ^= 1u;
+    }
+    return (int32_t)len;
+}
+
+int32_t dri_torn_write_pack(dri_torn_msg_t *msg, uint32_t seq, const void *data, uint32_t len) {
+    if (msg == NULL || len > DRI_TORN_PAYLOAD_MAX || (len > 0u && data == NULL)) {
+        return DRI_ERR_INVALID;
+    }
+    memset(msg, 0, sizeof(*msg));
+    msg->head_len = len;
+    msg->seq = seq;
+    if (len > 0u) {
+        memcpy(msg->payload, data, len);
+    }
+    uint32_t crc = dri_crc32c_hw(&msg->head_len, sizeof(msg->head_len), 0u);
+    crc = dri_crc32c_hw(&msg->seq, sizeof(msg->seq), crc);
+    crc = dri_crc32c_hw(msg->payload, len, crc);
+    msg->crc32c = crc;
+    msg->tail_len = len;
+    return DRI_OK;
+}
+
+int32_t dri_torn_write_verify(const dri_torn_msg_t *msg) {
+    if (msg == NULL) {
+        return DRI_ERR_INVALID;
+    }
+    if (msg->head_len != msg->tail_len || msg->head_len > DRI_TORN_PAYLOAD_MAX) {
+        return DRI_ERR_TORN_WRITE;
+    }
+    uint32_t crc = dri_crc32c_hw(&msg->head_len, sizeof(msg->head_len), 0u);
+    crc = dri_crc32c_hw(&msg->seq, sizeof(msg->seq), crc);
+    crc = dri_crc32c_hw(msg->payload, msg->head_len, crc);
+    if (crc != msg->crc32c) {
+        return DRI_ERR_TORN_WRITE;
+    }
+    return DRI_OK;
+}
+
+int32_t dri_march_bist_region(uint8_t *buf, size_t len) {
+    if (buf == NULL || len == 0u) {
+        return DRI_ERR_INVALID;
+    }
+    /* Pass 1: write 0x55 ascending */
+    for (size_t i = 0; i < len; ++i) {
+        buf[i] = 0x55u;
+    }
+    /* Pass 2: read 0x55 and write 0xAA ascending */
+    for (size_t i = 0; i < len; ++i) {
+        if (buf[i] != 0x55u) {
+            return DRI_ERR_BIST_FAIL;
+        }
+        buf[i] = 0xAAu;
+    }
+    /* Pass 3: read 0xAA and scrub 0x00 descending */
+    for (size_t i = len; i > 0u; --i) {
+        if (buf[i - 1u] != 0xAAu) {
+            return DRI_ERR_BIST_FAIL;
+        }
+        buf[i - 1u] = 0x00u;
+    }
+    for (size_t i = 0; i < len; ++i) {
+        if (buf[i] != 0x00u) {
+            return DRI_ERR_BIST_FAIL;
+        }
+    }
+    return DRI_OK;
+}
+
+void dri_freeze_ring_init(dri_freeze_ring_t *f) {
+    if (f == NULL) {
+        return;
+    }
+    memset(f, 0, sizeof(*f));
+}
+
+int32_t dri_freeze_ring_record(dri_freeze_ring_t *f, uint32_t tick, uint32_t code, uint32_t detail) {
+    if (f == NULL) {
+        return DRI_ERR_INVALID;
+    }
+    if (f->frozen) {
+        return 0;
+    }
+    f->events[f->head].tsc = dri_rdtsc_now();
+    f->events[f->head].tick = tick;
+    f->events[f->head].code = code;
+    f->events[f->head].detail = detail;
+    f->head = (f->head + 1u) & (DRI_FREEZE_RING_CAP - 1u);
+    if (f->count < DRI_FREEZE_RING_CAP) {
+        f->count++;
+    }
+    return 1;
+}
+
+void dri_freeze_ring_trigger(dri_freeze_ring_t *f, uint32_t freeze_code) {
+    if (f == NULL || f->frozen) {
+        return;
+    }
+    f->frozen = 1u;
+    f->freeze_code = freeze_code;
+}
+
+void dri_freeze_ring_clear(dri_freeze_ring_t *f) {
+    if (f == NULL) {
+        return;
+    }
+    f->frozen = 0u;
+    f->freeze_code = 0u;
+}
+
+/* =========================================================================
+ * Pillar 2 [T1a]: O(1) Zero-Heap Fixed-Frequency Trigger Veto (FFTV)
+ * ========================================================================= */
+
+void dri_fftv_init(dri_fftv_t *f, uint32_t match_level, uint8_t run_mode) {
+    if (f == NULL) {
+        return;
+    }
+    memset(f, 0, sizeof(*f));
+    f->lower_cut = DRI_FFTV_LOWER_CUT;
+    f->upper_cut = DRI_FFTV_UPPER_CUT;
+    f->period_rollover = DRI_FFTV_PERIOD_ROLLOVER;
+    f->match_tolerance = DRI_FFTV_MATCH_TOL;
+    if (match_level < 2u) {
+        match_level = 2u;
+    } else if (match_level > 10u) {
+        match_level = 10u;
+    }
+    f->match_level = match_level;
+    f->veto_duration = DRI_FFTV_VETO_DURATION;
+    f->lea_grace = DRI_FFTV_LEA_GRACE;
+    f->run_mode = run_mode ? 1u : 0u;
+}
+
+int32_t dri_fftv_observe(dri_fftv_t *f, uint64_t tick, dri_fftv_out_t *out) {
+    if (f == NULL || out == NULL) {
+        return DRI_ERR_INVALID;
+    }
+    memset(out, 0, sizeof(*out));
+    uint8_t dual_disabled = (f->hw_jumper_disable && f->sw_disable) ? 1u : 0u;
+    if (dual_disabled) {
+        f->has_last_tick = 1u;
+        f->last_tick = tick;
+        out->disabled = 1u;
+        out->tim_ok = 1u;
+        out->match_count = f->match_count;
+        out->veto_activations = f->veto_activations;
+        return DRI_OK;
+    }
+
+    if (f->lea_active) {
+        f->has_last_tick = 1u;
+        f->last_tick = tick;
+        out->veto_active = 1u;
+        out->lea_active = 1u;
+        out->kill_loop = 1u;
+        out->rod_busy_out = 1u;
+        out->tim_ok = 0u;
+        out->match_count = f->match_count;
+        out->veto_activations = f->veto_activations;
+        return DRI_OK;
+    }
+
+    /* Check Local Emergency Action: triggers continuing > 2 us after veto assertion */
+    if (f->has_veto_asserted && tick <= f->veto_until_tick) {
+        if (tick > f->veto_asserted_tick && (tick - f->veto_asserted_tick) > (uint64_t)f->lea_grace) {
+            f->lea_active = 1u;
+            f->has_last_tick = 1u;
+            f->last_tick = tick;
+            out->veto_active = 1u;
+            out->lea_active = 1u;
+            out->kill_loop = 1u;
+            out->rod_busy_out = 1u;
+            out->tim_ok = 0u;
+            out->match_count = f->match_count;
+            out->veto_activations = f->veto_activations;
+            return DRI_OK;
+        }
+    }
+
+    if (f->has_last_tick) {
+        uint64_t dt = (tick >= f->last_tick) ? (tick - f->last_tick) : 0u;
+        if (dt < (uint64_t)f->lower_cut) {
+            /* Below 2.125 us bandpass floor: ignore without decaying */
+        } else if (dt >= (uint64_t)f->upper_cut) {
+            uint64_t decay = (f->period_rollover > 0u) ? (dt / (uint64_t)f->period_rollover) : 1u;
+            if (decay < 1u) {
+                decay = 1u;
+            }
+            if (decay >= (uint64_t)f->match_count) {
+                f->match_count = 0u;
+            } else {
+                f->match_count -= (uint32_t)decay;
+            }
+            f->has_prev_dt = 0u;
+        } else {
+            if (f->has_prev_dt) {
+                uint64_t diff = (dt >= f->prev_dt) ? (dt - f->prev_dt) : (f->prev_dt - dt);
+                if (diff <= (uint64_t)f->match_tolerance) {
+                    f->match_count++;
+                } else if (f->match_count > 0u) {
+                    f->match_count--;
+                }
+            } else if (f->match_count > 0u) {
+                f->match_count--;
+            }
+            f->prev_dt = dt;
+            f->has_prev_dt = 1u;
+        }
+    }
+
+    f->has_last_tick = 1u;
+    f->last_tick = tick;
+
+    if (f->match_count >= f->match_level && (!f->has_veto_asserted || tick > f->veto_until_tick)) {
+        f->has_veto_asserted = 1u;
+        f->veto_asserted_tick = tick;
+        f->veto_until_tick = tick + (uint64_t)f->veto_duration;
+        f->veto_activations++;
+    }
+
+    uint8_t veto_active = (f->has_veto_asserted && tick <= f->veto_until_tick) ? 1u : 0u;
+    out->veto_active = veto_active;
+    out->lea_active = f->lea_active;
+    out->kill_loop = (f->lea_active || (veto_active && !f->run_mode)) ? 1u : 0u;
+    out->rod_busy_out = (f->lea_active || (veto_active && f->run_mode)) ? 1u : 0u;
+    out->tim_ok = f->lea_active ? 0u : 1u;
+    out->match_count = f->match_count;
+    out->veto_activations = f->veto_activations;
+    return DRI_OK;
+}
+
+int32_t dri_fftv_clear_lea(dri_fftv_t *f, uint64_t current_tick) {
+    if (f == NULL) {
+        return DRI_ERR_INVALID;
+    }
+    if (f->has_veto_asserted && current_tick <= f->veto_until_tick) {
+        return 0; /* refuse clear before 1 ms veto expires */
+    }
+    f->lea_active = 0u;
+    f->match_count = 0u;
+    f->has_prev_dt = 0u;
+    f->has_veto_asserted = 0u;
+    return 1;
+}
+
+/* =========================================================================
+ * Pillar 3 [T1b]: Cross-Coupled Glitch-Free 3-Tier Stem-Layering MUX
+ * ========================================================================= */
+
+void dri_tier_mux_init(dri_tier_mux_t *m, uint8_t cloud_enabled, uint8_t qwen4_enabled) {
+    if (m == NULL) {
+        return;
+    }
+    memset(m, 0, sizeof(*m));
+    m->active_tier = (uint8_t)DRI_TIER_ELIZA;
+    m->pending_tier = (uint8_t)DRI_TIER_ELIZA;
+    m->active_enable_mask = (uint8_t)(1u << DRI_TIER_ELIZA);
+    m->cloud_enabled = cloud_enabled ? 1u : 0u;
+    m->qwen4_enabled = qwen4_enabled ? 1u : 0u;
+    m->tim_ok = 1u;
+    m->stabilize_ticks = 1u; /* 1/8 of 8-tick window: all enables 0 (break-before-make) */
+    m->drain_ticks = 7u;     /* 7/8 of 8-tick window: drain in-flight while BUSY high */
+}
+
+int32_t dri_tier_mux_step(
+    dri_tier_mux_t *m,
+    uint8_t cloud_ok,
+    uint8_t qwen4_ok,
+    uint8_t rail_ok,
+    dri_tier_mux_out_t *out
+) {
+    if (m == NULL || out == NULL) {
+        return DRI_ERR_INVALID;
+    }
+    memset(out, 0, sizeof(*out));
+
+    uint8_t cloud_healthy = (m->cloud_enabled && cloud_ok) ? 1u : 0u;
+    uint8_t qwen4_healthy = (m->qwen4_enabled && qwen4_ok) ? 1u : 0u;
+    uint8_t backup_tier = qwen4_healthy ? (uint8_t)DRI_TIER_QWEN4 : (uint8_t)DRI_TIER_ELIZA;
+
+    if (m->cloud_enabled && !cloud_healthy) {
+        m->missing_ticks++;
+    } else {
+        m->missing_ticks = 0u;
+    }
+
+    uint8_t desired_tier = m->active_tier;
+    if (cloud_healthy) {
+        desired_tier = (uint8_t)DRI_TIER_CLOUD;
+    } else if (m->active_tier == (uint8_t)DRI_TIER_CLOUD && m->missing_ticks >= 3u) {
+        desired_tier = backup_tier;
+    } else if (!m->cloud_enabled) {
+        desired_tier = backup_tier;
+    } else if (m->active_tier != (uint8_t)DRI_TIER_CLOUD) {
+        desired_tier = backup_tier;
+    }
+
+    uint8_t switched = 0u;
+    if (m->holdoff_remaining == 0u && desired_tier != m->active_tier) {
+        /* Initiate cross-coupled break-before-make 2-phase holdoff */
+        m->pending_tier = desired_tier;
+        m->active_enable_mask = 0u; /* break old enable before asserting new enable */
+        m->holdoff_remaining = (uint8_t)(m->stabilize_ticks + m->drain_ticks);
+        m->clk_switch_busy = 1u;
+        if (m->active_tier == (uint8_t)DRI_TIER_CLOUD && desired_tier != (uint8_t)DRI_TIER_CLOUD) {
+            m->failover_count++;
+        }
+        switched = 1u;
+    }
+
+    uint8_t in_stabilize = 0u;
+    uint8_t in_drain = 0u;
+    if (m->holdoff_remaining > 0u) {
+        if (m->holdoff_remaining > m->drain_ticks) {
+            /* Phase 1 (1/8): stabilize with 0 active enables (zero overlap possible) */
+            m->active_enable_mask = 0u;
+            in_stabilize = 1u;
+        } else {
+            /* Phase 2 (7/8): enable ONLY pending tier while holding clk_switch_busy=1 */
+            m->active_tier = m->pending_tier;
+            m->active_enable_mask = (uint8_t)(1u << m->active_tier);
+            in_drain = 1u;
+        }
+        m->clk_switch_busy = 1u;
+        m->holdoff_remaining--;
+        if (m->holdoff_remaining == 0u) {
+            m->active_tier = m->pending_tier;
+            m->active_enable_mask = (uint8_t)(1u << m->active_tier);
+        }
+    } else {
+        m->active_enable_mask = (uint8_t)(1u << m->active_tier);
+        m->clk_switch_busy = 0u;
+    }
+
+    /* Hardware mutual-exclusion invariant: popcount(active_enable_mask) <= 1 ALWAYS */
+    if (dri_popcnt64((uint64_t)m->active_enable_mask) > 1u) {
+        m->overlap_glitches++;
+        m->active_tier = (uint8_t)DRI_TIER_ELIZA;
+        m->active_enable_mask = (uint8_t)(1u << DRI_TIER_ELIZA);
+    }
+
+    uint8_t clock_fault = (m->cloud_enabled && m->missing_ticks > 4u) ? 1u : 0u;
+    m->tim_ok = (rail_ok && !clock_fault) ? 1u : 0u;
+
+    out->active_tier = m->active_tier;
+    out->active_enable_mask = m->active_enable_mask;
+    out->switched = switched;
+    out->clk_switch_busy = m->clk_switch_busy;
+    out->in_stabilize_phase = in_stabilize;
+    out->in_drain_phase = in_drain;
+    out->clock_fault = clock_fault;
+    out->tim_ok = m->tim_ok;
+    out->missing_ticks = m->missing_ticks;
+    out->failover_count = m->failover_count;
+    out->overlap_glitches = m->overlap_glitches;
+    return DRI_OK;
+}
+
+/* =========================================================================
+ * Pillar 4 [T2]: HCC 4-Class Scheduler, Two-Key Kill, Watchdog, BUSY Tree
+ * ========================================================================= */
+
+void dri_prio_sched_init(dri_prio_sched_t *s, uint8_t weight_right, uint8_t weight_left) {
+    if (s == NULL) {
+        return;
+    }
+    memset(s, 0, sizeof(*s));
+    s->weight_right = (weight_right > 0u) ? weight_right : 1u;
+    s->weight_left = (weight_left > 0u) ? weight_left : 1u;
+    s->rr_budget_right = s->weight_right;
+    s->rr_budget_left = s->weight_left;
+    s->rr_prefer_right = 1u;
+}
+
+int32_t dri_prio_sched_enqueue(dri_prio_sched_t *s, dri_prio_class_t cls, uint32_t token_id) {
+    if (s == NULL || (uint32_t)cls >= DRI_PRIO_CLASSES) {
+        return DRI_ERR_INVALID;
+    }
+    uint32_t c = (uint32_t)cls;
+    if (s->count[c] >= DRI_PRIO_Q_CAP) {
+        return DRI_ERR_FULL;
+    }
+    s->items[c][s->tail[c]] = token_id;
+    s->tail[c] = (uint8_t)((s->tail[c] + 1u) % DRI_PRIO_Q_CAP);
+    s->count[c]++;
+    return DRI_OK;
+}
+
+static uint32_t prio_pop_class(dri_prio_sched_t *s, uint32_t c) {
+    uint32_t tok = s->items[c][s->head[c]];
+    s->head[c] = (uint8_t)((s->head[c] + 1u) % DRI_PRIO_Q_CAP);
+    s->count[c]--;
+    return tok;
+}
+
+int32_t dri_prio_sched_dequeue(dri_prio_sched_t *s, uint32_t *token_out, uint8_t *cls_out) {
+    if (s == NULL || token_out == NULL || cls_out == NULL) {
+        return DRI_ERR_INVALID;
+    }
+    if (s->count[DRI_CLASS_HIGH] > 0u) {
+        if (s->count[DRI_CLASS_LOW] > 0u || s->count[DRI_CLASS_RIGHT] > 0u || s->count[DRI_CLASS_LEFT] > 0u) {
+            s->high_preemptions++;
+        }
+        *token_out = prio_pop_class(s, DRI_CLASS_HIGH);
+        *cls_out = (uint8_t)DRI_CLASS_HIGH;
+        return 1;
+    }
+    if (s->count[DRI_CLASS_RIGHT] > 0u || s->count[DRI_CLASS_LEFT] > 0u) {
+        if (s->rr_budget_right == 0u && s->rr_budget_left == 0u) {
+            s->rr_budget_right = s->weight_right;
+            s->rr_budget_left = s->weight_left;
+        }
+        uint32_t chosen = DRI_CLASS_RIGHT;
+        if (s->count[DRI_CLASS_RIGHT] > 0u && s->count[DRI_CLASS_LEFT] > 0u) {
+            if (s->rr_prefer_right && s->rr_budget_right > 0u) {
+                chosen = DRI_CLASS_RIGHT;
+                s->rr_budget_right--;
+                if (s->rr_budget_right == 0u) {
+                    s->rr_prefer_right = 0u;
+                }
+            } else if (s->rr_budget_left > 0u) {
+                chosen = DRI_CLASS_LEFT;
+                s->rr_budget_left--;
+                if (s->rr_budget_left == 0u) {
+                    s->rr_prefer_right = 1u;
+                }
+            } else {
+                chosen = DRI_CLASS_RIGHT;
+                s->rr_budget_right = (s->weight_right > 0u) ? (uint8_t)(s->weight_right - 1u) : 0u;
+            }
+        } else if (s->count[DRI_CLASS_RIGHT] > 0u) {
+            chosen = DRI_CLASS_RIGHT;
+            if (s->rr_budget_right > 0u) {
+                s->rr_budget_right--;
+            }
+        } else {
+            chosen = DRI_CLASS_LEFT;
+            if (s->rr_budget_left > 0u) {
+                s->rr_budget_left--;
+            }
+        }
+        *token_out = prio_pop_class(s, chosen);
+        *cls_out = (uint8_t)chosen;
+        return 1;
+    }
+    if (s->count[DRI_CLASS_LOW] > 0u) {
+        *token_out = prio_pop_class(s, DRI_CLASS_LOW);
+        *cls_out = (uint8_t)DRI_CLASS_LOW;
+        return 1;
+    }
+    return 0;
+}
+
+uint8_t dri_prio_sched_xoff_mask(const dri_prio_sched_t *s) {
+    if (s == NULL) {
+        return 0u;
+    }
+    uint8_t mask = 0u;
+    for (uint32_t c = 0; c < DRI_PRIO_CLASSES; ++c) {
+        if (s->count[c] >= (DRI_PRIO_Q_CAP - 1u)) {
+            mask |= (uint8_t)(1u << c);
+        }
+    }
+    return mask;
+}
+
+void dri_two_key_init(dri_two_key_t *tk) {
+    if (tk == NULL) {
+        return;
+    }
+    memset(tk, 0, sizeof(*tk));
+}
+
+void dri_two_key_arm_a(dri_two_key_t *tk, uint32_t key_a, uint32_t nonce) {
+    if (tk == NULL) {
+        return;
+    }
+    tk->reg_key_a = key_a;
+    tk->armed_nonce_a = nonce;
+}
+
+void dri_two_key_arm_b(dri_two_key_t *tk, uint32_t key_b, uint32_t nonce) {
+    if (tk == NULL) {
+        return;
+    }
+    tk->reg_key_b = key_b;
+    tk->armed_nonce_b = nonce;
+}
+
+int32_t dri_two_key_fire(dri_two_key_t *tk, uint32_t nonce) {
+    if (tk == NULL) {
+        return DRI_ERR_INVALID;
+    }
+    int32_t ok = (
+        tk->reg_key_a == DRI_TWO_KEY_A &&
+        tk->reg_key_b == DRI_TWO_KEY_B &&
+        tk->armed_nonce_a == nonce &&
+        tk->armed_nonce_b == nonce &&
+        nonce != 0u
+    ) ? 1 : 0;
+    /* Always auto-disarm both independent registers after any fire attempt */
+    tk->reg_key_a = 0u;
+    tk->reg_key_b = 0u;
+    tk->armed_nonce_a = 0u;
+    tk->armed_nonce_b = 0u;
+    if (!ok) {
+        tk->fires_denied++;
+        return DRI_ERR_AUTH_LOCKED;
+    }
+    tk->fires_approved++;
+    return DRI_OK;
+}
+
+void dri_echo_watchdog_init(dri_echo_watchdog_t *w) {
+    if (w == NULL) {
+        return;
+    }
+    memset(w, 0, sizeof(*w));
+}
+
+void dri_echo_watchdog_arm(dri_echo_watchdog_t *w, uint16_t cmd_id, uint64_t now_tick, uint64_t timeout_ticks) {
+    if (w == NULL) {
+        return;
+    }
+    w->armed = 1u;
+    w->cmd_id = (uint16_t)(cmd_id & 0x0FFFu);
+    w->deadline_tick = now_tick + timeout_ticks;
+}
+
+int32_t dri_echo_watchdog_ack(dri_echo_watchdog_t *w, uint16_t cmd_id) {
+    if (w == NULL || !w->armed) {
+        return 0;
+    }
+    if ((uint16_t)(cmd_id & 0x0FFFu) == w->cmd_id) {
+        w->armed = 0u;
+        return 1;
+    }
+    return 0;
+}
+
+uint16_t dri_echo_watchdog_poll(dri_echo_watchdog_t *w, uint64_t now_tick) {
+    if (w == NULL || !w->armed) {
+        return 0u;
+    }
+    if (now_tick > w->deadline_tick) {
+        uint16_t err = (uint16_t)(0xB000u | (w->cmd_id & 0x0FFFu));
+        w->armed = 0u;
+        w->timeouts_emitted++;
+        w->last_error_code = err;
+        return err;
+    }
+    return 0u;
+}
+
+void dri_busy_tree_init(dri_busy_tree_t *b, uint16_t busy_en3_mask, uint8_t strict_mask_mode) {
+    if (b == NULL) {
+        return;
+    }
+    memset(b, 0, sizeof(*b));
+    b->busy_en3_mask = busy_en3_mask;
+    b->strict_mask_mode = strict_mask_mode ? 1u : 0u;
+}
+
+int32_t dri_busy_tree_eval(
+    dri_busy_tree_t *b,
+    uint16_t slot_busy_bits,
+    uint16_t aux_sources_10b,
+    uint32_t ticks,
+    dri_busy_tree_out_t *out
+) {
+    if (b == NULL || out == NULL) {
+        return DRI_ERR_INVALID;
+    }
+    memset(out, 0, sizeof(*out));
+    const uint64_t mask48 = (((uint64_t)1u) << 48) - 1u;
+
+    uint16_t masked = (uint16_t)(slot_busy_bits & b->busy_en3_mask);
+    if (b->sarb_disable) {
+        masked = 0u; /* DebugCtl:9 SARBdisable masks standalone ROD busy inputs */
+    }
+    b->live_reg = masked;
+    b->latch_reg |= masked;
+    b->monitor_reg |= slot_busy_bits;
+
+    uint16_t active_10b = (uint16_t)(aux_sources_10b & 0x03FFu);
+    if (masked != 0u) {
+        active_10b |= DRI_BUSY_SRC_RB;
+    }
+
+    /* Audit legacy TIM3C EnRodBusy / EnExtBusy / EnIntBusy OR-override hazard */
+    uint8_t legacy_override_hit = 0u;
+    if (b->legacy_en_rod_busy && slot_busy_bits != 0u && masked == 0u && !b->sarb_disable) {
+        legacy_override_hit = 1u;
+    }
+    if (b->legacy_en_ext_busy && (aux_sources_10b & (DRI_BUSY_SRC_XB | DRI_BUSY_SRC_XRB)) != 0u && b->busy_en3_mask == 0u) {
+        legacy_override_hit = 1u;
+    }
+    if (b->legacy_en_int_busy && (aux_sources_10b & (DRI_BUSY_SRC_VBUSY | DRI_BUSY_SRC_TEST)) != 0u && b->busy_en3_mask == 0u) {
+        legacy_override_hit = 1u;
+    }
+    if (legacy_override_hit) {
+        b->legacy_override_warnings++;
+    }
+
+    uint8_t rod_busy_out = (active_10b != 0u) ? 1u : 0u;
+    if (!b->strict_mask_mode && legacy_override_hit) {
+        rod_busy_out = 1u;
+        active_10b |= DRI_BUSY_SRC_RB;
+    }
+
+    uint32_t dt = (ticks > 0u) ? ticks : 1u;
+    if (rod_busy_out) {
+        b->overall_deadtime_48b = (b->overall_deadtime_48b + (uint64_t)dt) & mask48;
+    }
+    if ((active_10b & DRI_BUSY_SRC_FFTV) != 0u) {
+        b->fftv_deadtime_48b = (b->fftv_deadtime_48b + (uint64_t)dt) & mask48;
+        b->veto_id_count++;
+    }
+
+    out->rod_busy_out = rod_busy_out;
+    out->legacy_or_override_warning = legacy_override_hit;
+    out->masked_slots = masked;
+    out->active_sources_10b = active_10b;
+    out->overall_deadtime_48b = b->overall_deadtime_48b;
+    out->fftv_deadtime_48b = b->fftv_deadtime_48b;
+    return DRI_OK;
+}
+
+int32_t dri_fast_cmd_clash_check(
+    uint8_t cmd_mask,
+    uint8_t delayed_trig_pending,
+    uint8_t *winner_cmd_out,
+    uint8_t *clash_detected_out
+) {
+    if (winner_cmd_out == NULL || clash_detected_out == NULL) {
+        return DRI_ERR_INVALID;
+    }
+    uint8_t eff_mask = (uint8_t)(cmd_mask & 0x3Fu);
+    if (delayed_trig_pending) {
+        eff_mask |= DRI_FCMD_TRIG;
+    }
+    uint8_t clash = (dri_popcnt64((uint64_t)eff_mask) > 1u) ? 1u : 0u;
+    *clash_detected_out = clash;
+
+    /* TIM_plds Precedence Matrix: BCR > FER > TRIG > CAL > ECR > SPARE */
+    if (eff_mask & DRI_FCMD_BCR) {
+        *winner_cmd_out = DRI_FCMD_BCR;
+    } else if (eff_mask & DRI_FCMD_FER) {
+        *winner_cmd_out = DRI_FCMD_FER;
+    } else if (eff_mask & DRI_FCMD_TRIG) {
+        *winner_cmd_out = DRI_FCMD_TRIG;
+    } else if (eff_mask & DRI_FCMD_CAL) {
+        *winner_cmd_out = DRI_FCMD_CAL;
+    } else if (eff_mask & DRI_FCMD_ECR) {
+        *winner_cmd_out = DRI_FCMD_ECR;
+    } else if (eff_mask & DRI_FCMD_SPARE) {
+        *winner_cmd_out = DRI_FCMD_SPARE;
+    } else {
+        *winner_cmd_out = 0u;
+    }
+    return clash ? DRI_ERR_CMD_CLASH : DRI_OK;
+}
+
+uint32_t dri_api_crc32c_hw(const void *buf, size_t len, uint32_t init) {
+    return dri_crc32c_hw(buf, len, init);
+}
+
+uint32_t dri_api_tmr_vote_u32(uint32_t a, uint32_t b, uint32_t c, uint32_t *seu_out) {
+    return dri_tmr_vote_u32(a, b, c, seu_out);
+}

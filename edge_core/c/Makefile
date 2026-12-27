@@ -39,11 +39,13 @@ test:
 	$(TMP_BUILD)/test_zoe_edge
 	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(SAN_FLAGS) -I. $(DRI_TEST) $(DRI_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_dri_kernel
 	$(TMP_BUILD)/test_dri_kernel
+	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(INTEL_ISA_FLAGS) $(SAN_FLAGS) -I. $(DRI_TEST) $(DRI_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_dri_kernel_intel
+	$(TMP_BUILD)/test_dri_kernel_intel
 	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(SAN_FLAGS) -I. $(DRI_CERN_TEST) $(DRI_CERN_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_dri_cern_portable
 	$(TMP_BUILD)/test_dri_cern_portable
 	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(INTEL_ISA_FLAGS) $(SAN_FLAGS) -I. $(DRI_CERN_TEST) $(DRI_CERN_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_dri_cern_intel
 	$(TMP_BUILD)/test_dri_cern_intel
-	rm -f $(TMP_BUILD)/test_zoe_edge_core $(TMP_BUILD)/test_zoe_edge $(TMP_BUILD)/test_dri_kernel $(TMP_BUILD)/test_dri_cern_portable $(TMP_BUILD)/test_dri_cern_intel
+	rm -f $(TMP_BUILD)/test_zoe_edge_core $(TMP_BUILD)/test_zoe_edge $(TMP_BUILD)/test_dri_kernel $(TMP_BUILD)/test_dri_kernel_intel $(TMP_BUILD)/test_dri_cern_portable $(TMP_BUILD)/test_dri_cern_intel
 
 arm64:
 	mkdir -p $(TMP_BUILD)
