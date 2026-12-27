@@ -21,6 +21,8 @@ DRI_FLEXOS_SRC := dri_flexos_async.c
 DRI_FLEXOS_TEST := test_dri_flexos_async.c
 DRI_CCPM31_SRC := dri_ccpm31_xios.c
 DRI_CCPM31_TEST := test_dri_ccpm31_xios.c
+DRI_CDOS386_SRC := dri_cdos386.c
+DRI_CDOS386_TEST := test_dri_cdos386.c
 INTEL_ISA_FLAGS ?= -msse4.2 -mbmi -mbmi2 -mpopcnt
 
 .PHONY: all shared test arm64 clean
@@ -57,7 +59,11 @@ test:
 	$(TMP_BUILD)/test_dri_ccpm31_portable
 	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(INTEL_ISA_FLAGS) $(SAN_FLAGS) -I. $(DRI_CCPM31_TEST) $(DRI_CCPM31_SRC) $(DRI_CERN_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_dri_ccpm31_intel
 	$(TMP_BUILD)/test_dri_ccpm31_intel
-	rm -f $(TMP_BUILD)/test_zoe_edge_core $(TMP_BUILD)/test_zoe_edge $(TMP_BUILD)/test_dri_kernel $(TMP_BUILD)/test_dri_kernel_intel $(TMP_BUILD)/test_dri_cern_portable $(TMP_BUILD)/test_dri_cern_intel $(TMP_BUILD)/test_dri_flexos_portable $(TMP_BUILD)/test_dri_flexos_intel $(TMP_BUILD)/test_dri_ccpm31_portable $(TMP_BUILD)/test_dri_ccpm31_intel
+	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(SAN_FLAGS) -I. $(DRI_CDOS386_TEST) $(DRI_CDOS386_SRC) $(DRI_CERN_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_dri_cdos386_portable
+	$(TMP_BUILD)/test_dri_cdos386_portable
+	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(INTEL_ISA_FLAGS) $(SAN_FLAGS) -I. $(DRI_CDOS386_TEST) $(DRI_CDOS386_SRC) $(DRI_CERN_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_dri_cdos386_intel
+	$(TMP_BUILD)/test_dri_cdos386_intel
+	rm -f $(TMP_BUILD)/test_zoe_edge_core $(TMP_BUILD)/test_zoe_edge $(TMP_BUILD)/test_dri_kernel $(TMP_BUILD)/test_dri_kernel_intel $(TMP_BUILD)/test_dri_cern_portable $(TMP_BUILD)/test_dri_cern_intel $(TMP_BUILD)/test_dri_flexos_portable $(TMP_BUILD)/test_dri_flexos_intel $(TMP_BUILD)/test_dri_ccpm31_portable $(TMP_BUILD)/test_dri_ccpm31_intel $(TMP_BUILD)/test_dri_cdos386_portable $(TMP_BUILD)/test_dri_cdos386_intel
 
 arm64:
 	mkdir -p $(TMP_BUILD)
