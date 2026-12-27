@@ -1,0 +1,83 @@
+{
+  "contract": "zoe-gsx80-86-suite-verifier/v1",
+  "constitutional": {
+    "advisory_only": true,
+    "clinical_action_authorized": false,
+    "cure_claim": false,
+    "wet_lab_validation_required": true,
+    "sentience_claimed": false,
+    "zoe_clone_claimed": false,
+    "l5_agi_qualified": false
+  },
+  "passed": true,
+  "checks_passed": 8,
+  "checks_total": 8,
+  "checks": [
+    {
+      "name": "c99_ffi_bit_exact_parity_750_vectors",
+      "passed": true,
+      "detail": "so=libzoe_gsx_core.so"
+    },
+    {
+      "name": "gsx80_bdos115_and_gsx86_layered_gdos",
+      "passed": true,
+      "detail": "gsx80_swaps=2 gsx86_layer2=DD7470.CMD"
+    },
+    {
+      "name": "hershey_graphz_tbl_codec_and_strokes",
+      "passed": true,
+      "detail": "table_bytes=1942 stroke_polylines=35"
+    },
+    {
+      "name": "dr_graph_4_backends_and_gsx_stream",
+      "passed": true,
+      "detail": "calls=73 mx80_ink=2951 drivers_cataloged=45"
+    },
+    {
+      "name": "tek4014_to_access10_closed_loop_roundtrip",
+      "passed": true,
+      "detail": "wire_bytes=408 vectors=29 alpha_chunks=6"
+    },
+    {
+      "name": "cpm_prl_cmd_unrun_and_omf86_analyzers",
+      "passed": true,
+      "detail": "prl_page=0xC0 unrun_fixups=1 omf_records=3"
+    },
+    {
+      "name": "halbwachs_wrapper_invariants_I1_to_I6",
+      "passed": true,
+      "detail": "ticks=5 head_sha384=f47b26f86421a373"
+    },
+    {
+      "name": "cleanroom_ip_and_hygiene_firewall",
+      "passed": true,
+      "detail": "hits=0"
+    }
+  ],
+  "artifacts": {
+    "access10_roundtrip.svg": {
+      "bytes": 14853,
+      "sha384": "dc7c2ae12963c34415875d760e18a44bc2ad167ed5b1797e39b71ba7420b2b66737c17d92ee0bda893a5f711d2d43f95"
+    },
+    "cleanroom_graphz.tbl": {
+      "bytes": 1942,
+      "sha384": "dff350844de5678e356716da171912355e32a4d3601c5e57fdeaf81aa481ef8269c0716745d2c332242a74062711c608"
+    },
+    "gsx86_benchmark.gsx": {
+      "bytes": 1212,
+      "sha384": "98c10be23dc800cf1c42c5180073615963d950f7f67d5ff644142a01b5cb8e462827bf95b6c40ad8ff6c9ce45647013e"
+    },
+    "gsx86_benchmark.hpgl": {
+      "bytes": 1098,
+      "sha384": "200da4b0d684fe993b3861410a4d19a796fe3bc1dd8d71cf533df3a414748365a74f224b438767e6ad045f1f002c1b41"
+    },
+    "gsx86_benchmark.svg": {
+      "bytes": 16380,
+      "sha384": "25a44471877439ff420c623a6da1cbf3a990db0aff21dc3cece3c17a9c5f51b08a237548797eafdc33d72d1e32eca772"
+    },
+    "gsx86_benchmark_mx80.pbm": {
+      "bytes": 8011,
+      "sha384": "c67950d13f89e728b2e81e88a4832be3c52978620978877ccf8a7e30dccb12a1788d40dc39f404084668603c4389d584"
+    }
+  }
+}

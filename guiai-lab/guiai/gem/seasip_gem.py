@@ -1157,3 +1157,61 @@ def parse_gsx_stream(data: bytes) -> Dict[str, Any]:
         "bytes": len(data),
         "valid": calls[0]["opcode"] == GSX_OP_OPNWK and calls[-1]["opcode"] == GSX_OP_CLSWK and max_ndc <= 32767,
     }
+
+
+def execute_gsx_stream(data: bytes, *, driver: str = "skeleton") -> Dict[str, Any]:
+    """Execute a binary GSX-86 NDC stream on a clean-room guiai.gem.gsx80_86 backend."""
+    from .gsx80_86.drivers import (
+        Hp7470PlotterDriver,
+        Mx80RasterPrinterDriver,
+        NdcSvgDriver,
+        SkeletonVerifierDriver,
+        Tek4014Driver,
+    )
+
+    meta = parse_gsx_stream(data)
+    if not meta["valid"]:
+        raise ValueError("refusing to execute invalid GSX-86 stream")
+
+    backends = {
+        "skeleton": SkeletonVerifierDriver,
+        "svg": NdcSvgDriver,
+        "tek4014": Tek4014Driver,
+        "hp7470": Hp7470PlotterDriver,
+        "mx80": Mx80RasterPrinterDriver,
+    }
+    cls = backends.get(driver)
+    if cls is None:
+        raise ValueError(f"unknown GSX driver backend {driver!r}; choose from {sorted(backends)}")
+    drv = cls()
+
+    pos = 12
+    _, expected_count = struct.unpack_from("<HH", data, 8)
+    executed = 0
+    while pos + 8 <= len(data) and executed < expected_count:
+        opcode, n_pts, n_int, subop = struct.unpack_from("<4H", data, pos)
+        pos += 8
+        ptsin = list(struct.unpack_from(f"<{n_pts * 2}h", data, pos)) if n_pts else []
+        pos += n_pts * 4
+        intin = list(struct.unpack_from(f"<{n_int}h", data, pos)) if n_int else []
+        pos += n_int * 2
+        contrl = [opcode, n_pts, 0, n_int, 0, subop]
+        drv.dispatch(contrl, intin, ptsin)
+        executed += 1
+
+    out: Dict[str, Any] = {
+        "driver": drv.driver_name,
+        "executed_calls": executed,
+        "trace_len": len(drv.trace),
+        "stream_valid": True,
+    }
+    if isinstance(drv, NdcSvgDriver):
+        out["svg"] = drv.to_svg()
+    elif isinstance(drv, Tek4014Driver):
+        out["wire_bytes"] = len(drv.wire)
+    elif isinstance(drv, Hp7470PlotterDriver):
+        out["hpgl"] = drv.to_hpgl()
+    elif isinstance(drv, Mx80RasterPrinterDriver):
+        out["ink_pixels"] = drv.ink_pixel_count()
+        out["escp_bytes"] = len(drv.to_escp_strips())
+    return out
