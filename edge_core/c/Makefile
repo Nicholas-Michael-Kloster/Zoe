@@ -13,6 +13,8 @@ CANONICAL_SRC := zoe_edge_core.c
 CANONICAL_TEST := test_zoe_edge_core.c
 REFERENCE_SRC := zoe_edge.c
 REFERENCE_TEST := test_zoe_edge.c
+DRI_SRC := dri_kernel.c
+DRI_TEST := test_dri_kernel.c
 
 .PHONY: all shared test arm64 clean
 
@@ -30,7 +32,9 @@ test:
 	$(TMP_BUILD)/test_zoe_edge_core
 	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(SAN_FLAGS) -I. $(REFERENCE_TEST) $(REFERENCE_SRC) $(CANONICAL_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_zoe_edge
 	$(TMP_BUILD)/test_zoe_edge
-	rm -f $(TMP_BUILD)/test_zoe_edge_core $(TMP_BUILD)/test_zoe_edge
+	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(SAN_FLAGS) -I. $(DRI_TEST) $(DRI_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_dri_kernel
+	$(TMP_BUILD)/test_dri_kernel
+	rm -f $(TMP_BUILD)/test_zoe_edge_core $(TMP_BUILD)/test_zoe_edge $(TMP_BUILD)/test_dri_kernel
 
 arm64:
 	mkdir -p $(TMP_BUILD)
