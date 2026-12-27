@@ -41,6 +41,7 @@ extern "C" {
 #define DRI_ERR_BIST_FAIL       -11
 #define DRI_ERR_AUTH_LOCKED     -12
 #define DRI_ERR_CMD_CLASH       -13
+#define DRI_ERR_DRAW_LOCK       -14
 
 /* Mandatory global lock hierarchy: CLI(1) -> QUEUE(2) -> MEM(3) -> THREAD(4). */
 typedef enum {
@@ -418,6 +419,50 @@ int32_t dri_fast_cmd_clash_check(
 /* Exposed ABI helpers for Python ctypes zero-divergence lockstep. */
 uint32_t dri_api_crc32c_hw(const void *buf, size_t len, uint32_t init);
 uint32_t dri_api_tmr_vote_u32(uint32_t a, uint32_t b, uint32_t c, uint32_t *seu_out);
+
+/* =========================================================================
+ * Pillar 7: Clean-Room Draughts 32-Square Bitboard Silicon Resource Allocator
+ * Canonical 1..32 dark-square bitmasks (bit = sq - 1), bipartite Even/Odd
+ * rank balancing, Double-Corner King refuges (1,5,28,32), Single-Corner
+ * quarantine (4,29), atomic 1-for-1 Exchange (0 overshoot), Law 16-17 Huff
+ * forced reclamation, and Law 19 40-Move Thrash Draw Lock.
+ * ========================================================================= */
+#define DRI_DRAUGHTS_SQUARES         32u
+#define DRI_DRAUGHTS_EVEN_RANKS      0x0F0F0F0Fu
+#define DRI_DRAUGHTS_ODD_RANKS       0xF0F0F0F0u
+#define DRI_DRAUGHTS_DOUBLE_CORNERS  0x88000011u
+#define DRI_DRAUGHTS_SINGLE_CORNERS  0x10000008u
+#define DRI_DRAUGHTS_CROWNHEAD_MASK  0xF000000Fu
+#define DRI_DRAUGHTS_DRAW_LIMIT      40u
+
+typedef struct {
+    uint32_t men_mask;          /* Ephemeral streaming slabs (evictable) */
+    uint32_t kings_mask;        /* Promoted hot Trunks / pinned critical invariants */
+    uint32_t host_reserve_mask; /* OS-reserved slabs (never allocatable) */
+    uint32_t expired_mask;      /* Expired/stalled leases eligible for Law 16-17 Huff */
+    uint32_t owner_id[DRI_DRAUGHTS_SQUARES];
+    uint16_t age_ticks[DRI_DRAUGHTS_SQUARES];
+    uint8_t  moves_without_progress;
+    uint8_t  draw_lock_active;
+    uint16_t reserved_pad;
+    uint32_t huff_reclaims;
+    uint32_t exchanges;
+    uint32_t promotions;
+    uint32_t parity_balanced_allocs;
+} dri_draughts_alloc_t;
+
+void     dri_draughts_init(dri_draughts_alloc_t *a, uint32_t host_reserve_mask);
+int32_t  dri_draughts_parity_delta(const dri_draughts_alloc_t *a);
+uint32_t dri_draughts_diagonal_neighbors(uint32_t sq, uint8_t is_king);
+int32_t  dri_draughts_alloc_slab(dri_draughts_alloc_t *a, uint32_t owner_id, uint8_t want_king, uint8_t quarantine);
+int32_t  dri_draughts_free_slab(dri_draughts_alloc_t *a, uint32_t sq);
+int32_t  dri_draughts_promote_king(dri_draughts_alloc_t *a, uint32_t sq);
+int32_t  dri_draughts_touch(dri_draughts_alloc_t *a, uint32_t sq, uint8_t made_progress);
+int32_t  dri_draughts_mark_expired(dri_draughts_alloc_t *a, uint32_t sq);
+void     dri_draughts_step_age(dri_draughts_alloc_t *a, uint16_t expired_threshold);
+int32_t  dri_draughts_huff_reclaim(dri_draughts_alloc_t *a);
+int32_t  dri_draughts_exchange(dri_draughts_alloc_t *a, uint32_t new_owner_id, uint8_t want_king, uint32_t *evicted_sq_out);
+void     dri_draughts_reset_draw_lock(dri_draughts_alloc_t *a);
 
 #ifdef __cplusplus
 }

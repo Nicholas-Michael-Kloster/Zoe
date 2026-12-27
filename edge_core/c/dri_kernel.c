@@ -1240,3 +1240,315 @@ uint32_t dri_api_crc32c_hw(const void *buf, size_t len, uint32_t init) {
 uint32_t dri_api_tmr_vote_u32(uint32_t a, uint32_t b, uint32_t c, uint32_t *seu_out) {
     return dri_tmr_vote_u32(a, b, c, seu_out);
 }
+
+/* =========================================================================
+ * Pillar 7: Clean-Room Draughts 32-Square Bitboard Silicon Resource Allocator
+ * ========================================================================= */
+
+void dri_draughts_init(dri_draughts_alloc_t *a, uint32_t host_reserve_mask) {
+    if (a == NULL) {
+        return;
+    }
+    memset(a, 0, sizeof(*a));
+    a->host_reserve_mask = host_reserve_mask;
+}
+
+int32_t dri_draughts_parity_delta(const dri_draughts_alloc_t *a) {
+    if (a == NULL) {
+        return 0;
+    }
+    uint32_t active = a->men_mask | a->kings_mask;
+    uint32_t even_cnt = dri_popcnt64((uint64_t)(active & DRI_DRAUGHTS_EVEN_RANKS));
+    uint32_t odd_cnt = dri_popcnt64((uint64_t)(active & DRI_DRAUGHTS_ODD_RANKS));
+    return (int32_t)even_cnt - (int32_t)odd_cnt;
+}
+
+uint32_t dri_draughts_diagonal_neighbors(uint32_t sq, uint8_t is_king) {
+    if (sq < 1u || sq > DRI_DRAUGHTS_SQUARES) {
+        return 0u;
+    }
+    int32_t idx = (int32_t)(sq - 1u);
+    int32_t r = idx / 4;
+    int32_t c = idx % 4;
+    int32_t col = ((r & 1) == 0) ? (2 * c + 1) : (2 * c);
+    uint32_t mask = 0u;
+
+    int32_t dr_list[2] = { 1, -1 };
+    int32_t n_dirs = is_king ? 2 : 1;
+    for (int32_t di = 0; di < n_dirs; ++di) {
+        int32_t nr = r + dr_list[di];
+        if (nr < 0 || nr >= 8) {
+            continue;
+        }
+        int32_t dc_list[2] = { -1, 1 };
+        for (int32_t cj = 0; cj < 2; ++cj) {
+            int32_t ncel = col + dc_list[cj];
+            if (ncel < 0 || ncel >= 8) {
+                continue;
+            }
+            uint32_t nidx = (uint32_t)(nr * 4 + (ncel / 2));
+            if (nidx < DRI_DRAUGHTS_SQUARES) {
+                mask |= (1u << nidx);
+            }
+        }
+    }
+    return mask;
+}
+
+int32_t dri_draughts_alloc_slab(dri_draughts_alloc_t *a, uint32_t owner_id, uint8_t want_king, uint8_t quarantine) {
+    if (a == NULL || owner_id == 0u) {
+        return DRI_ERR_INVALID;
+    }
+    uint32_t occupied = a->men_mask | a->kings_mask | a->host_reserve_mask;
+    uint32_t free_mask = ~occupied;
+    if (free_mask == 0u) {
+        return DRI_ERR_FULL;
+    }
+
+    int32_t delta = dri_draughts_parity_delta(a);
+    uint32_t pref_parity = 0xFFFFFFFFu;
+    if (delta > 0) {
+        pref_parity = DRI_DRAUGHTS_ODD_RANKS;
+    } else if (delta < 0) {
+        pref_parity = DRI_DRAUGHTS_EVEN_RANKS;
+    }
+
+    uint32_t zone = ~(DRI_DRAUGHTS_DOUBLE_CORNERS | DRI_DRAUGHTS_SINGLE_CORNERS);
+    if (quarantine) {
+        zone = DRI_DRAUGHTS_SINGLE_CORNERS;
+    } else if (want_king) {
+        zone = DRI_DRAUGHTS_DOUBLE_CORNERS;
+    }
+
+    uint32_t cand = free_mask & pref_parity & zone;
+    if (cand == 0u) {
+        cand = free_mask & pref_parity;
+    }
+    if (cand == 0u) {
+        cand = free_mask & zone;
+    }
+    if (cand == 0u) {
+        cand = free_mask;
+    }
+
+    uint32_t idx = dri_tzcnt64((uint64_t)cand);
+    if (idx >= DRI_DRAUGHTS_SQUARES) {
+        return DRI_ERR_FULL;
+    }
+
+    uint32_t bit = (1u << idx);
+    if (want_king && !quarantine) {
+        a->kings_mask |= bit;
+        a->men_mask &= ~bit;
+    } else {
+        a->men_mask |= bit;
+        a->kings_mask &= ~bit;
+    }
+    a->expired_mask &= ~bit;
+    a->owner_id[idx] = owner_id;
+    a->age_ticks[idx] = 0u;
+
+    int32_t new_delta = dri_draughts_parity_delta(a);
+    if (new_delta >= -1 && new_delta <= 1) {
+        a->parity_balanced_allocs++;
+    }
+    return (int32_t)(idx + 1u);
+}
+
+int32_t dri_draughts_free_slab(dri_draughts_alloc_t *a, uint32_t sq) {
+    if (a == NULL || sq < 1u || sq > DRI_DRAUGHTS_SQUARES) {
+        return DRI_ERR_INVALID;
+    }
+    uint32_t idx = sq - 1u;
+    uint32_t bit = (1u << idx);
+    if ((a->host_reserve_mask & bit) != 0u) {
+        return DRI_ERR_PROTECTED_KEEP;
+    }
+    if (((a->men_mask | a->kings_mask) & bit) == 0u) {
+        return DRI_ERR_INVALID;
+    }
+    a->men_mask &= ~bit;
+    a->kings_mask &= ~bit;
+    a->expired_mask &= ~bit;
+    a->owner_id[idx] = 0u;
+    a->age_ticks[idx] = 0u;
+    return DRI_OK;
+}
+
+int32_t dri_draughts_promote_king(dri_draughts_alloc_t *a, uint32_t sq) {
+    if (a == NULL || sq < 1u || sq > DRI_DRAUGHTS_SQUARES) {
+        return DRI_ERR_INVALID;
+    }
+    uint32_t idx = sq - 1u;
+    uint32_t bit = (1u << idx);
+    if ((a->host_reserve_mask & bit) != 0u) {
+        return DRI_ERR_PROTECTED_KEEP;
+    }
+    if ((a->men_mask & bit) == 0u) {
+        if ((a->kings_mask & bit) != 0u) {
+            return DRI_OK; /* already crowned */
+        }
+        return DRI_ERR_INVALID;
+    }
+    a->men_mask &= ~bit;
+    a->kings_mask |= bit;
+    a->expired_mask &= ~bit;
+    a->age_ticks[idx] = 0u;
+    a->promotions++;
+    /* Law 19: crowning a King is irreversible progress -> resets 40-move clock */
+    a->moves_without_progress = 0u;
+    a->draw_lock_active = 0u;
+    return DRI_OK;
+}
+
+int32_t dri_draughts_touch(dri_draughts_alloc_t *a, uint32_t sq, uint8_t made_progress) {
+    if (a == NULL || sq < 1u || sq > DRI_DRAUGHTS_SQUARES) {
+        return DRI_ERR_INVALID;
+    }
+    uint32_t idx = sq - 1u;
+    uint32_t bit = (1u << idx);
+    if (((a->men_mask | a->kings_mask) & bit) == 0u) {
+        return DRI_ERR_INVALID;
+    }
+    a->age_ticks[idx] = 0u;
+    a->expired_mask &= ~bit;
+    if (made_progress) {
+        a->moves_without_progress = 0u;
+        a->draw_lock_active = 0u;
+    }
+    return DRI_OK;
+}
+
+int32_t dri_draughts_mark_expired(dri_draughts_alloc_t *a, uint32_t sq) {
+    if (a == NULL || sq < 1u || sq > DRI_DRAUGHTS_SQUARES) {
+        return DRI_ERR_INVALID;
+    }
+    uint32_t idx = sq - 1u;
+    uint32_t bit = (1u << idx);
+    if ((a->men_mask & bit) == 0u) {
+        return DRI_ERR_PROTECTED_KEEP; /* Kings & host-reserve slabs cannot be marked for Huff */
+    }
+    a->expired_mask |= bit;
+    return DRI_OK;
+}
+
+void dri_draughts_step_age(dri_draughts_alloc_t *a, uint16_t expired_threshold) {
+    if (a == NULL) {
+        return;
+    }
+    uint64_t active = (uint64_t)(a->men_mask | a->kings_mask);
+    while (active != 0u) {
+        uint32_t idx = dri_tzcnt64(active);
+        active = dri_blsr64(active);
+        if (idx < DRI_DRAUGHTS_SQUARES) {
+            if (a->age_ticks[idx] < UINT16_MAX) {
+                a->age_ticks[idx]++;
+            }
+            if (expired_threshold > 0u && a->age_ticks[idx] >= expired_threshold) {
+                if ((a->men_mask & (1u << idx)) != 0u) {
+                    a->expired_mask |= (1u << idx);
+                }
+            }
+        }
+    }
+}
+
+int32_t dri_draughts_huff_reclaim(dri_draughts_alloc_t *a) {
+    if (a == NULL) {
+        return DRI_ERR_INVALID;
+    }
+    /* Standard Laws 16-17 Huff: zero-turn-cost forced reclamation of expired non-King slabs */
+    uint32_t reclaim = a->expired_mask & a->men_mask & ~a->kings_mask & ~a->host_reserve_mask;
+    uint64_t rem = (uint64_t)reclaim;
+    int32_t count = 0;
+    while (rem != 0u) {
+        uint32_t idx = dri_tzcnt64(rem);
+        rem = dri_blsr64(rem);
+        if (idx < DRI_DRAUGHTS_SQUARES) {
+            uint32_t bit = (1u << idx);
+            a->men_mask &= ~bit;
+            a->expired_mask &= ~bit;
+            a->owner_id[idx] = 0u;
+            a->age_ticks[idx] = 0u;
+            a->huff_reclaims++;
+            count++;
+        }
+    }
+    return count;
+}
+
+int32_t dri_draughts_exchange(
+    dri_draughts_alloc_t *a,
+    uint32_t new_owner_id,
+    uint8_t want_king,
+    uint32_t *evicted_sq_out
+) {
+    if (a == NULL || new_owner_id == 0u) {
+        return DRI_ERR_INVALID;
+    }
+    if (a->draw_lock_active) {
+        return DRI_ERR_DRAW_LOCK;
+    }
+    if (a->men_mask == 0u) {
+        return DRI_ERR_FULL; /* Only Kings / host reserve remain; never evict pinned Kings */
+    }
+
+    int32_t delta = dri_draughts_parity_delta(a);
+    uint32_t pool = a->men_mask;
+    if (delta > 0 && (pool & DRI_DRAUGHTS_EVEN_RANKS) != 0u) {
+        pool &= DRI_DRAUGHTS_EVEN_RANKS;
+    } else if (delta < 0 && (pool & DRI_DRAUGHTS_ODD_RANKS) != 0u) {
+        pool &= DRI_DRAUGHTS_ODD_RANKS;
+    }
+
+    /* Select oldest evictable man via BMI1 BLSR scan (tie-break lowest square index) */
+    uint64_t scan = (uint64_t)pool;
+    uint32_t victim_idx = DRI_DRAUGHTS_SQUARES;
+    uint16_t best_age = 0u;
+    int32_t have_victim = 0;
+    while (scan != 0u) {
+        uint32_t idx = dri_tzcnt64(scan);
+        scan = dri_blsr64(scan);
+        if (idx < DRI_DRAUGHTS_SQUARES) {
+            if (!have_victim || a->age_ticks[idx] > best_age) {
+                have_victim = 1;
+                best_age = a->age_ticks[idx];
+                victim_idx = idx;
+            }
+        }
+    }
+    if (!have_victim || victim_idx >= DRI_DRAUGHTS_SQUARES) {
+        return DRI_ERR_FULL;
+    }
+
+    /* Atomic 1-for-1 Exchange: EVICT FIRST -> 0 temporary overshoot / 0 swap spikes */
+    uint32_t vbit = (1u << victim_idx);
+    a->men_mask &= ~vbit;
+    a->expired_mask &= ~vbit;
+    a->owner_id[victim_idx] = 0u;
+    a->age_ticks[victim_idx] = 0u;
+    if (evicted_sq_out != NULL) {
+        *evicted_sq_out = victim_idx + 1u;
+    }
+
+    int32_t new_sq = dri_draughts_alloc_slab(a, new_owner_id, want_king, 0u);
+    if (new_sq < 0) {
+        return new_sq;
+    }
+    a->exchanges++;
+    if (a->moves_without_progress < UINT8_MAX) {
+        a->moves_without_progress++;
+    }
+    if (a->moves_without_progress >= DRI_DRAUGHTS_DRAW_LIMIT) {
+        a->draw_lock_active = 1u;
+    }
+    return new_sq;
+}
+
+void dri_draughts_reset_draw_lock(dri_draughts_alloc_t *a) {
+    if (a == NULL) {
+        return;
+    }
+    a->moves_without_progress = 0u;
+    a->draw_lock_active = 0u;
+}

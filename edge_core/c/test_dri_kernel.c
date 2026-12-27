@@ -313,6 +313,81 @@ static void test_pillar4_t2_sched_twokey_watchdog_busytree(void) {
     assert(clash == 0u && winner == DRI_FCMD_ECR);
 }
 
+static void test_pillar7_draughts_bitboard_allocator(void) {
+    /* 1. Exact 1..32 Lees' Guide dark-square corner geometry */
+    assert(dri_popcnt64((uint64_t)DRI_DRAUGHTS_EVEN_RANKS) == 16u);
+    assert(dri_popcnt64((uint64_t)DRI_DRAUGHTS_ODD_RANKS) == 16u);
+    assert((DRI_DRAUGHTS_EVEN_RANKS & DRI_DRAUGHTS_ODD_RANKS) == 0u);
+    assert((DRI_DRAUGHTS_EVEN_RANKS | DRI_DRAUGHTS_ODD_RANKS) == 0xFFFFFFFFu);
+
+    /* Single Corners (4, 29) have exactly 1 exit; Double Corners (1, 5, 28, 32) have 2 exits */
+    assert(dri_popcnt64((uint64_t)dri_draughts_diagonal_neighbors(4u, 1u)) == 1u);
+    assert(dri_popcnt64((uint64_t)dri_draughts_diagonal_neighbors(29u, 1u)) == 1u);
+    assert(dri_popcnt64((uint64_t)dri_draughts_diagonal_neighbors(1u, 1u)) == 2u);
+    assert(dri_popcnt64((uint64_t)dri_draughts_diagonal_neighbors(5u, 1u)) == 2u);
+    assert(dri_popcnt64((uint64_t)dri_draughts_diagonal_neighbors(28u, 1u)) == 2u);
+    assert(dri_popcnt64((uint64_t)dri_draughts_diagonal_neighbors(32u, 1u)) == 2u);
+    /* Interior square 14: 2 forward moves for man, 4 bidirectional moves for King */
+    assert(dri_popcnt64((uint64_t)dri_draughts_diagonal_neighbors(14u, 0u)) == 2u);
+    assert(dri_popcnt64((uint64_t)dri_draughts_diagonal_neighbors(14u, 1u)) == 4u);
+
+    /* 2. Double-Corner King pinning, Single-Corner quarantine, & bipartite parity <= 1 */
+    dri_draughts_alloc_t a;
+    dri_draughts_init(&a, 0u);
+    int32_t k1 = dri_draughts_alloc_slab(&a, 101u, 1u, 0u);
+    int32_t k2 = dri_draughts_alloc_slab(&a, 102u, 1u, 0u);
+    assert(k1 == 1 && k2 == 5); /* Double Corners 1 (even) and 5 (odd) */
+    assert(dri_draughts_parity_delta(&a) == 0);
+
+    int32_t q1 = dri_draughts_alloc_slab(&a, 201u, 0u, 1u);
+    int32_t q2 = dri_draughts_alloc_slab(&a, 202u, 0u, 1u);
+    assert(q1 == 4 && q2 == 29); /* Single Corners 4 (even) and 29 (odd) */
+    assert(dri_draughts_parity_delta(&a) == 0);
+
+    /* Fill remaining 28 squares as streaming men: parity stays within [-1, +1] at every step! */
+    for (uint32_t i = 0; i < 28u; ++i) {
+        int32_t sq = dri_draughts_alloc_slab(&a, 300u + i, 0u, 0u);
+        assert(sq >= 1 && sq <= 32);
+        int32_t d = dri_draughts_parity_delta(&a);
+        assert(d >= -1 && d <= 1);
+    }
+    assert(dri_draughts_alloc_slab(&a, 999u, 0u, 0u) == DRI_ERR_FULL);
+
+    /* 3. Law 16-17 Huff forced reclamation never touches pinned Kings */
+    assert(dri_draughts_mark_expired(&a, (uint32_t)k1) == DRI_ERR_PROTECTED_KEEP);
+    assert(dri_draughts_mark_expired(&a, (uint32_t)q1) == DRI_OK);
+    assert(dri_draughts_mark_expired(&a, (uint32_t)q2) == DRI_OK);
+    assert(dri_draughts_huff_reclaim(&a) == 2);
+    assert(a.huff_reclaims == 2u);
+    assert((a.kings_mask & (1u << (k1 - 1))) != 0u);
+    assert((a.men_mask & (1u << (q1 - 1))) == 0u);
+
+    /* Refill the 2 reclaimed slots so board is full again (32/32) */
+    assert(dri_draughts_alloc_slab(&a, 401u, 0u, 1u) > 0);
+    assert(dri_draughts_alloc_slab(&a, 402u, 0u, 1u) > 0);
+
+    /* 4. Atomic 1-for-1 Exchange (zero overshoot) & Law 19 40-Move Thrash Draw Lock */
+    dri_draughts_step_age(&a, 10u);
+    for (uint32_t step = 0; step < DRI_DRAUGHTS_DRAW_LIMIT; ++step) {
+        uint32_t evicted_sq = 0u;
+        int32_t nsq = dri_draughts_exchange(&a, 500u + step, 0u, &evicted_sq);
+        assert(nsq >= 1 && nsq <= 32);
+        assert(evicted_sq >= 1u && evicted_sq <= 32u);
+        /* Total active slabs NEVER exceeds 32 (zero temporary overshoot) */
+        assert(dri_popcnt64((uint64_t)(a.men_mask | a.kings_mask)) == 32u);
+        /* Pinned Kings stay untouched */
+        assert((a.kings_mask & (1u << (k1 - 1))) != 0u);
+        assert((a.kings_mask & (1u << (k2 - 1))) != 0u);
+    }
+    assert(a.draw_lock_active == 1u);
+    assert(dri_draughts_exchange(&a, 999u, 0u, NULL) == DRI_ERR_DRAW_LOCK);
+
+    /* Crowning a man to King resets the Law 19 40-Move Draw Clock */
+    uint32_t first_man = dri_tzcnt64((uint64_t)a.men_mask) + 1u;
+    assert(dri_draughts_promote_king(&a, first_man) == DRI_OK);
+    assert(a.draw_lock_active == 0u && a.moves_without_progress == 0u && a.promotions == 1u);
+}
+
 int main(void) {
     test_core_rtm_and_bdos();
     test_pillar5_intel_ops();
@@ -320,8 +395,9 @@ int main(void) {
     test_pillar2_t1a_fftv();
     test_pillar3_t1b_tier_mux();
     test_pillar4_t2_sched_twokey_watchdog_busytree();
+    test_pillar7_draughts_bitboard_allocator();
     printf(
-        "test_dri_kernel: ALL ZERO-HEAP C99 + 6-PILLAR CERN SILICON CHECKS PASSED (hw_crc32c=%d)\n",
+        "test_dri_kernel: ALL ZERO-HEAP C99 + 6-PILLAR CERN + DRAUGHTS-32 ALLOCATOR CHECKS PASSED (hw_crc32c=%d)\n",
         dri_intel_has_hw_crc32c()
     );
     return 0;
