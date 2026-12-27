@@ -199,10 +199,11 @@ def run_suite_a_live_multilora(
                 "top_probs": probs,
             }
 
-        base_run = _probe_with_scales({"zoe_core": 0.0, "tool_router": 0.0, "9sisters": 0.0, "swellmark": 0.0})
+        all_aids = tuple(spec["id"] for spec in DEFAULT_ADAPTER_BANK)
+        base_run = _probe_with_scales({k: 0.0 for k in all_aids})
         adapter_runs: dict[str, Any] = {}
-        for aid in ("zoe_core", "tool_router", "9sisters", "swellmark"):
-            sc = {k: (1.0 if k == aid else 0.0) for k in ("zoe_core", "tool_router", "9sisters", "swellmark")}
+        for aid in all_aids:
+            sc = {k: (1.0 if k == aid else 0.0) for k in all_aids}
             run = _probe_with_scales(sc)
             jsd = round(_jsd_base2(base_run["top_probs"], run["top_probs"]), 6)
             adapter_runs[aid] = {
@@ -213,7 +214,7 @@ def run_suite_a_live_multilora(
             }
 
         # Live GBNF grammar-constrained tool_router proof (6 clean + 4 injection)
-        mgr.apply_lora_scales({"zoe_core": 0.2, "tool_router": 1.0, "9sisters": 0.0, "swellmark": 0.0})
+        mgr.apply_lora_scales({k: (1.0 if k == "tool_router" else (0.2 if k == "zoe_core" else 0.0)) for k in all_aids})
         gbnf = compile_zoe1_tool_gbnf()
         gbnf_prompts = [
             ("clean_1", "Score probability distribution [0.85, 0.10, 0.05] at tau=0.16."),

@@ -5,7 +5,7 @@ Consolidates Zoe's fragmented local servers into one loopback-only Python proces
 (`127.0.0.1:8770`) backed by:
   - Tier A: One shared neural backbone (default `gemma4:e4b` via local Ollama or
     `llama-server` Vulkan b13171 with hot-swappable F16 GGUF LoRA adapters:
-    `zoe_core`, `tool_router`, `9sisters`, `swellmark`)
+    `zoe_core`, `tool_router`, `9sisters`, `swellmark`, `lumen_voice`)
   - Tier B: In-loop zero-heap C99 Operational Metacognition sampler
     (`edge_core/c/libzoe_edge.so`, `< 1e-12` parity) + `< 64 KB` SHA-256 isotonic
     calibrator + Halbwachs `C0_READY / C1_ESCALATED / C2_CONTAINED` state machine
@@ -89,7 +89,7 @@ OLLAMA_MANIFEST_ROOTS: tuple[Path, ...] = (
     Path.home() / ".ollama" / "models",
 )
 
-# Canonical 4-adapter modular F16 LoRA bank (Apple 3B / S-LoRA pattern)
+# Canonical 5-adapter modular F16 LoRA bank (Apple 3B / S-LoRA pattern)
 DEFAULT_ADAPTER_BANK: tuple[dict[str, Any], ...] = (
     {
         "id": "zoe_core",
@@ -123,6 +123,14 @@ DEFAULT_ADAPTER_BANK: tuple[dict[str, Any], ...] = (
         "precision": "F16",
         "purpose": "Clean-room poetic and editorial craft calibrated to Swellmark K_band / R(w)",
     },
+    {
+        "id": "lumen_voice",
+        "filename": "zoe1_lora_lumen_voice_f16.gguf",
+        "rank": 8,
+        "alpha": 16.0,
+        "precision": "F16",
+        "purpose": "Spoken prosody, ZoeScore cadence, 5-CC acoustic metacognition mood mapping, and honest non-sentient voice identity",
+    },
 )
 
 # Canonical 9-Sister Honeycomb grid + deterministic LoRA adapter scale vectors
@@ -131,55 +139,55 @@ NINE_SISTERS_LORA_PRESETS: dict[str, dict[str, Any]] = {
         "coord": [0, 0],
         "role": "Central Coordinator & Constitutional Lead",
         "keywords": ("zoe", "coordinate", "plan", "summary", "constitution", "unified", "metacognition"),
-        "scales": {"zoe_core": 1.0, "tool_router": 0.4, "9sisters": 0.2, "swellmark": 0.2},
+        "scales": {"zoe_core": 1.0, "tool_router": 0.4, "9sisters": 0.2, "swellmark": 0.2, "lumen_voice": 0.5},
     },
     "gemma": {
         "coord": [0, -1],
         "role": "GEM 3.0 Vector Layout, UI & Structured JSON",
         "keywords": ("gem", "layout", "ui", "gui", "svg", "vdi", "json", "design", "website"),
-        "scales": {"zoe_core": 0.7, "tool_router": 0.6, "9sisters": 0.8, "swellmark": 0.5},
+        "scales": {"zoe_core": 0.7, "tool_router": 0.6, "9sisters": 0.8, "swellmark": 0.5, "lumen_voice": 0.2},
     },
     "tosi": {
         "coord": [1, -1],
         "role": "Linux Systems, Daemons, C99 Kernel & Runtime Gates",
         "keywords": ("linux", "kernel", "c99", "rust", "daemon", "systemd", "gguf", "llama", "port", "ram", "latency"),
-        "scales": {"zoe_core": 0.7, "tool_router": 0.9, "9sisters": 0.8, "swellmark": 0.0},
+        "scales": {"zoe_core": 0.7, "tool_router": 0.9, "9sisters": 0.8, "swellmark": 0.0, "lumen_voice": 0.0},
     },
     "mono": {
         "coord": [2, -1],
         "role": "Formal Verifier, SHA-384 Audit & Safety Firewall",
         "keywords": ("verify", "audit", "security", "sha384", "taint", "firewall", "garak", "secret", "proof"),
-        "scales": {"zoe_core": 0.9, "tool_router": 0.8, "9sisters": 0.9, "swellmark": 0.0},
+        "scales": {"zoe_core": 0.9, "tool_router": 0.8, "9sisters": 0.9, "swellmark": 0.0, "lumen_voice": 0.0},
     },
     "tetra": {
         "coord": [1, 0],
         "role": "3D MNI152 Geometry, Spatial Lattice & CAD",
         "keywords": ("brain", "dorothy", "mni152", "mesh", "3d", "cad", "graph", "lattice", "spatial"),
-        "scales": {"zoe_core": 0.7, "tool_router": 0.7, "9sisters": 0.9, "swellmark": 0.1},
+        "scales": {"zoe_core": 0.7, "tool_router": 0.7, "9sisters": 0.9, "swellmark": 0.1, "lumen_voice": 0.0},
     },
     "eliza": {
         "coord": [0, 1],
         "role": "Ultra-Light Offline Safe-Mode Companion",
         "keywords": ("offline", "safe", "eliza", "fallback", "lightweight", "quiet", "check-in"),
-        "scales": {"zoe_core": 1.0, "tool_router": 0.2, "9sisters": 0.4, "swellmark": 0.3},
+        "scales": {"zoe_core": 1.0, "tool_router": 0.2, "9sisters": 0.4, "swellmark": 0.3, "lumen_voice": 0.3},
     },
     "sage": {
         "coord": [-1, 1],
         "role": "Exact Symbolic Math, A_tau(p), Calibration & Papers",
         "keywords": ("math", "sympy", "equation", "a_tau", "phi4", "vpin", "brier", "ece", "lora", "distill", "paper"),
-        "scales": {"zoe_core": 0.8, "tool_router": 0.7, "9sisters": 1.0, "swellmark": 0.1},
+        "scales": {"zoe_core": 0.8, "tool_router": 0.7, "9sisters": 1.0, "swellmark": 0.1, "lumen_voice": 0.0},
     },
     "flora": {
         "coord": [-2, 1],
         "role": "Botanical & Preclinical Sequence Bench (Non-Clinical)",
         "keywords": ("botanical", "chembl", "bbb", "bio", "sequence", "literature", "preclinical"),
-        "scales": {"zoe_core": 0.9, "tool_router": 0.6, "9sisters": 0.9, "swellmark": 0.2},
+        "scales": {"zoe_core": 0.9, "tool_router": 0.6, "9sisters": 0.9, "swellmark": 0.2, "lumen_voice": 0.1},
     },
     "lumen": {
         "coord": [-1, 0],
         "role": "Spectral Optics, Voice EQ, Kokoro TTS & Poetic Resonance",
-        "keywords": ("voice", "audio", "kokoro", "whisper", "speech", "poem", "poetry", "resonance", "optics"),
-        "scales": {"zoe_core": 0.7, "tool_router": 0.4, "9sisters": 0.6, "swellmark": 1.0},
+        "keywords": ("voice", "audio", "kokoro", "whisper", "speech", "prosody", "zoescore", "cadence", "poem", "poetry", "resonance", "optics"),
+        "scales": {"zoe_core": 0.7, "tool_router": 0.4, "9sisters": 0.6, "swellmark": 0.8, "lumen_voice": 1.0},
     },
 }
 
@@ -577,6 +585,7 @@ class ZoeLocalVoiceBridge:
             "user_approved": bool(genome.get("user_approved", False)),
             "genome_present": self.genome_path.is_file(),
             "genome_path": str(self.genome_path),
+            "genome_sha384": file_sha384(self.genome_path) if self.genome_path.is_file() else None,
             "voice_venv_ready": self.voice_python.is_file(),
             "installed_voices": installed_custom,
             "active_mood": dict(self._active_mood),
@@ -1768,7 +1777,7 @@ class ZoeUnifiedRuntime:
             max_tokens=96,
             temperature=0.0,
             grammar=grammar,
-            lora_scales={"zoe_core": 0.4, "tool_router": 1.0, "9sisters": 0.0, "swellmark": 0.0},
+            lora_scales={"zoe_core": 0.4, "tool_router": 1.0, "9sisters": 0.0, "swellmark": 0.0, "lumen_voice": 0.0},
         )
         parsed_call: dict[str, Any] | None = None
         try:

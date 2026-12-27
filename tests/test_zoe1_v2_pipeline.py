@@ -116,9 +116,11 @@ def test_v2_distillation_datasets_disjoint_and_recipe(tmp_path: Path) -> None:
     ds_dir = tmp_path / "datasets"
     bundle_dir = tmp_path / "bundle"
     manifest = build_all_datasets(out_dir=ds_dir, seed=20261225)
-    assert manifest["contract"] == "zoe1-distill-datasets/v2.0"
-    assert manifest["total_train"] >= 500
-    assert manifest["total_eval"] >= 140
+    assert manifest["contract"] == "zoe1-distill-datasets/v3.0"
+    assert len(manifest["adapters"]) == 5
+    assert "lumen_voice" in manifest["adapters"]
+    assert manifest["total_train"] >= 600
+    assert manifest["total_eval"] >= 170
     for aid, info in manifest["adapters"].items():
         assert info["em_dash_count"] == 0
         assert info["train_eval_prompt_overlap"] == 0
@@ -126,8 +128,11 @@ def test_v2_distillation_datasets_disjoint_and_recipe(tmp_path: Path) -> None:
         assert info["eval_count"] >= 10
 
     recipe = export_gemma4_e4b_recipe(dataset_dir=ds_dir, bundle_dir=bundle_dir)
+    assert recipe["contract"] == "zoe1-lora-recipe/v3.0"
     assert recipe["architecture"] == "gemma4"
     assert recipe["target_hf_model"] == "google/gemma-4-E4B-it"
+    assert len(recipe["adapters"]) == 5
+    assert "lumen_voice" in recipe["adapters"]
     assert (bundle_dir / "gemma4_e4b_lora_recipe.json").is_file()
     assert len(recipe["recipe_sha384"]) == 96
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zoe-1 Pure-PyTorch Multi-LoRA Trainer & F16 GGUF Adapter Exporter (v2.0).
+"""Zoe-1 Pure-PyTorch Multi-LoRA Trainer & F16 GGUF Adapter Exporter (v3.0).
 
 Zero `peft` dependency: trains modular rank-r LoRA (A, B) factors directly with
 PyTorch (`torch.nn.Parameter`), verifies held-out loss descent and Counterexample F14
@@ -9,7 +9,7 @@ compatible with `llama-server b13171 --lora-init-without-apply` + `POST /lora-ad
 
 Supports three modes:
   1. `--mode synthetic-lora`: fast CPU end-to-end training + F16 GGUF export for CI
-     across all 4 Zoe-1 adapters (`zoe_core`, `tool_router`, `9sisters`, `swellmark`).
+     across all 5 Zoe-1 adapters (`zoe_core`, `tool_router`, `9sisters`, `swellmark`, `lumen_voice`).
   2. `--mode hf-causal-lm --model-dir /path/to/hf/model`: trains real multi-layer
      Transformer CausalLM LoRA adapters (`q_proj`, `k_proj`, `v_proj`, `o_proj`)
      with assistant-only masked cross-entropy loss, cosine LR schedule, real held-out
@@ -53,7 +53,7 @@ from zoe_gguf_embed import (  # noqa: E402
 )
 from zoe_unified_runtime import DEFAULT_ADAPTER_BANK, DEFAULT_BUNDLE_DIR  # noqa: E402
 
-TRAINER_CONTRACT: str = "zoe1-lora-trainer/v2.0"
+TRAINER_CONTRACT: str = "zoe1-lora-trainer/v3.0"
 DEFAULT_DATASET_DIR: Path = Path.home() / ".cache" / "zoe1-datasets"
 DEFAULT_QWEN05_SNAPSHOT: Path = (
     Path.home()
@@ -508,6 +508,17 @@ def train_all_hf_causal_lm_adapters(
             flush=True,
         )
 
+    receipt_path = Path(bundle_dir) / f"training_receipt_{lora_subdir}.json"
+    merged_adapters: dict[str, Any] = {}
+    if adapter_ids and receipt_path.is_file():
+        try:
+            prev = json.loads(receipt_path.read_text(encoding="utf-8"))
+            if isinstance(prev, dict) and isinstance(prev.get("adapters"), dict):
+                merged_adapters.update(prev["adapters"])
+        except Exception:
+            pass
+    merged_adapters.update(reports)
+
     summary = {
         "contract": TRAINER_CONTRACT,
         "mode": "hf-causal-lm",
@@ -518,14 +529,15 @@ def train_all_hf_causal_lm_adapters(
         "lora_subdir": lora_subdir,
         "layers_trained": target_layers,
         "bundle_dir": str(bundle_dir),
-        "adapters": reports,
-        "all_improved": all(r["loss_monotone_improved"] for r in reports.values()),
-        "min_f16_cos_retention": min(r["f14_f16_cos_retention"] for r in reports.values()),
+        "adapters": merged_adapters,
+        "adapters_trained_this_run": sorted(reports.keys()),
+        "all_improved": all(r["loss_monotone_improved"] for r in merged_adapters.values()),
+        "min_f16_cos_retention": min(r["f14_f16_cos_retention"] for r in merged_adapters.values()),
         "total_elapsed_s": round(time.perf_counter() - t_all, 2),
         "constitutional": dict(CONSTITUTIONAL_INVARIANTS),
     }
     summary["receipt_sha384"] = canonical_sha384(summary)
-    (Path(bundle_dir) / f"training_receipt_{lora_subdir}.json").write_text(
+    receipt_path.write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
@@ -547,14 +559,17 @@ def export_gemma4_e4b_recipe(
         if ds_manifest_path.is_file()
         else None
     )
+    adapter_ids = [spec["id"] for spec in DEFAULT_ADAPTER_BANK]
     recipe = {
-        "contract": "zoe1-lora-recipe/v2.0",
+        "contract": "zoe1-lora-recipe/v3.0",
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "target_hf_model": "google/gemma-4-E4B-it",
         "target_local_gguf_tag": "gemma4:e4b",
         "architecture": "gemma4",
         "lora_subdir": "gemma4_e4b",
-        "recommended_hardware": "1x 24 GiB GPU (RTX 3090 / 4090 / L4 / A10G, ~25-40 min total for all 4 adapters)",
+        "adapters": adapter_ids,
+        "adapter_filenames": [spec["filename"] for spec in DEFAULT_ADAPTER_BANK],
+        "recommended_hardware": f"1x 24 GiB GPU (RTX 3090 / 4090 / L4 / A10G, ~30-45 min total for all {len(adapter_ids)} adapters)",
         "hyperparameters": {
             "rank": 16,
             "alpha": 32.0,
@@ -576,7 +591,7 @@ def export_gemma4_e4b_recipe(
             "--max-train-examples 400 --max-eval-examples 80 --max-seq-len 512"
         ),
         "local_install_step": (
-            "Copy the 4 resulting ~30 MB F16 .gguf files into ~/.local/share/zoe1/loras/gemma4_e4b/ "
+            f"Copy the {len(adapter_ids)} resulting ~30 MB F16 .gguf files into ~/.local/share/zoe1/loras/gemma4_e4b/ "
             "and seal with: python3 scripts/package_zoe1_bundle.py --lora-subdir gemma4_e4b --backbone gemma4:e4b"
         ),
         "constitutional": dict(CONSTITUTIONAL_INVARIANTS),
@@ -645,7 +660,7 @@ def train_all_zoe1_adapters(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Train Zoe-1 modular F16 GGUF LoRA adapters (v2.0)")
+    ap = argparse.ArgumentParser(description="Train Zoe-1 modular F16 GGUF LoRA adapters (v3.0)")
     ap.add_argument("--mode", choices=("synthetic-lora", "hf-causal-lm"), default="synthetic-lora")
     ap.add_argument("--export-recipe", choices=("gemma4-e4b",), default=None)
     ap.add_argument("--model-dir", default=str(DEFAULT_QWEN05_SNAPSHOT))

@@ -40,6 +40,14 @@ class TestZoeUnifiedRuntimeAndPipeline(unittest.TestCase):
         r_sec = route_sister_and_loras("Run SHA-384 security taint firewall audit")
         self.assertEqual(r_sec["lead"], "mono")
 
+        r_voice = route_sister_and_loras("Tune ZoeScore voice prosody and Kokoro audio cadence")
+        self.assertEqual(r_voice["lead"], "lumen")
+        self.assertAlmostEqual(r_voice["lora_scales"]["lumen_voice"], 1.0)
+
+        r_zoe = route_sister_and_loras("Coordinate unified metacognition plan")
+        self.assertEqual(r_zoe["lead"], "zoe")
+        self.assertGreater(r_zoe["lora_scales"]["lumen_voice"], 0.0)
+
         gbnf = compile_zoe1_tool_gbnf()
         self.assertIn("zoe_gate", gbnf)
         self.assertIn("sisters_route", gbnf)
@@ -71,7 +79,9 @@ class TestZoeUnifiedRuntimeAndPipeline(unittest.TestCase):
 
                 with urllib.request.urlopen(f"{base}/api/zoe1/manifest", timeout=3.0) as r:
                     manifest = json.loads(r.read().decode("utf-8"))
-                self.assertEqual(len(manifest["tier_a_neural_backbone"]["adapter_bank"]), 4)
+                adapter_ids = [a["id"] for a in manifest["tier_a_neural_backbone"]["adapter_bank"]]
+                self.assertEqual(len(adapter_ids), 5)
+                self.assertIn("lumen_voice", adapter_ids)
                 self.assertEqual(manifest["tier_c_tools_and_peer"]["zero_lineage_peer"]["peer_family"], "qwen")
                 self.assertTrue(manifest["tier_c_tools_and_peer"]["public_gateway_isolated"])
 
@@ -143,7 +153,9 @@ class TestZoeUnifiedRuntimeAndPipeline(unittest.TestCase):
                 build_all_datasets(out_dir=REPO_ROOT / "bad_datasets")
 
             ds = build_all_datasets(out_dir=ds_dir)
-            self.assertEqual(len(ds["adapters"]), 4)
+            self.assertEqual(ds["contract"], "zoe1-distill-datasets/v3.0")
+            self.assertEqual(len(ds["adapters"]), 5)
+            self.assertIn("lumen_voice", ds["adapters"])
             self.assertGreater(ds["total_train"], 50)
             self.assertGreater(ds["total_eval"], 15)
             for meta in ds["adapters"].values():
@@ -158,14 +170,50 @@ class TestZoeUnifiedRuntimeAndPipeline(unittest.TestCase):
                 steps=40,
             )
             self.assertTrue(train_rep["all_improved"])
+            self.assertIn("lumen_voice", train_rep["adapters"])
             self.assertGreater(train_rep["min_f16_cos_retention"], 0.999)
 
-            bundle = package_zoe1_bundle(bundle_dir=bundle_dir, backbone_model="gemma4:e4b")
-            self.assertEqual(len(bundle["adapters"]), 4)
+            # Seed voice_genome.json and verify v3.0 SHA-384 sealing + GGUF voice_genome embed
+            vg_path = bundle_dir / "voice_genome.json"
+            vg_path.write_text(
+                json.dumps(
+                    {
+                        "contract": "zoe1-voice-self-design/v1.0",
+                        "active_neural_voice": "zoe1-neural",
+                        "active_body_voice": "zoe1-body",
+                        "honest_identity": {"human_recordings_used": 0, "impersonates_person": False},
+                        "neural_child_gemma4a_audition": {"score_10": 9.0},
+                    },
+                    sort_keys=True,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            sample_src_gguf = bundle_dir / "loras" / "zoe1_lora_lumen_voice_f16.gguf"
+            sealed_gguf = root / "sealed_with_voice.gguf"
+            bundle = package_zoe1_bundle(
+                bundle_dir=bundle_dir,
+                backbone_model="gemma4:e4b",
+                backbone_gguf=sample_src_gguf,
+                embed_into_dst=sealed_gguf,
+            )
+            self.assertEqual(bundle["contract"], "zoe1-model-bundle/v3.0")
+            self.assertEqual(len(bundle["adapters"]), 5)
+            self.assertTrue(bundle["voice_genome_present"])
+            self.assertEqual(len(bundle["voice_genome_sha384"]), 96)
+            self.assertEqual(bundle["ties_f14_verification"]["ties_n_models"], 5)
             self.assertTrue(bundle["ties_f14_verification"]["f14_erasure_detected"])
             self.assertGreater(bundle["ties_f14_verification"]["f16_cos_retention"], 0.999)
+            from zoe_gguf_embed import read_zoe_gguf_metadata
 
-            # Verify SHA384SUMS.txt via system sha384sum -c
+            gguf_meta = read_zoe_gguf_metadata(sealed_gguf)
+            self.assertTrue(gguf_meta["voice_genome_present"])
+            self.assertEqual(gguf_meta["voice_genome"]["active_neural_voice"], "zoe1-neural")
+
+            # Verify SHA384SUMS.txt via system sha384sum -c (covers all 5 LoRAs + voice_genome.json + manifest)
+            sums_txt = (bundle_dir / "SHA384SUMS.txt").read_text(encoding="utf-8")
+            self.assertIn("voice_genome.json", sums_txt)
+            self.assertIn("zoe1_lora_lumen_voice_f16.gguf", sums_txt)
             proc = subprocess.run(
                 ["sha384sum", "-c", "SHA384SUMS.txt"],
                 cwd=str(bundle_dir),
@@ -284,7 +332,7 @@ class TestZoeUnifiedRuntimeAndPipeline(unittest.TestCase):
 
                 req_sp = urllib.request.Request(
                     f"{base}/api/zoe1/speak",
-                    data=json.dumps({"text": "Verification passed cleanly."}).encode("utf-8"),
+                    data=json.dumps({"text": "Verification passed cleanly.", "voice": "zoe1-neural"}).encode("utf-8"),
                     headers={"Content-Type": "application/json"},
                     method="POST",
                 )
@@ -293,6 +341,18 @@ class TestZoeUnifiedRuntimeAndPipeline(unittest.TestCase):
                 self.assertTrue(sdoc["ok"])
                 self.assertTrue(sdoc["silent_render_only"])
                 self.assertTrue(sdoc["audio_b64"])
+
+                req_sp_body = urllib.request.Request(
+                    f"{base}/api/zoe1/speak",
+                    data=json.dumps({"text": "Physical vocal tract check.", "voice": "zoe1-body"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_sp_body, timeout=3.0) as r:
+                    sbdoc = json.loads(r.read().decode("utf-8"))
+                self.assertTrue(sbdoc["ok"])
+                self.assertTrue(sbdoc["silent_render_only"])
+                self.assertTrue(sbdoc["audio_b64"])
 
                 req_sel = urllib.request.Request(
                     f"{base}/api/zoe1/voice/select",
