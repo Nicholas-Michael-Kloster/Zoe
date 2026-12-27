@@ -1,6 +1,6 @@
 """AUTO-GENERATED FILE - DO NOT EDIT DIRECTLY.
 
-Source: dri_abi.yaml (SHA-256: 59ba1669f81f11fc8cc95dd8131da17b8939fa5bae88af1c36477e9330dd4a28)
+Source: dri_abi.yaml (SHA-256: e04a2a0e1cadfaf1c69981b1729f5ab5f77b1795e4fa71343a4b7e7678463f3f)
 ABI Version: 1.0.0
 Generator: gen_dri_abi.py (zero-dependency single-source ABI codegen)
 """
@@ -8,7 +8,7 @@ Generator: gen_dri_abi.py (zero-dependency single-source ABI codegen)
 from enum import IntEnum
 
 DRI_ABI_VERSION_STR = "1.0.0"
-DRI_ABI_SOURCE_SHA256 = "59ba1669f81f11fc8cc95dd8131da17b8939fa5bae88af1c36477e9330dd4a28"
+DRI_ABI_SOURCE_SHA256 = "e04a2a0e1cadfaf1c69981b1729f5ab5f77b1795e4fa71343a4b7e7678463f3f"
 
 # Constitutional invariants (non-clinical computational research)
 DRI_ADVISORY_ONLY = 1
@@ -32,6 +32,22 @@ DRI_FORENSIC_SLOTS = 64
 DRI_BUSY_CHANNELS = 16
 DRI_TWOKEY_ARM_MAGIC = 0xA55A5AA5
 DRI_MSG_LIST_MAGIC = 0x44524931
+DRI_MAX_ASRS = 64
+DRI_MAX_EVENTS_PER_PROC = 31
+DRI_DEFINE_MAX_DEPTH = 99
+DRI_MAX_SEGMENTS = 32
+DRI_MRANGE_RD_ONLY = 1
+DRI_MRANGE_SYS_SPC = 2
+DRI_MRANGE_E_ERR = 0x80000000
+DRI_EV_NOCANCEL = 1
+DRI_EV_COMPLETE = 2
+DRI_EV_ASR = 4
+DRI_EV_CANCEL = 8
+DRI_SEG_READ = 1
+DRI_SEG_WRITE = 2
+DRI_SEG_EXEC = 4
+DRI_SEG_MLOCK = 8
+DRI_SEG_SYSTEM = 16
 
 # Error codes (0 = OK, negative = error)
 DRI_OK = 0
@@ -52,8 +68,33 @@ DRI_ERR_CRC_MISMATCH = -14
 DRI_ERR_TWOKEY_DISARMED = -15
 DRI_ERR_WATCHDOG_BARK = -16
 DRI_ERR_POLICY_OVERRIDE = -17
+DRI_ERR_ASR_FULL = -18
+DRI_ERR_ASR_CANNOT_WAIT = -19
+DRI_ERR_NEXTASR_REQUIRED = -20
+DRI_ERR_EVENT_CANCELLED = -21
+DRI_ERR_EVENT_NOCANCEL = -22
+DRI_ERR_WX_VIOLATION = -23
+DRI_ERR_MRANGE_FAULT = -24
+DRI_ERR_REDUCED_ACCESS = -25
+DRI_ERR_DEFINE_DEPTH = -26
 
 # Enumerations
+
+class DriRingLevel(IntEnum):
+    DRI_RING_PL0 = 0
+    DRI_RING_PL3 = 3
+
+class DriSegKind(IntEnum):
+    DRI_SEG_CODE = 0
+    DRI_SEG_DATA = 1
+    DRI_SEG_HEAP = 2
+    DRI_SEG_STACK = 3
+
+class DriEvState(IntEnum):
+    DRI_EV_CLEAR = 0
+    DRI_EV_PENDING = 1
+    DRI_EV_DONE = 2
+    DRI_EV_CANCELLED = 3
 
 class DriLockLevel(IntEnum):
     DRI_LOCK_NONE = 0
