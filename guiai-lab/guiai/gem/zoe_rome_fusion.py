@@ -902,19 +902,22 @@ def append_cross_world_drawer(text: str, *, author: str = STEWARD_BADGE, drawer_
 def get_freegem_catalog_payload(limit: int = 48) -> dict[str, Any]:
     """Return mirrored FreeGEM archive index for Drive E:\\FREEGEM."""
     cat = scan_freegem_archives()
-    items = cat.get("archives", [])[: max(1, min(64, limit))]
+    raw_items = cat.get("packages") or cat.get("archives") or []
+    items = raw_items[: max(1, min(64, limit))]
     return {
         "ok": True,
-        "archive_dir": cat.get("archive_dir", ""),
-        "count": cat.get("count", 0),
+        "archive_dir": cat.get("primary_dir") or cat.get("archive_dir", ""),
+        "count": cat.get("count", len(items)),
         "total_rscs": cat.get("total_rscs", 0),
-        "total_sources": cat.get("total_sources", 0),
+        "total_sources": cat.get("total_sources", cat.get("total_srcs", 0)),
         "archives": [
             {
                 "name": a["name"],
-                "size_kb": round(a.get("size_bytes", 0) / 1024.0, 1),
-                "rscs": a.get("rsc_files", []),
-                "sources": a.get("source_files", [])[:8],
+                "size_kb": round((a.get("bytes", a.get("size_bytes", 0)) or 0) / 1024.0, 1),
+                "rscs": list(a.get("rscs", a.get("rsc_files", [])) or []),
+                "sources": list(a.get("sources", a.get("source_files", [])) or [])[:12],
+                "entries": int(a.get("entries", 0) or 0),
+                "src_count": int(a.get("src_count", len(a.get("sources", a.get("source_files", [])) or [])) or 0),
             }
             for a in items
         ],

@@ -70,6 +70,7 @@ def locate_freegem_dirs(zoe_root: Path | None = None) -> list[Path]:
     for parent in here.parents[:5]:
         candidates.append(parent / "FreeGEM-Seasip-Archive")
     candidates.append(Path.home() / ".zoe" / "freegem-archive")
+    candidates.append(Path("/media/cowboy/research/FreeGEM-Seasip-Archive"))
     candidates.append(Path.home() / "Downloads")
     seen: set[Path] = set()
     found: list[Path] = []
@@ -244,8 +245,18 @@ def scan_freegem_archives(zoe_root: Path | None = None, archive_dir: Path | None
             rscs = [m for m in members if m.lower().endswith(".rsc")]
             srcs = [m for m in members if m.lower().endswith((".c", ".h", ".a86", ".asm"))]
             docs = [m for m in members if m.lower().endswith((".txt", ".doc", ".1st"))]
-            if d.name == "Downloads" and not (rscs or any("gem" in m.lower() or "viewmax" in m.lower() for m in members)):
-                continue
+            if d.name == "Downloads":
+                el = entry.name.lower()
+                if any(bad in el for bad in ("bare-2026", "graphicsgems", "ablation", "visor", "burp", "claude", "texture", "kloster")):
+                    continue
+                is_freegem_dl = bool(rscs) or any(
+                    tok in el for tok in ("freegem", "viewmax", "seasip", "opengem", "aes301", "vmcolour", "gemset", "rcs3d")
+                ) or any(
+                    Path(m).name.lower() in ("obdefs.h", "gemdefs.h", "desktop.app", "gemvdi.exe", "gemaes.exe")
+                    for m in members
+                )
+                if not is_freegem_dl:
+                    continue
             seen_names.add(entry.name)
             packages.append({
                 "name": entry.name,
@@ -253,6 +264,7 @@ def scan_freegem_archives(zoe_root: Path | None = None, archive_dir: Path | None
                 "bytes": entry.stat().st_size,
                 "entries": len(members),
                 "rscs": rscs,
+                "sources": srcs[:24],
                 "src_count": len(srcs),
                 "docs": docs,
             })
