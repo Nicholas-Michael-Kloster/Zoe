@@ -345,20 +345,30 @@ class AF4Font:
     def resolve_char_code(self, ch_str: str) -> int:
         if not ch_str:
             return 0
+        from .zoe_artline_charsets import charset_for_font_id, lookup_artline_unicode
+
         raw = ord(ch_str)
-        if raw < 128:
-            return raw
+        charset = charset_for_font_id(self.font_id)
         candidates: list[int] = []
-        if ch_str in _ATARI_UNICODE_EXTRA:
-            candidates.extend(_ATARI_UNICODE_EXTRA[ch_str])
-        try:
-            cp_byte = ch_str.encode("cp437")[0]
-            if cp_byte not in candidates:
-                candidates.append(cp_byte)
-        except UnicodeEncodeError:
-            pass
-        if raw not in candidates:
+        # For Symbol (128) & Wombats (129/131), resolve Appendix A Unicode before raw ASCII
+        app_a_code = lookup_artline_unicode(ch_str, charset)
+        if app_a_code is not None:
+            candidates.append(app_a_code)
+        if raw < 128 and raw not in candidates:
             candidates.append(raw)
+        if ch_str in _ATARI_UNICODE_EXTRA:
+            for c in _ATARI_UNICODE_EXTRA[ch_str]:
+                if c not in candidates:
+                    candidates.append(c)
+        if raw >= 128:
+            try:
+                cp_byte = ch_str.encode("cp437")[0]
+                if cp_byte not in candidates:
+                    candidates.append(cp_byte)
+            except UnicodeEncodeError:
+                pass
+            if raw not in candidates:
+                candidates.append(raw)
         for code in candidates:
             if code in self.glyphs_by_char:
                 return code
@@ -1940,12 +1950,35 @@ def get_forge_catalog(archive_root: Path | None = None) -> dict[str, Any]:
 
 def get_af4_font_payload(font_name: str, archive_root: Path | None = None) -> dict[str, Any]:
     """Return decoded glyph SVG/Bezier paths, metrics & kerning pairs for a named `.AF4` font."""
+    from .zoe_artline_charsets import charset_for_font_id, lookup_artline_code
+
     bundle = _load_archive_bundle(archive_root)
     font = _resolve_af4_font(font_name, bundle)
+    charset = charset_for_font_id(font.font_id)
+
+    def _glyph_meta(ch: int, g: AF4Glyph) -> dict[str, Any]:
+        entry = lookup_artline_code(ch, charset) if 32 <= ch <= 255 else None
+        return {
+            "code": ch,
+            "key": chr(ch) if 33 <= ch < 127 else f"#{ch}",
+            "charset": charset,
+            "unicode_char": entry.char if entry is not None else "",
+            "codepoint": f"U+{entry.codepoint:04X}" if entry is not None else "",
+            "appendix_a_name": entry.name if entry is not None else "",
+            "in_appendix_a": entry is not None,
+            "extended_af4_slot": ch > 255,
+            "advance_width": g.advance_width,
+            "bbox": list(g.bbox),
+            "point_count": g.point_count,
+            "svg_path": g.svg_path,
+            "bezier_svg_path": g.bezier_svg_path,
+        }
+
     return {
         "contract": ARTLINE_FORGE_CONTRACT,
         "source_mode": bundle.source_mode,
         "summary": font.summary_dict(),
+        "charset": charset,
         "metrics": {
             "font_bbox": list(font.font_bbox),
             "space_width": font.space_width,
@@ -1956,15 +1989,7 @@ def get_af4_font_payload(font_name: str, archive_root: Path | None = None) -> di
             "char_advances": dict(font.char_advances),
         },
         "glyphs": [
-            {
-                "code": ch,
-                "key": chr(ch) if 33 <= ch < 127 else f"#{ch}",
-                "advance_width": g.advance_width,
-                "bbox": list(g.bbox),
-                "point_count": g.point_count,
-                "svg_path": g.svg_path,
-                "bezier_svg_path": g.bezier_svg_path,
-            }
+            _glyph_meta(ch, g)
             for ch, g in sorted(font.glyphs_by_char.items())
         ],
         "kerning_pairs": [

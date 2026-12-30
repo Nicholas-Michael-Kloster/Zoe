@@ -108,6 +108,24 @@ ARTLINE_FONTS: tuple[ArtlineFontSpec, ...] = (
 
 ARTLINE_FONT_BY_ID: dict[int, ArtlineFontSpec] = {spec.font_id: spec for spec in ARTLINE_FONTS}
 
+# Re-export complete 32..255 Artline 2.0 Appendix A charsets & 86-typeface Appendix C catalog
+from .zoe_artline_charsets import (  # noqa: E402
+    ARTLINE_CHARSETS,
+    ARTLINE_FONT_ID_CATALOG,
+    ARTLINE_INTERNATIONAL_ENTRIES,
+    ARTLINE_SYMBOL_ENTRIES,
+    ARTLINE_WOMBATS_ENTRIES,
+    RESIDENT_POSTSCRIPT_SUBSTITUTIONS,
+    artline_charset_summary,
+    charset_for_font_id,
+    decode_artline_bytes,
+    encode_artline_text,
+    lookup_artline_code,
+    lookup_artline_row,
+    lookup_artline_unicode,
+    lookup_font_id,
+)
+
 # Authentic Artline Utilities Guide Wombats & Symbol (128) quick reference subset (Decimal 33..254)
 ARTLINE_WOMBATS_ROWS: tuple[tuple[int, str, str, str], ...] = (
     (33, "!", "✂", "scissors"),
@@ -138,6 +156,9 @@ def resolve_artline_font(query: str | int) -> ArtlineFontSpec:
         fid = int(raw)
         if fid in ARTLINE_FONT_BY_ID:
             return ARTLINE_FONT_BY_ID[fid]
+        # Binary wombat.af4 uses Font ID 129 (Zapf Dingbats in App C); alias cleanly to 131
+        if fid == 129 and 131 in ARTLINE_FONT_BY_ID:
+            return ARTLINE_FONT_BY_ID[131]
         raise ValueError(f"Unknown Artline Font ID {fid}. Run `/font list` to see available IDs.")
     low = raw.lower()
     for spec in ARTLINE_FONTS:
