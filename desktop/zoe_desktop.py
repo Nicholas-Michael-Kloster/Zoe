@@ -4124,6 +4124,59 @@ def handle_zoe_ltb_run(body: dict[str, Any], repo_root: Path | None = None) -> t
     return (200 if res.get("ok") else 503), res
 
 
+def handle_zoe_bio_helix_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/bio-helix/status for Cycle 27 Bio-Helix 1-Trillion-Expert Single Layer."""
+    from zoe_cli.bio_helix import build_bio_helix_status
+
+    _ = repo_root
+    payload = build_bio_helix_status()
+    payload["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return 200, payload
+
+
+def handle_zoe_bio_helix_run(body: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/bio-helix/run executing bounded live Bio-Helix or ISA parity."""
+    from zoe_cli.bio_helix import run_bio_helix_engine, verify_bio_helix_isa_parity
+
+    _ = repo_root
+    if bool(body.get("parity", False)):
+        try:
+            sweep = max(32, min(2048, int(body.get("sweep", 256))))
+        except (TypeError, ValueError):
+            sweep = 256
+        try:
+            threads = max(1, min(8, int(body.get("threads", 4))))
+        except (TypeError, ValueError):
+            threads = 4
+        res = verify_bio_helix_isa_parity(sweep=sweep, threads=threads)
+        res["safety_invariants"] = dict(SAFETY_INVARIANTS)
+        return (200 if res.get("ok") else 503), res
+
+    try:
+        e_stage = max(2, min(1000, int(body.get("e_stage", 1000))))
+    except (TypeError, ValueError):
+        e_stage = 1000
+    try:
+        sweep = max(16, min(20_000, int(body.get("sweep", 1000))))
+    except (TypeError, ValueError):
+        sweep = 1000
+    try:
+        threads = max(1, min(8, int(body.get("threads", 4))))
+    except (TypeError, ValueError):
+        threads = 4
+    skip_oracle = bool(body.get("skip_oracle", False))
+    scalar = bool(body.get("scalar", False))
+    res = run_bio_helix_engine(
+        e_stage=e_stage,
+        sweep=sweep,
+        threads=threads,
+        skip_oracle=skip_oracle,
+        scalar=scalar,
+    )
+    res["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return (200 if res.get("ok") else 503), res
+
+
 _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/sisters": (False, lambda _h, _q: (200, get_sisters_payload())),
     "/api/live-endpoints": (False, lambda _h, _q: (200, probe_live_endpoints())),
@@ -4151,6 +4204,7 @@ _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/zoe/scale10t/status": (True, lambda h, _q: handle_zoe_scale10t_status(repo_root=h.repo_root)),
     "/api/zoe/ltb/status": (True, lambda h, _q: handle_zoe_ltb_status(repo_root=h.repo_root)),
     "/api/zoe/helix/status": (True, lambda h, _q: handle_zoe_ltb_status(repo_root=h.repo_root)),
+    "/api/zoe/bio-helix/status": (True, lambda h, _q: handle_zoe_bio_helix_status(repo_root=h.repo_root)),
 }
 
 _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
@@ -4183,6 +4237,7 @@ _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
     "/api/zoe/scale10t/run": (16_384, True, lambda h, b: handle_zoe_scale10t_run(b, repo_root=h.repo_root)),
     "/api/zoe/ltb/run": (16_384, True, lambda h, b: handle_zoe_ltb_run(b, repo_root=h.repo_root)),
     "/api/zoe/helix/run": (16_384, True, lambda h, b: handle_zoe_ltb_run(b, repo_root=h.repo_root)),
+    "/api/zoe/bio-helix/run": (16_384, True, lambda h, b: handle_zoe_bio_helix_run(b, repo_root=h.repo_root)),
 }
 
 

@@ -47,6 +47,7 @@ zoe csk4                     # Lever-4 CSK4 FP16/INT4 cliff rescue + CRC-32C tam
 zoe mach6 --sessions 65536   # 16-byte Quarter-L1 C99 Mach v6 live oracle & swap probe
 zoe scale10t --rung ladder   # 1B -> 1T -> 10T compositional Kronecker-CSK4 & AAGS engine
 zoe helix --layers 1         # Trillion Helix Performance Braiding (16.78T 1L / 100.66T 6L)
+zoe bio-helix --e-stage 1000 # Bio-Helix: 1.0 Trillion cooperative braided experts in 1 layer
 zoe check                    # self-tests plus a probe of local services
 zoe start                    # open the workbench at 127.0.0.1:8770
 ```

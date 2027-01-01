@@ -50,6 +50,11 @@ from .ltb_braided import (
     run_ltb_engine,
     verify_ltb_isa_parity,
 )
+from .bio_helix import (
+    build_bio_helix_status,
+    run_bio_helix_engine,
+    verify_bio_helix_isa_parity,
+)
 
 _PRODUCT_COMMANDS = frozenset({
     "start",
@@ -64,6 +69,7 @@ _PRODUCT_COMMANDS = frozenset({
     "scale10t",
     "braided",
     "helix",
+    "bio-helix",
     "check",
     "version",
 })
@@ -297,11 +303,13 @@ def _cmd_check(args: argparse.Namespace) -> int:
     layered_status = build_zoe_layered_status(repo_root=repo_root, run_csk4_check=True)
     scale10t_status = build_scale10t_status()
     ltb_status = build_ltb_status()
+    bio_helix_status = build_bio_helix_status()
     crystals_ok = bool(layered_status["crystals"]["ok"])
     csk4_ok = bool(layered_status["lever4_csk4"]["ready"])
     mach6_ready = bool(layered_status["mach6_16b"]["binary_ready"])
     scale10t_ready = bool(scale10t_status["avx512_binary_ready"])
     ltb_ready = bool(ltb_status["avx512_binary_ready"])
+    bio_helix_ready = bool(bio_helix_status["avx512_binary_ready"])
     all_ok = bool(gate_ok and bandpass_ok and proto_ok and spine_ok and crystals_ok and csk4_ok)
 
     guiai_available = False
@@ -334,6 +342,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
         "mach6_16b_binary_ready": mach6_ready,
         "scale10t_engine_ready": scale10t_ready,
         "ltb_braided_engine_ready": ltb_ready,
+        "bio_helix_1t_layer_ready": bio_helix_ready,
         "repo_checkout": str(repo_root) if repo_root else None,
         "desktop_app_available": repo_root is not None,
         "gem_workbench_available": guiai_available,
@@ -349,7 +358,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
     print(f"  Python           : {report['python']}")
     print(f"  White-Box Gate   : {report['whitebox_gate_selftest']} (100k-token tail check: A_0.16=1, Phi_4=0.85)")
     print(f"  Paper #40 / #41  : bandpass={report['paper40_bandpass_selftest']} | protocol={report['paper41_protocol_selftest']} | spine={report['inverse_spine_selftest']}")
-    print(f"  L0->L4 / CSK4    : crystals={report['crystals_total']} ({report['crystals_44_selftest']}, drift={report['l0_base_djs_drift']}) | csk4={report['lever4_csk4_selftest']} | mach6_16b={'READY' if mach6_ready else 'BUILD_WITH_MAKE'} | scale10t={'READY' if scale10t_ready else 'BUILD_WITH_MAKE'} | ltb={'READY' if ltb_ready else 'BUILD_WITH_MAKE'}")
+    print(f"  L0->L4 / CSK4    : crystals={report['crystals_total']} ({report['crystals_44_selftest']}, drift={report['l0_base_djs_drift']}) | csk4={report['lever4_csk4_selftest']} | mach6_16b={'READY' if mach6_ready else 'BUILD_WITH_MAKE'} | scale10t={'READY' if scale10t_ready else 'BUILD_WITH_MAKE'} | ltb={'READY' if ltb_ready else 'BUILD_WITH_MAKE'} | bio-helix={'READY' if bio_helix_ready else 'BUILD_WITH_MAKE'}")
     print(f"  Desktop App      : {'available' if report['desktop_app_available'] else 'not found in cwd (download portable bundle or clone repo)'}")
     print(f"  GEM Workbench    : {'available' if guiai_available else 'optional (install guiai-lab)'}")
     active = [name for name, up in loopback_services.items() if up]
@@ -524,6 +533,48 @@ def _cmd_braided(args: argparse.Namespace) -> int:
     return 0 if rep["ok"] else 1
 
 
+def _cmd_bio_helix(args: argparse.Namespace) -> int:
+    if args.status:
+        st = build_bio_helix_status()
+        if args.json:
+            print(json.dumps(st, indent=2))
+        else:
+            sp_ = st["single_layer_spec"]
+            print(f"Zoe Cycle 27 {st['architecture_name']}: avx512={st['avx512_binary_ready']} scalar={st['scalar_binary_ready']}")
+            print(f"  1 Single Layer : {sp_['experts_in_one_layer']:,} cooperative spliced experts ({sp_['phys_fp32_mib']:.2f} MiB FP32, {sp_['active_expert_kib']:.0f} KiB L2, {sp_['flop_cut_exact_x']}x FLOP cut)")
+        return 0 if st["ok"] else 1
+    if args.parity:
+        par = verify_bio_helix_isa_parity(sweep=args.sweep, threads=args.threads)
+        if args.json:
+            print(json.dumps(par, indent=2))
+        else:
+            print(f"Bio-Helix ISA Bit-Parity (AVX-512F vs ISO C99 Scalar): {'PASS' if par['ok'] else 'FAIL'} | avx={par.get('digest_avx')} scalar={par.get('digest_scalar')}")
+        return 0 if par["ok"] else 1
+    rep = run_bio_helix_engine(
+        e_stage=args.e_stage,
+        sweep=args.sweep,
+        threads=args.threads,
+        skip_oracle=args.skip_oracle,
+        scalar=args.scalar,
+    )
+    if args.json:
+        print(json.dumps(rep, indent=2))
+        return 0 if rep["ok"] else 1
+    sl = rep["single_layer"]
+    ora = rep["dense_oracle_64mib"]
+    co = rep["cooperative_helpers"]
+    f20 = rep["canalization_and_f20"]
+    sw = rep["sweep"]
+    print(f"Zoe Cycle 27 {rep['architecture_name']} [{rep.get('isa_backend')} / {rep.get('crc_backend')}]: {'PASS' if rep['ok'] else 'FAIL'}")
+    print(f"  1 Layer   : {sl['experts_in_one_layer']:,} experts in ONE layer ({sl['physical_fp32_mib']:.2f} MiB FP32, {sl['active_expert_kib']:.0f} KiB active, {sl['flop_cut_exact_x']}x FLOP cut)")
+    if ora.get("executed"):
+        print(f"  64MiB Ora : max_abs_err={ora['max_abs_err']:.2e} ({ora['speedup_x']:.1f}x faster, homeostasis={ora['homeostasis_out_over_in_norm']:.4f})")
+    print(f"  Helpers   : V={co['v_solo']:.1f}->{co['v_quaternary_final']:.6f} ({co['contraction_ratio_x']:,.0f}x, cos={co['cosine_quaternary']:.6f}, FRTM={co['frtm_recruit_prob_hard']:.3f}/{co['frtm_recruit_prob_calm']:.4f}, clone_inh={co['lat_inhib_clone_weight']:.3f}<{co['lat_inhib_orth_weight']:.3f})")
+    print(f"  Canal/F20 : Q4={f20['canalization_ratio_q4']:.3f} Q3_KO={f20['knockout_ratio_q3']:.3f} (cos={f20['knockout_cosine_preserved']:.4f}) | F20_clone={f20['f20_collapse_ratio']:.3f} | Hill_chatter={f20['hill_undamped_chatter_amp']:.3f}->damped {f20['hill_damped_residual_amp']:.4f}")
+    print(f"  Sweep     : {sw['virtual_param_ops']:,} virtual param-ops in {sw['elapsed_sec']:.3f}s ({sw['virtual_tparams_per_sec']:.3f} TParams/s)")
+    return 0 if rep["ok"] else 1
+
+
 def _cmd_start(args: argparse.Namespace) -> int:
     repo_root = _find_repo_root()
     if repo_root is None:
@@ -684,6 +735,17 @@ def _build_parser() -> argparse.ArgumentParser:
     p_ltb.add_argument("--status", action="store_true", help="Show LTB braided engine readiness without executing")
     p_ltb.add_argument("--json", action="store_true", help="Emit JSON output")
     p_ltb.set_defaults(func=_cmd_braided)
+
+    p_bh = sub.add_parser("bio-helix", help="Run Cycle 27 Bio-Helix 1-Trillion-Expert Single-Layer Cooperative Engine & F20 proof")
+    p_bh.add_argument("--e-stage", type=int, default=1000, help="Exons per Radix-8 stage (1000 => 1,000,000,000,000 experts in 1 layer)")
+    p_bh.add_argument("--sweep", type=int, default=2000, help="Routed experts to sweep (default: 2000)")
+    p_bh.add_argument("--threads", type=int, default=4, help="Worker threads (default: 4)")
+    p_bh.add_argument("--skip-oracle", action="store_true", help="Skip 64 MiB dense oracle materialization")
+    p_bh.add_argument("--scalar", action="store_true", help="Use portable ISO C99 scalar binary instead of AVX-512F")
+    p_bh.add_argument("--parity", action="store_true", help="Verify bit-exact CRC-32C parity between AVX-512F and scalar C99")
+    p_bh.add_argument("--status", action="store_true", help="Show Bio-Helix readiness without executing")
+    p_bh.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_bh.set_defaults(func=_cmd_bio_helix)
 
     p_check = sub.add_parser("check", help="Verify local Zoe installation, math gate, and loopback services")
     p_check.add_argument("--json", action="store_true", help="Emit JSON output")
