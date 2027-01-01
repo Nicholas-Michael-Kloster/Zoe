@@ -40,11 +40,25 @@ GEM_N_TOWER_TEST := test_gem_n_tower.c
 GEM_CPM_BRAIN_SRC := gem_cpm_mpm_brain.c gem_vdi.c
 GEM_CPM_BRAIN_TEST := test_gem_cpm_mpm_brain.c
 GEM_MACH6_SRC := gem_n_mach_swarm_v6_16b.c gem_n_tower.c gem_cpm_mpm_brain.c gem_vdi.c dri_gem_aes.c dri_gem_vdi.c
+ZOE_10T_SRC := zoe_10t_kronecker_moe.c test_zoe_10t_kronecker_moe.c
 INTEL_ISA_FLAGS ?= -msse4.2 -mbmi -mbmi2 -mpopcnt
+AVX512_ISA_FLAGS ?= -mavx512f -mfma -msse4.2
 
-.PHONY: all shared mach6 test test-mach6 arm64 clean
+.PHONY: all shared mach6 scale10t test test-mach6 test-scale10t arm64 clean
 
-all: shared mach6
+all: shared mach6 scale10t
+
+scale10t:
+	mkdir -p $(TMP_BUILD) $(CACHE_DIR)
+	$(CC) -O3 -std=c99 -Wall -Wextra -Werror -pthread $(AVX512_ISA_FLAGS) -I. $(ZOE_10T_SRC) $(LDFLAGS) -o $(CACHE_DIR)/zoe_10t_engine
+	$(CC) -O3 -std=c99 -Wall -Wextra -Werror -pthread -I. $(ZOE_10T_SRC) $(LDFLAGS) -o $(CACHE_DIR)/zoe_10t_engine_scalar
+
+test-scale10t: scale10t
+	$(CC) -O2 -std=c99 -Wall -Wextra -Werror -pthread $(SAN_FLAGS) -I. $(ZOE_10T_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_zoe_10t_san
+	$(TMP_BUILD)/test_zoe_10t_san --rung 1B --sweep 128 --threads 2
+	$(CACHE_DIR)/zoe_10t_engine --rung ladder --sweep 1000 --threads 4
+	$(CACHE_DIR)/zoe_10t_engine_scalar --rung 1B --sweep 1000 --threads 4
+	rm -f $(TMP_BUILD)/test_zoe_10t_san
 
 mach6:
 	mkdir -p $(TMP_BUILD) $(CACHE_DIR)
@@ -119,6 +133,7 @@ test:
 	$(CC) -O2 -std=c99 -Wall -Wextra -Werror $(INTEL_ISA_FLAGS) $(SAN_FLAGS) -I. $(DRI_COMMS_TEST) $(DRI_COMMS_SRC) $(DRI_FLEXOS_NET_V86_SRC) $(DRI_CERN_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_dri_comms_intel
 	$(TMP_BUILD)/test_dri_comms_intel
 	$(MAKE) test-mach6
+	$(MAKE) test-scale10t
 	rm -f $(TMP_BUILD)/test_zoe_edge_core $(TMP_BUILD)/test_zoe_edge $(TMP_BUILD)/test_dri_kernel $(TMP_BUILD)/test_dri_kernel_intel $(TMP_BUILD)/test_dri_cern_portable $(TMP_BUILD)/test_dri_cern_intel $(TMP_BUILD)/test_dri_flexos_portable $(TMP_BUILD)/test_dri_flexos_intel $(TMP_BUILD)/test_dri_flexos_net_v86_portable $(TMP_BUILD)/test_dri_flexos_net_v86_intel $(TMP_BUILD)/test_dri_ccpm31_portable $(TMP_BUILD)/test_dri_ccpm31_intel $(TMP_BUILD)/test_dri_ccpm20_portable $(TMP_BUILD)/test_dri_ccpm20_intel $(TMP_BUILD)/test_dri_cdos386_portable $(TMP_BUILD)/test_dri_cdos386_intel $(TMP_BUILD)/test_dri_btree_portable $(TMP_BUILD)/test_dri_btree_intel $(TMP_BUILD)/test_dri_sid_portable $(TMP_BUILD)/test_dri_sid_intel $(TMP_BUILD)/test_dri_cdos_vmm_portable $(TMP_BUILD)/test_dri_cdos_vmm_intel $(TMP_BUILD)/test_dri_comms_portable $(TMP_BUILD)/test_dri_comms_intel
 
 arm64:
