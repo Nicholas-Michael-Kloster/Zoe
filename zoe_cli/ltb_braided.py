@@ -1,4 +1,4 @@
-"""Zoe Cycle 26: Layered + Threaded + Braided (LTB) 16.78T -> 100.66T Monarch-CSK4 Bridge.
+"""Zoe Cycle 26: Trillion Helix Performance Braiding (16.78T -> 100.66T Monarch-CSK4 Bridge).
 
 Wraps the freestanding C99 AVX-512F 4-ZMM zero-tail / ISO C99 scalar LTB braided engine
 (`edge_core/c/zoe_ltb_braided_moe.c`) and SymPy Theorems B41-B44
@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 CONTRACT_LTB = "zoe-ltb-braided-monarch-csk4/v1.0"
+ARCHITECTURE_NAME = "Trillion Helix Performance Braiding"
 AXIOM = "measurement != evidence != belief update != action"
 
 CONSTITUTIONAL: dict[str, Any] = {
@@ -154,6 +155,7 @@ def run_ltb_engine(
     result: dict[str, Any] = {
         "ok": ok,
         "contract": CONTRACT_LTB,
+        "architecture_name": ARCHITECTURE_NAME,
         "axiom": AXIOM,
         "binary": str(binary),
         "elapsed_ms": elapsed_ms,
@@ -212,6 +214,7 @@ def build_ltb_status() -> dict[str, Any]:
     return {
         "ok": avx_bin is not None,
         "contract": CONTRACT_LTB,
+        "architecture_name": ARCHITECTURE_NAME,
         "axiom": AXIOM,
         "avx512_binary_ready": avx_bin is not None,
         "avx512_binary_path": str(avx_bin) if avx_bin else None,

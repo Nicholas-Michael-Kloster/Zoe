@@ -4150,6 +4150,7 @@ _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/zoe/crystals": (False, lambda h, q: handle_zoe_crystals_list(q, repo_root=h.repo_root)),
     "/api/zoe/scale10t/status": (True, lambda h, _q: handle_zoe_scale10t_status(repo_root=h.repo_root)),
     "/api/zoe/ltb/status": (True, lambda h, _q: handle_zoe_ltb_status(repo_root=h.repo_root)),
+    "/api/zoe/helix/status": (True, lambda h, _q: handle_zoe_ltb_status(repo_root=h.repo_root)),
 }
 
 _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
@@ -4181,6 +4182,7 @@ _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
     "/api/zoe/mach6/probe": (16_384, True, lambda h, b: handle_zoe_mach6_probe(b, repo_root=h.repo_root)),
     "/api/zoe/scale10t/run": (16_384, True, lambda h, b: handle_zoe_scale10t_run(b, repo_root=h.repo_root)),
     "/api/zoe/ltb/run": (16_384, True, lambda h, b: handle_zoe_ltb_run(b, repo_root=h.repo_root)),
+    "/api/zoe/helix/run": (16_384, True, lambda h, b: handle_zoe_ltb_run(b, repo_root=h.repo_root)),
 }
 
 

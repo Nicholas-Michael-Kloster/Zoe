@@ -1,5 +1,6 @@
 /*
- * Nuclide Research ||| - Cycle 26: Zoe Layered + Threaded + Braided (LTB) Engine
+ * Nuclide Research ||| - Cycle 26: Trillion Helix Performance Braiding (THPB)
+ * Layered + Threaded + Braided (LTB) 16.78T -> 100.66T Monarch-CSK4 Engine
  *
  * Breaks Cycle 25's single-layer unbraided Kronecker Counterexample F19 via:
  *   1. BRAIDING  (Pi_{64,64}): Exact self-inverse stride-transpose involution interleaving

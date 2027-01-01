@@ -22,6 +22,7 @@ from zoe_cli.ltb_braided import (  # noqa: E402
 def test_sympy_theorems_b41_to_b44_all_proved() -> None:
     payload = run_ltb_theorems()
     assert payload["all_proved"] is True
+    assert payload["architecture_name"] == "Trillion Helix Performance Braiding"
     assert payload["passed"] == 4
     assert payload["total"] == 4
     b41, b42, b43, b44 = payload["theorems"]
@@ -40,6 +41,7 @@ def test_sympy_theorems_b41_to_b44_all_proved() -> None:
 def test_c99_ltb_16t_f19_closure_64mib_oracle_and_aags() -> None:
     rep = run_ltb_engine(layers=1, e_stage=100, sweep=256, threads=4)
     assert rep["ok"] is True
+    assert rep["architecture_name"] == "Trillion Helix Performance Braiding"
     assert rep["stack"]["virtual_params_total"] == 16_777_216_000_000
     f19 = rep["f19_braiding_closure"]
     assert f19["passed"] is True
@@ -70,17 +72,19 @@ def test_ltb_avx512_vs_iso_c99_scalar_bit_exact_crc32c_parity() -> None:
 
 
 def test_cli_braided_and_check() -> None:
-    proc = subprocess.run(
-        [sys.executable, "-m", "zoe_cli.cli", "braided", "--layers", "1", "--e-stage", "8", "--sweep", "64", "--skip-oracle", "--json"],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr
-    data = json.loads(proc.stdout)
-    assert data["ok"] is True
-    assert data["f19_braiding_closure"]["universal_t8_exact_ok"] is True
+    for subcmd in ("braided", "helix"):
+        proc = subprocess.run(
+            [sys.executable, "-m", "zoe_cli.cli", subcmd, "--layers", "1", "--e-stage", "8", "--sweep", "64", "--skip-oracle", "--json"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr
+        data = json.loads(proc.stdout)
+        assert data["ok"] is True
+        assert data["architecture_name"] == "Trillion Helix Performance Braiding"
+        assert data["f19_braiding_closure"]["universal_t8_exact_ok"] is True
 
     chk = subprocess.run(
         [sys.executable, "-m", "zoe_cli.cli", "check", "--json"],

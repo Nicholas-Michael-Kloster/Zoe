@@ -46,7 +46,7 @@ zoe crystals --query gsm8k_0027  # 0-token SLEEP_CALM lookup across 44 SHA-384 c
 zoe csk4                     # Lever-4 CSK4 FP16/INT4 cliff rescue + CRC-32C tamper proof
 zoe mach6 --sessions 65536   # 16-byte Quarter-L1 C99 Mach v6 live oracle & swap probe
 zoe scale10t --rung ladder   # 1B -> 1T -> 10T compositional Kronecker-CSK4 & AAGS engine
-zoe braided --layers 1       # 16.78T (1L) / 100.66T (6L) layered-threaded-braided engine
+zoe helix --layers 1         # Trillion Helix Performance Braiding (16.78T 1L / 100.66T 6L)
 zoe check                    # self-tests plus a probe of local services
 zoe start                    # open the workbench at 127.0.0.1:8770
 ```

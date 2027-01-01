@@ -78,6 +78,7 @@ int main(int argc, char **argv) {
     printf(
         "{\n"
         "  \"contract\": \"zoe-ltb-braided-engine/v1.0\",\n"
+        "  \"architecture_name\": \"Trillion Helix Performance Braiding\",\n"
         "  \"axiom\": \"measurement != evidence != belief update != action\",\n"
         "  \"isa_backend\": \"%s\",\n"
         "  \"crc_backend\": \"%s\",\n"

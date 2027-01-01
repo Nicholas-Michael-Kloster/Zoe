@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SymPy Zero-Residual Proof Suite for Zoe Cycle 26: Layered + Threaded + Braided (LTB) Engine.
+"""SymPy Zero-Residual Proof Suite for Zoe Cycle 26: Trillion Helix Performance Braiding (THPB).
 
 Proves Theorems B41-B44 with exact symbolic matrix & rational algebra (zero floating-point fuzz):
   - Theorem B41: Braided Stride-Permutation Involution, Commutation Collapse Trap vs Distinct-Block
@@ -301,6 +301,7 @@ def run_all() -> dict[str, Any]:
     ]
     return {
         "contract": "zoe-ltb-braided-theorems/v1.0",
+        "architecture_name": "Trillion Helix Performance Braiding",
         "axiom": "measurement != evidence != belief update != action",
         "sympy_version": sp.__version__,
         "passed": len(results),

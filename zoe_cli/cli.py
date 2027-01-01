@@ -63,6 +63,7 @@ _PRODUCT_COMMANDS = frozenset({
     "mach6",
     "scale10t",
     "braided",
+    "helix",
     "check",
     "version",
 })
@@ -485,7 +486,7 @@ def _cmd_braided(args: argparse.Namespace) -> int:
         if args.json:
             print(json.dumps(st, indent=2))
         else:
-            print(f"Zoe Cycle 26 LTB Braided Engine: avx512={st['avx512_binary_ready']} scalar={st['scalar_binary_ready']}")
+            print(f"Zoe Cycle 26 Trillion Helix Performance Braiding: avx512={st['avx512_binary_ready']} scalar={st['scalar_binary_ready']}")
             for t in st["tier_specs"]:
                 print(f"  {t['name']:22s} : {t['virtual_params']:>19,} virtual ({t['phys_fp32_mib']:7.2f} MiB FP32)")
         return 0 if st["ok"] else 1
@@ -494,7 +495,7 @@ def _cmd_braided(args: argparse.Namespace) -> int:
         if args.json:
             print(json.dumps(par, indent=2))
         else:
-            print(f"Zoe LTB ISA Bit-Parity (AVX-512F vs ISO C99 Scalar): {'PASS' if par['ok'] else 'FAIL'} | avx={par.get('digest_avx')} scalar={par.get('digest_scalar')}")
+            print(f"Trillion Helix Performance Braiding ISA Parity (AVX-512F vs ISO C99 Scalar): {'PASS' if par['ok'] else 'FAIL'} | avx={par.get('digest_avx')} scalar={par.get('digest_scalar')}")
         return 0 if par["ok"] else 1
     rep = run_ltb_engine(
         layers=args.layers,
@@ -513,7 +514,7 @@ def _cmd_braided(args: argparse.Namespace) -> int:
     ora = rep["dense_oracle_64mib"]
     a = rep["aags_loop"]
     sw = rep["sweep"]
-    print(f"Zoe Cycle 26 LTB Braided Engine [{rep.get('isa_backend')} / {rep.get('crc_backend')}]: {'PASS' if rep['ok'] else 'FAIL'}")
+    print(f"Zoe Cycle 26 Trillion Helix Performance Braiding [{rep.get('isa_backend')} / {rep.get('crc_backend')}]: {'PASS' if rep['ok'] else 'FAIL'}")
     print(f"  Stack     : {st['layers']} layer(s) | {st['virtual_params_total']:,} virtual ({st['physical_fp32_mib']:.2f} MiB, {st['param_compression_x']:,.2f}x)")
     print(f"  F19 Break : cross {f19['unbraided_kron_cross_resid']*100:.2f}% -> {f19['braided_t1_cross_resid']:.2e} | iso T1={iso['T1']*100:.2f}% T2={iso['T2']*100:.2f}% T4={iso['T4']*100:.2f}% T8={iso['T8_universal']:.2e}")
     if ora.get("executed"):
@@ -672,7 +673,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_10t.add_argument("--json", action="store_true", help="Emit JSON output")
     p_10t.set_defaults(func=_cmd_scale10t)
 
-    p_ltb = sub.add_parser("braided", help="Run Cycle 26 Layered + Threaded + Braided (LTB) 16.78T->100.66T Engine & F19 closure")
+    p_ltb = sub.add_parser("braided", aliases=["helix"], help="Run Cycle 26 Trillion Helix Performance Braiding (16.78T->100.66T) & F19 closure")
     p_ltb.add_argument("--layers", type=int, default=1, help="Number of deep braided layers (1=16.78T, 6=100.66T)")
     p_ltb.add_argument("--e-stage", type=int, default=100, help="Banks per braid stage (100 => 1,000,000 experts/layer)")
     p_ltb.add_argument("--sweep", type=int, default=1000, help="Stack evaluations to sweep (default: 1000)")
