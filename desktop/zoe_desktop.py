@@ -4066,6 +4066,64 @@ def handle_zoe_scale10t_run(body: dict[str, Any], repo_root: Path | None = None)
     return (200 if res.get("ok") else 503), res
 
 
+def handle_zoe_ltb_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/ltb/status for Cycle 26 Layered+Threaded+Braided 16.78T->100.66T Engine."""
+    from zoe_cli.ltb_braided import build_ltb_status
+
+    _ = repo_root
+    payload = build_ltb_status()
+    payload["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return 200, payload
+
+
+def handle_zoe_ltb_run(body: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/ltb/run executing bounded live LTB braided verification or ISA parity."""
+    from zoe_cli.ltb_braided import run_ltb_engine, verify_ltb_isa_parity
+
+    _ = repo_root
+    if bool(body.get("parity", False)):
+        try:
+            sweep = max(32, min(2048, int(body.get("sweep", 256))))
+        except (TypeError, ValueError):
+            sweep = 256
+        try:
+            threads = max(1, min(8, int(body.get("threads", 4))))
+        except (TypeError, ValueError):
+            threads = 4
+        res = verify_ltb_isa_parity(sweep=sweep, threads=threads)
+        res["safety_invariants"] = dict(SAFETY_INVARIANTS)
+        return (200 if res.get("ok") else 503), res
+
+    try:
+        layers = max(1, min(6, int(body.get("layers", 1))))
+    except (TypeError, ValueError):
+        layers = 1
+    try:
+        e_stage = max(2, min(100, int(body.get("e_stage", 100))))
+    except (TypeError, ValueError):
+        e_stage = 100
+    try:
+        sweep = max(16, min(10_000, int(body.get("sweep", 256))))
+    except (TypeError, ValueError):
+        sweep = 256
+    try:
+        threads = max(1, min(8, int(body.get("threads", 4))))
+    except (TypeError, ValueError):
+        threads = 4
+    skip_oracle = bool(body.get("skip_oracle", False))
+    scalar = bool(body.get("scalar", False))
+    res = run_ltb_engine(
+        layers=layers,
+        e_stage=e_stage,
+        sweep=sweep,
+        threads=threads,
+        skip_oracle=skip_oracle,
+        scalar=scalar,
+    )
+    res["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return (200 if res.get("ok") else 503), res
+
+
 _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/sisters": (False, lambda _h, _q: (200, get_sisters_payload())),
     "/api/live-endpoints": (False, lambda _h, _q: (200, probe_live_endpoints())),
@@ -4091,6 +4149,7 @@ _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/zoe/layered/status": (True, lambda h, _q: handle_zoe_layered_status(repo_root=h.repo_root)),
     "/api/zoe/crystals": (False, lambda h, q: handle_zoe_crystals_list(q, repo_root=h.repo_root)),
     "/api/zoe/scale10t/status": (True, lambda h, _q: handle_zoe_scale10t_status(repo_root=h.repo_root)),
+    "/api/zoe/ltb/status": (True, lambda h, _q: handle_zoe_ltb_status(repo_root=h.repo_root)),
 }
 
 _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
@@ -4121,6 +4180,7 @@ _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
     "/api/zoe/layered/evaluate": (65_536, False, lambda h, b: handle_zoe_layered_evaluate(b, repo_root=h.repo_root)),
     "/api/zoe/mach6/probe": (16_384, True, lambda h, b: handle_zoe_mach6_probe(b, repo_root=h.repo_root)),
     "/api/zoe/scale10t/run": (16_384, True, lambda h, b: handle_zoe_scale10t_run(b, repo_root=h.repo_root)),
+    "/api/zoe/ltb/run": (16_384, True, lambda h, b: handle_zoe_ltb_run(b, repo_root=h.repo_root)),
 }
 
 

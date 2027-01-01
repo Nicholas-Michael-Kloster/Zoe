@@ -45,6 +45,11 @@ from .ten_trillion import (
     run_10t_engine,
     verify_isa_parity,
 )
+from .ltb_braided import (
+    build_ltb_status,
+    run_ltb_engine,
+    verify_ltb_isa_parity,
+)
 
 _PRODUCT_COMMANDS = frozenset({
     "start",
@@ -57,6 +62,7 @@ _PRODUCT_COMMANDS = frozenset({
     "csk4",
     "mach6",
     "scale10t",
+    "braided",
     "check",
     "version",
 })
@@ -289,10 +295,12 @@ def _cmd_check(args: argparse.Namespace) -> int:
     spine_ok = run_spine_demo()["all_checks_passed"]
     layered_status = build_zoe_layered_status(repo_root=repo_root, run_csk4_check=True)
     scale10t_status = build_scale10t_status()
+    ltb_status = build_ltb_status()
     crystals_ok = bool(layered_status["crystals"]["ok"])
     csk4_ok = bool(layered_status["lever4_csk4"]["ready"])
     mach6_ready = bool(layered_status["mach6_16b"]["binary_ready"])
     scale10t_ready = bool(scale10t_status["avx512_binary_ready"])
+    ltb_ready = bool(ltb_status["avx512_binary_ready"])
     all_ok = bool(gate_ok and bandpass_ok and proto_ok and spine_ok and crystals_ok and csk4_ok)
 
     guiai_available = False
@@ -324,6 +332,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
         "lever4_csk4_selftest": "PASS" if csk4_ok else "FAIL",
         "mach6_16b_binary_ready": mach6_ready,
         "scale10t_engine_ready": scale10t_ready,
+        "ltb_braided_engine_ready": ltb_ready,
         "repo_checkout": str(repo_root) if repo_root else None,
         "desktop_app_available": repo_root is not None,
         "gem_workbench_available": guiai_available,
@@ -339,7 +348,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
     print(f"  Python           : {report['python']}")
     print(f"  White-Box Gate   : {report['whitebox_gate_selftest']} (100k-token tail check: A_0.16=1, Phi_4=0.85)")
     print(f"  Paper #40 / #41  : bandpass={report['paper40_bandpass_selftest']} | protocol={report['paper41_protocol_selftest']} | spine={report['inverse_spine_selftest']}")
-    print(f"  L0->L4 / CSK4    : crystals={report['crystals_total']} ({report['crystals_44_selftest']}, drift={report['l0_base_djs_drift']}) | csk4={report['lever4_csk4_selftest']} | mach6_16b={'READY' if mach6_ready else 'BUILD_WITH_MAKE'} | scale10t={'READY' if scale10t_ready else 'BUILD_WITH_MAKE'}")
+    print(f"  L0->L4 / CSK4    : crystals={report['crystals_total']} ({report['crystals_44_selftest']}, drift={report['l0_base_djs_drift']}) | csk4={report['lever4_csk4_selftest']} | mach6_16b={'READY' if mach6_ready else 'BUILD_WITH_MAKE'} | scale10t={'READY' if scale10t_ready else 'BUILD_WITH_MAKE'} | ltb={'READY' if ltb_ready else 'BUILD_WITH_MAKE'}")
     print(f"  Desktop App      : {'available' if report['desktop_app_available'] else 'not found in cwd (download portable bundle or clone repo)'}")
     print(f"  GEM Workbench    : {'available' if guiai_available else 'optional (install guiai-lab)'}")
     active = [name for name, up in loopback_services.items() if up]
@@ -467,6 +476,50 @@ def _cmd_scale10t(args: argparse.Namespace) -> int:
     f19 = rep.get("counterexample_f19") or {}
     if f19:
         print(f"  F19 Limit | isotropic_resid={f19.get('isotropic_residual_sq_frac', 0.0)*100:.2f}% (flat floor {f19.get('theoretical_flat_floor_frac', 0.0)*100:.2f}%) vs structured={f19.get('structured_residual_sq_frac', 0.0):.2e}")
+    return 0 if rep["ok"] else 1
+
+
+def _cmd_braided(args: argparse.Namespace) -> int:
+    if args.status:
+        st = build_ltb_status()
+        if args.json:
+            print(json.dumps(st, indent=2))
+        else:
+            print(f"Zoe Cycle 26 LTB Braided Engine: avx512={st['avx512_binary_ready']} scalar={st['scalar_binary_ready']}")
+            for t in st["tier_specs"]:
+                print(f"  {t['name']:22s} : {t['virtual_params']:>19,} virtual ({t['phys_fp32_mib']:7.2f} MiB FP32)")
+        return 0 if st["ok"] else 1
+    if args.parity:
+        par = verify_ltb_isa_parity(sweep=args.sweep, threads=args.threads)
+        if args.json:
+            print(json.dumps(par, indent=2))
+        else:
+            print(f"Zoe LTB ISA Bit-Parity (AVX-512F vs ISO C99 Scalar): {'PASS' if par['ok'] else 'FAIL'} | avx={par.get('digest_avx')} scalar={par.get('digest_scalar')}")
+        return 0 if par["ok"] else 1
+    rep = run_ltb_engine(
+        layers=args.layers,
+        e_stage=args.e_stage,
+        sweep=args.sweep,
+        threads=args.threads,
+        skip_oracle=args.skip_oracle,
+        scalar=args.scalar,
+    )
+    if args.json:
+        print(json.dumps(rep, indent=2))
+        return 0 if rep["ok"] else 1
+    st = rep["stack"]
+    f19 = rep["f19_braiding_closure"]
+    iso = f19["braided_iso_resid_ladder"]
+    ora = rep["dense_oracle_64mib"]
+    a = rep["aags_loop"]
+    sw = rep["sweep"]
+    print(f"Zoe Cycle 26 LTB Braided Engine [{rep.get('isa_backend')} / {rep.get('crc_backend')}]: {'PASS' if rep['ok'] else 'FAIL'}")
+    print(f"  Stack     : {st['layers']} layer(s) | {st['virtual_params_total']:,} virtual ({st['physical_fp32_mib']:.2f} MiB, {st['param_compression_x']:,.2f}x)")
+    print(f"  F19 Break : cross {f19['unbraided_kron_cross_resid']*100:.2f}% -> {f19['braided_t1_cross_resid']:.2e} | iso T1={iso['T1']*100:.2f}% T2={iso['T2']*100:.2f}% T4={iso['T4']*100:.2f}% T8={iso['T8_universal']:.2e}")
+    if ora.get("executed"):
+        print(f"  64MiB Ora : max_abs_err={ora['max_abs_err']:.2e} ({ora['speedup_x']:.1f}x faster than literal 4096x4096 dense)")
+    print(f"  AAGS Loop : V={a['v_initial']:.1f}->{a['v_final']:.6f} ({a['contraction_ratio_x']:,.0f}x, cos={a['cosine_after']:.6f}, L0_drift=0, poison_blocked={a['poison_blocked_ok']})")
+    print(f"  Sweep     : {sw['virtual_param_ops']:,} virtual param-ops in {sw['elapsed_sec']:.3f}s ({sw['virtual_tparams_per_sec']:.3f} TParams/s, {sw['physical_gflops']:.2f} GFLOP/s)")
     return 0 if rep["ok"] else 1
 
 
@@ -618,6 +671,18 @@ def _build_parser() -> argparse.ArgumentParser:
     p_10t.add_argument("--status", action="store_true", help="Show 10T engine readiness and ladder specs without executing")
     p_10t.add_argument("--json", action="store_true", help="Emit JSON output")
     p_10t.set_defaults(func=_cmd_scale10t)
+
+    p_ltb = sub.add_parser("braided", help="Run Cycle 26 Layered + Threaded + Braided (LTB) 16.78T->100.66T Engine & F19 closure")
+    p_ltb.add_argument("--layers", type=int, default=1, help="Number of deep braided layers (1=16.78T, 6=100.66T)")
+    p_ltb.add_argument("--e-stage", type=int, default=100, help="Banks per braid stage (100 => 1,000,000 experts/layer)")
+    p_ltb.add_argument("--sweep", type=int, default=1000, help="Stack evaluations to sweep (default: 1000)")
+    p_ltb.add_argument("--threads", type=int, default=4, help="Worker threads (default: 4)")
+    p_ltb.add_argument("--skip-oracle", action="store_true", help="Skip 64 MiB dense oracle materialization")
+    p_ltb.add_argument("--scalar", action="store_true", help="Use portable ISO C99 scalar binary instead of AVX-512F")
+    p_ltb.add_argument("--parity", action="store_true", help="Verify bit-exact CRC-32C parity between AVX-512F and scalar C99")
+    p_ltb.add_argument("--status", action="store_true", help="Show LTB braided engine readiness without executing")
+    p_ltb.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_ltb.set_defaults(func=_cmd_braided)
 
     p_check = sub.add_parser("check", help="Verify local Zoe installation, math gate, and loopback services")
     p_check.add_argument("--json", action="store_true", help="Emit JSON output")
