@@ -131,8 +131,11 @@ def build_unified_helix_status() -> dict[str, Any]:
         "architecture_name": ARCHITECTURE_NAME,
         "axiom": AXIOM,
         "all_engines_ready": all_ready,
-        "theorems": ["B37", "B38", "B39", "B40", "B41", "B42", "B43", "B44", "B45", "B46", "B47", "B48"],
-        "counterexamples_verified": ["F19", "F20"],
+        "theorems": [
+            "B37", "B38", "B39", "B40", "B41", "B42", "B43", "B44",
+            "B45", "B46", "B47", "B48", "B49", "B50", "B51", "B52",
+        ],
+        "counterexamples_verified": ["F19", "F20", "F20b", "F21"],
         "highlights": {
             "thpb_single_layer_virtual_params": 16_777_216_000_000,
             "thpb_6layer_virtual_params": 100_663_296_000_000,
