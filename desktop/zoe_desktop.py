@@ -3943,6 +3943,84 @@ def handle_gemz_os_status(repo_root: Path | None = None) -> tuple[int, dict[str,
         return 503, {"ok": False, "error": f"gemz_os_unifier unavailable: {exc}", "safety_invariants": dict(SAFETY_INVARIANTS)}
 
 
+def handle_zoe_layered_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/layered/status for 44-Crystal L0->L4, Lever-4 CSK4 & Cycle 24 16B Mach v6."""
+    from zoe_cli.layered_brain import build_zoe_layered_status
+
+    payload = build_zoe_layered_status(repo_root=repo_root, run_csk4_check=True)
+    payload["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return 200, payload
+
+
+def handle_zoe_crystals_list(query: dict[str, list[str]], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/crystals with optional ?domain=&q=&limit= filters."""
+    from zoe_cli.layered_brain import ZoeCrystalSubstrate
+
+    _ = repo_root
+    sub = ZoeCrystalSubstrate()
+    domain = (query.get("domain") or [""])[0] or None
+    q = (query.get("q") or [""])[0] or None
+    try:
+        limit = max(1, min(200, int((query.get("limit") or ["64"])[0])))
+    except (TypeError, ValueError):
+        limit = 64
+    return 200, {
+        "ok": True,
+        "summary": sub.summary(),
+        "crystals": sub.list_crystals(domain=domain, query=q, limit=limit),
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+def handle_zoe_layered_evaluate(body: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/layered/evaluate (0-token crystal recall + F17 AST PoT gate + optional CSK4)."""
+    from zoe_cli.layered_brain import (
+        ZoeCrystalSubstrate,
+        is_nontrivial_ast_python,
+        run_csk4_self_benchmark,
+    )
+
+    _ = repo_root
+    sub = ZoeCrystalSubstrate()
+    prompt = str(body.get("prompt") or body.get("query") or "").strip()
+    pot_code = str(body.get("pot_code") or "").strip()
+    run_csk4 = bool(body.get("run_csk4", False))
+    lookup = sub.lookup(prompt) if prompt else None
+    pot_gate = is_nontrivial_ast_python(pot_code) if pot_code else None
+    csk4 = run_csk4_self_benchmark(rows=32, cols=64) if run_csk4 else None
+    return 200, {
+        "ok": True,
+        "lookup": lookup,
+        "f17_pot_gate": pot_gate,
+        "lever4_csk4": csk4,
+        "l0_base_djs_drift": sub.summary()["l0_base_djs_drift"],
+        "safety_invariants": dict(SAFETY_INVARIANTS),
+    }
+
+
+def handle_zoe_mach6_probe(body: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/mach6/probe executing a bounded live 16B Quarter-L1 C99 Mach v6 rung."""
+    from zoe_cli.layered_brain import run_mach6_probe
+
+    try:
+        sessions = max(64, min(1_000_000, int(body.get("sessions", 65536))))
+    except (TypeError, ValueError):
+        sessions = 65536
+    try:
+        threads = max(1, min(8, int(body.get("threads", 4))))
+    except (TypeError, ValueError):
+        threads = 4
+    res = run_mach6_probe(
+        sessions=sessions,
+        threads=threads,
+        reserve_mib=1024,
+        repo_root=repo_root,
+        max_sessions_cap=1_000_000,
+    )
+    res["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return (200 if res.get("ok") else 503), res
+
+
 _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/sisters": (False, lambda _h, _q: (200, get_sisters_payload())),
     "/api/live-endpoints": (False, lambda _h, _q: (200, probe_live_endpoints())),
@@ -3965,6 +4043,8 @@ _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/workspace/status": (False, lambda h, q: handle_workspace_status(q, repo_root=h.repo_root)),
     "/api/docs-encyclopedia/status": (True, lambda h, q: handle_docs_encyclopedia_status(q, repo_root=h.repo_root)),
     "/api/fuzzy-trace/status": (True, lambda h, _q: handle_fuzzy_trace_status(repo_root=h.repo_root)),
+    "/api/zoe/layered/status": (True, lambda h, _q: handle_zoe_layered_status(repo_root=h.repo_root)),
+    "/api/zoe/crystals": (False, lambda h, q: handle_zoe_crystals_list(q, repo_root=h.repo_root)),
 }
 
 _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
@@ -3992,6 +4072,8 @@ _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
     "/api/stack/action": (65_536, False, lambda h, b: handle_stack_action(b, repo_root=h.repo_root)),
     "/api/equations/evaluate": (65_536, False, lambda _h, b: handle_equations_evaluate(b)),
     "/api/fuzzy-trace/evaluate": (262_144, False, lambda h, b: handle_fuzzy_trace_evaluate(b, repo_root=h.repo_root)),
+    "/api/zoe/layered/evaluate": (65_536, False, lambda h, b: handle_zoe_layered_evaluate(b, repo_root=h.repo_root)),
+    "/api/zoe/mach6/probe": (16_384, True, lambda h, b: handle_zoe_mach6_probe(b, repo_root=h.repo_root)),
 }
 
 

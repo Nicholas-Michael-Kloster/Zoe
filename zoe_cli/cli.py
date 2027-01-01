@@ -33,6 +33,13 @@ from .gate import (
 from .protocol_gate import parse_key_types, run_protocol_verification_demo, verify_cipher_term
 from .sisters import SISTERS, route_task
 from .spine import analyze_cfg_with_spine, run_spine_demo
+from .layered_brain import (
+    ZoeCrystalSubstrate,
+    build_zoe_layered_status,
+    is_nontrivial_ast_python,
+    run_csk4_self_benchmark,
+    run_mach6_probe,
+)
 
 _PRODUCT_COMMANDS = frozenset({
     "start",
@@ -41,6 +48,9 @@ _PRODUCT_COMMANDS = frozenset({
     "verify-protocol",
     "spine",
     "sisters",
+    "crystals",
+    "csk4",
+    "mach6",
     "check",
     "version",
 })
@@ -271,7 +281,11 @@ def _cmd_check(args: argparse.Namespace) -> int:
     bandpass_ok = cb_probe["tail_leak"] == 0.0 and cb_probe["vendi_bound_satisfied"]
     proto_ok = run_protocol_verification_demo()["all_checks_passed"]
     spine_ok = run_spine_demo()["all_checks_passed"]
-    all_ok = bool(gate_ok and bandpass_ok and proto_ok and spine_ok)
+    layered_status = build_zoe_layered_status(repo_root=repo_root, run_csk4_check=True)
+    crystals_ok = bool(layered_status["crystals"]["ok"])
+    csk4_ok = bool(layered_status["lever4_csk4"]["ready"])
+    mach6_ready = bool(layered_status["mach6_16b"]["binary_ready"])
+    all_ok = bool(gate_ok and bandpass_ok and proto_ok and spine_ok and crystals_ok and csk4_ok)
 
     guiai_available = False
     try:
@@ -296,6 +310,11 @@ def _cmd_check(args: argparse.Namespace) -> int:
         "paper40_bandpass_selftest": "PASS" if bandpass_ok else "FAIL",
         "paper41_protocol_selftest": "PASS" if proto_ok else "FAIL",
         "inverse_spine_selftest": "PASS" if spine_ok else "FAIL",
+        "crystals_44_selftest": "PASS" if crystals_ok else "FAIL",
+        "crystals_total": layered_status["crystals"]["total_crystals"],
+        "l0_base_djs_drift": layered_status["crystals"]["l0_base_djs_drift"],
+        "lever4_csk4_selftest": "PASS" if csk4_ok else "FAIL",
+        "mach6_16b_binary_ready": mach6_ready,
         "repo_checkout": str(repo_root) if repo_root else None,
         "desktop_app_available": repo_root is not None,
         "gem_workbench_available": guiai_available,
@@ -311,11 +330,92 @@ def _cmd_check(args: argparse.Namespace) -> int:
     print(f"  Python           : {report['python']}")
     print(f"  White-Box Gate   : {report['whitebox_gate_selftest']} (100k-token tail check: A_0.16=1, Phi_4=0.85)")
     print(f"  Paper #40 / #41  : bandpass={report['paper40_bandpass_selftest']} | protocol={report['paper41_protocol_selftest']} | spine={report['inverse_spine_selftest']}")
+    print(f"  L0->L4 / CSK4    : crystals={report['crystals_total']} ({report['crystals_44_selftest']}, drift={report['l0_base_djs_drift']}) | csk4={report['lever4_csk4_selftest']} | mach6_16b={'READY' if mach6_ready else 'BUILD_WITH_MAKE'}")
     print(f"  Desktop App      : {'available' if report['desktop_app_available'] else 'not found in cwd (download portable bundle or clone repo)'}")
     print(f"  GEM Workbench    : {'available' if guiai_available else 'optional (install guiai-lab)'}")
     active = [name for name, up in loopback_services.items() if up]
     print(f"  Local Services   : {', '.join(active) if active else 'none currently running (run `zoe start`)'}")
     return 0 if all_ok else 1
+
+
+def _cmd_crystals(args: argparse.Namespace) -> int:
+    sub = ZoeCrystalSubstrate()
+    if args.query:
+        res = sub.lookup(args.query)
+        payload = {"ok": True, "lookup": res, "summary": sub.summary()}
+        if args.json:
+            print(json.dumps(payload, indent=2))
+        else:
+            if res["hit"]:
+                c = res["crystal"]
+                print(f"HIT [{res['mode']}] ({res['match_kind']}, {res['elapsed_ms']} ms)")
+                print(f"  item_id  : {c.get('item_id')} ({c.get('domain')})")
+                print(f"  response : {c.get('verified_response')}")
+                print(f"  verifier : {c.get('verifier_reason')} | sha384={str(c.get('crystal_sha384', ''))[:24]}...")
+            else:
+                print(f"MISS [{res['mode']}] ({res['elapsed_ms']} ms) - escalate to L0->L4 multi-family consensus.")
+        return 0
+    if args.check_pot:
+        chk = is_nontrivial_ast_python(args.check_pot)
+        if args.json:
+            print(json.dumps(chk, indent=2))
+        else:
+            print(f"F17 AST PoT Gate: nontrivial={chk['nontrivial']} ({chk['reason']})")
+        return 0 if chk["nontrivial"] else 1
+    rows = sub.list_crystals(domain=args.domain, limit=args.limit)
+    summary = sub.summary()
+    if args.json:
+        print(json.dumps({"summary": summary, "crystals": rows}, indent=2))
+        return 0 if summary["ok"] else 1
+    print(f"Zoe L0->L4 Crystal Substrate: {summary['total_crystals']} verified crystals (drift={summary['l0_base_djs_drift']})")
+    print(f"  Domains : {summary['domains']}")
+    if args.list:
+        for c in rows:
+            print(f"  {c['crystal_key'][:12]} | {str(c.get('domain', '')):7s} | {str(c.get('item_id', '')):14s} | {str(c.get('verified_response', ''))[:40]}")
+    return 0 if summary["ok"] else 1
+
+
+def _cmd_csk4(args: argparse.Namespace) -> int:
+    rep = run_csk4_self_benchmark(rows=args.rows, cols=args.cols)
+    if args.json:
+        print(json.dumps(rep, indent=2))
+        return 0 if rep["ok"] else 1
+    sw = rep["superweight_cliff"]
+    fl = rep["flat_spectrum_counterexample"]
+    print(f"Zoe Lever-4 CSK4 Keystone-FP16 + INT4 Proof: {'PASS' if rep['ok'] else 'FAIL'} ({rep['elapsed_ms']} ms)")
+    print(f"  Super-weight cliff : naive D_JS={sw['naive_int4']['max_djs_bits']:.4f} -> CSK4 D_JS={sw['lever4_csk4']['max_djs_bits']:.4f} bits ({sw['empirical_mse_reduction_x']}x MSE cut, rho={sw['meta']['dynamic_range_collapse_rho']}x)")
+    print(f"  Flat counterexample: bypass={fl['meta']['flat_spectrum_bypass']} (keystones={fl['meta']['keystone_count']})")
+    print(f"  CRC-32C 1-bit flip : tamper_rejected={sw['tamper_1bit_rejected']}")
+    return 0 if rep["ok"] else 1
+
+
+def _cmd_mach6(args: argparse.Namespace) -> int:
+    repo_root = _find_repo_root()
+    if args.status:
+        st = build_zoe_layered_status(repo_root=repo_root, run_csk4_check=False)
+        if args.json:
+            print(json.dumps(st["mach6_16b"], indent=2))
+        else:
+            m = st["mach6_16b"]
+            print(f"Zoe Cycle 24 16B Quarter-L1 Mach Swarm v6: binary_ready={m['binary_ready']}")
+            if m["cycle24_1b_sealed"] and m["cycle24_summary"]:
+                c24 = m["cycle24_summary"]
+                print(f"  Sealed Receipt : {c24['max_live_sessions_passed']:,} live sessions / {c24['max_live_c99_cells_passed']:,} cells ({c24['peak_cell_steps_per_sec']:,.1f} step/s)")
+        return 0
+    rep = run_mach6_probe(
+        sessions=args.sessions,
+        threads=args.threads,
+        reserve_mib=args.reserve_mib,
+        repo_root=repo_root,
+        max_sessions_cap=max(1_000_000, int(args.sessions)),
+    )
+    if args.json:
+        print(json.dumps(rep, indent=2))
+        return 0 if rep["ok"] else 1
+    print(f"Zoe Mach v6 16B Live Probe: {'PASS' if rep['ok'] else 'FAIL'} ({rep['requested_sessions']:,} sessions in {rep['elapsed_ms']} ms)")
+    if rep.get("error"):
+        print(f"  Error: {rep['error']}")
+    return 0 if rep["ok"] else 1
 
 
 def _cmd_start(args: argparse.Namespace) -> int:
@@ -433,6 +533,29 @@ def _build_parser() -> argparse.ArgumentParser:
     p_sisters.add_argument("--list", action="store_true", help="List all 9 Sisters and their hex coordinates")
     p_sisters.add_argument("--json", action="store_true", help="Emit JSON output")
     p_sisters.set_defaults(func=_cmd_sisters)
+
+    p_crystals = sub.add_parser("crystals", help="Inspect, verify, and query Zoe's 44-crystal L0->L4 substrate")
+    p_crystals.add_argument("--list", action="store_true", help="List verified crystals")
+    p_crystals.add_argument("--domain", default=None, help="Filter by domain (math, coding, systems)")
+    p_crystals.add_argument("--query", default=None, help="Lookup crystal_key, item_id, or canonical prompt")
+    p_crystals.add_argument("--check-pot", default=None, help="Run Counterexample F17 AST non-trivial PoT gate on Python snippet")
+    p_crystals.add_argument("--limit", type=int, default=64, help="Max rows returned")
+    p_crystals.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_crystals.set_defaults(func=_cmd_crystals)
+
+    p_csk4 = sub.add_parser("csk4", help="Run Lever-4 CSK4 Keystone-FP16 + INT4 super-weight cliff rescue & CRC-32C tamper proof")
+    p_csk4.add_argument("--rows", type=int, default=32, help="Matrix rows (default: 32)")
+    p_csk4.add_argument("--cols", type=int, default=64, help="Matrix cols (default: 64)")
+    p_csk4.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_csk4.set_defaults(func=_cmd_csk4)
+
+    p_mach6 = sub.add_parser("mach6", help="Run 16-byte Quarter-L1 C99 Mach Swarm v6 probe or inspect sealed 1B-session receipt")
+    p_mach6.add_argument("--sessions", type=int, default=65536, help="Live simultaneous sessions to execute (default: 65536)")
+    p_mach6.add_argument("--threads", type=int, default=4, help="Worker threads (default: 4)")
+    p_mach6.add_argument("--reserve-mib", type=int, default=1024, help="Free RAM reserve guard in MiB (default: 1024)")
+    p_mach6.add_argument("--status", action="store_true", help="Show Mach v6 readiness and sealed 1B-session receipt without running")
+    p_mach6.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_mach6.set_defaults(func=_cmd_mach6)
 
     p_check = sub.add_parser("check", help="Verify local Zoe installation, math gate, and loopback services")
     p_check.add_argument("--json", action="store_true", help="Emit JSON output")
