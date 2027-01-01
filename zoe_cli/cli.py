@@ -55,6 +55,10 @@ from .bio_helix import (
     run_bio_helix_engine,
     verify_bio_helix_isa_parity,
 )
+from .unified_helix import (
+    build_unified_helix_status,
+    run_unified_helix_verification,
+)
 
 _PRODUCT_COMMANDS = frozenset({
     "start",
@@ -490,6 +494,27 @@ def _cmd_scale10t(args: argparse.Namespace) -> int:
 
 
 def _cmd_braided(args: argparse.Namespace) -> int:
+    if getattr(args, "unified", False):
+        if args.status:
+            st = build_unified_helix_status()
+            if args.json:
+                print(json.dumps(st, indent=2))
+            else:
+                hi = st["highlights"]
+                print(f"Zoe Unified {st['architecture_name']}: ready={st['all_engines_ready']}")
+                print(f"  THPB      : {hi['thpb_single_layer_virtual_params']:,} (1L) -> {hi['thpb_6layer_virtual_params']:,} (6L)")
+                print(f"  Bio-Helix : {hi['bio_helix_single_layer_experts']:,} experts in 1 layer ({hi['bio_helix_active_kib']:.0f} KiB L2, {hi['bio_helix_flop_cut_x']}x FLOP cut)")
+            return 0 if st["ok"] else 1
+        rep = run_unified_helix_verification(
+            fast=not getattr(args, "full", False),
+            threads=args.threads,
+            include_parity=True,
+        )
+        if args.json:
+            print(json.dumps(rep, indent=2))
+        else:
+            print(f"Zoe Unified {rep['architecture_name']} ({rep['mode']}): {'PASS' if rep['ok'] else 'FAIL'} | sha384={rep['receipt_sha384'][:24]}...")
+        return 0 if rep["ok"] else 1
     if args.status:
         st = build_ltb_status()
         if args.json:
@@ -732,6 +757,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_ltb.add_argument("--skip-oracle", action="store_true", help="Skip 64 MiB dense oracle materialization")
     p_ltb.add_argument("--scalar", action="store_true", help="Use portable ISO C99 scalar binary instead of AVX-512F")
     p_ltb.add_argument("--parity", action="store_true", help="Verify bit-exact CRC-32C parity between AVX-512F and scalar C99")
+    p_ltb.add_argument("--unified", action="store_true", help="Run unified THPB + Bio-Helix + Scale10T verification suite")
+    p_ltb.add_argument("--full", action="store_true", help="With --unified, run full 1T-expert & 10T-bank allocation instead of fast smoke")
     p_ltb.add_argument("--status", action="store_true", help="Show LTB braided engine readiness without executing")
     p_ltb.add_argument("--json", action="store_true", help="Emit JSON output")
     p_ltb.set_defaults(func=_cmd_braided)

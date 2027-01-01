@@ -4177,6 +4177,49 @@ def handle_zoe_bio_helix_run(body: dict[str, Any], repo_root: Path | None = None
     return (200 if res.get("ok") else 503), res
 
 
+def handle_zoe_unified_helix_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/helix/unified/status for Unified THPB x Bio-Helix."""
+    from zoe_cli.unified_helix import build_unified_helix_status
+
+    _ = repo_root
+    payload = build_unified_helix_status()
+    payload["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return 200, payload
+
+
+def handle_zoe_unified_helix_run(body: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/helix/unified/run executing unified THPB x Bio-Helix check or cooperation gate."""
+    from zoe_cli.unified_helix import (
+        evaluate_bio_helix_cooperation,
+        run_unified_helix_verification,
+    )
+
+    _ = repo_root
+    if bool(body.get("cooperation_only", False)):
+        res = evaluate_bio_helix_cooperation(
+            stimulus=float(body.get("stimulus", 12.0)),
+            theta=float(body.get("theta", 2.0)),
+            hill_s=float(body.get("hill_s", 0.90)),
+            hill_k=float(body.get("hill_k", 0.50)),
+            peer_cosines=body.get("peer_cosines"),
+            num_helpers=int(body.get("num_helpers", 4)),
+            error_corr_rho=float(body.get("error_corr_rho", 0.0)),
+            loop_gain=float(body.get("loop_gain", 0.50)),
+        )
+        res["safety_invariants"] = dict(SAFETY_INVARIANTS)
+        return 200, res
+
+    fast = bool(body.get("fast", True))
+    include_parity = bool(body.get("include_parity", True))
+    try:
+        threads = max(1, min(8, int(body.get("threads", 4))))
+    except (TypeError, ValueError):
+        threads = 4
+    res = run_unified_helix_verification(fast=fast, threads=threads, include_parity=include_parity)
+    res["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return (200 if res.get("ok") else 503), res
+
+
 _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/sisters": (False, lambda _h, _q: (200, get_sisters_payload())),
     "/api/live-endpoints": (False, lambda _h, _q: (200, probe_live_endpoints())),
@@ -4205,6 +4248,7 @@ _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/zoe/ltb/status": (True, lambda h, _q: handle_zoe_ltb_status(repo_root=h.repo_root)),
     "/api/zoe/helix/status": (True, lambda h, _q: handle_zoe_ltb_status(repo_root=h.repo_root)),
     "/api/zoe/bio-helix/status": (True, lambda h, _q: handle_zoe_bio_helix_status(repo_root=h.repo_root)),
+    "/api/zoe/helix/unified/status": (True, lambda h, _q: handle_zoe_unified_helix_status(repo_root=h.repo_root)),
 }
 
 _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
@@ -4238,6 +4282,7 @@ _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
     "/api/zoe/ltb/run": (16_384, True, lambda h, b: handle_zoe_ltb_run(b, repo_root=h.repo_root)),
     "/api/zoe/helix/run": (16_384, True, lambda h, b: handle_zoe_ltb_run(b, repo_root=h.repo_root)),
     "/api/zoe/bio-helix/run": (16_384, True, lambda h, b: handle_zoe_bio_helix_run(b, repo_root=h.repo_root)),
+    "/api/zoe/helix/unified/run": (16_384, True, lambda h, b: handle_zoe_unified_helix_run(b, repo_root=h.repo_root)),
 }
 
 
