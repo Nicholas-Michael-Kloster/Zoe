@@ -1389,6 +1389,8 @@ def _call_local_metacognition_qwen(
     reset_history: bool = False,
     sever_user_token_idx: int | None = None,
     mutate_history: bool = True,
+    bio_helix: bool = False,
+    bio_helix_pack: str | None = None,
 ) -> tuple[str | None, dict[str, Any] | None]:
     """Query local loopback Qwen2.5 (:8080) with live 7-equation operational metacognition steering."""
     base_url = _resolve_loopback_llm_url()
@@ -1419,6 +1421,10 @@ def _call_local_metacognition_qwen(
         "tau": max(0.005, min(0.5, float(tau))),
         "steer_metacognition": bool(steer_metacognition),
     }
+    if bio_helix:
+        req_payload["bio_helix"] = True
+        if bio_helix_pack:
+            req_payload["bio_helix_pack"] = str(bio_helix_pack)
     if sever_user_token_idx is not None:
         req_payload["sever_user_token_idx"] = int(sever_user_token_idx)
 
@@ -1444,6 +1450,11 @@ def _call_local_metacognition_qwen(
         return None, None
     clean_text = _clean_no_em_dash(text)
     meta_live = doc.get("metacognition_live") if isinstance(doc.get("metacognition_live"), dict) else None
+    bh_live = doc.get("bio_helix_live") if isinstance(doc.get("bio_helix_live"), dict) else None
+    if bh_live is not None:
+        if meta_live is None:
+            meta_live = {}
+        meta_live["bio_helix_live"] = bh_live
     if mutate_history:
         with _CHAT_HISTORY_LOCK:
             buf = _CHAT_HISTORY.setdefault(key, deque(maxlen=8))
@@ -1473,6 +1484,8 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
     requested = _opt_str_field(payload, "sister", "zoe").strip().lower() or "zoe"
     include_clara = bool(payload.get("include_clara_check", True))
     use_metacog_llm = bool(payload.get("metacognition_llm", False))
+    use_bio_helix = bool(payload.get("bio_helix", False))
+    bio_helix_pack = _opt_optional_str(payload, "bio_helix_pack")
     steer_metacog = bool(payload.get("steer_metacognition", True))
     reset_history = bool(payload.get("reset_history", False))
     conversation_id = _opt_str_field(payload, "conversation_id", "default").strip()[:96] or "default"
@@ -1751,9 +1764,9 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                     if provider_used == "local_inprocess" and real_token_meta is not None
                     else f"model_router:{primary_norm_id}"
                 )
-        elif (use_metacog_llm or consensus_mode) and not is_laugh_cmd:
+        elif (use_metacog_llm or consensus_mode or use_bio_helix) and not is_laugh_cmd:
             llm_reply: str | None = None
-            if "ZOE_LLM_URL" in os.environ:
+            if use_bio_helix or ("ZOE_LLM_URL" in os.environ):
                 llm_reply, real_token_meta = _call_local_metacognition_qwen(
                     persona,
                     prompt,
@@ -1761,9 +1774,11 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                     steer_metacognition=steer_metacog,
                     reset_history=reset_history,
                     sever_user_token_idx=sever_user_token_idx,
+                    bio_helix=use_bio_helix,
+                    bio_helix_pack=bio_helix_pack,
                 )
                 if llm_reply:
-                    chat_mode = "metacognition_live_qwen"
+                    chat_mode = "metacognition_live_qwen_bio_helix" if use_bio_helix else "metacognition_live_qwen"
                     model_used = "Qwen/Qwen2.5-0.5B-Instruct"
                     provider_used = "local_loopback"
                     primary_norm_id = "qwen2.5-0.5b"
@@ -1786,7 +1801,7 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                     model_used = "Qwen/Qwen2.5-0.5B-Instruct"
                     provider_used = "local_inprocess"
                     primary_norm_id = "qwen2.5-0.5b"
-            if not llm_reply and "ZOE_LLM_URL" not in os.environ:
+            if not llm_reply and not use_bio_helix and "ZOE_LLM_URL" not in os.environ:
                 llm_reply, real_token_meta = _call_local_metacognition_qwen(
                     persona,
                     prompt,
@@ -1794,6 +1809,8 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
                     steer_metacognition=steer_metacog,
                     reset_history=reset_history,
                     sever_user_token_idx=sever_user_token_idx,
+                    bio_helix=use_bio_helix,
+                    bio_helix_pack=bio_helix_pack,
                 )
                 if llm_reply:
                     chat_mode = "metacognition_live_qwen"
@@ -2023,6 +2040,8 @@ def handle_sister_chat(payload: dict[str, Any], repo_root: Path | None = None) -
     }
     if real_token_meta is not None:
         response["real_token_metacognition"] = real_token_meta
+        if isinstance(real_token_meta.get("bio_helix_live"), dict):
+            response["bio_helix_live"] = real_token_meta["bio_helix_live"]
 
     if eq is not None and hasattr(eq, "evaluate_zoe_turn"):
         eq_telemetry = eq.evaluate_zoe_turn(
@@ -4177,6 +4196,37 @@ def handle_zoe_bio_helix_run(body: dict[str, Any], repo_root: Path | None = None
     return (200 if res.get("ok") else 503), res
 
 
+def handle_zoe_deep_bio_helix_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle GET /api/zoe/bio-helix/deep/status for Cycle 29 Deep Multi-Layer C99 Bio-Helix."""
+    from zoe_cli.unified_helix import build_deep_bio_helix_status
+
+    _ = repo_root
+    payload = build_deep_bio_helix_status()
+    payload["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return 200, payload
+
+
+def handle_zoe_deep_bio_helix_run(body: dict[str, Any], repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
+    """Handle POST /api/zoe/bio-helix/deep/run executing Cycle 29/30 C99 AVX-512 deep self-test or compiled .zbh29 pack."""
+    from zoe_cli.unified_helix import run_deep_bio_helix_c99
+
+    _ = repo_root
+    try:
+        iters = max(1, min(1000, int(body.get("iters", 100))))
+    except (TypeError, ValueError):
+        iters = 100
+    try:
+        threads = max(1, min(16, int(body.get("threads", 4))))
+    except (TypeError, ValueError):
+        threads = 4
+    pack_raw = body.get("pack")
+    pack_arg = str(pack_raw).strip() if isinstance(pack_raw, str) and pack_raw.strip() else None
+    verify_parity = bool(body.get("verify_parity", True))
+    res = run_deep_bio_helix_c99(pack_path=pack_arg, iters=iters, threads=threads, verify_parity=verify_parity)
+    res["safety_invariants"] = dict(SAFETY_INVARIANTS)
+    return (200 if res.get("ok") else 503), res
+
+
 def handle_zoe_unified_helix_status(repo_root: Path | None = None) -> tuple[int, dict[str, Any]]:
     """Handle GET /api/zoe/helix/unified/status for Unified THPB x Bio-Helix."""
     from zoe_cli.unified_helix import build_unified_helix_status
@@ -4248,6 +4298,7 @@ _GET_JSON_ROUTES: dict[str, tuple[bool, Any]] = {
     "/api/zoe/ltb/status": (True, lambda h, _q: handle_zoe_ltb_status(repo_root=h.repo_root)),
     "/api/zoe/helix/status": (True, lambda h, _q: handle_zoe_ltb_status(repo_root=h.repo_root)),
     "/api/zoe/bio-helix/status": (True, lambda h, _q: handle_zoe_bio_helix_status(repo_root=h.repo_root)),
+    "/api/zoe/bio-helix/deep/status": (True, lambda h, _q: handle_zoe_deep_bio_helix_status(repo_root=h.repo_root)),
     "/api/zoe/helix/unified/status": (True, lambda h, _q: handle_zoe_unified_helix_status(repo_root=h.repo_root)),
 }
 
@@ -4282,6 +4333,7 @@ _POST_JSON_ROUTES: dict[str, tuple[int, bool, Any]] = {
     "/api/zoe/ltb/run": (16_384, True, lambda h, b: handle_zoe_ltb_run(b, repo_root=h.repo_root)),
     "/api/zoe/helix/run": (16_384, True, lambda h, b: handle_zoe_ltb_run(b, repo_root=h.repo_root)),
     "/api/zoe/bio-helix/run": (16_384, True, lambda h, b: handle_zoe_bio_helix_run(b, repo_root=h.repo_root)),
+    "/api/zoe/bio-helix/deep/run": (16_384, True, lambda h, b: handle_zoe_deep_bio_helix_run(b, repo_root=h.repo_root)),
     "/api/zoe/helix/unified/run": (16_384, True, lambda h, b: handle_zoe_unified_helix_run(b, repo_root=h.repo_root)),
 }
 

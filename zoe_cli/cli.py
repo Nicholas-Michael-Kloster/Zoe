@@ -56,7 +56,9 @@ from .bio_helix import (
     verify_bio_helix_isa_parity,
 )
 from .unified_helix import (
+    build_deep_bio_helix_status,
     build_unified_helix_status,
+    run_deep_bio_helix_c99,
     run_unified_helix_verification,
 )
 
@@ -559,6 +561,33 @@ def _cmd_braided(args: argparse.Namespace) -> int:
 
 
 def _cmd_bio_helix(args: argparse.Namespace) -> int:
+    if getattr(args, "deep", False):
+        if args.status:
+            st = build_deep_bio_helix_status()
+            if args.json:
+                print(json.dumps(st, indent=2))
+            else:
+                print(
+                    f"Zoe Cycle 29 Deep Bio-Helix C99: avx512={st['avx512_binary_ready']} "
+                    f"scalar={st['scalar_binary_ready']} compiled_pack={st['compiled_qwen05b_pack_ready']}"
+                )
+            return 0 if st["ok"] else 1
+        rep = run_deep_bio_helix_c99(
+            pack_path=getattr(args, "pack", None),
+            iters=max(1, int(getattr(args, "iters", 100))),
+            threads=max(1, int(getattr(args, "threads", 4))),
+            verify_parity=True,
+        )
+        if args.json:
+            print(json.dumps(rep, indent=2))
+        else:
+            ax = rep.get("avx512") or {}
+            print(
+                f"Zoe Cycle 29/30 Deep Bio-Helix C99 [{rep.get('mode')} | {ax.get('isa_backend')} | threads={rep.get('threads', 1)}]: "
+                f"{'PASS' if rep.get('ok') else 'FAIL'} | crc_bit_exact={rep.get('crc_bit_exact')} "
+                f"max_norm_ratio={ax.get('max_layer_norm_ratio')} tok/s={ax.get('tokens_per_sec')} us/tok={ax.get('us_per_token')}"
+            )
+        return 0 if rep.get("ok") else 1
     if args.status:
         st = build_bio_helix_status()
         if args.json:
@@ -770,6 +799,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_bh.add_argument("--skip-oracle", action="store_true", help="Skip 64 MiB dense oracle materialization")
     p_bh.add_argument("--scalar", action="store_true", help="Use portable ISO C99 scalar binary instead of AVX-512F")
     p_bh.add_argument("--parity", action="store_true", help="Verify bit-exact CRC-32C parity between AVX-512F and scalar C99")
+    p_bh.add_argument("--deep", action="store_true", help="Run Cycle 29/30 Deep Multi-Layer Bio-Helix C99 AVX-512 + pthread runtime / compiled .zbh29 bridge")
+    p_bh.add_argument("--pack", type=str, default=None, help="Optional .zbh29 pack path or shorthand ('0.5b', '1.5b') for --deep")
+    p_bh.add_argument("--iters", type=int, default=100, help="Benchmark iterations for --deep compiled pack (default: 100)")
     p_bh.add_argument("--status", action="store_true", help="Show Bio-Helix readiness without executing")
     p_bh.add_argument("--json", action="store_true", help="Emit JSON output")
     p_bh.set_defaults(func=_cmd_bio_helix)

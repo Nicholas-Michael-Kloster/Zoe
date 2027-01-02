@@ -43,12 +43,26 @@ GEM_MACH6_SRC := gem_n_mach_swarm_v6_16b.c gem_n_tower.c gem_cpm_mpm_brain.c gem
 ZOE_10T_SRC := zoe_10t_kronecker_moe.c test_zoe_10t_kronecker_moe.c
 ZOE_LTB_SRC := zoe_ltb_braided_moe.c test_zoe_ltb_braided_moe.c
 ZOE_BH_SRC := zoe_bio_helix.c test_zoe_bio_helix.c
+ZOE_BHD_SRC := zoe_bio_helix_deep.c test_zoe_bio_helix_deep.c
 INTEL_ISA_FLAGS ?= -msse4.2 -mbmi -mbmi2 -mpopcnt
 AVX512_ISA_FLAGS ?= -mavx512f -mfma -msse4.2
 
-.PHONY: all shared mach6 scale10t ltb biohelix test test-mach6 test-scale10t test-ltb test-biohelix arm64 clean
+.PHONY: all shared mach6 scale10t ltb biohelix biohelix-deep test test-mach6 test-scale10t test-ltb test-biohelix test-biohelix-deep arm64 clean
 
-all: shared mach6 scale10t ltb biohelix
+all: shared mach6 scale10t ltb biohelix biohelix-deep
+
+biohelix-deep:
+	mkdir -p $(TMP_BUILD) $(CACHE_DIR)
+	$(CC) -O3 -std=c99 -Wall -Wextra -Werror -pthread $(AVX512_ISA_FLAGS) -I. $(ZOE_BHD_SRC) $(LDFLAGS) -o $(CACHE_DIR)/zoe_bio_helix_deep
+	$(CC) -O3 -std=c99 -Wall -Wextra -Werror -pthread -I. $(ZOE_BHD_SRC) $(LDFLAGS) -o $(CACHE_DIR)/zoe_bio_helix_deep_scalar
+	$(CC) -O3 -std=c99 -Wall -Wextra -Werror -fPIC -shared -pthread $(AVX512_ISA_FLAGS) -I. zoe_bio_helix_deep.c $(LDFLAGS) -o $(CACHE_DIR)/libzoe_bio_helix_deep.so
+
+test-biohelix-deep: biohelix-deep
+	$(CC) -O2 -std=c99 -Wall -Wextra -Werror -pthread $(SAN_FLAGS) -I. $(ZOE_BHD_SRC) $(LDFLAGS) -o $(TMP_BUILD)/test_zoe_bio_helix_deep_san
+	$(TMP_BUILD)/test_zoe_bio_helix_deep_san --self-test
+	$(CACHE_DIR)/zoe_bio_helix_deep --self-test
+	$(CACHE_DIR)/zoe_bio_helix_deep_scalar --self-test
+	rm -f $(TMP_BUILD)/test_zoe_bio_helix_deep_san
 
 biohelix:
 	mkdir -p $(TMP_BUILD) $(CACHE_DIR)
@@ -162,6 +176,7 @@ test:
 	$(MAKE) test-scale10t
 	$(MAKE) test-ltb
 	$(MAKE) test-biohelix
+	$(MAKE) test-biohelix-deep
 	rm -f $(TMP_BUILD)/test_zoe_edge_core $(TMP_BUILD)/test_zoe_edge $(TMP_BUILD)/test_dri_kernel $(TMP_BUILD)/test_dri_kernel_intel $(TMP_BUILD)/test_dri_cern_portable $(TMP_BUILD)/test_dri_cern_intel $(TMP_BUILD)/test_dri_flexos_portable $(TMP_BUILD)/test_dri_flexos_intel $(TMP_BUILD)/test_dri_flexos_net_v86_portable $(TMP_BUILD)/test_dri_flexos_net_v86_intel $(TMP_BUILD)/test_dri_ccpm31_portable $(TMP_BUILD)/test_dri_ccpm31_intel $(TMP_BUILD)/test_dri_ccpm20_portable $(TMP_BUILD)/test_dri_ccpm20_intel $(TMP_BUILD)/test_dri_cdos386_portable $(TMP_BUILD)/test_dri_cdos386_intel $(TMP_BUILD)/test_dri_btree_portable $(TMP_BUILD)/test_dri_btree_intel $(TMP_BUILD)/test_dri_sid_portable $(TMP_BUILD)/test_dri_sid_intel $(TMP_BUILD)/test_dri_cdos_vmm_portable $(TMP_BUILD)/test_dri_cdos_vmm_intel $(TMP_BUILD)/test_dri_comms_portable $(TMP_BUILD)/test_dri_comms_intel
 
 arm64:
